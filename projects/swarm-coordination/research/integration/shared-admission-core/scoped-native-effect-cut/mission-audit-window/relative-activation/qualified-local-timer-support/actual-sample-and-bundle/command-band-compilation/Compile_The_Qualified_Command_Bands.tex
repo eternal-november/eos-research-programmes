@@ -1,0 +1,66 @@
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section*{Compile an exact common-target set without scanning the time domain}
+There is a finite qualified joint support of observer histories.
+Each history declares arm cut \(A_i\), fixed clock offset
+\(\delta_i\), and actual periodic sample lattice for every actor.
+The common command \(h\) is in a bounded integer lattice with
+known origin and positive spacing. Each required new effect
+must act in \([L,D]\). The old audit can use either cut \(q_0\)
+or \(q_1\) with \(q_0<q_1\), and it survives if all new
+effects act by the first cut or all act strictly after the
+last cut. This selects an already qualified command, not a
+method for discovering the joint support or qualifying a clock.
+
+For a sampled timer let \(F_i(q)\) be the last sample no later
+than \(q\). A valid arm after \(F_i(D)\), or a missing one,
+prevents a full-bundle guarantee in that history regardless
+of the target. Otherwise every actor imposes the deadline
+bound \(h\le F_i(D)+\delta_i\). If it can arm by
+\(F_i(L-1)\), it additionally imposes the earliest-time
+bound \(h>F_i(L-1)+\delta_i\). The common physical legal
+range is the intersection of these bounds and the command
+domain. This check does not confuse full-bundle failure
+with necessarily losing the old audit.
+
+For that same history the early alternative bounds
+\(h\le E=\min_i(F_i(q_0)+\delta_i)\) when everyone was armed
+by their early last sample; otherwise it is impossible.
+The late alternative is \(h>B\), where
+\(B=\max_{i:A_i\le F_i(q_1)}(F_i(q_1)+\delta_i)\). If that
+index set is empty the late alternative is automatic.
+Thus the history removes exactly one half-open forbidden
+band \((E,B]\), using an unbounded left end when early is
+impossible and no band when late is automatic. In integer
+coordinates the lower endpoint is \(E+1\). Lean checks
+this complement and its universal same-history composition.
+The implementation projects to command indices by exact
+ceil/floor and clips and merges the forbidden bands. The
+allowed output is a normalized list of disjoint closed
+ranges of indices, not their convex hull.
+
+With \(m\) admitted histories and \(r\) total actor
+occurrences, the calculation takes \(O(r+m\log m)\) integer
+operations and \(O(m)\) working interval entries, independent
+of the number of command values (integer bit complexity
+still depends on magnitude). The native-fixture support
+controls agree with direct sampled execution tests.
+Independently generated finite comparisons span 4,000
+qualified abstract cases; a separate example has four
+legal bands, and a range of size \(10^{30}\) is obtained
+without scanning its entries. No speed claim is made over
+an equally factored interval implementation.
+
+The exact current band set suffices for deciding this
+current command query. It does not retain attribution.
+Two supports with equal bands and equal counts have
+different correct effects of a legitimate withdrawal of the
+same named source receipt: the band removed from one
+source may still be covered in one history family, but not
+the other. Reuse under such a scope change needs the
+retained per-source cut contributions or verification of
+an appropriate more refined certificate.
+No stock timing API, independently selected mission,
+or field clock stability is claimed.
+\end{document}
