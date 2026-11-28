@@ -1,0 +1,59 @@
+\documentclass{article}
+\usepackage{amsmath}
+\title{Transporting pending gate reservations across a resource rebind}
+\begin{document}
+\maketitle
+\paragraph{Boundary.}
+The adapter exposes an authorized option, the physical capacity occurrence
+it consumes, its binding generation, and a matching same-cut source
+observation. A settled job exposes its keyed result separately. The seam
+law is exclusive occupancy of each physical slot, not of each option name.
+For this cut, each job needs one slot, all compete over one overlapping
+interval, and an installed effect is immutable until after the modeled
+cut. Every admissible option must be included in the dependency graph
+before the component can be proved independent. This is a declared
+adapter law, not a method for discovering unknown dependencies.
+
+\paragraph{Scoped transport.}
+Let $G_-$ and $G_+$ be the bipartite graphs of declared possible
+job--slot edges before and after the amendment. Remove unavailable
+installed slots. Start at jobs whose local option or evidence changes
+and close under the edges of $G_-\cup G_+$. An unchanged reservation
+outside the resulting component can be kept while the inside is
+recomputed: an outside job and an inside job share no admissible slot
+in either graph, and outside reservations remain qualified.
+After subtracting committed occupancy, the inside accepts precisely
+when all its pending jobs can be matched. Necessity follows by
+restricting a global feasible assignment; sufficiency follows by
+gluing the repaired assignment to the unchanged outside assignment.
+Here candidate-edge qualification may be finer than the graph used
+for invalidation; the latter may conservatively include edges lacking
+a fresh witness. The claim is a fixed-cut replacement rule, not a
+multi-step synthesis or timing theorem.
+
+\paragraph{Obstruction.}
+Initially the old duty $Q$ can use $a$ or $b$, while new duty $I$
+can use only $c$, and unaffected duty $U$ holds $d$. With $Q$ staged
+on $a$, a change to $I$ that rebinds it to $a$ requires $Q$ to move
+its tentative assignment to $b$. Old-graph scope alone misses $Q$,
+although its own witnesses have not changed. With $I$ instead bound
+to $b$, $Q$ must use $a$. Each named option can keep its local status
+across the two possibilities. Erasing physical binding therefore
+erases a composition-relevant distinction. If both $Q$ options
+resolve to $a$, no assignment serves both; retaining $U$'s valid
+reservation does not require solving that conflict.
+
+\paragraph{Reproduction and limits.}
+Run \texttt{python3 -B replay.py}. The civil SQLite simulator
+checks two rebinds, whether $I$ commits before $Q$, and three process
+exit placements, plus a no-assignment control. Reservations are
+updated and effect plus receipt written in serialized transactions.
+An exited worker either left no commit, or left the exact named
+receipt recoverable without another effect. The same-info whole
+assignment enumerator agrees. The JavaScript check compares scoped
+and full matching on finite graphs with zero or one locked slot;
+it is not a throughput benchmark. Neither this fixture nor the graph
+claim qualifies a deployed sensor, discovers capacity identity,
+covers multiple intervals or multi-slot options, or establishes
+independent I1/I2 acceptance.
+\end{document}
