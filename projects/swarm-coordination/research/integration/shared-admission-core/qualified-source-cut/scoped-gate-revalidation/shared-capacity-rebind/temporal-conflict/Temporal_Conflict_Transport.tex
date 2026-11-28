@@ -1,0 +1,84 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\title{Scoped reservation repair when the clock law changes}
+\begin{document}
+\maketitle
+\paragraph{Interface and claim.}
+An option consists of a capacity identity, its interval in a named
+clock frame, and a duration. A cut also supplies a nonempty support
+of jointly possible histories, including correlations between the
+clock maps. The planner cannot read the realized history. It must
+choose one plan, honor installed option selections, and rule out
+overlap of uses of an exclusive slot on every supported history.
+This is a hard safety law. It does not score probabilities, trade
+away an incumbent safety obligation, or model adaptive actions after
+the cut. Same-capacity jobs with disjoint times need not be repaired
+together, including jobs whose absolute-time intervals are uncertain.
+
+\paragraph{What the seam must preserve.}
+For jobs $i,j$ and options $a,b$ define
+\[
+  R(i,a;j,b) \iff \exists h\in H:
+  \quad c_{i,a}(h)=c_{j,b}(h)\text{ and }
+  \mathcal I_{i,a}(h)\cap\mathcal I_{j,b}(h)\ne\varnothing.
+\]
+The evaluated reservation certificate is the absence of every pair
+in $R$. This suffices because the plan is fixed and
+$\forall h\,\forall i,j$ commutes. It would not suffice as a
+summary for a chance cap, a shared capacity greater than one, or an
+action whose current effect changes its successors' clock law. In
+particular, the two option intervals must be evaluated in the
+\emph{same} history before eliminating $h$. Combining their
+separate projections can invent a conflict. Retain the relation on
+whole options, not just boolean conflicts among the currently chosen
+moves, so replacement options remain checkable.
+
+\paragraph{Exact scoped repair.}
+Use both the old and new possible-conflict graphs on jobs. Seed the
+closure with endpoints of all changed option-pair relations and
+with jobs whose available options change. Then close under edges of
+the union of the two graphs. Fixed installed choices are checked
+against the new support; they cannot be changed to satisfy it. With
+an old safe plan, a globally safe new plan exists if and only if
+the affected component or union of components can be repaired while
+retaining the old choices outside it. In one direction restrict the
+new plan; in the other, no inter-component pair has a conflict and
+the outside graph and options have not changed. This criterion detects
+new dependencies caused by replacing the clock law even with
+identical option names, capacities, and timestamps. It need not be
+minimal: some named alternatives are never jointly admissible.
+It is an exact \emph{feasibility} comparison, not an assertion that
+an objective requiring different outside choices is preserved or that
+it is cheaper to discover the conflict relation than replan.
+
+\paragraph{Civil simulation.}
+The old job has installed a two-tick reservation for the main bay at
+old-clock time zero. The next job may use the main bay or a spill bay
+at new-clock time two for one tick. Each clock's shift lies in
+$\{0,1,2\}$. With equal shifts, the two half-open intervals touch
+without colliding. With the same marginals and independent range of
+shifts, the main bay is unsafe in nine of the 27 possible histories
+(counting an unrelated clock). A trustworthy before-use comparison
+that the new shift is at least the old one suffices to use the main
+bay; no absolute timestamp is required. Without it, reserve the
+spill bay. The third job uses the \emph{same} main bay later and
+its prior reservation is unaffected even when the clock link is
+withdrawn. The simulator provides the qualified comparison bit
+without a transmission or acquisition cost; no claim is made about
+how to obtain it on a real clock.
+
+The SQLite worker is exited before or after commit in addition to
+the uncrashed control. The state and receipt agree, and the
+non-overlap audit uses the realized history only after selection.
+An independent-in-code exact planner at the same interface checks
+feasibility across 1,080 cases. The earlier shared-capacity
+rebind result treats physical capacities as unit resources at one
+common cut (PR 944); this example refines the seam to include
+physical occupancy intervals and can preserve a same-bay
+reservation. This is not a retest of native radio delivery or
+independent mission acceptance.
+
+\paragraph{Reproduction.}
+Run \texttt{python3 -B timed.py} and \texttt{python3 -B replay.py}
+and compare with \texttt{EXPECTED.txt}.
+\end{document}
