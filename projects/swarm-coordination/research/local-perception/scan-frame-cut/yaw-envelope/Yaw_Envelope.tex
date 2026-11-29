@@ -1,0 +1,75 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\title{Exact directional clearance under a planar yaw envelope}
+\date{}
+\begin{document}
+\maketitle
+\paragraph{Interface and scope.}
+This extends the fixed-orientation paired-anchor slice at
+\texttt{1f8d81766bea9ca8d019461b60c079977de9555a}.
+The prior native Nav2 extraction produces nominal observations at $a_1=(4,0)$,
+$a_2=(6,0)$ and wall point $p=(5,0)$. This follow-up is a mathematical
+perturbation of those inputs, not a new native replay or a calibration
+procedure. Assume correct labeled association, $b_1=(2,3/5)$,
+$b_2=(4,-3/5)$ at the target cut, radius-one Euclidean calibration residual
+for each anchor, one common rigid correction $(R,q)$, and clockwise yaw
+$2\arctan t$ with $0\le t\le U\le 1/10$. For this one directional test,
+admit only if every lawful reconstruction has $(Rp+q)_x\ge 21/10$.
+Invalid identities, stale bounds, drift between cuts, changing obstacles,
+roll/pitch and the rest of the wall are outside this result. An angle
+bound is supplied evidence; the two observations do not establish it.
+
+\paragraph{Exact support.}
+Let $m=(b_1+b_2)/2=(3,0)$ and $w=Rp+q-m$. Since $p-a_1=(1,0)$
+and $p-a_2=(-1,0)$, the two residual inequalities are disks centered
+at $\pm v$, where
+\[
+ v=(-\alpha,\beta),\qquad
+ \alpha=\frac{2t^2}{1+t^2},\quad
+ \beta=\frac35-\frac{2t}{1+t^2},\quad s=\alpha^2+\beta^2 .
+\]
+The lens never empties: $0<s<1$. Neither single-disk extreme in the
+horizontal direction belongs to the other disk: the candidate $-v+(1,0)$
+has squared distance $1+4(s-v_x)$ from $v$, and the candidate
+$v+(1,0)$ has squared distance $1+4(s+v_x)$ from $-v$; both exceed $1$
+since $s>\alpha$. A one-active-boundary maximum would have to be one
+of these two tips, as the other constraint would be locally slack.
+Thus the maximum is at the common boundary, where $w\cdot v=0$ and
+$\|w\|^2=1-s$. By central symmetry the exact wall minimum is
+\[
+ 3-G(t),\qquad G(t)=\beta\sqrt{\frac{1-s}{s}}.
+\]
+
+\paragraph{Continuous envelope.}
+On the stated interval,
+$0\le\alpha\le1/50$, $0\le\alpha'\le2/5$,
+$2/5\le\beta\le3/5$ and $1\le-\beta'\le2$, directly from the rational
+derivatives. Hence $s\ge4/25>\alpha$, $s\le901/2500<1$ and
+$-s'\ge98/125$. The ratio $r=\alpha/\beta$ satisfies
+$0\le r\le1/20$ and $0\le r'\le5/4$ by the quotient rule.
+Consequently $z=r^2$ satisfies $0\le z'\le1/8$.
+The derivative numerator of $G^2=(1-s)/(1+z)$ is
+$-s'(1+z)-(1-s)z'\ge98/125-1/8>0$. This proves strict monotonicity
+throughout the interval, not just at the tested grid points. The
+whole-envelope minimum is attained at $U$. The exact admission
+threshold $U_*$ is the unique root
+$\beta^2(1-s)=(81/100)s$ in $[0,1/10]$. At $t=0$ the minimum is
+$11/5$; at $t=1/10$ the rational witness
+$w=(-91/100,-1/20)$ belongs to both disks and puts the wall at
+$209/100<21/10$. A root bracket and these rational checks are
+reproduced by \texttt{python3 turn.py}.
+Lean checks the derivative-sign inequality from its stated bounds and
+the rational witness in \texttt{Yaw_Kernels.lean}; the calculus and
+lens reduction above are supplied as mathematical proofs.
+
+\paragraph{Consequence and comparator.}
+A valid upper bound $U=3/40$ certifies this continuation, while the
+same data with $U=1/10$ do not. For 2,001 rational yaw values,
+a separate exact check of tips and circle intersections matched the
+closed-form test; this is regression evidence, not the continuum proof.
+The equally informed direct geometry agrees. Reusing the interface
+requires supplying a valid yaw envelope at the same cut and preserving
+the same obstacle and association premises, not exposing a full pose.
+This is neither a deployed source of that evidence nor independent
+mission acceptance.
+\end{document}
