@@ -1,0 +1,3 @@
+# R3b extension: a successful overflow can still leave the forecast unidentified
+
+Transfer the same relative-reference law to two receiver captures whose local orientation is refreshed independently. Every action preserves the inherited diagnostic. Compare both reads on one separately reserved receiver, overflow of just the second read, and overflow with the actual same-epoch reference bridge. Same-information direct finite enumeration is the reference. An old bridge with unchanged endpoints but a changed capture orientation must not be used. Keep transport success, joint reference, future staging outcome and false-forecast cost separate.
