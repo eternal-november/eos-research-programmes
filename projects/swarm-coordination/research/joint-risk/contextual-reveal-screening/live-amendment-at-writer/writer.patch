@@ -1,0 +1,31 @@
+--- worker.py
++++ worker_scoped.py
+@@ -21,6 +21,12 @@
+         db.execute('COMMIT')
+         # Reproduce producer loss after durable enqueue before local reply.
+         os._exit(43)
++    if action=='amend':
++        from scope_writer import amend
++        answer=amend(db,*args)
++        db.execute('COMMIT')
++        print(answer)
++        raise SystemExit
+     key,clock,rule,cut,*stamp_=args
+     clock=int(clock)
+     assert action=='apply' and rule in ('effect','stamp','bounded')
+@@ -47,6 +53,15 @@
+             assert echo
+             limits=fit(echo) if rule=='bounded' else Bounds(0,0)
+             conflict=deny(db.execute("SELECT start,finish FROM Hold").fetchall(),duration,stamp,limits)
++        if key=='Q':
++            from scope_writer import admit
++            assert rule=='bounded'
++            occupancy=tuple(db.execute('SELECT start,finish FROM Hold ORDER BY start,finish'))
++            admission=admit(db,(key,intent,duration),occupancy,(stamp,tuple(echo)))
++            if admission!='admitted':
++                db.execute('ROLLBACK')
++                print(admission)
++                raise SystemExit
+         decision='blocked' if conflict else 'closed'
+         db.execute('INSERT INTO Receipt VALUES (?,?,?)',(key,clock,decision))
+         db.execute('INSERT INTO Event VALUES (?,?,?)',(key,clock,decision))
