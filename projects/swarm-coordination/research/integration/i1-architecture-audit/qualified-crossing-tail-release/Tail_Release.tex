@@ -1,0 +1,68 @@
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\begin{document}
+\title{Release requires bounding the effect tail, not just entry}
+\maketitle
+
+\paragraph{What changes from the two-writer hold.}
+In \href{https://github.com/eternal-november/eos-research-programmes/pull/1112}{the receipt/fence replay},
+the support writer can safely wait for an exact terminal proof, but a
+missing proof can block on-time release. If the dependent action starts
+a crossing, stopping further entries is not a fence for robots already
+inside. A timed release needs a bound on when their dependence ends.
+The expiry says nothing about whether an old operation committed or
+what its receipt said.
+
+\paragraph{Exact finite rule.}
+On the supplier clock, use the maximum of the last support-use
+endpoint over all qualified jointly possible histories given the
+supplier's information. For a fixed latest entry \(b\) on the
+consumer clock, a common constant offset \(o\) from consumer to
+supplier, and a suffix clearing after \(d\) ticks, the endpoint is
+\(b+o+d\). This formula assumes the bounded suffix includes all
+intervening physical effects, delay and any required recovery. If
+timely completion is monotone in release and the supplier's own
+effect is instantaneous in this model, the supplier can release
+safely and on time exactly when this bound fits its deadline.
+The equality case requires the exit effect to precede the rebind
+effect at that cut. With the opposite phase order the first legal
+integer release is one cut later. Qualified terminal evidence may
+rule out still-live histories and yield an earlier release.
+Without a finite bound or a terminal proof, there need not be an
+on-time release. Marginal maxima produce a conservative bound;
+they are sharp only if jointly attainable (or can approach the
+supremum, for continuous models).
+
+\paragraph{Executable witness.}
+Use the exact RWARE movements extracted in #1103/#1108. The consumer
+must use two cells and clear at the third move; the supplier's rebind
+attempt enters one of those cells. The model author supplies the entry clock, movement-slot calendar
+and ordering at equal cuts. Entry is on a separate port; a pre-existing
+reservation for an unrelated turn preempts one continuation slot. For
+latest entry 4 and that reservation at supplier cut 5, the calendar
+derives the pairs
+\((0,3),(1,2),(2,2)\) permit release by the supplier's deadline 8
+without a return receipt. Projecting the source onto separate offset
+and duration sets admits \((2,3)\) and raises the safe bound to 9.
+Moving that same reservation from cut 5 to cut 7 changes the
+paired law without changing either marginal set. With offset 2,
+reusing the old certificate releases at 8 and attempts an occupied cell. Native RWARE denies it, so the rebind deadline is
+missed rather than a collision being recorded. With the correct
+pairing, a rebind using only the entry expiry can claim the cell
+before the consumer is done and strand its continuation. The same
+joint bound also fails with opposite within-cut ordering. The reserved
+turn is executed in a disjoint movement instance but consumes the
+modeled shared continuation slot. Neither the calendar nor the
+clock law is claimed native.
+
+\paragraph{Reading route and limits.}
+Start with #1112 for durable termination semantics and #809 for
+native occupancy/re-entry, then the SHA-pinned source extraction
+from #1103/#1108. Run \texttt{OPENBLAS\_NUM\_THREADS=1 python3 -B check.py}.
+This uses exact native movement and occupancy but a modeled delay
+law, single-forward extraction and serialized equality cut. It
+does not discover or certify physical clocks, communication,
+actuation timing, or duty progress outside the admitted support.
+Do not count the alternate bound as a named-stack comparison,
+resource advance, or I1 acceptance.
+\end{document}
