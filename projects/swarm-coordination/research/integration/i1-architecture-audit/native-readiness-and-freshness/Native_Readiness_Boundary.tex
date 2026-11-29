@@ -1,0 +1,22 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,hyperref}
+\title{Maintaining the SubT admission dependency without conflating it with pose freshness}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Scope and result.}
+R2 asks what a replacement must recompute, including discovery of changed dependencies. The prepared diagnostic of PR~911 can survive a change not touching its endpoints; that does not discharge the broker-wide readiness dependency. At the pinned SubT source, the readiness callback tests membership in a pose cache by name, not freshness. Within one plugin lifetime, an exact serial index of watched native registration and observation transitions answers that membership query without point reads at the query cut. This does not eliminate the stock dispatch scan or establish a physical pose.
+
+\paragraph{Law and discovery boundary.}
+Let $R$ be current broker names and $S$ names ever present in the plugin's persistent pose map at the same cut. The stock all-callback-return-true condition for a nonempty queue with installed callbacks is $R\subseteq S$. Maintain $M=R\setminus S$. On actual register, insert $x$ into $M$ precisely if absent from $S$; on actual unregister remove $x$; on pose ingestion remove newly supplied names from $M$. Preserve $S$ across mere broker name reuse. Lean checks these equalities and a lower-bound witness: in the absence of another source, omitting any independently variable opaque callback cannot certify an all-good transcript. Omitted registry transitions, mixing source cuts, or cache lifetime reset need renewed validity. Stock provider omission is not deletion. Stock broker Reset clears queue and endpoint bindings but not member names. Resetting a live duty is not recovery.
+
+\paragraph{Native test and exact comparison.}
+The harness extracts complete selected register, unregister, bind, reset and dispatch bodies and the exact provider lookup and pose-ingress bodies. A diagnostic queued with an unready third actor remains queued, spends no RF attempt, and reaches the test receiver once when native ingress fills the missing pose. For 4,096 four-operation sequences on two ambient names, the index matches all 16,384 cuts. The stock scan executes 40,076 pose lookups. Index accounting is separate: 16,384 registration observations, 14,336 pose names ingested, 11,582 first-name insertions (including initialization). Log counts are logical event units, not CPU timings, and the wrapper copies names. Its Boolean query is an empty-set test. The fair alternatives are one stock scan and a direct same-events set-difference index. Adding wrapper checks does not accelerate stock dispatch, which still updates per-member radio pose state before attempting sends. Batch parsing, initialization and index maintenance are counted conceptually and not eliminated. This is a slice of affected-dependency maintenance, not whole-architecture performance.
+
+\paragraph{Same export, different lawful use.}
+Under actual unregister/register of the same name, a new radio allocation inherits lookup access to the old name's cached coordinates. A batch from another name advances the timestamp supplied with those coordinates. In two executions, only one includes a capture from the new allocation, but the coordinate, returned timestamp, native readiness and diagnostic result agree. A capture record identifying source instance and capture time distinguishes them under a declared producer law; relabelling an old sample with receipt time does not. Endpoint or registration identity alone is not sample identity. A freshness-dependent next action needs a qualified source and capture time, while the existing diagnostic may remain owed under different conditions. The fixture supplies qualification metadata rather than assuming the stock pose message produces it. No callback race, world reset, RF propagation, physical motion or independent I1 acceptance is established.
+
+\paragraph{Established comparison.}
+Verification traces reuse a result by testing recorded dependencies against authoritative values. Applied at the same cut and with the same source index they can make the same claim. The proof burden is to identify what the source gate consumes and what separately qualifies a physical pose, instead of interpreting a fast verification as evidence for a stronger contract. See \href{https://simon.peytonjones.org/assets/pdfs/build-systems-jfp.pdf}{Mokhov, Mitchell and Peyton Jones, Build Systems a la Carte: Theory and Practice, section 5.2}.
+\end{document}
