@@ -72,14 +72,20 @@ class ContextualPort:
         failed=self.delta(before,after,clean,current.required)
         return failed is None,failed
 
+    def rebind(self, prepared, now, cut):
+        survives,why=self.carry(prepared,now,cut)
+        return (Plan(now,prepared.action,cut) if survives else self.plan(now,cut)),why
+
+    def commit(self, now, action, cut):
+        return self.source.execute(now,action,cut)
+
     def run(self, prepared, cut):
         # The physical adapter owns serialization through the first
         # consequential issue; no user-supplied selected action reaches it.
         with self.source.effect_boundary():
             now=self.source.context(cut)
-            survives,why=self.carry(prepared,now,cut)
-            choice=Plan(now,prepared.action,cut) if survives else self.plan(now,cut)
+            choice,why=self.rebind(prepared,now,cut)
             if choice is None:
                 return self.source.independent(now,cut),None,why
             assert choice.ctx is now
-            return self.source.execute(now,choice.action,cut),choice.action,why
+            return self.commit(now,choice.action,cut),choice.action,why
