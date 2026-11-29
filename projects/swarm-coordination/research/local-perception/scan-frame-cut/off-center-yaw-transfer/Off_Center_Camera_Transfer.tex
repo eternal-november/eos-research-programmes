@@ -1,0 +1,73 @@
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\title{One camera row does not transport across an unknown image-plane offset}
+\date{}
+\begin{document}
+\maketitle
+\paragraph{The premise changed, not the route rule.}
+The \href{https://github.com/eternal-november/eos-research-programmes/pull/1076}{centered camera supplier}
+from \#1076 can use one known beacon per side, but only if
+the marker center is on the principal row. We now permit unknown
+common camera-frame offsets $X,Y$ along both image-plane axes
+and unknown depth $D$. The panel is still level, has known
+labeled corners and half-size $a=1/10$ m, focal $f=500$ px,
+and only the same signed planar yaw. The consumer from \#1072
+and the qualified observation horizon and occupancy hold are unchanged.
+No tilt, distortion, or feature reassociation is silently admitted.
+
+\paragraph{An offset-invariant supplier.}
+For the two vertical side gaps $g_F,g_N$ between the upper and
+lower labeled rows on each side,
+\[
+ g_F=\frac{2fa}{D+a\sin\theta},\qquad
+ g_N=\frac{2fa}{D-a\sin\theta},\qquad
+ \sin\theta=f\left(\frac{1}{g_F}-\frac{1}{g_N}\right).
+\]
+The subtraction within each vertical side cancels $Y$ and any
+common principal-row offset. $X$ never enters the ordinate,
+and $D$ cancels in the reciprocal difference. With independent
+per-corner enclosures of half a pixel, the gap uses radius one
+pixel. Use the smallest possible far-side gap and largest
+possible near-side gap in the upper bound. At the favorable
+displaced views both gaps report $100$; the bound
+$500(1/99-1/101)$ is below $\sin(2\arctan(3/40))$.
+This is a sufficient certificate from the chosen gaps, not a
+claim that all four corners are minimal in every geometry.
+
+\paragraph{Two concrete failures of the smaller interface.}
+First, the yaw $t=9/100$ at vertical offset $Y=+a$ produces
+upper-row magnitudes $98$ and $102$ in the raster. Applying the
+old centered formula yields the falsely reassuring upper
+sine $200/1599<240/1609$, although the actual sine is
+$1800/10081>240/1609$. This is use outside the old supplier's
+contract, not a flaw in its derivation. Lean checks the exact
+arithmetic. The paired old anchor data admit an unsafe wall at
+$t=9/100$ as checked in \#1074 and \#1076.
+
+Second, choose $Y=-a$ so the upper row projects to the principal
+row at every depth. The zero-yaw world with $X=0,D=1$
+produces the exact two image points $(-50,0),(50,0)$.
+At $t=9/100$, put $c=\cos\theta$, $s=\sin\theta$,
+$D=c$ m and $X=-s/100$ m; direct substitution gives the same
+two image points even before quantization. The hidden lower row
+would distinguish them. Therefore even a full same-data direct
+checker cannot license the safe continuation from those two
+visible points alone across the admitted family. If the lower
+row is visible, the offset-invariant test admits the safe
+world and rejects the matched unsafe world.
+
+\paragraph{Execution and limits.}
+Seven framebuffer renders match an independent rational pinhole
+oracle. The EGL helper is from the same pinned \#766 fixture as
+\#1076; feature pixels and projections use authored shaders.
+Exact nonlinear feasibility with unknown $X,Y,D$ independently
+checks both hypotheses for the identical upper row, the wide
+yaw witness in the negative cases, and the favorable near
+cases excluding $t>3/40$. In the eleven-arm SQLite fixture, the
+supplier switch leaves the frozen direction test unchanged and
+the separate job commits in every arm. Missing rows, unqualified
+level calibration, late frames, wrong incarnation and expired
+occupancy hold fail closed. Arbitrary missing corners, real
+tracker errors and full simulator or field calibration need
+separate evidence. There is no independent acceptance claim.
+\end{document}
