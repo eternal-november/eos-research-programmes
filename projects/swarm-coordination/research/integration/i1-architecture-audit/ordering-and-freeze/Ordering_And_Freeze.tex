@@ -1,0 +1,84 @@
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\title{What the two-executor result may assume about ordering}
+\begin{document}
+\maketitle
+
+\paragraph{Question.}
+The five-byte result in \href{https://github.com/eternal-november/eos-research-programmes/pull/957}{\#957}
+compares against policies when either enqueue order can occur. It does not
+beat the four-byte policy when that policy can reserve the side delivery
+and guarantee B first. The relevant capability is enforceable ordering at
+the first charged shared receiver by its deadline, not just the existence
+of a FIFO queue in code. The freeze gate for I1 needs evidence of which
+ordering, release, sensing and budget changes each controller can actually
+make in a matched deployment or simulator envelope.
+
+\paragraph{Source audit and replay.}
+In pinned SubT commit \texttt{083c6a8acb0c25aa1a35e34517e628cd3b52ae77},
+the Ignition broker callback \texttt{OnMessage} appends a datagram under a
+mutex; \texttt{DispatchMessages} drains the same queue from its front,
+charging the communication model before the receiver callback. Once a
+batch is queued, the tested code does not reprioritize for who is eligible
+in the plant. The client \texttt{SendTo} can control when it issues its
+request, but submission is not an application delivery receipt; the native
+enqueue code alone warrants neither uncontrollable nor controllable
+cross-client arrival order. The native broker's pose update can leave a
+correctly ordered batch queued without delivery. It resumes when the
+required data appears in the selected fixture. The timing of that source
+is an independent premise.
+
+The harness runs the exact selected enqueue and dispatch bodies together:
+unlike the earlier harness, packets at one logical cut are enqueued before
+a single dispatch. The original local-choice and native motion replays
+are unchanged. After reserving a two-byte side message, the receiver at
+capacity four accepts the first two-byte command and cannot accept the
+second. Native A-first and B-first outcomes separately checked. The full
+\#957 held-in witness and its comparators reproduce with batched dispatch.
+The sources are pinned, but the measured quantity is the selected native
+accounting with authored release and pose times, not an empirical
+Ignition/ROS delay distribution.
+
+\paragraph{Exact release-window law.}
+Let \(u_A,u_B\) be chosen send times in fixed closed integer windows
+\([e_A,\ell_A],[e_B,\ell_B]\). The finite nonempty support \(S\) contains
+the two exogenous delays together as \((d_A,d_B)\), and delivery into the
+queue is \(u_i+d_i\). There must be a separate dispatch guarantee for
+on-time enqueue to imply actual service. By cutoff \(D\), both packets
+must be queued and B must be strictly first, allowing either ordering of a
+tie. The exact feasibility test is
+\[
+  a_*=\min(\ell_A,D-\max_S d_A),\qquad
+  e_A\le a_*,\quad e_B\le\ell_B,\quad
+  e_B+\max_S d_B\le D,\quad
+  e_B+\max_S(d_B-d_A)<a_* .
+\]
+Taking B earliest and A as late as admissible maximizes the ordering
+margin without weakening deadline feasibility. This is for fixed releases,
+not adaptive admission, reserved ingress, or conditional retransmission.
+The rectangle bound \(\max d_B-\min d_A\) is exact only when those
+extrema co-occur (or the corresponding difference bound is warranted).
+Lean checks the corner optimization and a same-marginals discriminator.
+The closed form matched exhaustive release enumeration in 26,880 cases.
+
+For B released one slot before A, paired offsets \(00,11\) preserve the
+lead and the four-byte held-in run succeeds. Offsets \(01,10\) have the
+same marginal ranges and also meet the queue cutoff; they include a tie
+that can send the wrong physical command first. That comparator misses
+the old duty in one paired source run. This conditional failure does not
+prove the variant with opposite offsets is realized by an unmodified
+transport. A measured or guaranteed joint delay and dispatch envelope
+is still needed. A service with controllable enqueue or a genuinely
+earlier dedicated send slot stays a strong baseline.
+
+\paragraph{Readiness, not acceptance.}
+FREEZE\_READINESS.tsv separates what the inventory routes, revived
+authority, separate brake effects, and two-executor experiments warrant.
+The data do not yet show that the strongest matched ordinary ordering
+mechanism is unavailable in a source-grounded operating envelope. The
+five-byte result is therefore held-in evidence, not an advancement that
+can yet be frozen for independent acceptance. If enforceable ordering
+is available under matched powers and clocks, use that four-byte
+component rather than claiming the weaker rival is best. No inventory
+disposition or independent selection is consumed by this audit.
+\end{document}
