@@ -1,0 +1,94 @@
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\title{Exception-only feedback demands qualified silence}
+\begin{document}
+\maketitle
+\paragraph{Context and comparisons.}
+The fixed masks of
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1064}{\#1064}
+cannot use silence as a source observation. Here change the interface
+explicitly: use a cause-specific event trigger and a known decision cut by
+which every emitted message is guaranteed to be received, or tolerate a
+specified number of deletions \emph{inside that cut}. Maintain the
+same discrete actuator, authority, safety and stop targets, the already
+received diagnostic's capacity debt, and the separate actuator duty.
+This is a concrete application of model-based event-triggered feedback.
+\href{https://web.eng.ucsd.edu/~massimo/Papers_files/TAC.pdf}{Khojasteh et al.}
+analyze timing information and delay for linear-plant stabilization;
+\href{https://academicweb.nd.edu/~pantsakl/Publications/597-ACC21.pdf}{Garcia and Antsaklis}
+address lossy event-triggered feedback without assuming acknowledgments.
+Neither is a license to treat unqualified silence as an exact read.
+No general novelty, RF availability or field timing is claimed.
+
+\paragraph{Exact source and decoder rule.}
+The receiver knows an initial state and a uniquely identified prefix of
+issued commands. The source sees actual successive outputs, the authorized
+command whose effect is being observed, and the same transition law.
+For each eligible cut let $n$ and $e$ be the resulting state under a
+non-erased and erased command respectively. Upon observing $z$, the source
+emits a one-byte exception precisely when $z\ne n$. The admitted source
+must satisfy $z\in\{n,e\}$. If there is a delivered exception the receiver
+chooses $e$; if none is delivered the receiver may choose $n$ only when
+omission of \emph{all} causal copies, restart before the source check, and
+mismatch of cut or command identity are excluded. A clipped brake whose
+erasure has no state consequence need not create an exception. In this
+specific model the change of speed suffices to tell $n$ and $e$ apart
+when distinguishable; gap then follows from the dynamics.
+
+Induct on the source-prefix length: by the induction hypothesis the
+two actors have the same predecessor and command for the update. The
+decoder obtains the true next state, whether it saw the exceptional byte
+or qualified silence. Apply the one-cut-behind controller of
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1063}{\#1063}
+to that reconstruction. Its exact bounds remain $H=2v+k$ and peak doubled
+gap $2k+2$ for the admitted reliable service. A physically omitted sample can
+only generate one informative bit under the given two-outcome law, so at
+most $k$ exceptions are emitted. These statements concern actual attempts;
+deadline capacity must be held at \emph{every} possible due cut, not just
+in a favorable post hoc schedule. The decoder also needs justified
+start-state, command and time agreement. The Lean kernel checks the
+individual exact decode, observational equality and lost-notice obstruction;
+the induction links successive decoder cuts. The direct full delayed-state
+controller agrees on 3951 exact histories.
+
+\paragraph{One deletion within a decision cut.}
+For exact binary discrimination with two ordered opportunities at the
+same deadline and at most one unacknowledged deletion, one attempted packet
+per input cannot work: both inputs admit the all-empty receiver view.
+Silent nominal state and two identical exceptional attempts achieve exact
+reconstruction, as one survives. This is a worst-case attempt bound at
+this decision cut, not an optimality claim for arbitrary joint packet
+codes, information feedback, physical diversity, or scheduling over the
+whole mission. The independent search enumerates all 81 pairs of scripts
+over idle plus two payload values, and agrees. Under two omitted attempts
+the same empty view returns. Sending two copies does not create
+independent routes or prove the one-deletion support in an actual network.
+
+\paragraph{Live simulator co-execution and what the result does not lift.}
+The source is the separately owned actuator; the controller loses all
+coordinator replies. The sender reads verified post-effect speed at the
+source cut and the fixture exposes a notice only at its correct due cut.
+The staged SubT broker uses the pinned native callback and both native
+byte ledgers. Historical observation and current effect lease are
+checked separately; both target powers remain held over the effect.
+For $v=2,k=1,H=5$, one earlier diagnostic occupies one byte throughout.
+Reliable service uses at most one later charged byte and stops all
+six histories at gap at most four. Two-copy service at total cap three
+passes all six histories under each of no deletion, first omission,
+or second omission. All 24 positive runs retain the old diagnostic and
+the separate actuator's stop. There is no acknowledgement or use of
+the sender's accounting as receiver evidence.
+
+In the exact negative, the cut-one actuation is omitted. The exception is
+due at cut three. One attempted packet can be charged while no callback
+arrives: sender and receiver counters are then 2 and 1 respectively.
+Treating this unqualified silence as nominal yields actual terminal
+$(p,f,g)=(0,1,7)$, not a stop. Omitting both duplicated attempts at the
+same cut, with sender counter 3 and receiver counter 1, gives the same
+receiver view and terminal effect. These are explicitly outside the
+positive channel envelope. They show what would fail if the source
+capability were silently weakened. They establish neither availability
+of the required timed service on the installed network nor lower bounds
+on a policy permitted to act without exact reconstruction. Independent
+I1/I2 and inventory-wide acceptance remain open.
+\end{document}
