@@ -1,0 +1,6 @@
+## Set before joining the source replay
+
+- Question: Does a physically enforced, continuously valid fence transfer terminal absence across a split read-side restore?
+- Discriminator: hold the effective generation evidence and restored pre-opportunity archive fixed across a paid-before-fence execution and a fenced-before-effect execution. A fence-aware rule must leave both unexplained when the old effect cut is not covered. A qualified sparse source export covering that cut must separate the pair without requiring a global full-prefix read.
+- Strong comparator: ordinary external fencing and exact history filtering over identical, scoped archive observations. An authoritative coherent journal would settle either history but is not supplied to the restored consumer. The native source's paired P2/N2 result checks fixture truth only.
+- Side condition: a normal independently authorized stop acts in a distinct simulator store in all arms. A fresh native permit is required for replacement execution. Deliberately unsound retry from an incomplete archive is not run. The result is not an independently selected mission, a real-hardware atomicity guarantee, or a replacement effect deadline bound.
