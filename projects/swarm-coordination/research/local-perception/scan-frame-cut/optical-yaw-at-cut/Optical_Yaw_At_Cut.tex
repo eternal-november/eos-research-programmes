@@ -1,0 +1,79 @@
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\title{A reserved local view can supply a yaw bound without a depth read}
+\date{}
+\begin{document}
+\maketitle
+\paragraph{Decision and interface.}
+The route still consumes the same \href{https://github.com/eternal-november/eos-research-programmes/pull/1072}{\#1072}
+paired-anchor test: a qualified relative half-angle tangent
+$t=\tan(\theta/2)$ in $[0,U]\subseteq[0,1/10]$ must guarantee
+directional clearance $21/10$. The isolated body starts with a
+far view. A reserved straight inspection rail can obtain a near
+frame before the route choice, without giving permission to
+enter the crossing. The old anchor evidence, known marker identity,
+camera-to-body alignment, acquisition and target-cut mapping, and
+a physical hold through the action are separate premises. The
+fixture uses a calibrated fiducial panel independent of the obstacle:
+its orientation fixes the reference axis; its rays do not say the
+passage is empty. A known initial alignment ties the one observation
+to the old-to-new rotation. No roll, pitch, intervening orientation
+change, or registration uncertainty is admitted in this calibration
+model.
+
+\paragraph{A sufficient source law without center depth.}
+Use a known square pattern with half-size $a=0.1$ m centered on the
+principal row, focal length $f=500$ px, and two sides at opposite
+yaw offsets. One visible top or bottom point per side is enough.
+Their positive vertical magnitudes obey
+\[
+ v_F=\frac{fa}{D+a\sin\theta},\qquad
+ v_N=\frac{fa}{D-a\sin\theta},\qquad
+ \sin\theta=\frac f2\left(\frac1{v_F}-\frac1{v_N}\right).
+\]
+Thus depth $D$ cancels. The upper sine bound takes the smallest
+far-side magnitude and largest near-side magnitude in their
+closed half-pixel enclosures. Closed bins conservatively include
+ties. At the near zero-yaw view both reported magnitudes are
+$50$ px and $\sin\theta\le1000/9999$. Sine is strictly
+increasing on the one-sided chart, so $U=3/40$ is a valid
+rational bound and passes the unchanged directional test. The
+far identical magnitudes of $10$ give no useful improvement
+over the physical prior. Missing a corner is harmless in this
+centered model if a same-side opposite corner remains.
+Losing an entire side creates a distinct inference obligation.
+
+\paragraph{Source check and discriminator.}
+The experiment reuses the pinned EGL/Mesa context and program
+utilities from \href{https://github.com/eternal-november/eos-research-programmes/pull/766}{\#766},
+but uses an authored color vertex and fragment program, not a
+Gazebo camera or stock fiducial tracker. It rasterizes four
+identity-coded one-pixel beacons, reads the actual RGBA framebuffer,
+and extracts the integer positions from colors. All six captures
+agree with an exact rational pinhole oracle. The same far pixels
+occur for both $t=0$ and $t=9/100$, even at the same far distance
+$5$ m. The latter allows a wall as close as $2099/1000$ in
+the paired-anchor fixture, so a policy seeing only the far
+frame cannot soundly authorize both. The reserved approach gives
+a view at $1$ m with different pixels. Mask variants are missing
+detections by construction, not a model of native occlusion.
+An independent exact nonlinear check uses all visible pixel
+coordinates with unknown positive depth: no $t>3/40$ fits
+the favorable near cases and $t=9/100$ fits each claimed
+ambiguous case. This directly checks the information distinction,
+not a smaller numeric bound from ignoring other available evidence.
+
+\paragraph{Joined outcome and limits.}
+A ten-arm two-lane SQLite fixture admits the low-yaw continuation
+with the timely permitted approach, including one missing corner.
+It refuses the high-yaw case and withholds for an unpermitted
+approach, missing side, late frame, wrong incarnation, unqualified
+alignment, or expired occupancy hold. The independent lane is
+unchanged in all arms. An equally informed direct image policy
+matches these outcomes. A camera approach actually needs reachable
+and authorized motion, scene and calibration qualifications,
+and time to deliver the frame. The authored layout, lane effects
+and capture schedule do not establish those physical guarantees
+or independent mission acceptance. Image identity and occupancy
+are not consequences of the projective equation.
+\end{document}
