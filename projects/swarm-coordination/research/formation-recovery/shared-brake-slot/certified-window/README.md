@@ -1,0 +1,2 @@
+# Certified shared-brake service windows
+Run `sh result/replay.sh` from a capsule with the pinned files placed at the relative paths in `result/PINS.tsv`. Uses Python 3, SQLite, Git for blob pins and a C++17 compiler. Lean 4.36.0 with Mathlib checks the stable algebraic pieces. `EXPECTED.txt` audits support and interval samples against exact independent causal search. `NATIVE.txt` records the paired actual subprocess outcomes and the two expressly relaxed controls. Trace horizons are discrete source cuts. No unsafe motion is sent to the actuator.
