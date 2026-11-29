@@ -1,0 +1,70 @@
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\begin{document}
+\title{When ordinary shared-state replanning absorbs a bounded recovery result}
+\maketitle
+
+\paragraph{Reference and scope.}
+Faruq et al.'s \href{https://www.cs.ox.ac.uk/david.parker/papers/taas-stapu.pdf}{STAPU}
+uses local robot Markov models, shared state variables and replanning
+from observed progress and failures (Definitions 9--10 and
+Section 6). Its displayed joint transition factors the local
+outcomes. A correlated fault cannot be encoded as independent copies
+of its marginal events: the reduction here uses one shared environmental
+transition with the actual source timing. This is an exact matched
+shared-state calculation, not execution of STAPU or a conclusion
+about all of its possible extensions.
+
+\paragraph{Qualified local information.}
+Use the four declared source futures of the frozen companion.
+At the early cut and then at the late cut, one family of
+outcomes is supplied by the selected plant transitions: either
+a real blocker is present and visible, or the next joint choice
+precedes its occurrence. There is no earlier present-state bit
+containing the future outcome. Every one of the 60 reachable
+belief cells at cut bound 6 is a singleton with qualified local
+telemetry. An ordinary fully observed finite-state calculation can
+therefore match the selector without granting advance knowledge.
+Write $e_N,e_S,l_N,l_S>0$ for the probabilities of early north,
+early south, late north and late south, summing to one. At bound 5
+the early branches can be solved independently, but the late ones
+share a decision and require opposite turns. Thus the exact maximal
+joint completion probability at 5 is $e_N+e_S+\max(l_N,l_S)$.
+At 6 the common policy settles every branch. Strictly positive
+weights make probability one equivalent to success in all four
+admitted histories; no measured probabilities are assumed.
+
+\paragraph{Withheld source observation control.}
+Keep the plant and timing unchanged, but withhold the exit/grant
+indication through the end of cut 3. There are now 49 reachable
+information cells, with up to three compatible source states.
+By deadline 5 a source-legal exit at the decisive cut cannot be
+guaranteed enabled from the same visible states for either blind
+orientation. A separate design arm enables an effect-local guarded
+exit attempt: a bad orientation safely spends the cut as an actual
+idle transition, not as a fictitious successful exit. This reaches
+at most $\max(e_N+l_N,e_S+l_S)$ by 5, and achieves that bound by
+committing to one direction. At deadline 6 the same bound is
+achievable with or without the guarded attempt; a report at cut 4 is
+still too late to rotate from the wrong orientation and meet it.
+A direct fully observed calculation claiming all four now would be
+using evidence actually withheld. The independent carrier's useful
+source move at cut 2 is unchanged.
+
+\paragraph{Checks and limits.}
+The selected RWARE primitive outcomes supply the exact finite support.
+A fully observed and a filtered-observation dynamic program use
+rational arithmetic. The uniform case gives $(3/4,1)$ for the
+qualified controller and $(0,1/2)$ for the withheld controller at
+deadlines $(5,6)$; a source-local counted refusal raises the first
+withheld value to $1/2$. Exact formulas are checked on all 35
+strictly positive eighth-grid laws. The withheld sensor regime and
+permission to make a safe refusal are declared controls, not native
+communication traces or a deployed actuator guarantee. The
+architecture implication is that a new selector alone does not
+advance this target. A competitive mechanism must earn current
+evidence or change lawful execution powers; the guarded attempt
+helps partial service but does not re-establish a worst-case bound.
+This neither opens the independent companion trial nor establishes
+base I1 advancement.
+\end{document}
