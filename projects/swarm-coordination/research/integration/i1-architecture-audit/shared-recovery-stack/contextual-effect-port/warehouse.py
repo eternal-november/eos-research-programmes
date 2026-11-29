@@ -16,6 +16,7 @@ from coupled import invoke,prospect,ORDERS,CASES,Adapter
 from stack import Duty,certifies
 from source import OLD
 from runtime import export,ContextualPort
+from joint_export import qualified_tables
 
 @dataclass(frozen=True)
 class Revision:
@@ -54,8 +55,7 @@ class Warehouse:
         ids=list(product((False,True),CASES))
         # Original authored source-cover function executes actual pinned native
         # motion to predict consequences on the allowed local state/branches.
-        tables={p:{h:prospect(view,order,*h,self.limit) for h in ids}
-                for p,order in ORDERS.items()}
+        tables=qualified_tables(rev,view,ids,ORDERS,prospect,self.limit)
         bindings={a:(rev.lease, ORDERS[a], rev.law) for a in tables}
         return export(rev,duty,t,5,ids,tables,Row,bindings)
     def execute(self,ctx,action,t):

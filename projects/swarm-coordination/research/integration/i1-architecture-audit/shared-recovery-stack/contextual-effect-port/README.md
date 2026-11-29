@@ -57,6 +57,17 @@ unknown exogenous context changes, omitted joint constraints or arbitrary
 new native dynamics. See Source_Cover_Qualification.tex and the pinned
 per-effect replay.
 
+## Shared native source assembly
+
+The warehouse caller and side-duty evidence are composed from one
+qualified joint occurrence graph before the common selector receives an
+offer. Do not pair local successes by time, independently choose a
+forecast for each duty, or infer compatibility from the local images.
+The normal form retains the source revision, common prepared order and
+same-history binding. Joint_Source_Assembly.tex distinguishes this
+installed port from the separate Contextual Composition pool projection
+and records where a new actual source or effect proof is required.
+
 [959]: https://github.com/eternal-november/eos-research-programmes/pull/959
 [979]: https://github.com/eternal-november/eos-research-programmes/pull/979
 [980]: https://github.com/eternal-november/eos-research-programmes/pull/980
