@@ -5,7 +5,8 @@ then the [installed recovery selector and effect adapters][959]. The
 adapter exports the current qualified binding and a whole keyed source
 cover; the port uses that cover for both existing decisions. The [causal
 policy catalogue][980] is the corresponding rule for future
-observation-dependent branching, not a second policy used by this port.
+observation-dependent branching. CausalPort now uses that same pinned
+catalogue at each individual effect.
 
 Use ContextualPort as the consuming entrypoint. Do not call a planned
 source operation directly, or refresh authority and send the old plan
@@ -24,6 +25,24 @@ From the extracted root run result/verify.sh with Python 3, Git, and the
 original warehouse numerical dependency (NumPy). This port does not
 cover scripts or writers not routed through it. No performance or
 overall acceptance claim is made.
+
+## Policy admission for changing contexts
+
+For a context that can change during execution, use CausalPort. Do not
+submit a multi-effect script through the old static adapter. The port
+holds the complete causal decision map, passes only the certified one
+effect to the owner at each cut and restricts to the actual qualified
+prefix before the next cut. An owner checks the captured stamp; refreshing
+only the stamp is not a substitute for rechecking the policy.
+
+Supply a qualified cover of every declared possible future context while
+the effect's safety or service obligations are live. Compile one common
+policy through those covers, not independent plans with the same first
+command. A missing cover must block the earlier commitment. A later
+refusal can be too late to preserve physical safety. These are admission
+conditions, not a fault catalogue or an automatic discovery of changes.
+See Per_Effect_Consumption.tex and PER_EFFECT_PINS.tsv. The programme
+Space bundle includes a separate cold replay for this per-effect wiring.
 
 [959]: https://github.com/eternal-november/eos-research-programmes/pull/959
 [979]: https://github.com/eternal-november/eos-research-programmes/pull/979
