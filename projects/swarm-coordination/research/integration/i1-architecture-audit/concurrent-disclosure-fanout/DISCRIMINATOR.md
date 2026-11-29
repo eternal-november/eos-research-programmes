@@ -1,0 +1,3 @@
+# Concurrent recovery: one authorization group is not one physical receipt
+
+Prior per-recipient native charging was established in the Nov 25 source study. Do not claim it as a new result. New discriminator: two live named effects in one world, one installed disclosure group, same issuer and served older diagnostic. A native broker callback opens only the corresponding effect owner's current qualified gate. Compare fixed split ownership, additional timely sender byte, strictly-expired old debit if deadlines permit, and genuinely shared receiver with two qualified effect rights and two owned local units. Include stale second right and one-unit local gate negatives, exact same-information assignment, and idempotence. No change to physical RF laws or independent I1 cases.
