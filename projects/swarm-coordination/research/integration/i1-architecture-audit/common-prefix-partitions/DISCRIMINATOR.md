@@ -1,0 +1,3 @@
+# Common prefixes under two qualified future routing modes
+
+Fix one byte per sender after four independently delivered older diagnostics; keep four report targets and the active one hidden. Early sender eligibility is separated by X. After actual initial commits, a versioned model installs late Y or Z; its real native mode receipt gives only the mode. Check all four rigid prefixes against both modes and all active banks, two authorized deferrals at the same recovery count, one same-time route grant preserving owned byte budgets, and loss of the receipt under the strict effect guard. Fair exact baseline is independent per-mode matching plus one shared prefix, not a clairvoyant pair of prefixes. Native effects tested are held-in and not independent I1 evidence.
