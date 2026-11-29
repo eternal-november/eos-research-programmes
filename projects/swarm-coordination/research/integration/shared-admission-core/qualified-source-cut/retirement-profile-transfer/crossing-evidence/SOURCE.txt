@@ -1,0 +1,32 @@
+Development checkpoint, not an independently selected mission.
+Use RWARE inputs isolated.py and native_source.py from Space item 747 (#951).
+Use the six upstream RHCR files from #952 (Space item 748, SOURCE.txt).
+Run:
+  python3 replay.py /path/to/item747 > py.out
+  diff -u PY_EXPECTED.txt py.out
+  sed -n 's/^native input //p' py.out | python3 run.py /path/to/pinned/RHCR > cpp.out
+  diff -u CPP_EXPECTED.txt cpp.out
+Python uses native selected RWARE step with the existing headless graph
+shim, limited to one moving arc per weak component. Both concurrent moves
+at the service cut are disjoint. A loaded old robot is natively vetoed by
+a standing shelf; an unloaded robot is allowed. Both follow the same
+command sequence, end at the same pose with the gate empty, and differ
+on gate visits at ticks 12--14. Load status differs, so the equivalence
+is for the declared pose/report projection, not all simulator state.
+At the tick-15 cut, the actual RWARE histories are checked by RHCR's
+selected native reservation builder for arrival at 16 or 17. The budget,
+authentication, and timing of delivering outcome evidence are not modeled
+yet. The current fixture simply controls whether the receipt is qualified
+at the decision, and checks the same-information reference independently
+by enumerating complete possible histories. Next test transport and joint
+release, with stale/wrong identity selected by fields rather than labels.
+
+Extended chain: run sh replay-all.sh /path/to/item747 /path/to/pinned/RHCR.
+Item 747 contains the selected SubT replay wrapper and the exact six upstream
+sources checked by extract_radio.py. Prior work: #950, #951, #952 and
+development checkpoint in Space item 749. The same replay uses matched native
+RWARE motion, the RHCR carry check and the SubT accounting and callback,
+with authored case clocks and routing. A C++17 compiler, Python 3, NumPy and
+Python SQLite are required. Evidence.lean checked in AXLE (Lean 4.36.0,
+Mathlib). Do not read the preliminary pending-delivery remarks above as
+describing joined.py; that paragraph describes only replay.py.
