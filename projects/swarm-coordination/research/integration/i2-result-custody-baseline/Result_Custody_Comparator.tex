@@ -1,0 +1,57 @@
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\section*{An opportunistic network is not an archive of exact past effects}
+
+\paragraph{Qualification.}
+The authors' \href{https://arxiv.org/abs/2309.15975}{MOCHA}
+architecture supports peer-to-peer opportunistic transfer, so a baseline
+that can only wait for the entire base-station link to recover is too weak.
+We executed selected, pinned MOCHA header, database, payload, sync-server
+and sync-client functions with a headless time/transport adapter.
+At this commit the stock server advertises the latest value of each
+topic and the stock client selects newer values. These are useful
+semantics for disseminating a current state, not a named historical result.
+This is a check of the ordinary noncolliding protocol path, not a field
+or ROS stack result. The serialized counts are application bytes only;
+no UDP, ZeroMQ, busy-wait, retransmission, authentication, RF, or
+motion time is inferred from them.
+
+\paragraph{Matched cut.}
+Two successive authorized contacts, producer to relay and relay to
+base, are sufficient for a current status packet. If an earlier exact
+result and a newer status share its topic, the stock selected path
+returns 47 application bytes per contact and sends the status, while
+keeping the exact result on the producer. Its receiving observations
+are identical when that earlier result never existed. No loss, queue
+race, clock reset or exceptional input is needed. This distinguishes
+the expected latest-state service from the proposed exact-result
+requirement; it is not a performance win against a fair baseline.
+
+\paragraph{Controls and resource.}
+Advertising all headers and pulling exact missing entries gives both
+results at 77 bytes per contact in the two-message case (107 when a third
+new status accumulates). A separately named topic gives both at 77
+bytes even under the third update in this single-duty fixture. An
+ordinary application bundle keeps both at 59 bytes while it is the
+latest packet; a plain new status on the same topic displaces it.
+Carrying the old result in the newer bundle also costs 59 bytes and
+works without a new transport algorithm. The last baseline deserves
+the same rights to read, forward and keep the result as the candidate.
+Bundling is not free if source privileges are separated, receipts have
+different lifetimes, or another dependency cannot wait for a shared
+contact. No benefit over an ordinary hold/carry or selective named
+transfer is claimed here.
+
+\paragraph{I2 boundary.}
+The \href{https://superintelligence.jpl.nasa.gov/public/documents/papers/PlanRob-2020-Planning-and-Optimization-for-Multi-Robot-Planetary-Cave-Exploration.pdf}{JPL
+cave planner} already couples planned mobility with information-consistent
+exchange and data mules. The \href{https://arxiv.org/abs/2206.02245}{ACHORD}
+stack adds buffer and link observations, relays, acknowledged
+data and per-topic rate limits; its data-transfer ACK is not the
+physical effect witness from I1. A fair changed-reachability/changed-contact
+case should give these alternatives real resources and typed result
+custody, including appropriately timed mulling and pre-positioning.
+The current fixture certifies neither their joint mission feasibility
+nor any result about learned maps, exact deadlines, or egress.
+\end{document}
