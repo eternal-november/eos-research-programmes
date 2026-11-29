@@ -1,0 +1,78 @@
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\title{An exact sender calendar with contiguous effect windows and old rolling debt}
+\author{}
+\date{2026-11-29}
+\begin{document}
+\maketitle
+\paragraph{Scope.}
+One issuer has $C$ bytes of native rolling send allowance.
+Older accepted work has already paid actual debits at known
+prior timestamps. Every current required job is one byte
+and has one complete contiguous release/deadline interval
+of integer cuts where its route and effect are qualified.
+All those sends have viable RF and receive budget; the
+fixture uses a single recipient and the same debit history.
+No other attempts occur. An exact schedule under these
+hypotheses is not a guarantee under unknown extra traffic,
+variable packet sizes, receiver faults, or hidden gaps in
+effect qualification.
+
+\paragraph{Exact interval law.}
+Let $x_t$ denote additional attempts to plan at cut $t$,
+and $X_t$ the cumulative count before cut $t$. For each
+contiguous interval $[a,b]$, let $D(a,b)$ count jobs whose
+entire availability intervals lie within it. Then the
+necessary slot condition is
+\[
+ X_{b+1}-X_a \ge D(a,b).
+\]
+It is also sufficient to assign jobs to the proposed
+integral profile. In
+\href{https://doi.org/10.1112/jlms/s1-10.37.26}{Hall's condition},
+take any subset of jobs and split the union of its allowed
+cuts into disjoint contiguous components. Every job's
+availability lies in one component. The slot condition
+supplies at least the number of selected jobs in every
+component, so their full union meets Hall's bound.
+Match the jobs to actual slot copies once a profile is found.
+
+At each cut $t$ the pinned window of width $w$ retains
+charges at age exactly $w$. If live old debt counts $u_t$,
+require
+\[
+ X_{t+1}-X_{\max(0,t-w)} \le C-u_t.
+\]
+With $X$ nondecreasing and its total increment fixed to
+the number of jobs, everything is a difference constraint.
+All weights are integral; any feasible constraint graph
+has an integral solution by longest-path relaxation with
+a virtual zero source. A positive cycle certifies infeasibility.
+This uses standard
+\href{https://doi.org/10.1090/qam/102435}{shortest-path relaxation}
+with signs reversed. Both feasibility and assignment are
+polynomial in the explicit number of cuts, not necessarily
+in the bit length of an exponentially long implicit
+time interval. Exhaustive direct scheduling agrees on the
+tested finite calendars. This is not a planner speedup claim.
+
+\paragraph{Pinned joined replay.}
+One older byte is served at tick 0. At tick 9 it has
+strictly expired from the eight-tick debit window. The
+flexible new report A is qualified at ticks 9 through 19,
+and urgent B only at 10. An early-send EDF rule spends
+the only byte on A at 9 and B cannot use it at 10, although
+a legal schedule exists. The exact planner waits, sends B
+at 10 and A at 19; both reach and each qualified effect is
+credited. Tightening only A's last permitted cut to 18
+makes the schedule impossible at cap one: B at 10
+precludes A at 9 and through 18. In the selected native
+broker a trial at 18 misses, while a second byte restores
+both by their unchanged qualified deadlines. The exact
+receiver timestamps and expiry rule come from the selected
+pinned native source; time windows and application-level
+effect scope are authored. Old work is never delayed
+or dropped. Lean checks the concrete epoch-cut obstruction
+and a cycle inequality. This is held-in evidence rather
+than independent I1 acceptance or field transport recovery.
+\end{document}
