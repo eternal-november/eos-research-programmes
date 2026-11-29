@@ -1,0 +1,2 @@
+# Source evidence and service credit across the same two-supplier controller
+From the capsule root: `sh result/replay.sh parent`. Requires Python 3 with NumPy, C++17, and Git for blob pins. The parent tree is the exact selected sources and controller from PR #959. The collector records serialized process calls, read-only before/after native state and actually observed adapter results. The evaluator imports no controller or policy. Outcome comparisons and deliberate rejected trace edits run solely on captured data. No patched fault guard was exercised.
