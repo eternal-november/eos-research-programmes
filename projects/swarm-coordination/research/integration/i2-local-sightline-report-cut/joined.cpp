@@ -17,6 +17,7 @@ int main(){
    else assert(courier.go(inspection,30));
    if((arm=="hold"||arm=="direct")&&courier.body==alt)courier.committed=true;
    auto read=[&](){return beaconFromRelay(courier.body,shutter);};
+   const int atIndependentCut=courier.body==alt?4:2;
    const bool first=read();
    assert(first==!shutter);
    auto reenter=[&](){
@@ -70,7 +71,7 @@ int main(){
        return projected;
      };
    }
-   w.b.pose_update_f=[&](auto id){return std::make_tuple(true,Pose{id=="Base"?p[1]:(id=="P"?p[0]:p[q])},now);};
+   w.b.pose_update_f=[&](auto id){return std::make_tuple(true,Pose{id=="Base"?p[1]:(id=="P"?p[0]:p[now==30.?atIndependentCut:q])},now);};
    std::string payload;
    w.app.callbacks["Base:7"]=[&](auto source,auto,auto,auto bytes){payload=bytes;assert(source=="P"||source=="Q");++w.recv;};
    auto place=[&](int i){if(i){tr.poses["probe__breadcrumb__1__static__"]=Pose{p[i]};tr.UpdateIfNewBreadcrumbs();}};
