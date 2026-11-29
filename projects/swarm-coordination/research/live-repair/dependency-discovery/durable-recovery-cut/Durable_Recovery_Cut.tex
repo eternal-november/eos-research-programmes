@@ -1,0 +1,80 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\title{Restarting a Live Dependency Check after Journal Compaction}
+\begin{document}
+\maketitle
+
+\paragraph{Law.} A checkpoint is an incarnation and certified source cut together
+with the answers and the complete observation paths that established them.
+For a deterministic snapshot query, equality of the facts on its old
+observation path preserves both the answer and the entire path, including reads
+of absent keys. This follows by induction on queries: the first read agrees,
+so the same continuation is selected. \texttt{Restart\_Cut.lean} checks this
+for arbitrary well-founded read trees. In contextual-composition terms the
+export covers the declared snapshot queries, not all tests a future context
+could add. The unchanged path is what allows the same result to be reused in
+another admitted snapshot.
+
+To discharge the equality obligation after a gap, let $e$ be a single source
+incarnation, $s$ the saved cut, $t$ the current snapshot and $L_t(k)$ the last
+revision of key $k$ as of $t$, with deletion treated as a revision. A qualified
+index promises that $L_t(k)\le s$ implies equality at the two cuts, even if no
+row is represented for $k$. Requery exactly the saved consumers joined to the
+keys with $L_t(k)>s$. A modified route is itself such a key; rerunning the
+consumer registers the newly selected cue even when it is absent. The index may
+coalesce repeated revisions of a key for this purpose. A monotone freshness
+floor is advanced atomically with pruning; a checkpoint older than that floor
+cannot use negative evidence from the index. This is not an excuse to discard
+deletions or reinterpret a replaced publisher's sequence numbers as progress.
+A source restore or change of interpretation needs a new qualified identity or
+a separate transport proof. Value changes that subsequently revert still
+invalidate here; no claim of minimal rereads.
+
+\paragraph{Joined execution.} The reference reuses the checked source query
+and the separately owned brake effect. The observer persists values, forward
+paths, reverse index and certified cursor in one SQLite transaction. Actual
+process exits before that transaction commits or just after it do not expose a
+mixed image. Source compaction removes the ordinary journal, not the latest
+mark of a deleted key. After a restart the source query qualifies an old named
+receipt, a fenced retry, or neither. In 60 executions (four histories, three
+restart cuts, five observers), exact old receipt and final brake were achieved
+only in the two intended on-time cases. When a different native purpose
+consumed the slot, the adapter withdrew the selected cue at the same supplier.
+A late cue could repair the cached query but did not authorize a retroactive
+decision. The other simulated actuator independently stopped while no observer
+process was present. The source describes a cut, not a future hold; the native
+current guard still owns effect authorization. This does not make the cache
+commit and actuator atomic.
+
+\paragraph{Comparator and costs.} A direct indexed join, a per-key revision
+validator, a fresh recomputation and journal replay with fallback are matched
+against the same evidence. In the sparse 1024-task case after journal
+truncation the changed-key index returned two marked keys, joined to two
+dependency rows, and reread two facts; the direct indexed method matched
+the decision and these counts. Per-key validation used 2048 revision
+point reads; both full rechecking and the missing-journal fallback reread
+2048 facts. With the original prefix intact, the journal also reread only
+two facts and consumed fourteen event rows. A dense change forced all
+1024 snapshot evaluations, and a discarded revision prefix or changed
+incarnation forced full requalification. This is not a new algorithmic
+advantage over a conventional implementation of the same index.
+
+Each changed source fact writes an ordinary journal entry and one latest-key
+entry in the indexed source, with indexes on key and revision. Journal-only
+and full comparison algorithms do not inherently require that extra publisher
+index. Reclaiming the journal is possible without invalidating an old
+checkpoint only while the independent index still covers it. The range index
+can be large across many distinct changed keys, including tombstones; a
+fixed space limit can expire old checkpoints and require more recovery work.
+The consumer maintains one value and at most two dependency incidences per
+task here, plus the inverse SQL index. Setup and work to recover after a
+failed commit are not free. Reported counts are rows and requests, not device
+latencies, so no deadline or service gain follows merely from the counts.
+
+\paragraph{Boundary.} No changed-key summary proves arrival order or a past
+deadline from the endpoint facts alone. To serve such queries, retain those
+facts in the modeled interface or preserve their history separately. The
+evidence adapter and durable database semantics are explicit assumptions; no
+distributed snapshot protocol, hardware timing, independent transfer, or R2
+acceptance is claimed.
+\end{document}
