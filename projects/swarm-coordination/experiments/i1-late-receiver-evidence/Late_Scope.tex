@@ -1,0 +1,71 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\title{Replacement obligations when receiver evidence can expire in flight}
+\begin{document}
+\maketitle
+\paragraph{Question and kernel.} Can a common installed receipt encoder
+guarantee the exact pair when receiver evidence survives and still guarantee
+the exact older receipt if that evidence becomes unavailable after the sender's
+last admissible observation? The admitted family has two independent immutable
+named results \(H\in\{0,\ldots,16\}\), \(Q\in\{0,\ldots,15\}\), a fixed
+one-byte delivery opportunity per active receiving bank, and a previously paid
+unrelated health report carrying \(H\bmod2\). The sender knows the two results
+but not the late receiver change. At decoding the bank knows whether its
+observation remains qualified. Sender, addresses, slot and meaning of the
+format are fixed; no distinguishing transport metadata, other observable
+copy, or sender feedback is available at the lost bank. This isolates
+evidence loss, not altered physical results, adaptive addressing, actuator
+authority, or arbitrary simultaneous local operations.
+
+\paragraph{Composition law.} A receiver context consists of its admitted
+histories, available qualified view, and required answer. A common encoder
+works across these contexts exactly when it never merges histories admitted
+together in any context with equal views but different answers. Equivalently
+a finite common code properly colors the union of the context-specific
+confusability edges. This is a criterion for a fixed sender view and
+observation cut, not a claim about finding the smallest encoding efficiently
+or about whether an adapter can enforce that view. \texttt{Encoding\_Context.lean}
+checks both directions for arbitrary admitted supports.
+
+\paragraph{Joint obstruction.} The loss context requires different codes
+for different \(H\)'s. For equal \(H\), the stable context has the same parity
+and requires different codes for different \(Q\)'s. The union therefore
+requires 272 symbols, even if silence adds a 257th symbol. Independently,
+each spec is feasible; the stable parity fibers have 144 and 128 pairs,
+and the lost bank requires only 17 possible older results. Status awareness
+at the receiver cannot remove this joint lower bound. See
+\texttt{Late\_Loss.lean}. If support is restricted by independent evidence,
+the edges can change: for example, if late loss is independently known to
+occur only when \(H=16\) or \(H\bmod2=Q\bmod2\), the usual pair code suffices
+in both contexts, without changing either marginal set of values. Adding
+history \((H,Q)=(1,0)\) to that lost support restores a collision with
+\((0,0)\). That is an analytic witness, not an assumption about the replay.
+
+\paragraph{Matched coverage alternatives.} A parity-based code returns
+\(Q\) under its own registered format even after loss and returns \(H\) too
+in the singleton top block; otherwise the old exact result is withheld.
+A sound older-first code always reaches \(H\) and can answer both for
+254 of the 272 pairs without using parity. This is optimal for forced-byte
+delivery: the disjoint codebook of each \(H\) with \(k<16\) symbols needs a
+nonsingleton code class, yielding at most \(k-1\) singleton answers; with
+\(k=16\) there may be 16. The sound exact-partial task lets the decoder abstain
+but not guess. A tiny dynamic program verifies 254 (256 if silence is
+distinguishable). The conditional \(Q<15\) alternative gives both for all
+255 pairs of its smaller declared family; that does not solve the original
+family. Lastly an independently retained, currently authorized local
+parity copy reinstates both after a single journal rollback at no extra
+wire byte; it is an extra installed storage and permission dependency.
+It cannot reinstate them after revocation or a common restoration of both
+journals. A conventional implementation with these same interfaces has
+the same upper bounds and available constructions.
+
+\paragraph{Development execution.} Results are from the pinned selected
+broker accounting and callback path, real simulated motions with durable
+named receipts, and actual SQLite restoration after the qualification
+packet, with independent permission checked at receipt time. Later
+authority and topology, local write/restore ordering, exactly which
+journal is protected, and the receipt access interfaces are authored.
+This is coverage evidence for one family and does not qualify a
+production backup, arbitrary race behavior, architectural superiority,
+or independent mission acceptance.
+\end{document}
