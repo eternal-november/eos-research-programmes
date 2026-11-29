@@ -76,6 +76,9 @@ class ContextualPort:
         survives,why=self.carry(prepared,now,cut)
         return (Plan(now,prepared.action,cut) if survives else self.plan(now,cut)),why
 
+    def current_context(self, cut):
+        return self.source.context(cut)
+
     def commit(self, now, action, cut):
         return self.source.execute(now,action,cut)
 
@@ -83,7 +86,7 @@ class ContextualPort:
         # The physical adapter owns serialization through the first
         # consequential issue; no user-supplied selected action reaches it.
         with self.source.effect_boundary():
-            now=self.source.context(cut)
+            now=self.current_context(cut)
             choice,why=self.rebind(prepared,now,cut)
             if choice is None:
                 return self.source.independent(now,cut),None,why

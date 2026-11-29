@@ -9,13 +9,14 @@ import fcntl,json,sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'pinned'))
-from native import CAP,start,view,transitions
+from native import CAP,start
 from catalogue import Catalogue,Context
 from coordinator import plant,open_db
 from plant import connect
 from brake import step as native_step
 from causal_port import CausalPort
-from future_cover import JointCover
+from source_qualification import QualifiedCatalogue
+from checked_source import certified_default,INTERFACE
 
 def projection(v):
     if v[0]==2:return (v[0],v[1],None,v[3])
@@ -23,12 +24,12 @@ def projection(v):
 
 @dataclass(frozen=True)
 class Live:
-    catalogue: object
-    belief: frozenset
+    ports: object
     view: tuple
     schema: str
     effect_stamp: tuple
     law: str='fixed-964-transition'
+    belief: frozenset=frozenset()
     def pure_projection(self,prior):
         return projection if self.law==prior.law and (prior.schema,self.schema)==('timely','late') else None
 
@@ -41,9 +42,7 @@ class Actuator:
         assert plant(self.p,'replace',1,2)=='replaced'
         self.horizon=horizon
         self.crash=crash
-        self.uncovered_future=False
         self.schema='timely'
-        self.possible=start(False)
         self.paid=False
         self.refused=[]
     @contextmanager
@@ -68,11 +67,9 @@ class Actuator:
         # Only authorized context observations enter the epistemic view.
         # Current owner still checks actual grant separately at issue.
         key=(cut,(p,f),None if self.schema=='late' and cut==2 else mask,self.paid)
-        b=frozenset(s for s in self.possible if view(s,self.schema)==key)
-        native=Catalogue(Context('primitive-brake-transfer-964',self.schema,'declared',self.horizon))
-        names=('registered-source-law', 'unwarranted-future') if self.uncovered_future else ('registered-source-law',)
-        cover=JointCover(names,{'registered-source-law':native})
-        return Live(cover,b,key,self.schema,(slot,gen))
+        native=Context('primitive-brake-transfer-964',self.schema,'declared',self.horizon)
+        port=QualifiedCatalogue(certified_default(),INTERFACE,native)
+        return Live({INTERFACE:port},key,self.schema,(slot,gen))
     def step(self,cut,a,crash,stamp):
         # The actual effect owner rejects stale captured stamps. Never
         # refresh the stamp independently of the policy certificate.
@@ -88,8 +85,6 @@ class Actuator:
     def execute_one(self,ctx,a,cut):
         self.step(cut,a,self.crash and cut==1,ctx.effect_stamp)
         if cut==2:self.read_side()
-        self.possible=frozenset(n for s in ctx.belief for n in transitions(s,a,'declared'))
-        assert self.possible
         return True
     def independent(self,ctx,cut):
         # Protected side duty is separate; refusal is recorded and not
@@ -103,11 +98,15 @@ class Actuator:
         with self.effect_boundary():
             slot,gen,_=plant(self.p,'lease')
             self.step(cut,0,False,(slot,gen))
-            self.possible=frozenset(n for s in self.possible for n in transitions(s,0,'declared'))
+
+def stable_port(s,required):
+    proof=certified_default()
+    # Independent assembly specification, not an adapter report.
+    return CausalPort(s,required,{INTERFACE:proof},proof,start(False),4)
 
 def scenario(folder,grip,mode,crash,change_again):
     s=Actuator(folder,crash)
-    port=CausalPort(s)
+    port=stable_port(s,(INTERFACE,))
     executed,_,_=port.run(None,1)
     assert executed is not None and executed.action==1
     with open_db(s.j) as book:
@@ -154,8 +153,7 @@ def announced_gap(folder):
     # The adapter has announced an additional possible context whose future
     # service/containment certificate is missing, before the first action.
     # There is no claim the core inferred it from the active world.
-    s.uncovered_future=True
-    port=CausalPort(s)
+    port=stable_port(s,(INTERFACE,'unwarranted-future'))
     for cut in range(1,5):
         ev,_,_=port.run(None,cut)
         assert ev is None

@@ -44,6 +44,19 @@ conditions, not a fault catalogue or an automatic discovery of changes.
 See Per_Effect_Consumption.tex and PER_EFFECT_PINS.tsv. The programme
 Space bundle includes a separate cold replay for this per-effect wiring.
 
+## Source-cover qualification
+
+The assembly, not the source adapter, declares required native contexts
+and service deadline. Current belief is reconstructed at the port from
+an independently declared initial domain, qualified observation and source
+successor rules. An adapter cannot shrink the protected domain by sending
+selected raw histories. The policy checker consumes only approved source
+catalogues. Qualification checks primitive reflection and that exported
+residual classes have actual source witnesses; it does not certify
+unknown exogenous context changes, omitted joint constraints or arbitrary
+new native dynamics. See Source_Cover_Qualification.tex and the pinned
+per-effect replay.
+
 [959]: https://github.com/eternal-november/eos-research-programmes/pull/959
 [979]: https://github.com/eternal-november/eos-research-programmes/pull/979
 [980]: https://github.com/eternal-november/eos-research-programmes/pull/980
