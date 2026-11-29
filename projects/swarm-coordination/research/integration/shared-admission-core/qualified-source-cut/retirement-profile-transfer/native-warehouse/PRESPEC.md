@@ -1,0 +1,3 @@
+# Footprint supplier substitution
+
+Keep the complete #950 consumer and its two decision intervals fixed. Replace only the modeled scalar footprint source with the read of an actual RWARE protected cell plus a separate enforced one-step condition on legacy motion. Compare reflected outputs case by case, and the attained consumer classes in both directions. Run each old one-step branch in a fresh native prefix for the direct comparison before attempting successor entry. The comparison domain is one native mover per step and exactly the declared held-in linear-cut to cell-cut map. Do not claim preservation for other motion, controls, continuous occupancy, suppliers chosen independently, or histories with different obligations.
