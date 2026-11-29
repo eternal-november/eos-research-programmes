@@ -1,0 +1,94 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,hyperref}
+\title{Pointwise planar witnesses do not bound the retained anchor set}
+\date{}
+\begin{document}
+\maketitle
+\paragraph{Claim and index.}
+Even with known correspondences, a single planar rigid pose, equal
+positive residual radii, free translation, one directional wall
+query, and an arbitrarily narrow nontrivial continuous yaw interval,
+there is no uniform upper bound on the number of anchors that must
+be retained as raw constraints for that query. This is not a lower
+bound on bytes for every possible proof or on a solver's running time.
+It sharpens the distinction between the fixed-yaw Helly result in
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1071}{\#1071}
+and the particular continuous two-anchor geometry in
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1072}{\#1072}.
+The approximate point-congruence problem itself has classical
+\href{https://people.mpi-inf.mpg.de/~mehlhorn/ftp/CongruenceSimilarity.pdf}
+{geometric algorithms}; the witness here concerns evidence retention
+for a declared action, not novelty in point registration.
+
+\paragraph{Rational construction.}
+Put $R(t)=R_{2\arctan t}$ for $t\in[0,L]$, with any rational
+$0<L\le 1/10$, and use query $(R(t)p+q)_x\ge -S(a)$ where
+$p=(0,1)$, $S(t)=2t/(1+t^2)$, $a=L/2$ and $q\in\mathbb R^2$.
+Choose any positive integer $n$, put $h=a/n$, $s=h^2$,
+$A=(1+s/4)/2$, and $c_i=a+(i-1/2)h$ for $1\le i\le n$.
+Choose distinct old points $u_i$ of length $A$ from a short
+rationally parametrized arc in strictly increasing order.
+Their matched references are $v_i=-R(c_i)u_i$ and are distinct as
+well; for instance use old half-angle parameter $i/(1000n)$.
+An anchor requires $\|R(t)u_i+q-v_i\|\le1$. With $q=0$ its
+squared residual is
+\[
+ (1+s/4)^2
+ \left(1-\frac{(t-c_i)^2}{(1+t^2)(1+c_i^2)}\right).
+\]
+If $|t-c_i|\le5h/8$, this exceeds $(1+s/64)^2$.
+If $|t-c_i|\ge h$, it is less than one, since the denominator
+is at most $10201/10000$. Both strict polynomial margins hold
+for $0<s\le1/400$ and are checked in Lean.
+
+Use two additional calibration matches with old points
+$\pm (\eta/2)e_y$ and references $\pm(1-\eta)e_x$, where
+$\eta=s^2/(3\cdot128^2)$. At every yaw the two allowed translation
+disks have centers $\pm d$ with $1-3\eta/2\le \|d\|\le 1-\eta/2$.
+The disks contain zero. Averaging their squared-distance constraints
+gives $\|q\|^2\le 1-\|d\|^2\le3\eta$ and hence $\|q\|\le s/128$.
+No translation is fixed by assumption. In the high-residual
+interval of anchor $i$, this translation freedom cannot restore
+that match, by the triangle inequality. For $t\le a-h/8$,
+$S(a)-S(t)\ge h/8$, since $S'\ge1$ on $[0,1/10]$;
+this exceeds $s/128$, so the wall test holds using just the
+two calibration matches.
+
+\paragraph{Coverage and separating witnesses.}
+The closed intervals $[c_i-5h/8,c_i+5h/8]$ overlap and cover
+$[a-h/8,L]$. Together with $[0,a-h/8]$ this certifies all yaw
+values without silently dropping endpoints. The full set has
+a feasible pose $(t,q)=(0,0)$. After deleting just match $i$,
+$(t,q)=(c_i,0)$ satisfies both calibration matches and every
+other anchor since their centers are at least $h$ away, yet
+violates the wall test strictly because $c_i>a$.
+All $n$ selected matches are therefore necessary for a raw
+subset certificate, however narrow $L$ is.
+
+\paragraph{Replacement certificate and comparator.}
+For arbitrary fixed anchor geometry, at one yaw the translation
+disks and the strict bad halfspace are convex. If their joint
+intersection is empty, planar Helly gives either at most three
+disks with no feasible translation or at most two disks plus
+the bad halfspace with no bad translation. Thus an exact
+certificate can cover yaw by the domains of such labeled
+local sets. A witness may change across yaw; the relevant
+union must cover the declared domain, and a feasible pose must
+be checked separately. For rational data in this chart, a
+local domain is semialgebraic by eliminating the two
+translation variables; use true endpoint closure when
+assembling the union. Our constructed cover uses explicit
+closed subintervals and claims no general projection speedup.
+
+In the $n=4,L=1/10$ fixture the separate
+\href{https://www.microsoft.com/en-us/research/publication/solving-non-linear-arithmetic/}
+{QF\_NRA solver} declares the full unsafe query unsatisfiable
+after clearing the strictly positive rational denominators.
+It checks the zero pose and all four exact rational omission
+witnesses, plus all five local certificates using only the
+listed pair or triple. The rational margin sweep includes
+268,320 center checks, not a replacement for the continuum
+argument. No native supplier is known to guarantee these
+constructed tolerances. Neither field calibration nor
+independent acceptance follows.
+\end{document}
