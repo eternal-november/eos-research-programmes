@@ -1,0 +1,73 @@
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\begin{document}
+\title{When a dependent effect permits release at a different writer}
+\maketitle
+
+\paragraph{Question.}
+The \href{https://github.com/eternal-november/eos-research-programmes/pull/1111}{single-writer binding}
+uses a live authority and applies the dependent command in one transaction.
+That cannot by itself protect a resource that a second owner can
+rebind while the dependent command is still outstanding. An actual
+protected brake pulse is used as the consumer effect. Its one-slot
+external support demand and the support writer's rebind are modeled.
+The two stores never participate in one transaction.
+
+\paragraph{Contract.}
+Before making the offer visible, the support writer installs a hold
+on a specific resource incarnation for a named dependent effect.
+The consumer writer admits the effect only on that installed offer,
+while checking its own current authority and causal recovery
+continuation. The dependent effect or an authorized irrevocable
+closure can end the support demand; both are decided under the same
+consumer writer lock. The exact committed effect is recoverable
+from the consumer's durable record even after a worker exits before
+its reply. A closure installs a fence; a duplicated offer cannot
+reopen it. The support writer releases on one of these qualified
+terminal proofs, not a read that the effect had not yet happened.
+It must match the duty and resource incarnation. The consumer
+cannot close a duty merely because the other writer would prefer
+to have the resource; the cancellation arm has a separate grant.
+The modeled support requirement is only for this first dependent
+pulse. The proved suffix no longer depends on the old binding.
+
+\paragraph{Composition argument.}
+If a protected effect occurs, its offer was installed and its
+consumer had not yet fenced it. Any earlier release would require
+one of the terminal proofs. A committed proof can only follow the
+actual effect, and a closure proof excludes that effect. Therefore
+the hold remains valid at the actual effect, despite arbitrary
+interleaving of admitted commands at different writers. Duplicate
+messages cannot move a terminal consumer back to open. This
+argument requires unique, non-reused duty/incarnation identities,
+durable source logs, qualified channels, and complete mediation at
+both stores. It is not a cryptographic implementation or protection
+against physical failure of the held resource.
+
+\paragraph{Deadline obstruction.}
+At the support writer, a still-live consumer and an already-finished
+consumer with a lost reply can have the same local history. Rebinding
+by a deadline in both histories is unsafe if the live consumer can
+still lawfully use the old support. Waiting is safe but can miss the
+rebind deadline. A fresh observation of a live consumer also does not
+prohibit its next effect. A valid fence, a delivered terminal proof,
+or a trusted expiry that actually stops future effects changes the
+premise; ordinary waiting does not. Independent work need not be
+blocked by this residual dependency. This uses a reservation/fence
+protocol, not a claim that distributed transactions are new.
+
+\paragraph{Execution.}
+Run \texttt{sh replay.sh} from the unpacked archive. For a repository
+checkout, materialize \texttt{INPUTS.tsv} first. The source-pinned
+catalogue and effect body are preserved. The selection wrapper only
+moves the existing transaction begin out to a caller that binds
+the consumer's local offer and terminal state under that same lock.
+Two SQLite files and a separate effect worker run all permutations
+of rebind request, protected effect attempt, and proof query,
+crossed with both grants, crash mode, authorized closure, and
+proof delay. Evaluator reads of both stores are not inputs to either
+writer. Untested conditions include actual transport, clock drift,
+authority forgery, unmediated changes, and repeated resource epochs.
+This is a bounded two-writer source integration, not a named-stack
+run or I1 acceptance.
+\end{document}
