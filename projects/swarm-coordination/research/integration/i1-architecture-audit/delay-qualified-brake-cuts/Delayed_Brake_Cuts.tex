@@ -1,0 +1,125 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,hyperref}
+\title{One-cut brake observations preserve the optimum; two cuts need not}
+\begin{document}
+\maketitle
+
+\paragraph{Interface and scope.}
+Keep the discrete exclusive unit-brake model of
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1062}{\#1062}.
+This boundary fixes $(p,f,g)=(2,2,0)$ initially, at most one omitted
+actuation at a numbered cut, and a common five-cut stopping deadline.
+The integer $g$ is signed doubled relative gap. The requirement is
+both speeds zero by the deadline and $|g|\le G$ at every cut. A source
+speed sample obtained after acting on cut $t$ arrives before acting on
+$t+1+d$, where $d$ is a declared number of additional cuts. The controller
+can remember observations and its own actions, but cannot read the
+injected fault, evaluator state or the sample before it is due. It also
+needs the actual current lease to act; a correctly delayed historical
+observation is not current authority. Clipping an already stopped target
+is allowed. All ordinary coordinator replies are lost in the source run.
+No statement about continuous clearance or radio latency follows.
+
+\paragraph{One extra cut preserves both optima in the whole integer model.}
+For arbitrary equal positive initial speed $v$ and budget $k$, when
+$d=1$ only four sample values are needed: which target was faster,
+equal and moving, or both stopped. Choose either target initially.
+On an unequal sample command the sampled faster target. On an equal
+moving sample command opposite the preceding target. On a stopped
+sample, idle. This policy uses neither magnitudes nor numerical gap.
+
+In each pre-command state speeds differ by at most one. To see this
+while using a stale sample, inductively require that in every actually
+unequal state the next command targets its faster body. If the sample
+was unequal, the preceding command targeted that faster body by
+induction; now either the same inequality remains or speeds are equal.
+If the sample was equally moving, the other target is faster or the
+speeds remain equal. If the sample was stopped nothing can restart
+motion. Thus the induction closes, each nonerased attempt before stop
+makes progress, and the exact deadline is still $2v+k$ by \#1062's
+counting lower bound. At the last stop a repeated stale command may be
+clipped; the present statement assumes benign clipping.
+
+Group actual successful commands into pairs. If the first success of
+pair $i$ has sign $s_i$ and there are $\ell_i$ losses while imbalanced,
+its completed contribution to gap is $s_i(2+2\ell_i)$. Just after its
+balancing success, the controller repeats that balancing sign, since
+it still sees the earlier unequal sample. Before the next first
+success any losses while balanced flip the new candidate sign.
+Consequently adjacent completed-pair orientations alternate except at
+boundaries with an odd number of balanced losses. Such a boundary
+uses at least one actual omission. Nominal signed two-unit pair
+contributions split into at most one plus the number of balanced
+losses alternating runs; each run sums to absolute at most two.
+The last partial pair has nominal magnitude in $[0,2]$, for which
+the same run bound holds. Imbalanced losses contribute absolute at
+most twice their number. Summing gives $2+2k$ at every cut. The
+stronger-information lower bound in \#1062 still applies, so both
+optima are tight. Verify independently across the declared finite
+sweep and compare with direct same-information policy search.
+
+\paragraph{Exact same-deadline boundary at two extra cuts.}
+For $d=1$ the minimum $G$ is $4$, matching the no-delay lower bound and a
+concrete policy in this parameter regime. For $d=2$ the minimum is $12$.
+At the first three cuts no outcome is yet visible. None of the first
+three acts can be idle: losing a different nonidle cut would then leave
+fewer than four paid brakes. By exchanging targets, call the first
+command $A$. The prefix $AAA$ is impossible because three successful
+early commands clip the third attempt, and one late erasure then
+prevents stopping. With $ABA$, the case of a last-slot erasure and
+no preceding losses forces the fourth command to be $B$; with $ABB$
+it forces $A$. The first act succeeded in that forcing case, and
+that is the only past outcome visible at the fourth cut. For either
+prefix, erasure of the third rather than the fourth command then
+requires opposite targets at the fifth cut. Those two cases are
+indistinguishable there, because only the outcomes of the first two
+commands can be visible. So only $AAB$ survives, up to target exchange.
+
+After $AAB$ and a successful first command, a possible final loss
+forces $B$ at the fourth cut. If precisely the third command is erased,
+the first two $A$ commands succeed, and $B$ is needed at both of the
+last cuts. The forced trace of $g$ is $1,4,8,11,12$, proving the bound.
+Conversely, command $AAB$ followed by $B$, and at the last cut choose $A$
+if either of the first two $A$ commands is known to have been erased,
+and $B$ otherwise. The observations of the first two speeds suffice
+to decide this. Replay of all six possible histories checks that the
+policy stops in time and reaches no gap larger than $12$.
+
+\paragraph{Comparison and exact finite checks.}
+The reference uses a history-cell policy search over all known
+omission schedules, allowing an action only if every resulting view
+class has a continuation. Cells remember previous revealed samples
+and commands. The evaluator checks all actual states separately from
+that policy view. The one-cut rule above is not an optimistic success predictor: the
+latter can fail beyond this fixture. For $v=3,k=2$ and erasures of
+cuts $0,4$, extrapolating the previous command's success and applying
+the fresh state policy uses gap $8$ where causal direct synthesis
+guarantees $6$ at the same deadline. The finite exact results checked for
+$d=2$ and horizons $5,6,7,8$ are $12,8,6,6$; for $d=3$ horizon five is
+infeasible, and horizons six through eight give $8$. These comparisons
+do not extend the claim beyond the finite regime. The phase and gap
+limits are logically separate: waiting has physical cost. Lean checks
+all 27 three-action prefixes against all 243 suffix tables each in the
+\emph{stronger} information interface that reports exact omitted cuts
+through the allowed sample age, then checks one achieving table. No
+real speed observer can be stronger: its observations are computable
+from those same omitted cuts and the remembered issued commands.
+A small neighboring case, $v=1,k=1,d=2$, is already blind through
+all three minimal-horizon cuts. The fixed horizon lower bound is
+four; $A,B,B,A$ attains it and cap four with benign clipping.
+
+\paragraph{Source replay and the remaining evidence boundary.}
+The unchanged actuator performs the brake and owns the observed speeds.
+A harness starts the fixture at speed two, invokes an actual authorized
+observation, and buffers that result until its assigned delivery cut.
+An independent evaluator checks drift and the final source state.
+The controller issues effects under the current lease after two
+authority rebindings that preserve both target powers; the old timestamp
+is never offered as a lease. All six histories in each of the one- and
+two-cut delay arms stop within five cuts, attaining peaks $4$ and $12$
+respectively; the separate side actuator completes in all twelve.
+The four-slot neighboring control also stops in all five omission cases.\nThis is a source-level comparison of which observation is available
+at which decision. Delay and absence of retransmission are imposed by
+the harness, not measured on a transport. The equally informed exact
+reference ties, and independent programme acceptance remains open.
+\end{document}
