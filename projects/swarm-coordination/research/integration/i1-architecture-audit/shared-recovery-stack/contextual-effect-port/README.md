@@ -1,0 +1,30 @@
+# Contextual effect port for the shared I1 recovery stack
+
+Read the existing [live-amendment law and executable check][979] first,
+then the [installed recovery selector and effect adapters][959]. The
+adapter exports the current qualified binding and a whole keyed source
+cover; the port uses that cover for both existing decisions. The [causal
+policy catalogue][980] is the corresponding rule for future
+observation-dependent branching, not a second policy used by this port.
+
+Use ContextualPort as the consuming entrypoint. Do not call a planned
+source operation directly, or refresh authority and send the old plan
+unchanged. In this assembled execution the managed source lock serializes
+the relevant fault publications and command check/use. The effect owner's
+own grant governs the actual move or brake. A forecast is not a receipt.
+An independent action has a distinct path, obligation, and bound.
+
+Imposed_Contextual_Admission.tex identifies what was already solved, what
+is reused unchanged, and the limits of the installation. The warehouse
+and brake bridges demonstrate this wiring using the original source
+scenarios, not a new independent benchmark. SOURCE_PINS.tsv identifies
+the unmodified executable sources and proof artifacts. The complete cold
+replay bundle in the swarm programme Space includes the pinned sources.
+From the extracted root run result/verify.sh with Python 3, Git, and the
+original warehouse numerical dependency (NumPy). This port does not
+cover scripts or writers not routed through it. No performance or
+overall acceptance claim is made.
+
+[959]: https://github.com/eternal-november/eos-research-programmes/pull/959
+[979]: https://github.com/eternal-november/eos-research-programmes/pull/979
+[980]: https://github.com/eternal-november/eos-research-programmes/pull/980
