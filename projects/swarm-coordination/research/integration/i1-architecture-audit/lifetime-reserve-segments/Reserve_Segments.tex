@@ -1,0 +1,131 @@
+\documentclass{article}
+\usepackage{amsmath}
+\title{Carry saturated lifetime reserve across a fresh transport window}
+\date{30 November 2026}
+\begin{document}
+\maketitle
+\paragraph{Target.}
+Test F42 and the L3 effect-accounting interface on a task where
+the next report must pass both a rolling transport limit and a
+separately owned lifetime reserve budget. The report is still
+owed after path loss and operator restart. An earlier independent
+diagnostic may not be sacrificed. A transport window can expire
+without replenishing the bank that powered earlier attempts.
+The new report and the old transport are run against pinned
+SubT broker code. Battery state, refill, recognized bank access,
+and the per-charged-byte energy conversion are authored simulated
+laws. No claim is made about measured radio power or field
+batteries.
+
+\paragraph{A contextual segment law.}
+With nonnegative integer energy, the actual effects are a guarded
+debit $d$, an authorized offered refill $r$ clipped at current
+capacity $C$, or a cap change to $C'$ that drops charge above
+$C'$ but never replenishes it. Failure of an earlier guarded
+debit means no successful segment, even if later energy could
+have covered it. A certified word of these events induces the
+partial map
+\[
+ f(x)=\min(x+D,U)\quad (x\ge L),
+\]
+or the nowhere-defined map. Start with $(0,0,\infty)$.
+The three primitives are respectively $(d,-d,\infty)$,
+$(0,r,C)$, and $(0,0,C')$. If maps 1 and 2 are nonempty,
+their composition in execution order is empty when $U_1<L_2$.
+Otherwise it is represented by
+\[
+ (\max(L_1,L_2-D_1),\;D_1+D_2,\;\min(U_1+D_2,U_2)).
+\]
+Indeed the first output must meet the second guard and then the
+two nested truncations reduce to the indicated single one. This
+also proves associativity at the level of partial effects, including
+refusals. Every split of a fixed qualified history therefore
+gives the same consumer result as executing it in order.
+A constant number of numeric fields does not make their bit
+width, certifying an event, discovering its owner, or storing
+the source journal free.
+
+For initial domain $0\le x\le C_0$, the profile is exactly
+the nonempty domain start $L$ and the two endpoint values
+$f(L),f(C_0)$. In fact the entire function is
+$\min(f(L)+x-L,f(C_0))$ there. Empty profiles are separate.
+Thus two words may replace each other for all starting-state
+and exact rest-balance consumers on this domain iff these
+profiles agree. A domain revision or a new consumer querying
+historical identities needs its own compatibility argument.
+For example a saturated old bank reports the same actual
+increment 0 for offered refills 1 and 4. Reusing the old trace
+at initial charge 0 requires the offered refill law: the new
+consequences are 1 and 4, respectively. The proof qualifies offered
+refill and used cap at each authoritative event, not just an
+old successful increment.
+
+
+\paragraph{When losing event order is harmless.}
+At a known constant capacity $C$, compare one offered refill $r$
+and one debit $d$ left unordered by two separate observations.
+For $0<d\le C$, both orders fail when $x<d$ and $x+r<d$;
+if $x<d\le x+r$, only refill-first works. If $x\ge d$, both
+orders work, but doing the debit first leaves
+$\min(d,\max(0,x+r-C))$ more energy. It creates room for
+the refill that otherwise spills. Therefore an observer may
+forget this order on an admitted state set only where this
+test agrees on both availability and residual energy.
+Trivial cases $d=0$ or $d>C$ commute. Any two linear
+extensions of a finite event order are connected by adjacent
+incomparable swaps (move each next event of the desired extension
+left across its currently incomparable predecessors in the list).
+Consequently verifying these partial-map equalities at every
+reachable swapped boundary suffices to use any such ordering.
+This is not a claim that equality of a later saturated endpoint
+proves every earlier order was equivalent. The native example
+exercises a genuine noncommuting pair, not clocks that are already
+known to provide a common order.
+
+\paragraph{Equal network history, different budget.}
+At capacity 5 and initial charge 4, both worlds have offered
+refills 4 and 1 and charged transmissions 2 and 3. If the second
+refill arrives while already full, the final charge is 0;
+if it arrives between the two charges, the final charge is 1.
+Both words are legal from charge 0, and both have net offered
+energy zero, so keeping total net input and minimum legal start
+still cannot distinguish them. Their saturation ceilings differ.
+
+The native source executes the same lost two-byte send (real
+sender charge, no destination callback), delivered three-byte
+send, and independent diagnostic in both worlds. Their complete
+old transport tapes agree, including charges and receipt values.
+A later qualifying transmission has a fresh native window, but
+its bank either can or cannot pay. A replacement address bound
+to that same bank does not fix the deficit. With a separately
+authorized independent bank, the pending one-byte report
+does get a native callback without spending the other bank's
+missing unit. Withholding authority is not interpreted as granting
+permission to use the backup. A separately modeled cap collapse
+after proof capture is appended from the authoritative ledger;
+an old eligible balance does not itself authorize the effect.
+
+\paragraph{Consumer transport and comparisons.}
+Actual ledger rows are persisted in SQLite. A SQLite connection reopen
+retains the same bank, rather than resetting spent energy.
+One path consumes a scope-qualified past segment and a complete
+later extension read from that same single writer. Another path
+replays the full current bank history. Both decide from the
+same modeled authoritative facts, not from proof-side case
+labels or a postulated replenishment. The implementation assumes
+serialization around the native consumption; a crash between
+a native debit and its import is outside this result. Owning a
+recent telemetry value does not authenticate its bank, and
+ordinary exact incremental balance can tie or be cheaper for
+the single known starting state. The segment law is useful for
+counterfactual starting charges and verified replacement of
+history, not evidence of a faster ledger.
+
+The exact finite checks cover all tested words and all splitting
+cuts; matched native paths exercise both source orders, alias
+and independent reserve, old operator reopen, authority
+withholding, and later cap loss. This yields one new scoped F42
+probe. It does not accept that inventory row for the integrated
+architecture, establish a field endurance model, or consume any
+independent evaluator case.
+\end{document}
