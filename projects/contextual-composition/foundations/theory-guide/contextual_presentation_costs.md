@@ -502,6 +502,8 @@ For example, the finite table proposition supplies such a comparison for storage
 
 The remaining general claim is not another associativity theorem. It is that a stated representation and its complete compatibility procedure outperform a stated alternative on the same obligation. A result about the equality of outputs, a result about retained maps and cells, and a result about the cost of producing either must each be established at its own interface.
 
+[Constructing and learning consumer-preserving crossings](constructing_consumer_preserving_crossings.md) pursues this test through finite-state translations and changing affine frames. It supplies constructive preservation arguments, a charged comparison with product exploration, matched ordinary implementations, and executable checks. Those translation interfaces differ from the marked-factor and categorical interchanges above; the general native construction and cost question remains open.
+
 ## Sources and reconstruction route
 
 The repository source check for this note is pinned to [da0ec5922c534dccae0f5a0be570fe58851ee5a2](https://github.com/eternal-november/eos-research-programmes/tree/da0ec5922c534dccae0f5a0be570fe58851ee5a2). Relative links follow the checkout being read. The pin permits the original source statements to be recovered if later edits change their scope.
