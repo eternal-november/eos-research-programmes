@@ -1,0 +1,2 @@
+# Paired acquisition under an earlier maintenance commitment
+Read `Paired_Calibration_Berth.tex` for the estimand, exact experiment-support cut, reference, and scope. `PINS.tsv` lists the unchanged public geometry and native radio dependencies; `world.py` is copied from the #1224 calibration as a versioned consumer. The authored panels, occurrence labels, known task and policy powers are not official benchmark scenarios. From the restored exact source directory, run `sh reproduce.sh`.
