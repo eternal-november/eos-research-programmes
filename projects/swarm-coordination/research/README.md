@@ -34,6 +34,8 @@ These are conditional results for finite models. They neither validate a physica
 
 ## Policy repair
 
+**SC-SIGNED-RETIREMENT: Does a new authority fence decide what the old effect did?** No. Recompute revised future paths from the protected historical cut, not the original empty start. A retained proof forest localizes invalidation under mixed edge and root changes; a later fence cannot undo an earlier reflected effect. [Proof and native replay](policy-repair/signed-source-amendment/retirement/README.md). Same-information direct comparison ties.
+
 **SC-SIGNED-SOURCE-AMENDMENT: Can two individually safe revisions destroy the same installed fork proof?** One adds an alternative prefix and the other completes it, so the same report can require opposite forks. An exact frontier update preserves unaffected reachability; source-enforced exclusivity, unlike separately stamped absence, can prevent the conflict. [Proof and native replay](policy-repair/signed-source-amendment/README.md). Same-information full closure ties; no runtime or acceptance claim.
 
 **SC-ACTUAL-RELEASE: When should two pending repairs wait to share a fixture?** When a mount and its transfer both hold the same fixture, the next repair waits for actual clearance. With one late authority, the exact boundary for waiting for the readout depends on its arrival plus the mounting time. A matched tick-level scheduler agrees. [Proof and replay](policy-repair/shared-fixture-release/README.md). Restricted R2, not independent transfer.
