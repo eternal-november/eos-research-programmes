@@ -240,6 +240,8 @@ From either study directory, run `python3 -B pilot.py --json | cmp results.json`
 
 ## Formation recovery
 
+**SC-JOINT-DEADLINE-PROJECTION: Can two independently feasible formation deadlines be composed?** In fixed convex rail geometry, close the terminal difference relation before projecting it through the speed bounds. A new outer-gap barrier can be necessary even when no local barrier is active. The authored C checker from Breeden–Panagou accepts the exact joint boundary, and the native plant tests a changed request after motion. [Projection and comparator](formation-recovery/joint-deadline-projection/README.md). Same-information full LP ties.
+
 **SC-ORDERED-DISK-RESERVE: Can a connectivity restoration keep an old site duty?** On one ordered rail, the disk graph's deletion guarantee becomes sliding difference bounds. The pinned DEA-DR-k component restores its nominal triangle; its path would break a held site, while a joint repair can preserve that site when the combined bounds are feasible. [Exact cut and comparison](formation-recovery/ordered-disk-repair/README.md). A full-information joint LP ties; this is not a full HeRo-stack comparison or acceptance.
 
 **SC-JOINT-GREATEST-PATH: Can separately maximal motions serve a shared held allowance?** Not when same-rail spacing couples them. A greatest compatible trajectory exists under anchored difference constraints and supplies all monotone demands at declared knots. The native rail fixture rejects independent maxima and computes the exact later useful release. [Bound and replay](formation-recovery/coupled-greatest-envelope/README.md). Run `sh reproduce.sh` using the exact inputs. Same-information comparator ties; no field or independent acceptance.
