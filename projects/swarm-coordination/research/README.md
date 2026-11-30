@@ -122,6 +122,8 @@ From either study directory, run `python3 -B pilot.py --json | cmp results.json`
 
 ## Forecast preparation
 
+**SC-CALIBRATION-CARRYOVER: Do two delivered tests identify whether both routes would initially fail?** Not when the first drive moves the second stop. A reset that preserves the original state restores identification; a successful but potentially state-changing reset gives only sharp bounds. Both certified-independent persistence and state-dependent retention cases change the planning conclusion under the declared loss. [Claim and checks](forecast-preparation/state-changing-crossover/README.md). Run `sh reproduce.sh` after restoring the pinned Box2D and radio sources. No field or independent acceptance.
+
 **SC-TAG-DESIGN: How many scan tags preserve the correct reserve choice?** Even with two actions and at most two displaced identities, finding the minimum reusable tag alphabet across many candidate laws is NP-complete. Two candidate laws need at most two reusable tags if their atomic observations suffice. When tags must follow consecutive epochs, prefix maxima find the exact two-law optimum. [Proof and replay](forecast-preparation/scan-tag-design/README.md). Partial R3b; no field claim.
 
 **SC-BOUNDED-LINKAGE: Can a coarse tag preserve the forecast without identifying each scan pair?** A one-to-one join that preserves all scan values can erase the pooled distinction between opposite reserve choices. The exact threshold depends on how many identities can be displaced and which batches can mix. Two reliable epoch tags in the specimen raise the threshold from 32 to 48 displaced identities. [Proof and replay](forecast-preparation/blocked-scan-linkage/README.md). Partial R3b; no field claim.
