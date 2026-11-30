@@ -1,0 +1,2 @@
+# Derived authority masks on a joined civil formation replay
+Read Role_Archive.tex for the precise stakes and hypothesis boundaries. Python 3, POSIX shell and a C++17 compiler are required. Populate absent inputs in the first column of PINS.tsv from the corresponding repository, pinned revision and path. Then run sh reproduce.sh. Hashes validate unmodified PyCasbin role-manager, SubT, and simulated brake inputs. The proof uses Lean 4.36.0/Mathlib.
