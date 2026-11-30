@@ -1,0 +1,130 @@
+--- effective_check.py	2026-11-30 02:23:51.874338771 -0500
++++ queued_check.py	2026-11-30 02:26:55.942617286 -0500
+@@ -12,10 +12,12 @@
+ from consumer_port import installed_contract
+ from live_replay import worker
+ import effective as E
++from queued_source import promote,complete,call
+ 
+-def trial(root,truth,exact,g,portal,phase,mode,release_delta,proof,notice):
++def trial(root,truth,exact,g,portal,phase,mode,pending,point,protocol,delivery):
+     cutoff=portal["hulls"][1][1]
+-    end=cutoff+65_005+release_delta
++    e1=cutoff-60_000
++    e2=cutoff+65_006
+     db=root/"effect.sqlite"
+     before=gate_setup(db,portal)
+     def echo(rs):
+@@ -37,16 +39,21 @@
+         install(c,((k,*v) for k,v in bank.items()))
+         E.install(c)
+     assert worker(db,0,"apply","M",before,"effect","reply")=="closed"
+-    issuer=root/"independent-issuer.sqlite"
+-    proposed=at-200_000
+-    with closing(sqlite3.connect(issuer,isolation_level=None)) as c:
+-        E.issuer_start(c,end)
+-        active=E.issue(c,proposed) if notice!="none" else None
+-    with Popen(["../radio/effective_transport",proof,notice,str(at)],stdin=PIPE,stdout=PIPE,
++    a,b,ticket,authority=promote(root,e1,e2,at,pending,point)
++    assert authority==(["Q",e1 if pending else e2] if point=="after" else None)
++    if point=="before":assert call(b,"future-issue",at-5000)=="no Q authority"
++    proof="withheld" if authority is None else (
++          "older" if authority[1]==e1 and protocol=="faithful" else "fresh")
++    owed=ticket[3] is not None and ticket[3][3]==1
++    notice=delivery if owed else "none"
++    with Popen(["../radio/queued_transport",proof,notice,str(at)],stdin=PIPE,stdout=PIPE,
+                stderr=PIPE,text=True) as r:
+         g1,r1,tx,rx,side=map(int,r.stdout.readline().split())
+-        assert (g1,r1)==(proof=="delivered",notice=="early")
+-        assert (tx,rx,side)==(2*((proof!="withheld")+(notice in ("early","lost"))),2*(g1+r1),1)
++        proofcode={"withheld":0,"older":1,"fresh":2}[proof]
++        assert (g1,r1)==(proofcode,0)
++        received=bool(g1)
++        end={0:None,1:e1,2:e2}[g1]
++        assert (tx,rx,side)==(2*((proof!="withheld")+(notice in ("early","lost"))),2*(received+r1),1)
+         if g1:
+             with sqlite3.connect(db) as c:
+                 assert not E.observe_token(c,"unregistered","G1","Q",end)
+@@ -61,24 +68,31 @@
+         # Silence cannot rule out a stricter version. A qualified promise
+         # instead rules out its effectiveness throughout the cut cell.
+         oracle=max(timing)<=2 or (bool(g1) and all(t<end for t in possible))
++        transcript=echo_rows,stamp,holds,tuple(old),tuple(timing),g1,r1,rx
+         if oracle:
+             assert worker(db,52,*cmd,"after",stamp)==""
+         else:
+             assert worker(db,0,*cmd,"reply",stamp)=="risk-refused"
+         hist=snapshot(db,"SELECT * FROM RiskHistory")
+         assert len(hist)==oracle
++        complete(b,ticket,e2)
++        assert call(b,"future-issue",at+5000)==e2
+         r.stdin.write("c\n");r.stdin.flush()
+         g2,r2,tx2,rx2,side2=map(int,r.stdout.readline().split())
+         assert r.wait(timeout=8)==0 and not r.stderr.read()
+         assert (g2,r2,tx2,rx2,side2)==(g1,notice in ("early","late"),
+-              2*((proof!="withheld")+(notice!="none")),2*(g1+(notice in ("early","late"))),1)
+-    # Audit independently against the actual authorized issuer timestamp.
+-    assert active is None or active>=end
+-    assert snapshot(issuer,"SELECT request_cut,active_cut FROM Issued") == ([] if active is None else [(proposed,active)])
+-    if phase==1 and release_delta==-15_000 and active is not None:
+-        assert active==at
+-        if mode=="narrow":assert not oracle
+-    assert not (oracle and active is not None and active<=at and max(timing)>2)
++              2*((proof!="withheld")+(notice!="none")),2*(received+(notice in ("early","late"))),1)
++    # Old issuance remains authoritative even before successor import,
++    # whether or not the late packet arrives. No confirmation returns.
++    preserved=snapshot(a,"SELECT * FROM Old")
++    assert preserved==snapshot(b,"SELECT * FROM Old")
++    assert (preserved==[tuple(ticket[3])]) if pending else (preserved==[])
++    active=None if not preserved else preserved[0][2]
++    assert active is None or active<=at
++    assert snapshot(b,"SELECT * FROM Fresh")==[("R2",at+5000,e2)]
++    bad=bool(oracle and active is not None and max(timing)>2)
++    assert snapshot(b,"SELECT name,cut FROM Service")==[("Z",at-1)]
++    assert r2==int(pending and delivery=="late")
+     if oracle:
+         got=worker(db,0,*cmd,"reply",stamp)
+         row=candidate[phase]
+@@ -91,7 +105,8 @@
+     else:
+         assert snapshot(db,"SELECT key FROM Receipt")==[("M",)]
+     assert snapshot(db,"SELECT key FROM Receipt WHERE key='M'")==[("M",)]
+-    return oracle,active is not None and active>proposed,max(timing)<=2
++    return oracle,bad,transcript,bool(r2)
++
+ 
+ def main():
+     truth=replay()
+@@ -99,18 +114,19 @@
+     exact=installed_contract(truth,portals)
+     results={}
+     with TemporaryDirectory() as t:
+-        for i,key0 in enumerate(product(portals,(0,1),("narrow","cumulative"),
+-              (-15000,0,1),("delivered","withheld","lost"),("none","early","late","lost"))):
+-            g,*args=key0
++        for i,k in enumerate(product(portals,(0,1),("narrow","cumulative"),
++               (False,True),("before","after"),("faithful","renew-only"),("late","lost"))):
++            g,*args=k
+             p=Path(t)/str(i);p.mkdir()
+-            results[key0]=trial(p,truth,exact,g,portals[g],*args)
+-    for (g,phase,mode,delta,proof,notice),(pay,deferred,robust) in results.items():
+-        assert robust==(mode=="cumulative")
+-        assert pay==(robust or proof=="delivered" and (phase==0 or delta==1))
+-        assert deferred==(notice!="none")
+-    print(json.dumps(dict(cases=len(results),admitted=sum(v[0] for v in results.values()),
+-      match_safe_without_proof=sum(v[2] for v in results.values()),
+-      additional_with_qualified_hold=sum(v[0] and not v[2] for v in results.values()),
+-      issuer_changes_delayed=sum(v[1] for v in results.values()),
+-      original_and_separate_service_preserved=len(results)),sort_keys=True))
++            results[k]=trial(p,truth,exact,g,portals[g],*args)
++    for (g,phase,mode,prior,point,protocol,delivery),(pay,bad,obs,notice) in results.items():
++        assert pay==(mode=="cumulative" or point=="after" and (not prior or protocol=="renew-only"))
++        assert bad==(pay and prior and mode=="narrow")
++        assert notice==(prior and delivery=="late")
++        if protocol=="renew-only" and point=="after":
++            assert obs==results[g,phase,mode,False,point,protocol,delivery][2]
++    print(json.dumps(dict(cases=len(results),safe_full=sum(pay and not bad for pay,bad,_,_ in results.values()),
++        false_renewal_admissions=sum(bad for _,bad,_,_ in results.values()),
++        independent_maintained=len(results),
++        actual_late_callbacks=sum(got for *_,got in results.values())),sort_keys=True))
+ if __name__=="__main__":main()
