@@ -1,0 +1,1 @@
+Run `sh replay_dispatch_restart.sh` from the full pinned archive with Python 3, Git and SQLite. The source generator preserves the actuator's original transition and transaction, adding occurrence-scoped export and crash controls. Its scope is the first command of the checked brake episode only, not an arbitrary device or a named-stack benchmark.
