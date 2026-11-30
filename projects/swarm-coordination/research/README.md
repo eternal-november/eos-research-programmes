@@ -234,6 +234,8 @@ From either study directory, run `python3 -B pilot.py --json | cmp results.json`
 
 ## Cross-group agreements
 
+**SC-SUCCESSOR-ENTRY: Can a newly licensed partner stop an already agreed preparation from happening?** Yes in the finite sequential game. Uncompensated entrant replacement makes the incumbent refuse to set up, although both physical routes would work. An enforceable claim on actual entrant completion can enable voluntary preparation and replacement without disturbing the old crossing. [Game, reuse limits and native checks](cross-group-agreements/successor-entry/README.md). Run `sh reproduce.sh` after restoring the pinned sources. Equal-information backward induction agrees; no field or acceptance claim.
+
 **SC-ORDERED-ACCESS: Can identical allocations allow different blocking coalitions?** Swapping the order of access rights can change a feasible coalition deviation without changing current jobs or payoff. Earliest feasible completion preserves the stated stability tests. [Proof](cross-group-agreements/ordered-access/Access_Windows_And_Blocking.tex) · [Replay](cross-group-agreements/ordered-access/README.md).
 
 ## Formation recovery
