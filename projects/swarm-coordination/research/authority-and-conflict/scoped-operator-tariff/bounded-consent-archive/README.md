@@ -1,0 +1,2 @@
+# R5 bounded consent archive in a live recovery
+Read Reader.tex for the scope and Kernel.tex for the checked quotient. Python 3, a C++17 compiler, Git and POSIX shell are required. Fetch absent inputs into the first-column paths in PINS.tsv from the corresponding repositories, revisions and source paths. Run sh reproduce.sh to check their blob IDs, compile the pinned radio harness and rerun the exact joined comparisons. VetoKernel.lean was checked with Lean 4.36.0/Mathlib, independently of the executable fixture.
