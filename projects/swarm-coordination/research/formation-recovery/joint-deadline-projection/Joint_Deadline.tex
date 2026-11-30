@@ -1,0 +1,73 @@
+\documentclass{article}
+\usepackage{amsmath,hyperref}
+\title{Projecting a joint deadline into a formation control interface}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\paragraph{Same information and matched alternative.}
+Compare a joint terminal continuation certificate with the actual bounded
+active-input feasibility routine from the publicly released Breeden--Panagou
+code (\href{https://arxiv.org/html/2210.01354v2\#S3.SS3}{paper Section III-C},
+\href{https://github.com/jbreeden-um/phd-code/tree/71982ca53deafe552e3524321e18c1fb1341c865/2023/ACC\%20Multiple\%20Control\%20Barrier\%20Functions}{original source}).
+The paper already distinguishes individual CBF feasibility from joint
+viability and can add a barrier to cut out incompatible states. The test
+does not pit the exact construction against a deliberately untightened
+method and call that a win. Supply the derived joint barrier to the same
+input-checking method and compare with a direct full LP at the current cut.
+The quaternion synthesis example is not being reproduced as rail geometry.
+
+\paragraph{Operation and exact certificate.}
+The old through-use set is fixed and convex over one segment. The terminal
+relation $Q$ includes its bounds and new objectives, and each of its
+constraints is $y_j-y_i\le c_{ij}$. Plant speeds satisfy
+$|\dot x_i|\le s_i$, independent componentwise limits; a stationary site
+has $s_i=0$. Let $M=T-t$ and let $D_{ij}$ be the shortest-path closure of
+the terminal relation. A negative cycle means $Q$ is empty.
+Otherwise the old current state $x$ admits the terminal work precisely if
+\[
+ x_j-x_i\le D_{ij}+(s_i+s_j)M
+\]
+for every finite $D_{ij}$, assuming $x$ also lies in the old fixed set.
+Necessity follows by bounding each endpoint's excursion. For sufficiency
+put $L_j=x_j-s_jM$, $U_i=x_i+s_iM$, and define
+$y_j=\min_i(U_i+D_{ij})$ over finite entries. The inequalities ensure
+$y_j\ge L_j$; the zero self entry gives $y_j\le U_j$. The triangle
+inequality ensures each terminal relation. Affine interpolation keeps
+the old bounds by convexity. At $M=0$, no interpolation is needed.
+This is a direct exact projection, not a claim about accelerated or
+curvature-constrained plants, rolling ordering or arbitrary protected sets.
+
+\paragraph{Why closing before projecting matters.}
+From initial centers $(0,.38,.76)$ take the old adjacent bounds
+$[.16,.42]$. At the deadline the two owners request adjacent gaps
+at most $.24$ and $.23$. Each request with just the old bounds admits
+horizon $.10$ at unit rates. Both together force outer span at most
+$.47$, so it takes at least $(.76-.47)/2=.145$ and that bound is attained
+by $(.145,.385,.615)$. Joining independently projected certificates
+would accept the false $.10$ verdict. At the joint boundary, the active
+outer gap imposes $\dot x_2-\dot x_0\le -2$ and the exact plant can do it.
+If two separate neighboring gap barriers are both tight while their
+slack contracts at rate two, they demand a combined rate of four from
+the same two outer drives. The author's input checker accepts the
+individual active inequalities, rejects their conjunction in that case,
+and accepts the joint boundary as derived above. Its input box is
+normalized by its published maximum; no orientation performance is inferred.
+Checking only present active inequalities in the untightened interior
+cannot certify the future deadline. With the missing barrier supplied,
+the reference feasibility check agrees.
+
+\paragraph{Physical prefix and comparator.}
+Both native simulated prefixes keep the old adjacent links. If the
+outside drives spend the first $.05$ contracting, the second request
+can arrive at that time and the law still guarantees the original
+$.145$ deadline. If they wait through $.05$, the new combined request
+must be refused while the old first request remains feasible and executes.
+An equal-information full joint LP agrees across 810 tested terminal
+relations/states (including stationarity of the middle drive).
+Box2D physically replays kinematic footprints; command timing and disk range
+are explicit fixture rules, not radio measurements. The fixture bounds
+a known next request at a known cut; no policy may infer that request from
+the first job alone. This is a scoped comparator and a reusable physical
+interface, not a general CBF advance, field test or independent acceptance.
+\end{document}
