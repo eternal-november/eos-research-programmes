@@ -1,0 +1,39 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,hyperref}
+\title{A closure certificate must budget the braking needed to stay neutral}
+\begin{document}
+\maketitle
+\paragraph{Question and motion contract.}
+This extends the current-pose lane-closure model of \href{https://github.com/eternal-november/eos-research-programmes/pull/1187}{R6 live recut} to a shared acceleration limit. The pair is already on the right side of the separation disk. It must preserve clearance and link geometry while completing an onward named advance by $T$. At actual closure $S\le T$ either lateral sign may become forbidden and there is no usable lane cue. A controller robust to both modes must reach $y(S)=\dot y(S)=0$ and stay on the axis thereafter. Simply crossing the neutral line at speed is not sufficient. Initial lateral position $y\ge0$ and velocity $w\ge0$ may be outward. Relative dynamics are second-order with $\lvert a_x(t)\rvert+\lvert a_y(t)\rvert\le A(t)$; the demonstrated symmetric lift gives each center half the relative acceleration. Initial longitudinal speed is nonnegative; the deadline demands a displacement, not a stop at the goal. Assume sufficient upper speed, link distance and longitudinal workspace for the progressing witness. A sufficient slack condition on link radius is $R^2\ge (x_0+\dot x_0T+\int_0^T (T-t)A(t)\,dt)^2+W^2$, with $x_0\ge d$. No claim transports to absorbing goal poses or Euclidean actuator budgets without a new proof.
+
+\paragraph{Sharp common allocation.}
+Let $n=(-a_y)^+$ and $p=(a_y)^+$ on the preclosure interval, write $m=\int p$, and take $w$ as fixed. Neutral velocity entails $\int n=m+w$. Zero lateral position gives
+\[
+  \int_0^S t\,p(t)\,dt-\int_0^S t\,n(t)\,dt=y.
+\]
+For a prescribed $m$, let $E(m+w)$ be the first moment of the earliest $m+w$ units of available input $A(t)\,dt$, and $J(m)$ that of the latest $m$ units. Filling earliest and latest is optimal by exchanging bounded mass from worse to better times. The fills need disjoint mass, so $2m+w\le\int_0^S A(t)\,dt$. The maximum of the moment difference is $J(m)-E(m+w)$, nondecreasing over this mass interval since the marginal time for the latest fill is never less than that for the earliest. If its maximum is below $y$ or velocity balance is impossible, there is no neutral continuation. Except the zero-demand case, the least feasible $m_*$ attains equality by continuity and can be realized by the two disjoint fills; at zero demand choose $m_*=0$. This saturates the negative mass early and the positive mass late. Initial outward drift peaks at the first time the cumulative negative mass reaches $w$. That peak is unavoidable even with maximum early inward acceleration, and the exhibited motion is nonincreasing later, always above final zero. Thus a width at least this peak suffices; if narrower then even lateral safety is impossible.
+
+For any schedule with the same obligations, spending on $y$ loses longitudinal displacement
+\[
+ \int_0^S (T-t)|a_y|\,dt
+ = y+wT + 2\int_0^S(T-t)p(t)\,dt
+ \ge y+wT+2\bigl[Tm-J(m)\bigr].
+\]
+The right expression is nondecreasing with mass, because every positive time is at most $S\le T$. Equality at $m_*$ is achieved by the extremal pulses and using all remaining acceleration for $x$. The exact admissible advance is therefore $\dot x_0T+\int_0^T(T-t)A(t)\,dt-y-wT-2(Tm_*-J(m_*))$. This is a composition rule for the two demands on the same resource, not an independent feasibility check for each axis. A certificate comprises the actual state including velocity, the scoped time-dependent resource and cut, and the named duty's remaining horizon and progress.
+
+For constant $A(t)=a>0$ this reduces to
+\[
+ b=aS-w,\qquad m_*=\tfrac12\bigl(b-\sqrt{b^2-2w^2-4ay}\bigr),
+ \qquad
+ X_{\max}=\dot x_0T+\tfrac12aT^2-y-wT-2[(T-S)m_*+m_*^2/(2a)] .
+\]
+Require $b\ge0$ and nonnegative discriminant. For fixed instantaneous pose, actual outward velocity $w=1/5$, $y=3/10$, $a=1$, cut $2$ and deadline $5/2$, the optimum is $417/200=2.085$, short of the named $11/5$; a feasible neutral-only trajectory still exists. The long retained hold and the otherwise matched zero-velocity early case both permit the full advance. A pose-only certificate cannot decide which is in scope.
+
+\paragraph{Equal scalar summaries do not transport.}
+Two actual scheduled profiles tested here share total available input and even the same $x$-only displacement potential. For cuts $(0,1/2,3/2,2,5/2)$ the piecewise rates are $(3/2,1/2,3/2,1)$ versus $(1/2,3/2,1/2,1)$. With $y=6/25$, $w=1/5$, required advance $107/50$, and common cut $2$, only the first can jointly settle both duties. A positive exact rational pulse schedule certifies the former; for the latter $m=9/40$ is below the necessary positive mass (its extremal moment difference is too small) and already entails sufficient lost advance to reject. Comparing one summary such as total supply, or even the two scalar summaries together, misses the different placement of lateral stopping capability. Adaptive choice under hidden future profiles is a distinct problem: this result supplies per-scope optimal certificates and necessary distinctions, not a common policy for every profile.
+
+\paragraph{Execution and comparators.}
+The independent sampled LP uses nonnegative channel allocations in each interval and both lateral endpoint constraints. It is an inner discretization and may miss feasible schedules at exact switching cuts. Exact continuous proof supplies the bound and rational piecewise trajectories verify physical state, swept clearance, lateral envelope and terminal score; autonomous no-extra-evidence motion honors both unknown signs. Separate SQLite authority processes exercise a live shortening, an intervening velocity publication, and a current actuator calendar replacement with identical aggregate summaries. The scripts compare the source-bound positive certificate and direct recomputation with the same information and authority. A forced shortening can preserve neutral safety without achieving the named duty. The separate native SubT diagnostic continues when the lane report is erased. Motion integration is an honestly declared civil mathematical simulator; velocity/calendar events and timestamps are authored, not sensor noise, physical tests, or field rates. There is no claim of transactional atomicity between plant motion and these records.
+
+The double-integrator bang structure is classical; see \href{https://underactuated.mit.edu/dp.html}{Tedrake's construction} and the weighted effort context in \href{https://arxiv.org/abs/1408.3025}{Nagahara, Quevedo and Ne\v{s}i\'{c}}, plus joint hard constraints in \href{https://arxiv.org/abs/2210.01354}{Breeden and Panagou}. The checked contribution is the exact bound for this shared resource and time-scope composition, not novelty for bang control, barrier certificates, or stock robot controllers. Neither R6 nor I1 is accepted by this calibrated slice.
+\end{document}
