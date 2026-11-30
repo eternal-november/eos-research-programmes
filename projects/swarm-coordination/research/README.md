@@ -146,6 +146,8 @@ From either study directory, run `python3 -B pilot.py --json | cmp results.json`
 
 ## Local perception
 
+**SC-FRAME-PARITY-TRANSPORT: Does an old qualified fork survive physical edits made afterward?** It can survive two individually uncertain edits if all same-history pairs have the same net handedness. A late silent edit can still defeat the completed-pair receipt. A native contact collar supplies current evidence only when an old socket reservation leaves the port free. [Proof, repeated-cut bound and replay](local-perception/anonymous-frame-seam/parity-transport/README.md). Finite same-information checks tie; no field or independent acceptance.
+
 **SC-ANONYMOUS-FRAME-SEAM: When do two anonymous bearings still license the same turn after a supplier change?** The observations can determine handedness only through a common capture or qualified relative-axis relation. Projecting separately loses valid choices; ignoring a rebind can invent them. Native marker scans, radio and one-attempt inspection exercise both boundaries. [Law and replay](local-perception/anonymous-frame-seam/README.md). Exact direct comparison ties; no independent modality acceptance.
 
 **SC-ANONYMOUS-DUTY: What does a visible track say about unfinished work?** The same anonymous tracks and the same possible unsettled identities can require different reserves depending on when the socket settled its resident’s duty. Linked movements can invalidate a one-cut matching model; an exact parity summary and a same-information integer solver agree. Lean checks what a reserve certificate can forget and the study exhibits why a later credible reading can invalidate that quotient. [Proof and replays](local-perception/anonymous-duty/README.md). Partial R1, not an independent modality test.
