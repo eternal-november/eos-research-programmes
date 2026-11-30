@@ -1,0 +1,1 @@
+Run `sh replay_tail.sh` from the complete pinned archive with Python 3, NumPy, SQLite, Git and C++17. The same compound source feeds a separate application transaction after durable admission. The modeled receipt-to-application lag and grant/deadline are part of the declared floor; native radio delivery, authority, and new application are scored separately.
