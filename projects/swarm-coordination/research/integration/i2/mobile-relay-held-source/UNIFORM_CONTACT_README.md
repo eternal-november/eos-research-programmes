@@ -1,0 +1,7 @@
+# Can a departure record survive a later contact amendment?
+
+[Uniform_Contact.tex](Uniform_Contact.tex) gives the exact finite guarantee and the matched contingent control. Reproduce with `sh reproduce_uniform_contact.sh` from this directory after retrieving the prior maze and radio source pins in `maze/INPUTS.tsv` and `PINS.tsv`. These are the same source manifests consumed by the prior qualified-cut check. No independent case was accessed. Motion, custody and egress are independently scored; the disclosed link scope and plant coupling are modeled. The native budget remains one byte per receive epoch, with declaration and report timing specified in the harness.
+
+Read `Qualified_Cut.tex` first for the prior binary early cue and authority scope. The new obligation is to keep the **encoder** fixed across a later amendment and allow the **policy** to vary only as licensed by observed evidence. The direct controller also tests arbitrary nonbinding failed attempts, not only one-shot contact. A sized report field is not an availability claim: there is no compact-code bandwidth improvement against the native raw one-byte tag.
+
+Grounding for the comparator: [Klaesson et al. (2020), §§III–IV](https://ntrs.nasa.gov/citations/20220001447). Scheduled relays, confirmation, local executives, and map-based replanning are not removed from the comparison concept. The exact finite search is our reimplementation of the matched problem, not the published full stack. These results remain a development calibration.
