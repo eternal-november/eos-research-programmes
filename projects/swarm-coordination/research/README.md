@@ -240,6 +240,8 @@ From either study directory, run `python3 -B pilot.py --json | cmp results.json`
 
 ## Formation recovery
 
+**SC-JOINT-GREATEST-PATH: Can separately maximal motions serve a shared held allowance?** Not when same-rail spacing couples them. A greatest compatible trajectory exists under anchored difference constraints and supplies all monotone demands at declared knots. The native rail fixture rejects independent maxima and computes the exact later useful release. [Bound and replay](formation-recovery/coupled-greatest-envelope/README.md). Run `sh reproduce.sh` using the exact inputs. Same-information comparator ties; no field or independent acceptance.
+
 **SC-WRAPPED-GUIDE: Can identical poses and paid-out lengths require opposite formation repairs?** Yes on the two-mode circular cable guide. An old one-unit traverse tightens the last reveal cut to (1+h)/2 at spare length h. Exact continuous feasibility, native kinematic and radio controls, and a protected fallback. [Proof and replay](formation-recovery/wrapped-guide/README.md). Run `sh reproduce.sh` with the pinned inputs. Not a field cable model or independent acceptance.
 
 **SC-WIDE-CORRIDOR-BOUNDS: Can sampled recovery establish a safe continuous motion?** The greatest next sample bounds the earliest possible arrival for broad sensing zones. The separate chord certificate either produces a real motion within one mesh step of the bound or leaves the result unconfirmed. A coarse rollout can appear to cross a genuine gap, and the narrow-interval crossing order can wrongly rule out a feasible move. [Proof and replay](formation-recovery/wide-corridor-bounds/README.md). Restricted R6; no complete wide-zone optimizer.
