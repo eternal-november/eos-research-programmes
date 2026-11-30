@@ -1,0 +1,185 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\title{Clearance and prior service under a shared brake calendar}
+\date{30 November 2026}
+\begin{document}
+\maketitle
+\paragraph{Scope and discriminator.}
+In a finite-horizon post-fault civil model, several independent
+one-dimensional bodies must retain protected clearance to their
+respective lane ends and stop by a common deadline. A prior service
+uses the same unit actuation supply on its assigned time intervals and
+cannot be displaced. This study asks what part of that prior service
+calendar constrains joint recovery, and whether a viable revised
+calendar has to be known to the controller before it can follow a
+correct maneuver. The initial state and the actuator's current
+availability are observable to a centralized selector. No common
+remote control, pose inference, event identity, disturbances between
+declared cuts, route coupling, or field equivalence is assumed.
+
+At a cut normalized to time 0, let $p_i=m_iv_i>0$ be forward
+momentum and let $b_i=m_id_i$ be inertia times available clearance.
+Force $u_i\ge0$ can be shared, with $\sum_i u_i\le a(t)$, where
+$a(t)$ is 0 or 1 on finitely many intervals. The non-braking duty
+receives the complement $1-a(t)$ on reserved cuts. Then
+$\dot p_i=-u_i$ and $\dot b_i=-p_i$. No reverse force, per-body
+subcap, lag or switching overhead is allowed. Nonnegative momentum
+makes clearance monotone; the hard bound $b_i\ge0$ must hold
+throughout, not just at cut inspection. Motion may be stopped short
+of an architectural wall by choosing the protected boundary inboard.
+Braking must terminate by $T$ with all $p_i=0$; idling does not count.
+
+\paragraph{Exact admission.}
+Let $C=\int_0^T a(t)dt$ and let $G(q)$ be the first time moment
+of the earliest $q$ units of availability, $0\le q\le C$, with
+$G(0)=0$. Equivalently $G(q)$ integrates the inverse availability
+clock over its first $q$ units. The exact joint viability and
+deadline region is
+\[
+  p(N)\le C,\qquad b(S)\ge G(p(S))
+           \quad(\varnothing\ne S\subseteq N).
+\]
+An amount $p_i$ must be applied to body $i$, and integration by
+parts yields its consumed clearance $\int_0^T t u_i(t)dt$.
+The smallest moment achievable by the aggregate of $S$ is attained
+by using the earliest possible supply, hence necessity.
+
+For sufficiency, consider the finite family of earliest schedules that
+assign all $p_i$ in sequential blocks, one vector of achieved first
+moments per permutation. For any nonnegative price vector $w$ on
+distances, assign blocks in decreasing $w_i$. It attains every
+prefix lower bound in that order. Expressing $w$ as a nonnegative
+sum of prefix indicators proves that this order minimizes $w$ over
+the displayed half spaces. It follows by separation that the
+half-space region is exactly the convex hull of the greedy vectors
+plus the positive orthant: any separating price must be nonnegative
+since the latter set is upward closed. A convex combination of the
+controls is admissible under the common divisible force cap, gives
+the same combination of achieved moments, never drives past zero
+momentum, and stops by $T$. Comparing only endpoint clearance is
+now sound because motion is monotone. Construction suffices even if
+the exact schedule is not installed. The constant-cap case is the
+standard single-machine scheduling polyhedron after subtracting
+$p_i^2/2$ from the scaled completion-time coordinate; see
+\href{https://doi.org/10.1007/BF01581271}{Queyranne (1993)}.
+The use of an availability clock, at-cut differentiation, and the
+continuation question are separate from that established reduction.
+
+Although written for all subsets, only sorted prefixes in increasing
+$b_i/p_i$ need be checked. If $G(p(S))-b(S)>0$, choose a subgradient
+$\lambda$ of convex $G$ at $p(S)$. The threshold set
+$J=\{i:\lambda p_i-b_i>0\}$ maximizes the supporting modular
+expression. Convexity then gives
+$G(p(J))-b(J)\ge G(p(S))-b(S)>0$.
+The empty prefix has zero deficit. Within a block of equal ratios,
+the slack is concave as a function of the accumulated weight, so
+checking its two ends suffices. With a sorted interval array and
+cumulative moments, preprocessing $k$ intervals costs $O(k)$
+and the test uses $O(n\log n+n\log k)$ comparisons/arithmetic
+operations; numerical precision and discovery of the calendar
+are excluded from this bound.
+
+\paragraph{Causal execution without a future-calendar oracle.}
+For any \emph{initially viable} calendar, use all currently available
+force on the group with smallest $b_i/p_i$, sharing in proportion
+to its remaining momenta. Use zero when supply is zero. Equal
+active ratios stay equal, and the group grows when another ratio
+is reached. At a full-group finish, remove the stopped bodies.
+All bodies outside the active group have ratio derivative $-1$;
+those in the active group have derivative $-1+(b_i/p_i)
+u_i/p_i$, so no inactive group's relative order changes. It is
+enough to reason on the intervals up to a merger, stop, or
+availability boundary. For each needed full-tie prefix $S$,
+the entire brake supply on that interval went to $S$, including
+zero supply on a reserved slice.
+
+For cuts $t_0<t_1$ in such an interval let $q_j=p_S(t_j)$ and let
+$G_{t_j}$ use moments measured from $t_j$ in the remaining
+calendar. The split identity is
+\[
+ G_{t_0}(q_0)=\int_{t_0}^{t_1}(s-t_0)a(s)ds
+                  +(t_1-t_0)q_1+G_{t_1}(q_1).
+\]
+The first two terms on the right are exactly the loss of $b_S$
+over this interval. Thus every required prefix slack is unchanged.
+At mergers the surviving prefixes were already checked; at zero
+momentum that body's slack is its nonnegative remaining clearance.
+If the analysis stops just short of a merger or stop, continuity
+handles the endpoint. The total supply left minus total momentum is
+unchanged while the brakes are in use. This inductively maintains
+the entire region and guarantees completion, independent of
+whether the controller sees future supply. The calendar may remain
+private as long as initial admission for every possible calendar
+has been qualified and instantaneous available force is observable.
+An unobserved momentum impulse or a newly illegal allocation is
+not a hidden-calendar case covered by this result. An unqualified
+calendar change is not made safe by the feedback law.
+
+\paragraph{Replacement law and physical failures.}
+At a fixed cut and fixed momentum roster, two qualified calendars
+can replace one another for all clearance consumers exactly when
+their capacity verdicts agree and, if viable by capacity, their
+values $G(p(S))$ agree on the consumed subset sums. Necessity of
+each value follows by scheduling that subset first in the calendar
+with the lower moment and using the resulting feasible vector as
+the clearance budget. The other calendar fails that exact subset.
+This is a typed replacement rule for admission, not an assertion
+that the two calendars give identical physical traces. At a new
+cut, the partition of available force is sourced by the incumbent
+service and the momentum/clearance is what the earlier actuation
+actually left; a changed roster can query new subset sums.
+
+For three unit momenta compare brake windows $[0,2],[3,4]$
+with $[0,1],[1.5,3.5]$ at the deadline 4. Each leaves one
+unit of supply to incumbent service. Both have the same
+single-body minimum $1/2$ and combined minimum $11/2$;
+the pair minimum is respectively $2$ and $5/2$. With
+clearances $(1,1,7/2)$ the first calendar stops all three
+without violating clearance and the other cannot. After the
+same actually applied balanced half-second prefix, two
+residual momenta are $3/4$ with clearance $9/16$ each.
+The corresponding pair minima on the two remaining calendars
+are $9/8$ and $13/8$; retaining the prefix cannot normalize the
+bad revision away. This is a physical impossibility, not an
+information failure. With modest extra clearance $(1,3/2,7/2)$
+both calendar choices pass and the same feedback commands
+apply before their observed rates first differ.
+
+For another pair of calendars, move a one-unit interruption at
+availability coordinate $1.5$ into two half-unit interruptions
+at coordinates $1.25$ and $1.75$. All moments at old subset
+sums $1,2,3$ agree. But $G(1.5)$ is $9/8$ in the first version
+and $5/4$ in the second; after a witnessed change of the demanded
+momentum to $1.5$, clearance $6/5$ separates these profiles.
+This is an obstruction to extending an old admitted set, not
+uncertainty about whether the cited bound was once true.
+
+\paragraph{Comparisons and limitations.}
+The independent optimization baseline constrains force mass and
+first moments in a time-indexed linear program, with neither the
+subset inequality nor the ratio rule imposed. Its mesh includes
+availability boundaries and the inverse calendar at all subset
+demands, so it contains the convex combinations of all greedy
+schedules, not an arbitrarily coarse timestep. It agrees on the
+declared family; the mesh construction is exponential and is not
+the strongest way to implement the scheduling criterion. Ordinary
+prefix separation exploiting the same structure is an equally
+factored exact account. No novelty or solver-runtime dominance is
+claimed. The implementation checks positive schedule proposals
+with exact fractions and uses a floating event-driven replay for
+the causal rule. The analytic argument, not solver tolerance,
+establishes the continuous safety result.
+
+\href{https://arxiv.org/abs/2210.01354v2}{Breeden and Panagou}
+show why single-barrier feasibilities need not compose and
+construct joint viability domains with further constraints.
+The subset boundary here supplies all necessary joint barriers for
+this restricted physical model; checking instantaneous inputs or
+intersecting individual viability domains alone is weaker.
+The study does not compare execution time against their general
+procedure or claim their full method is insufficient. It does not
+model RF, source authenticity or a certified physical relay
+between owners. Divisible instantaneous force and source-authored
+reserved times are essential premises. This is an analytical
+shared-power clearance slice, not the project-wide R6 closure.
+\end{document}
