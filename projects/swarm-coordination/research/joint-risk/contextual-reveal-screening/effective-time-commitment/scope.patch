@@ -1,0 +1,12 @@
+--- writer/scope_writer.py	2026-11-30 01:22:05.344679656 -0500
++++ scope_writer_effective.py	2026-11-30 01:23:03.407923470 -0500
+@@ -41,7 +41,8 @@
+     epoch,mode=c.execute('SELECT epoch,mode FROM Scope ORDER BY epoch DESC LIMIT 1').fetchone()
+     oldpass=worst(loads(old))<=4
+     if not hard: return 'hard-refused'
+-    if not oldpass or (mode!='original' and worst(loads(timing))>2):
++    from effective import permits
++    if not oldpass or not permits(c,request,visible,loads(timing)) or (mode!='original' and worst(loads(timing))>2):
+         return 'risk-refused'
+     c.execute('INSERT INTO RiskHistory VALUES (1,?,?,?,?,?)',(epoch,k,old,timing,int(oldpass)))
+     return 'admitted'
