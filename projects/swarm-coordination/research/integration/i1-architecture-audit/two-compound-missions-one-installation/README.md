@@ -1,0 +1,1 @@
+Run `sh replay_joint.sh` from the complete pinned archive with Python 3, NumPy, SQLite, Git and C++17. The installer launches one process with two digest-bound, prechecked observation images. Both native drivers talk to it; source, timing and durable-effect checking remain external. This packages a development comparison, not independent I1 acceptance or a full system benchmark.
