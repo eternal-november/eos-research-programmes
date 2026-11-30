@@ -1,0 +1,4 @@
+# Published SDF maze: learned obstruction, custody and revised exit
+Development calibration for I2. Read `Public_Maze_Continuation.tex` for the exact interface, comparator, residual, and authorship. No live robot, blind-instance result or independently chosen mission.
+
+The checked original sources are separately listed in `PINS.tsv`. Their aggregate is intentionally not duplicated here; retrieve each exact pin under its local relative path, preserving bytes. `world.py` checks the box/frame fragment, `source.py` owns the modeled panel effects and observes the published boxes, `reference.py` is flat synchronized exhaustive search, and `planning.py` composes one image on the original `episode.py`. The broker and observation-only dispatcher are real separate processes. All inputs are vendored in the verified reproducibility backup.
