@@ -1,0 +1,2 @@
+# R5 receipt lineage across inconsistent source reports
+Read Receipt_Lineage.tex for the envelope and comparison. Python 3, a C++17 compiler, Git and POSIX shell required. Populate absent first-column inputs in PINS.tsv from their exact repositories, revisions, and paths. Run sh reproduce.sh to verify blob IDs and replay the model/native comparisons. The two checked lineage theorems use Lean 4.36.0/Mathlib and have no sorryAx.
