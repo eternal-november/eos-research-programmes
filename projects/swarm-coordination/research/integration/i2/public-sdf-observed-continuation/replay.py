@@ -25,7 +25,7 @@ def freeze():
     a,b=singleton_policy(k,B)
     return close(k,B,a,6,b,validate,"I2-public-SDF-controlled-route")
 
-def perform(im,i,second,via,full=False):
+def perform(im,i,second,via,full=False,cue_provider=None):
     p=Plant(i,second)
     gauge=received=None;via_read=None
     with Pipe([str(HERE/"native"),"6"]) as radio,Pipe(["python3","-B","serve_image.py"]) as run:
@@ -47,12 +47,16 @@ def perform(im,i,second,via,full=False):
                 av,bv=p.first_views()
                 assert av==(None,None) and sorted(bv)==[False,True]
                 wire=bytes((0x30+bv.index(True),))
-                direct=send("1.125","B","A",wire,via!="direct")
-                hop=send("1.25","B","J",wire,via=="lost")
-                assert direct[0]==hop[0]==1
-                final=direct[2]
-                if not final and hop[2] is not None:
-                    final=send("1.375","J","A",hop[2])[2]
+                if cue_provider is None:
+                    direct=send("1.125","B","A",wire,via!="direct")
+                    hop=send("1.25","B","J",wire,via=="lost")
+                    assert direct[0]==hop[0]==1
+                    final=direct[2]
+                    if not final and hop[2] is not None:
+                        final=send("1.375","J","A",hop[2])[2]
+                else:
+                    final=cue_provider(p,send,wire)
+                    assert final in (None,wire)
                 via_read=(av,None if final is None else final[0]-0x30)
                 gauge=send("1.5","Side","Far",DIAGNOSTIC)[2];assert gauge==DIAGNOSTIC
                 receipt=("cue",via_read[1])
@@ -82,8 +86,8 @@ def perform(im,i,second,via,full=False):
             cut+=1
             result=rpc(["observe",cut,receipt])
             if result[0]=="refused":
-                assert "unqualified observation" in result[1] and (via=="lost" or full)
-                if via=="lost":
+                assert "unqualified observation" in result[1] and (receipt==("cue",None) or full)
+                if receipt==("cue",None):
                     assert not p.marked_custody and not p.checked_cut and received is None and cut==2
                     # Local safe exits use no new information: A did not see
                     # a panel, but both A staging edges survive; B knows both.
