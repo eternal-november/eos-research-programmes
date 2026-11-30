@@ -34,6 +34,8 @@ These are conditional results for finite models. They neither validate a physica
 
 ## Policy repair
 
+**SC-SIGNED-QUEUE-DRAIN: Can a prospective fence invalidate the effect of an already accepted ticket?** A pending queue can still change the same physical fork after the fence. Root the reused proof at the actual cut and protect all still-possible dispositions until complete drain or a certified scoped cancellation. [Proof and native replay](policy-repair/signed-source-amendment/retirement/queued-drain/README.md). The parent checker is unchanged; same-information full rebuild ties.
+
 **SC-SIGNED-RETIREMENT: Does a new authority fence decide what the old effect did?** No. Recompute revised future paths from the protected historical cut, not the original empty start. A retained proof forest localizes invalidation under mixed edge and root changes; a later fence cannot undo an earlier reflected effect. [Proof and native replay](policy-repair/signed-source-amendment/retirement/README.md). Same-information direct comparison ties.
 
 **SC-SIGNED-SOURCE-AMENDMENT: Can two individually safe revisions destroy the same installed fork proof?** One adds an alternative prefix and the other completes it, so the same report can require opposite forks. An exact frontier update preserves unaffected reachability; source-enforced exclusivity, unlike separately stamped absence, can prevent the conflict. [Proof and native replay](policy-repair/signed-source-amendment/README.md). Same-information full closure ties; no runtime or acceptance claim.
