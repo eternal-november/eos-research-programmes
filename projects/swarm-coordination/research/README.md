@@ -34,6 +34,8 @@ These are conditional results for finite models. They neither validate a physica
 
 ## Policy repair
 
+**SC-VISIBLE-QUEUE-CUTS: Can two unsettled reversals preserve a validated fork?** Only when every accessible cut preserves the consumed result. The same pair has even final parity but can expose an odd intermediate cut; a native decision gate or a timely qualified effect reading restores the scoped branch. [Ideal-interval law and replay](policy-repair/signed-source-amendment/retirement/queued-drain/visible-cuts/README.md).
+
 **SC-SIGNED-QUEUE-DRAIN: Can a prospective fence invalidate the effect of an already accepted ticket?** A pending queue can still change the same physical fork after the fence. Root the reused proof at the actual cut and protect all still-possible dispositions until complete drain or a certified scoped cancellation. [Proof and native replay](policy-repair/signed-source-amendment/retirement/queued-drain/README.md). The parent checker is unchanged; same-information full rebuild ties.
 
 **SC-SIGNED-RETIREMENT: Does a new authority fence decide what the old effect did?** No. Recompute revised future paths from the protected historical cut, not the original empty start. A retained proof forest localizes invalidation under mixed edge and root changes; a later fence cannot undo an earlier reflected effect. [Proof and native replay](policy-repair/signed-source-amendment/retirement/README.md). Same-information direct comparison ties.
