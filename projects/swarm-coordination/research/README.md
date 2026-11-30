@@ -278,6 +278,8 @@ With both short routes feasible, more range on just one anchor can replace the o
 
 ## Integration development
 
+**SC-CAUSAL-MAZE-TAPE: Can the same final pose and receipt list certify a different causal execution?** Not if the cue arrived after the binding choice, the custody acknowledgement did not arrive, or the panel took effect first. Source-backed radio replay and independent swept-path/cut scoring reject those cases. [Audit and replay](integration/i1-architecture-audit/causal-maze-tape/README.md). Run `sh reproduce.sh` after restoring the pins. Scoped I1 assurance evidence, not a new architecture disposition or independent test.
+
 **SC-SHARED-ADMISSION: Can one checker consume physical clearance and rolling radio budget?** Two pinned producers feed a shared event interpreter for bay relocation, exact report delivery and continued unrelated work. A factored direct check ties. The join controls distinguish an unjustified splice from a declared common cause that legitimately rules out a conflict. [Proof, scope and replay](integration/shared-admission-core/README.md). Authored bridge, not I1/I2 acceptance.
 
 **SC-GUARDED-FAULT-FAMILY: Which safety evidence survives an update?** A qualified observation can narrow admitted installations without rebuilding the reachability table. Editing guards can preserve the table but invalidate a concrete witness, or expose an unchanged old violation. [Frozen kernel, proof and replay](integration/guarded-fault-family/README.md). Synthetic development control in the featured-transition-system regime, not independent validation or an operational gain.
