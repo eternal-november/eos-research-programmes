@@ -1,0 +1,111 @@
+--- effective_check.py	2026-11-30 01:25:26.815216186 -0500
++++ handoff_check.py	2026-11-30 01:33:33.915756278 -0500
+@@ -12,8 +12,11 @@
+ from consumer_port import installed_contract
+ from live_replay import worker
+ import effective as E
++from authority_case import transition,reconcile,owner
+ 
+-def trial(root,truth,exact,g,portal,phase,mode,release_delta,proof,notice):
++def trial(root,truth,exact,g,portal,phase,mode,transfer,point):
++    release_delta=1
++    proof="delivered"
+     cutoff=portal["hulls"][1][1]
+     end=cutoff+65_005+release_delta
+     db=root/"effect.sqlite"
+@@ -37,11 +40,11 @@
+         install(c,((k,*v) for k,v in bank.items()))
+         E.install(c)
+     assert worker(db,0,"apply","M",before,"effect","reply")=="closed"
+-    issuer=root/"independent-issuer.sqlite"
+     proposed=at-200_000
+-    with closing(sqlite3.connect(issuer,isolation_level=None)) as c:
+-        E.issuer_start(c,end)
+-        active=E.issue(c,proposed) if notice!="none" else None
++    before_issuer,new_issuer,grant,active,z_paid=transition(root,end,proposed,at,transfer,point)
++    # On more than one side of the source handoff, the writer sees the same
++    # original token and neither role revision nor Q notice before its act.
++    notice="late"
+     with Popen(["../radio/effective_transport",proof,notice,str(at)],stdin=PIPE,stdout=PIPE,
+                stderr=PIPE,text=True) as r:
+         g1,r1,tx,rx,side=map(int,r.stdout.readline().split())
+@@ -61,24 +64,25 @@
+         # Silence cannot rule out a stricter version. A qualified promise
+         # instead rules out its effectiveness throughout the cut cell.
+         oracle=max(timing)<=2 or (bool(g1) and all(t<end for t in possible))
++        summary=tuple(map(tuple,snapshot(db,"SELECT key,nominal,span FROM Pending WHERE key='Q'"))),holds,stamp,echo_rows,tuple(old),tuple(timing),g1,r1,tx,rx
+         if oracle:
+             assert worker(db,52,*cmd,"after",stamp)==""
+         else:
+             assert worker(db,0,*cmd,"reply",stamp)=="risk-refused"
+         hist=snapshot(db,"SELECT * FROM RiskHistory")
+         assert len(hist)==oracle
++        activation=reconcile(before_issuer,new_issuer,grant,active,transfer,at)
+         r.stdin.write("c\n");r.stdin.flush()
+         g2,r2,tx2,rx2,side2=map(int,r.stdout.readline().split())
+         assert r.wait(timeout=8)==0 and not r.stderr.read()
+         assert (g2,r2,tx2,rx2,side2)==(g1,notice in ("early","late"),
+               2*((proof!="withheld")+(notice!="none")),2*(g1+(notice in ("early","late"))),1)
+-    # Audit independently against the actual authorized issuer timestamp.
+-    assert active is None or active>=end
+-    assert snapshot(issuer,"SELECT request_cut,active_cut FROM Issued") == ([] if active is None else [(proposed,active)])
+-    if phase==1 and release_delta==-15_000 and active is not None:
+-        assert active==at
+-        if mode=="narrow":assert not oracle
+-    assert not (oracle and active is not None and active<=at and max(timing)>2)
++    # Only the independent scorer opens the successor's actual record.
++    q,z=snapshot(new_issuer,"SELECT scope,request,effective FROM Changes ORDER BY scope")
++    assert q[0]=="Q" and q[2]==activation
++    assert z[0]=="Z" and z[1:]==((proposed,proposed) if z_paid else (at+5_000,at+5_000))
++    violated=bool(oracle and activation<=at and max(timing)>2)
++    assert violated==(transfer=="reset" and mode=="narrow")
+     if oracle:
+         got=worker(db,0,*cmd,"reply",stamp)
+         row=candidate[phase]
+@@ -91,26 +95,35 @@
+     else:
+         assert snapshot(db,"SELECT key FROM Receipt")==[("M",)]
+     assert snapshot(db,"SELECT key FROM Receipt WHERE key='M'")==[("M",)]
+-    return oracle,active is not None and active>proposed,max(timing)<=2
++    return oracle and not violated,z_paid,violated,summary
++
+ 
+ def main():
+     truth=replay()
+     portals={g["gate"]:g for g in map(json.loads,Path("PORTAL.jsonl").read_text().splitlines())}
+     exact=installed_contract(truth,portals)
++    # An issuer that already committed a pending change is a different
++    # interface. The minimal fence record cannot prove where it went.
++    with TemporaryDirectory() as t:
++        d=Path(t)/"old.sqlite"
++        assert owner(d,"old",10)=="ready"
++        assert owner(d,"issue","Q",3)==10
++        assert owner(d,"export")==["prior change needs reconciliation",3,10]
++        assert owner(d,"issue","Q",7)==["already",3,10]
+     results={}
+     with TemporaryDirectory() as t:
+         for i,key0 in enumerate(product(portals,(0,1),("narrow","cumulative"),
+-              (-15000,0,1),("delivered","withheld","lost"),("none","early","late","lost"))):
++                ("scoped","global","reset"),("before","after"))):
+             g,*args=key0
+             p=Path(t)/str(i);p.mkdir()
+             results[key0]=trial(p,truth,exact,g,portals[g],*args)
+-    for (g,phase,mode,delta,proof,notice),(pay,deferred,robust) in results.items():
+-        assert robust==(mode=="cumulative")
+-        assert pay==(robust or proof=="delivered" and (phase==0 or delta==1))
+-        assert deferred==(notice!="none")
+-    print(json.dumps(dict(cases=len(results),admitted=sum(v[0] for v in results.values()),
+-      match_safe_without_proof=sum(v[2] for v in results.values()),
+-      additional_with_qualified_hold=sum(v[0] and not v[2] for v in results.values()),
+-      issuer_changes_delayed=sum(v[1] for v in results.values()),
+-      original_and_separate_service_preserved=len(results)),sort_keys=True))
++    for g,phase,mode,point in product(portals,(0,1),("narrow","cumulative"),("before","after")):
++        scoped,glob,reset=[results[g,phase,mode,k,point] for k in ("scoped","global","reset")]
++        assert scoped[:3]==(True,True,False)
++        assert glob[:3]==(True,point=="after",False)
++        assert reset[:3]==(mode=="cumulative",True,mode=="narrow")
++        assert scoped[3]==glob[3]==reset[3]
++    print(json.dumps(dict(cases=len(results),scoped_full=sum(k[3]=="scoped" and r[0] and r[1] for k,r in results.items()),
++       global_full=sum(k[3]=="global" and r[0] and r[1] for k,r in results.items()),
++       diagnostic_reset_violations=sum(r[2] for r in results.values())),sort_keys=True))
+ if __name__=="__main__":main()
