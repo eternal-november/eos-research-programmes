@@ -240,6 +240,8 @@ From either study directory, run `python3 -B pilot.py --json | cmp results.json`
 
 ## Formation recovery
 
+**SC-ORDERED-DISK-RESERVE: Can a connectivity restoration keep an old site duty?** On one ordered rail, the disk graph's deletion guarantee becomes sliding difference bounds. The pinned DEA-DR-k component restores its nominal triangle; its path would break a held site, while a joint repair can preserve that site when the combined bounds are feasible. [Exact cut and comparison](formation-recovery/ordered-disk-repair/README.md). A full-information joint LP ties; this is not a full HeRo-stack comparison or acceptance.
+
 **SC-JOINT-GREATEST-PATH: Can separately maximal motions serve a shared held allowance?** Not when same-rail spacing couples them. A greatest compatible trajectory exists under anchored difference constraints and supplies all monotone demands at declared knots. The native rail fixture rejects independent maxima and computes the exact later useful release. [Bound and replay](formation-recovery/coupled-greatest-envelope/README.md). Run `sh reproduce.sh` using the exact inputs. Same-information comparator ties; no field or independent acceptance.
 
 **SC-WRAPPED-GUIDE: Can identical poses and paid-out lengths require opposite formation repairs?** Yes on the two-mode circular cable guide. An old one-unit traverse tightens the last reveal cut to (1+h)/2 at spare length h. Exact continuous feasibility, native kinematic and radio controls, and a protected fallback. [Proof and replay](formation-recovery/wrapped-guide/README.md). Run `sh reproduce.sh` with the pinned inputs. Not a field cable model or independent acceptance.
