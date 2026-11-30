@@ -246,6 +246,8 @@ From either study directory, run `python3 -B pilot.py --json | cmp results.json`
 
 ## Cross-group agreements
 
+**SC-PRIVATE-ESCROW-CLAIMS: What must separated effect owners disclose to qualify one shared credit?** The common gate needs complete scoped central-branch flags, not raw bids. Missing input cannot be treated as a zero flag; locally selective success on silence can corrupt truthfulness. [Bound and pinned split-port replay](cross-group-agreements/funded-consent/joint-escrow/private-claims/README.md). Packed full bids tie on wire bytes.
+
 **SC-JOINT-ESCROW: Can one held credit pay for two private trades?** Equal local type distributions can support different joint guarantees. With a qualified exclusion and a complete pre-effect report gate, one unit funds both full offers; with joint central cases it cannot. The unchanged one-lot rule and pinned two-berth replay test the distinction. [Bound, incentive conditions and replay](cross-group-agreements/funded-consent/joint-escrow/README.md).
 
 **SC-FUNDED-CONSENT: Does an efficient offer survive the sponsor's later withdrawal?** Private reports make the highest-gain branch require escrow even though it trades under a balanced offer. The exact lottery frontier and pinned berth replay distinguish committed funding from a truthful promise that can still be withdrawn. [Proof, comparators and replay](cross-group-agreements/funded-consent/README.md).
