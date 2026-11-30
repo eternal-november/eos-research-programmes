@@ -54,10 +54,11 @@ $$
 
 defines a candidate product on $M\times N$ by
 
+**Equation (1).**
+
 $$
 (m,n)\star(p,q)=(ma,bq),
 \qquad \tau(n,p)=(a,b).
-\tag{1}
 $$
 
 The unit conditions are
@@ -122,11 +123,12 @@ A global program may already use the same factorized algorithm internally. The r
 
 A uniform rule can improve on either tabulation. For translations $i\in\mathbb Z/r$ and orientations $e\in\mathbb Z/2$,
 
+**Equation (2).**
+
 $$
 (i,e)\star(j,d)
 =
 \bigl(i+(-1)^e j,\ e+d\bigr).
-\tag{2}
 $$
 
 The crossing is a sign action. Its coherence follows uniformly from the action of signs on addition and the multiplication of signs. At $r=3$ this is the earlier $S_3$ example. The same short description and proof work for the whole family. For $r>2$, replacing the sign action by the identity action gives a different law, despite leaving both component monoids unchanged.
@@ -139,13 +141,14 @@ The relative-construction manuscript distinguishes semantic reconstruction from 
 
 Its **def:law** requires a full pseudodistributive law. The immediately following paragraph states that no generic algorithm there produces such a law from arbitrary $K,L$. Given that input, **Mixed algebra (thm:mixed)** constructs
 
+**Equation (3).**
+
 $$
 MNMN
 \xrightarrow{M\tau N}
 MMNN
 \xrightarrow{\mu_M\mu_N}
 MN.
-\tag{3}
 $$
 
 For mixed arrows $h=(P,Q,f):A\rightsquigarrow B$ and $k=(R,S,g):B\rightsquigarrow D$, the bodies have types $f:e_AP\to d_BQ$ and $g:e_BR\to d_DS$. The generic crossing of $Q$ with $R$ supplies $\widehat R\in K_{d_BQ}$ and $\widehat Q\in L_{e_BR}$. The concrete **eq:mixedgrades** and **eq:mixedbody** include reindexing, forward transport and accumulation:
@@ -172,13 +175,14 @@ $$
 
 and, for $u=(P,f)$ and $v=(R,g)$ with $f(a,x)=[b_1,\ldots,b_k]$ (where $k$ may depend on $a,x$),
 
+**Equation (4).**
+
 $$
+\begin{aligned}
 \Omega_{v\circ u}(a)
-=
-\coprod_{x\in P_a}\prod_{i=1}^{k}R_{b_i},
-\qquad
-w(x,(r_i))=p_a(x)\prod_i\rho_{b_i}(r_i).
-\tag{4}
+&=\coprod_{x\in P_a}\prod_{i=1}^{k}R_{b_i},\\
+w(x,(r_i))&=p_a(x)\prod_i\rho_{b_i}(r_i).
+\end{aligned}
 $$
 
 Here $\rho_b$ is the probability mass on the finite continuation fibre $R_b$. Each occurrence has its own coordinate, even when labels repeat. Independence is part of this particular crossing; arbitrary couplings with the same marginals cannot be silently substituted.
@@ -195,13 +199,14 @@ The execution-cost comparisons in Interactads' **sec:observations**, especially 
 
 Let $X_0,\ldots,X_T$ be finite nonempty state spaces. Choose an initial law $q_0$ and normalized kernels $F_t:X_{t-1}\rightsquigarrow X_t$. They define a Markov trajectory law
 
+**Equation (5).**
+
 $$
+\begin{aligned}
 Q(x_{0:T})
-=
-q_0(x_0)\prod_{t=1}^{T}F_t(x_t\mid x_{t-1}),
-\qquad
-q_t(y)=\sum_xq_{t-1}(x)F_t(y\mid x).
-\tag{5}
+&=q_0(x_0)\prod_{t=1}^{T}F_t(x_t\mid x_{t-1}),\\
+q_t(y)&=\sum_xq_{t-1}(x)F_t(y\mid x).
+\end{aligned}
 $$
 
 Markov structure is an assumption about this chosen trajectory law. Adjacent conditional distributions of an arbitrary non-Markov joint do not generally reconstruct that joint.
@@ -218,20 +223,22 @@ $$
 
 Choose any normalized row when $q_t(y)=0$. Then
 
+**Equation (6).**
+
 $$
 q_t(y)R_t(x\mid y)
 =
 q_{t-1}(x)F_t(y\mid x),
-\tag{6}
 $$
 
 and
+
+**Equation (7).**
 
 $$
 Q(x_{0:T})
 =
 q_T(x_T)\prod_{t=1}^{T}R_t(x_{t-1}\mid x_t).
-\tag{7}
 $$
 
 Conversely, normalized reverse kernels and a terminal law define a reverse Markov trajectory law, from which the forward rows are recovered by the corresponding Bayes formula on positive-mass source states. The two directional presentations recover the same joint and the conditional rows on their supported contexts. Rows on null contexts are not recovered.
@@ -246,11 +253,12 @@ A bare endpoint distribution $q_0$ does not choose the kernels $F_t$. A diffusio
 
 Any normalized terminal law $\pi_T$ and normalized reverse kernels $\widehat R_t$ assemble into
 
+**Equation (8).**
+
 $$
 P(x_{0:T})
 =
 \pi_T(x_T)\prod_{t=1}^{T}\widehat R_t(x_{t-1}\mid x_t).
-\tag{8}
 $$
 
 Successively summing over $x_0,x_1,\ldots$ proves normalization. This establishes some global Markov law without an additional cyclic consistency problem. Recovering the prescribed $Q$ requires $\pi_T=q_T$ and (6), on the contexts that $Q$ reaches.
@@ -271,11 +279,12 @@ Both have the stated marginals. Equation (6) fails, and the two joint laws disag
 
 The changing context in reverse generation is $(t,x_t)$. After sampling $x_{t-1}$, the next kernel receives $(t-1,x_{t-1})$. Ordinary composition is
 
+**Equation (9).**
+
 $$
 (R_{t-1}\circ R_t)(z\mid x)
 =
 \sum_yR_t(y\mid x)R_{t-1}(z\mid y).
-\tag{9}
 $$
 
 If longer jumps are supplied independently, preserving this process requires them to equal the corresponding composites. Normalization alone does not establish that agreement.
@@ -300,28 +309,28 @@ The learning interface is different: a finite dataset or costly sampling access 
 
 Let $Q$ have the exact reverse presentation (7), and let $P$ be (8). Suppose $Q$ is absolutely continuous with respect to $P$. Then
 
+**Equation (10).**
+
 $$
+\begin{aligned}
 D_{\mathrm{KL}}(Q\Vert P)
-=
-D_{\mathrm{KL}}(q_T\Vert\pi_T)
-+
-\sum_{t=1}^{T}
-\mathbb E_{X_t\sim q_t}
+&=D_{\mathrm{KL}}(q_T\Vert\pi_T)\\
+&\quad+\sum_{t=1}^{T}\mathbb E_{X_t\sim q_t}
 D_{\mathrm{KL}}\left(
-R_t(\cdot\mid X_t)
-\Vert
+R_t(\cdot\mid X_t)\Vert
 \widehat R_t(\cdot\mid X_t)
 \right).
-\tag{10}
+\end{aligned}
 $$
 
 Writing $p_0$ for $P$'s endpoint marginal,
+
+**Equation (11).**
 
 $$
 D_{\mathrm{KL}}(q_0\Vert p_0)
 \leq
 D_{\mathrm{KL}}(Q\Vert P).
-\tag{11}
 $$
 
 **Proof.** On $Q$'s support, expand the logarithm of the ratio of the products (7) and (8). Taking expectation under $Q$ gives the boundary term and the conditional terms in (10). Applying the log-sum inequality when summing out $x_1,\ldots,x_T$ gives (11).
@@ -351,11 +360,12 @@ $$
 
 Since $Q=q_0F$,
 
+**Equation (12).**
+
 $$
 \mathcal L(P;F)
 =
 H(q_0)+D_{\mathrm{KL}}(Q\Vert P),
-\tag{12}
 $$
 
 where $H$ is Shannon entropy. Consequently
@@ -372,6 +382,8 @@ Thus, with the forward law fixed, the standard variational objective charges exa
 
 That extra conditioning can be accounted for exactly. In the finite model, write $Q_{t-1\mid t,0}$ for the conditional law of $X_{t-1}$ given $(X_t,X_0)$. Then
 
+**Equation (12a).**
+
 $$
 \begin{aligned}
 &\mathbb E_{X_0,X_t}
@@ -387,7 +399,6 @@ R_t(\cdot\mid X_t)
 \right)
 +I_Q(X_{t-1};X_0\mid X_t).
 \end{aligned}
-\tag{12a}
 $$
 
 Here $I_Q$ is conditional mutual information. Insert $R_t$ into the logarithmic ratio and take expectations to obtain the identity. The final term is independent of the learned reverse model. Clean-data supervision can therefore optimize the desired reverse conditional without identifying the two conditional distributions. Restrictions on the learned family still limit the attainable optimum.
@@ -398,15 +409,15 @@ The simplified, reweighted noise-prediction objective used in DDPM is a differen
 
 DDPM uses forward steps $F_t(\cdot\mid x)=\mathcal N(\sqrt{\alpha_t}x,\beta_tI)$, where $0<\beta_t<1$, $\alpha_t=1-\beta_t$ and $\bar\alpha_t=\prod_{s=1}^t\alpha_s$. This common Gaussian corruption process has a directly sampleable conditional at any selected time:
 
+**Equation (13).**
+
 $$
-X_t=a_tX_0+\sigma_t\epsilon,
-\qquad
-\epsilon\sim\mathcal N(0,I),
-\qquad
-a_t=\sqrt{\bar\alpha_t},
-\quad
-\sigma_t=\sqrt{1-\bar\alpha_t}.
-\tag{13}
+\begin{aligned}
+X_t&=a_tX_0+\sigma_t\epsilon,\\
+\epsilon&\sim\mathcal N(0,I),\\
+a_t&=\sqrt{\bar\alpha_t},\\
+\sigma_t&=\sqrt{1-\bar\alpha_t}.
+\end{aligned}
 $$
 
 A training update samples a datum, a time and noise, and evaluates a time-indexed predictor. It need not simulate the preceding corruption trajectory or differentiate through the entire generation trajectory. This is the specific computational simplification in [HJA20, Eq. (4), Eq. (14), Algorithm 1].
@@ -427,6 +438,8 @@ $$
 
 Differentiation under this integral gives
 
+**Equation (14).**
+
 $$
 \begin{aligned}
 \nabla_x\log q_t(x)
@@ -438,7 +451,6 @@ $$
 &=
 -\frac{1}{\sigma_t}\mathbb E[\epsilon\mid X_t=x].
 \end{aligned}
-\tag{14}
 $$
 
 For fixed positive $\sigma_t$, the Gaussian derivative is bounded as a function of its displacement, which justifies differentiation against the probability measure locally. The regression uses the square-integrable Gaussian noise target. This calculation is the denoising-score mechanism; [V11, Section 4.2, Eqs. (4.3)–(4.5) and appendix] establishes the denoising/score objective comparison under its hypotheses.
