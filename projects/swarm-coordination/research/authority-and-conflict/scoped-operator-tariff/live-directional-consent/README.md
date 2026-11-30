@@ -1,0 +1,3 @@
+# R5: live directional consent after one scope changes
+
+The formal scope and controls are described in `Scope_Transport_For_Consent.tex`. Use Python 3, a C++17 compiler, Git and POSIX shell. Fetch every absent input into the path in column 1 of `PINS.tsv` using repository, exact revision and path in columns 2–4. `sh reproduce.sh` checks their Git blob IDs, extracts pinned source in a temporary directory and runs the exact and joined comparisons. The pinned radio accounting is real; geometry, trusted metadata, time schedule, two private threshold laws and the downstream plant are declared fixture laws.
