@@ -4,6 +4,7 @@ from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sqlite3,sys
+from contextlib import nullcontext
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from radio_io import Radio
 
@@ -55,7 +56,8 @@ def scene(db):
     z=db.execute('select site,closed from pose order by site').fetchall()
     return walls+tuple(panel(P[i]) for i,c in z if c)
 
-def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,deploy=False):
+def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,deploy=False,binding=None):
+    assert (binding is None) == (response is not None)
     path=ordered(G[berth],want,ALL)
     if len(path)-1>D:return None
     radio=Radio(5)
@@ -94,17 +96,19 @@ def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,d
                     # In calibration, arm is fixed before action; in the
                     # deployment control it may consume the actually earned cue.
                     attempt=arm if arm!='targeted' else previous==(1,)
-                    observed=radio.send('2','C','Private',b'I' if attempt else b'N',lose)[2]
-                    c.commit() # Prior sensor record and changed authority survive a refused effect.
-                    if observed:
-                        try:
-                            with c:
-                                c.execute('insert into effects values (?,2,?)',(local_epoch,observed))
-                                if observed==b'I':
-                                    c.execute('update pose set closed=(closed+?)%2 where site=1',(response,))
-                        except sqlite3.IntegrityError:
-                            assert expired and not renewed
-                        else:prefired=int(observed==b'I')
+                    supply=binding(previous) if binding else nullcontext((response,attempt))
+                    with supply as (chosen_response,apply):
+                        observed=radio.send('2','C','Private',b'I' if apply else b'N',lose)[2]
+                        c.commit() # Prior sensor record and changed authority survive a refused effect.
+                        if observed:
+                            try:
+                                with c:
+                                    c.execute('insert into effects values (?,2,?)',(local_epoch,observed))
+                                    if observed==b'I':
+                                        c.execute('update pose set closed=(closed+?)%2 where site=1',(chosen_response,))
+                            except sqlite3.IntegrityError:
+                                assert expired and not renewed
+                            else:prefired=int(observed==b'I')
                 for i in range(2):
                     if not (want>>i)&1 or (i==0 and cut>=2) or (i==1 and cut<=2):continue
                     view=scan(q,i,scene(c))
@@ -124,7 +128,7 @@ def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,d
             o=radio.send('7.25','J','A',packet)[2] if packet is not None else None
             assert o==packet
             final,=c.execute('select closed from pose where site=1').fetchone()
-            assert final==basebit^(prefired*response)
+            assert final==basebit^(prefired*chosen_response)
             assert c.execute('select count(*) from settlement').fetchone()==(2,)
             if (expired and not renewed) or lose:assert c.execute('select count(*) from effects').fetchone()==(0,)
             if deploy:
