@@ -7,3 +7,5 @@ The checked and factored direct arms have the same information, action and resou
 Stage the 76 exact sources in `JOIN_SOURCES.tsv`; run `sh reproduce_joined.sh <source-directory>` for the compact controls or `FULL_MATRIX=1 sh reproduce_joined.sh <source-directory>` for the registered matrix. The cold archive needs no path argument. Requirements: Python 3, Git and C++17.
 
 [Joined established-component comparison](established-assembly/README.md): selected original RAMCloud retry-result indexing and MOSAIC model construction run with the same effects, scoped guard and legal cut menu. Both arms recover service when a later permit cut is available and tie on the 30 paired runs.
+
+[Directed contact impairment and report custody](directed-cut-custody/README.md): a fixed local planner consumes paid physical evidence after both permit attempts miss, then distinguishes arrival, relayed custody, and actual surface delivery across three public layouts. The direct control ties.
