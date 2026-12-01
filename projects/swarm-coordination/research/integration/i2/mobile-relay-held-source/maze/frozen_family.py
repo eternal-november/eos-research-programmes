@@ -118,7 +118,7 @@ def serve(s):
         copyfile(RDIR/name,Path(s)/name)
     return Popen([sys.executable,"-B","serve_image.py"],cwd=s,
                  env={},stdin=PIPE,stdout=PIPE,text=True,bufsize=1)
-def play(H,actual,C,E,pic=None):
+def play(H,actual,C,E,pic=None,ports=None):
     ma=MAZES[actual[0]];r=Radio(1)
     if pic is None:pic=compile_image(H,C,E,"local-family:v1:"+str((H,C,E)))
     if pic is None:return None
@@ -148,6 +148,7 @@ def play(H,actual,C,E,pic=None):
                 return tuple(sorted(q for q in nodes if sum(abs(a-b)**2 for a,b in zip(q,pos))==1
                                     and not block(pos,q,scene,R)))
             while True:
+                if ports is not None:ports.cut(p,b,phase,cust)
                 tag,a=rpc(["select",phase]);assert tag=="accepted",a
                 if a=="done":
                     assert cust and p==A and phase-1<=E;break
@@ -161,10 +162,11 @@ def play(H,actual,C,E,pic=None):
                     yes=visible(actual[0],p,b,True)
                     packet=r.send(str(4+phase+.125),"J","B",b"Q",not yes)[2]
                     if packet is not None:
-                        assert r.send(str(4+phase+.5),"B","J",b"K")[2]==b"K"
                         with sqlite3.connect(db) as c:
                             c.execute("insert into handoff values(?,?)",(phase,int(b==F)))
-                            c.execute("insert into panel values(?)",(phase,))
+                        if ports is None:assert r.send(str(4+phase+.5),"B","J",b"K")[2]==b"K"
+                        else:ports.ack(r,db,phase,b)
+                        with sqlite3.connect(db) as c:c.execute("insert into panel values(?)",(phase,))
                         cust=True;due=phase;assert due<=C
                 else:
                     q=tuple(map(int,a[1:]))
@@ -179,7 +181,8 @@ def play(H,actual,C,E,pic=None):
                         else:b=F
                     assert p!=b
                 if phase==1:
-                    assert r.send("3.25","Side","Far",b"G")[2]==b"G"
+                    if ports is None:assert r.send("3.25","Side","Far",b"G")[2]==b"G"
+                    else:ports.diagnostic(r,p,b)
                     with sqlite3.connect(db) as c:c.execute("insert into old_work values('G')")
                 result=(cust,p,sight(p,cust))
                 assert rpc(["observe",phase+1,result])==["accepted",None]
@@ -188,6 +191,7 @@ def play(H,actual,C,E,pic=None):
                 assert c.execute("select cut from release").fetchall()==([(1,)] if b==F else [])
                 assert c.execute("select tag from old_work").fetchall()==[("G",)]
                 assert c.execute("select * from handoff").fetchall()==[(due,int(b==F))]
+            if ports is not None:ports.terminal(r,p,b,phase)
             return due,phase-1,attempt,pic.digest
         finally:
             worker.stdin.close();assert worker.wait(timeout=4)==0;worker.stdout.close();r.close()
