@@ -5,6 +5,7 @@ here=$(CDPATH='' cd "$(dirname "$0")" && pwd)
 base=$(cd "${1:?usage: sh run.sh /path/to/stack-source-stage}" && pwd)
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 PYTHONOPTIMIZE=0
 python3 -B "$here"/tests/contracts.py
+python3 -B "$here"/tests/adapter_restart.py
 python3 -B "$here"/verify_stage.py "$base"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
