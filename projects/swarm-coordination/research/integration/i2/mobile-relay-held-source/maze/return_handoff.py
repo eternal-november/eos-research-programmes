@@ -35,6 +35,11 @@ class ReturnPort(Islands):
     def halt(self,r,p,b,phase,cust,db,a):
         if not self.stop or not cust or p!=REFUGE:return False
         assert a=="M10"
+        got=self.exchange(r,p,b,phase,cust,db)
+        self.export(r,p,b,phase,got)
+        return True
+    def exchange(self,r,p,b,phase,cust,db):
+        assert self.stop and p==REFUGE and cust
         self.cutoff=phase
         k=2
         assert RELAY not in bfs(k,REFUGE,b,STOP|graph_law(2,True))
@@ -80,9 +85,8 @@ class ReturnPort(Islands):
             return sum((x-y)**2 for x,y in zip(xy(a),xy(b)))<=9
         assert not short(p,A) and short(RELAY,A)
         assert r.send(str(phase+6.8),"J","A",self.copy,not short(p,A))[2] is None
-        self.export(r,p,b,phase,got)
         with sqlite3.connect(db) as c:assert c.execute("select count(*) from handoff").fetchone()==(1,)
-        return True
+        return got
     def export(self,r,p,b,phase,got):
         with sqlite3.connect(self.actor) as c:
             has=c.execute("select count(*) from send_grant where who='P'").fetchone()[0]
