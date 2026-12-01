@@ -520,6 +520,8 @@ With both short routes feasible, more range on just one anchor can replace the o
 
 **SC-HIDDEN-FIRST-MARK:** Even the same old callback law, rejection phase and global tape frequencies can hide which early class will need a reserve after a dispatch-order change. [Pinned controlled source and the exact paid diagnostic policy](forecast-preparation/hidden-first-mark/README.md) give the sharp class interval and contrast receipt-only with a separately qualified phase observation. Partial R3b; no measured probabilities.
 
+**SC-LIVE-BLOCK-WAVE: Can a legal downstream replacement preserve the upstream cutover?** Under fixed independent serial support the whole relative sum and maximum prefix compose exactly. Matching only the local peak can lose the next block's original timing promise; a genuinely authorized extra offer can restore it. [Model and replay](recurrent-coordination/live-wave/BLOCK_README.md). Direct controls tie; restricted moonshot only.
+
 **SC-LIVE-RETIME: If older modes remain authorized, can the mode change move without delaying old jobs?** The smallest authorized common extra-offer shift restores a late live grant at unchanged physical service cadence. It is not a remedy for a fixed mode-switch deadline. [Law and modeled replay](recurrent-coordination/live-wave/RETIME_README.md). Matched direct temporal choice ties; restricted moonshot only.
 
 **SC-LIVE-WAVE: Can a fresh tail permission reach every forced old/new cut?** Dense one-job staggering makes the wall-time changes coincide. A paired authorization/no-authorization model gives an exact causal lead boundary and a separately qualified early-source recovery. [Law and event replay](recurrent-coordination/live-wave/README.md). Same-scope direct timing ties. Restricted moonshot only.
