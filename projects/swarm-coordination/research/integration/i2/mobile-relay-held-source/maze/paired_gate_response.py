@@ -56,7 +56,9 @@ def scene(db):
     z=db.execute('select site,closed from pose order by site').fetchall()
     return walls+tuple(panel(P[i]) for i,c in z if c)
 
-def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,deploy=False,binding=None,second_report=None):
+def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,deploy=False,binding=None,second_report=None,charged_earlier=None):
+    assert second_report is None or charged_earlier is None
+    old_charged=None
     assert (binding is None) == (response is not None)
     path=ordered(G[berth],want,ALL)
     if len(path)-1>D:return None
@@ -98,17 +100,25 @@ def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,d
                     attempt=arm if arm!='targeted' else previous==(1,)
                     supply=binding(previous) if binding else nullcontext((response,attempt))
                     with supply as (chosen_response,apply):
-                        observed=radio.send('2','C','Private',b'I' if apply else b'N',lose)[2]
+                        packet=(b'II' if charged_earlier is not None else b'I') if apply else b'N'
+                        observed=radio.send('2','C','Private',packet,lose)[2]
                         c.commit() # Prior sensor record and changed authority survive a refused effect.
                         if observed:
                             try:
                                 with c:
                                     c.execute('insert into effects values (?,2,?)',(local_epoch,observed))
-                                    if observed==b'I':
+                                    if observed in (b'I',b'II'):
                                         c.execute('update pose set closed=(closed+?)%2 where site=1',(chosen_response,))
                             except sqlite3.IntegrityError:
                                 assert expired and not renewed
-                            else:prefired=int(observed==b'I')
+                            else:prefired=int(observed in (b'I',b'II'))
+                    if charged_earlier is not None:
+                        assert not lose and not expired
+                        result=radio.send('2.5','C' if charged_earlier else 'A','Surface2',b'OLD!')
+                        old_charged=result[2]==b'OLD!'
+                        assert (bool(result[0]),bool(result[1]),old_charged)==(not(prefired and charged_earlier),)*3
+                        if old_charged:
+                            c.execute("insert into settlement values('old charged report',x'4f4c4421')")
                 for i in range(2):
                     if not (want>>i)&1 or (i==0 and cut>=2) or (i==1 and cut<=2):continue
                     view=scan(q,i,scene(c))
@@ -129,7 +139,7 @@ def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,d
             assert o==packet
             final,=c.execute('select closed from pose where site=1').fetchone()
             assert final==basebit^(prefired*chosen_response)
-            assert c.execute('select count(*) from settlement').fetchone()==(2,)
+            assert c.execute('select count(*) from settlement').fetchone()==(2+int(bool(old_charged)),)
             if (expired and not renewed) or lose:assert c.execute('select count(*) from effects').fetchone()==(0,)
             older=None
             if second_report is not None:
@@ -156,6 +166,7 @@ def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,d
                     c.execute("insert into settlement values('existing deployment report',x'51')")
                 assert live==(final==0)
             base=bytes(x for _,x,_ in bits),prefired,final
+            if charged_earlier is not None:return (*base,old_charged)
             return base if second_report is None else (*base,older)
     finally:radio.close()
 
