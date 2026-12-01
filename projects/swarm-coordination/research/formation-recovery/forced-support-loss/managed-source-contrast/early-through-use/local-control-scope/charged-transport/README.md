@@ -1,0 +1,5 @@
+# When can the control stream and an older receipt share a link budget?
+
+The [law and checked source](Charged_Control.tex) put actual velocity-error frames and real carried receipts on the same simulated broker budget. A compact frame keeps the stated cadence under caps that do not admit each half- or full-precision frame; this does **not** imply that a lower cadence cannot complete the mission. If an already owed receipt can grow, the old reservation can admit every control frame while losing that receipt.
+
+Run `sh reproduce.sh /path/to/OMRS-stage /path/to/early-bridge-stage /path/to/local-control-stage`. Stage the pinned original sources, manifests and crash adapter as described in the [managed bridge replay](../../../README.md). Reuse the unchanged `early.py` from [early through use](../../README.md) and `roles.py`/`replay.py` from the [immediate parent](../README.md). The runner verifies all Git blobs, rebuilds the C++17 broker and checks both the 288-case matrix and 40 independent old-width conditions. Requires Python and NumPy. The 2 ms schedule, sight model and available capacities are declared fixture inputs, not a radio characterization.
