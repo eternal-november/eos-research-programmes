@@ -56,7 +56,7 @@ def scene(db):
     z=db.execute('select site,closed from pose order by site').fetchall()
     return walls+tuple(panel(P[i]) for i,c in z if c)
 
-def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,deploy=False,binding=None):
+def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,deploy=False,binding=None,second_report=None):
     assert (binding is None) == (response is not None)
     path=ordered(G[berth],want,ALL)
     if len(path)-1>D:return None
@@ -131,6 +131,15 @@ def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,d
             assert final==basebit^(prefired*chosen_response)
             assert c.execute('select count(*) from settlement').fetchone()==(2,)
             if (expired and not renewed) or lose:assert c.execute('select count(*) from effects').fetchone()==(0,)
+            older=None
+            if second_report is not None:
+                # An independently owed earlier report on the same trial. It
+                # can fail after the optional actuator decision without making
+                # its realized result available to that decision.
+                got=radio.send('7.5','C','Surface2',b'K',not second_report)[2]
+                older=got==b'K'
+                assert older==second_report
+                if older:c.execute("insert into settlement values('earlier carried report',x'4b')")
             if deploy:
                 # Another carrier owns a pre-existing survey at the entrance
                 # when the timed release begins at cut 8, after the scout leaves.
@@ -146,7 +155,8 @@ def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,d
                     assert live
                     c.execute("insert into settlement values('existing deployment report',x'51')")
                 assert live==(final==0)
-            return bytes(x for _,x,_ in bits),prefired,final
+            base=bytes(x for _,x,_ in bits),prefired,final
+            return base if second_report is None else (*base,older)
     finally:radio.close()
 
 def frequency(results):
