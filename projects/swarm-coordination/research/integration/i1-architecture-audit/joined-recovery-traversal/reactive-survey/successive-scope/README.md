@@ -1,0 +1,7 @@
+# What if an old reading is true but the next motion needs a new one?
+
+A permitted panel replacement can occur after the first common staging move and before the next local action. Preserving a stage from which either new state remains feasible leaves exactly three moves; using the earlier reading as continuing authority is insufficient. The genuine stale-reading control reaches a rejected command, not a collision. Earlier custody and the sender's booked window remain intact. See the [scope and evidence](Successive_Scope.tex).
+
+Stage the two input directories as documented in the [reactive predecessor](../README.md), at its [pinned revision](https://github.com/eternal-november/eos-research-programmes/tree/353f9bc361e5a5b15abcf454606442d814349092/projects/swarm-coordination/research/integration/i1-architecture-audit/joined-recovery-traversal/reactive-survey). Keep its `build.sh` in a sibling directory named `swarm-reactive-scope`, and keep the comparator and earlier isolated scripts as its instructions specify. Run `sh reproduce.sh /path/to/staged-joined-source`. The script verifies earlier pins while building and checks 24 three-arm runs, two guarded controls and a separately disclosed second maze in both change directions. `python3 -B independent_table.py` regenerates the requirements table independently of the execution.
+
+A direct per-cut calculation and the COPS/MOSAIC components with the same temporal support agree. The two layouts are disclosed development cases, not independently selected evidence or comparative advancement.
