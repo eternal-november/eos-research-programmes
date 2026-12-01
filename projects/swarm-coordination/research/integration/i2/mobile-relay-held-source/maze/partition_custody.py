@@ -10,7 +10,7 @@ class Islands:
             c.executescript("""
                 create table qualified(byte integer, scope integer);
                 create table authority(generation integer); insert into authority values(1);
-                create table delivered(proof integer);
+                create table delivered(proof integer, sender text);
                 create table old_history(proof integer);
                 create table survey_close(proof integer);
                 create trigger carry_ok before insert on old_history when not exists
@@ -54,7 +54,7 @@ class Islands:
         self.head_view=r.tape[-1]
         assert m==self.copy
         with sqlite3.connect(self.actor) as c:
-            c.execute("insert into delivered values(?)",(m[0],))
+            c.execute("insert into delivered values(?,'J')",(m[0],))
             try:c.execute("insert into old_history values(?)",(m[0],))
             except sqlite3.IntegrityError:assert self.kind!="proof"
             else:

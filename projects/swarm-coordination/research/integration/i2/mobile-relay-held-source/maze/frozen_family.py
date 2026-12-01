@@ -152,6 +152,11 @@ def play(H,actual,C,E,pic=None,ports=None):
                 tag,a=rpc(["select",phase]);assert tag=="accepted",a
                 if a=="done":
                     assert cust and p==A and phase-1<=E;break
+                if ports is not None and hasattr(ports,"halt") and ports.halt(r,p,b,phase,cust,db,a):
+                    assert cust and due<=C
+                    with sqlite3.connect(db) as c:
+                        assert c.execute("select tag from old_work").fetchall()==[("G",)]
+                    return due,phase-1,attempt,pic.digest
                 if a=="ready":
                     assert phase==0
                     assert rpc(["select",0])==["refused","already dispatched at this cut"]
