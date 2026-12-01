@@ -14,21 +14,29 @@ ROWS=((Q(3,2),Q(9,4)),(Q(13,8),Q(19,8)))
 SUPPORT={2:frozenset(((0,1),(1,0))),3:frozenset(((0,0),(1,1)))}
 DOWN={0:None,1:0}
 
-def source_records():
-    return {v:Local(1,tuple((j,((t,1),)) for j,t in enumerate(row))) for v,row in enumerate(ROWS)}
+def source_records(owners):
+    out={}
+    for v,o in enumerate(owners):
+        generation,held=o.db.execute('select gen,held from binding').fetchone()
+        assert held==1
+        prior=tuple(o.db.execute('select t,n from owned where phase=? order by t',('first',)))
+        assert len(prior)==2
+        out[v]=Local(generation,tuple((j,((Q(t,32),n),)) for j,(t,n) in enumerate(prior)))
+    return out
 
-def installed_codes(db):
+def installed_codes(db,records):
+    local={v:dict(r.rows) for v,r in records.items()}
     outputs={}
     t=None
     for g, in db.execute('select distinct gen from admitted order by gen'):
         exact=frozenset(db.execute('select a,b from admitted where gen=?',(g,)))
         e=Edge(g,1,1,exact)
         if t:t.put(1,e)
-        else:t=Tree(DOWN,source_records(),{1:e})
+        else:t=Tree(DOWN,records,{1:e})
         exists,cut=t.boundary(1)
         assert exists
         # The comparator certifies from the same edge and local records.
-        rows=tuple((ROWS[0][a],ROWS[1][b]) for a,b in exact)
+        rows=tuple((local[0][a][0][0],local[1][b][0][0]) for a,b in exact)
         token=Tail(g,1,cut)
         assert comp(token,DUTY)==reference(rows,4)==direct_bound(token,4)
         outputs[g]=token
@@ -66,7 +74,7 @@ def replay(root,gen,pair,miss):
             db.execute('update current set held=1')
             assert db.execute('select 1 from admitted where gen=? and a=? and b=?',(current,*pair)).fetchone()==(1,)
             slots=[o.actual('first',row[i]) for o,row,i in zip(owners,ROWS,pair)]
-            codes=installed_codes(db)
+            codes=installed_codes(db,source_records(owners))
             with RadioClose(Radio(5)) as radio:
                 # Settled version attestation from the held modeled scope,
                 # no realized row, private schedule or future ACK.
