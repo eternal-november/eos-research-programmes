@@ -13,3 +13,5 @@
 [Typed I1 service preflight](typed-service-preflight/README.md): scores original settlement, routed proof, actual route admission, and independent obligations separately from a safe terminal cursor. Same installed image and exact matched controls; no named-stack verdict, comparative advancement, or independent selection.
 
 [Residual publication service](residual-publication/README.md): distinguishes original timely completion, actual scoped liability transfer, and later recovered service. Independent duties remain served and no new physical authority is inferred. Matched source controls tie; no I1 advancement or independently selected test.
+
+[Bounded outcomes from supplied futures](supplied-future-outcomes/README.md): retains incomparable service guarantees of a single observation-based policy; a silent robot is not a verified stop, and stipulated physical loss need not defeat the remaining mission. Abstract exact check, no new field model or acceptance change.
