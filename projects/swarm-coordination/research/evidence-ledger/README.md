@@ -17,3 +17,5 @@
 [Bounded outcomes from supplied futures](supplied-future-outcomes/README.md): retains incomparable service guarantees of a single observation-based policy; a silent robot is not a verified stop, and stipulated physical loss need not defeat the remaining mission. Abstract exact check, no new field model or acceptance change.
 
 [Scoped stack placement and refusal](scoped-stack-refusal/README.md): design map for supplied environment models, local effect authority and context-checked continuation. An exact negative certificate, insufficient proof and a hard duty conflict are distinct; smaller offers preserve protected duties.
+
+[Peer-role evidence audit](peer-role-audit/README.md) and [local progress before rejoin](../integration/i1-architecture-audit/two-local-islands/README.md): classifies the #1350–1362 runtime information boundaries, then tests actually received authorizations and independent useful local recovery followed by a separately authorized shared release. Same-interface controls tie.
