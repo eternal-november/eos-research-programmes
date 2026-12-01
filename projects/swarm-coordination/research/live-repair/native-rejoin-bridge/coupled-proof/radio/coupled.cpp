@@ -1,0 +1,122 @@
+#include "scope.cpp"
+#include "enqueue.inc"
+#include "unregister.inc"
+#include "bind.inc"
+#include <utility>
+#include <string>
+#include <iostream>
+
+int main(int argc,char** argv){
+  assert(argc==8);
+  const int cap=std::stoi(argv[1]);
+  const std::string repair=argv[2],n1=argv[3],n2=argv[4],parent_mode=argv[5],wire_mode=argv[7];
+  assert(repair=="stable"||repair=="before-first-view"||repair=="after-first-view"||repair=="rebind-and-return");
+  assert(parent_mode=="earlier"||parent_mode=="later"||parent_mode=="lost");
+  assert(wire_mode=="split"||wire_mode=="split-parent-first"||wire_mode=="bundled");
+  const bool combined=wire_mode=="bundled";
+  const double before=std::string(argv[6])=="early-slot"?0.125:0.4;
+  Fixture f(cap);
+  auto far=f.w.b.team->at("Far");
+  auto relay=std::make_shared<TeamNode>();
+  relay->name="T";relay->radio=far->radio;
+  f.w.b.team->emplace("T",relay);
+  auto frame=[&](double t,bool erased=false,bool qloss=false){
+    auto z=pins(900,40);
+    z.push_back({"T",{{erased?2000:20}}});
+    if(qloss)for(auto& m:z)if(m.id=="J")m={"J",{{2000}}};
+    for(auto q=z.begin();q!=z.end();){
+      if(!f.w.b.team->count(q->id))q=z.erase(q);else++q;
+    }
+    f.frame(t,z);
+  };
+  assert(f.w.b.Bind("P","O:7")&&f.w.b.Bind("Far","S:7")
+      &&f.w.b.Bind("Base","I:7")&&f.w.b.Bind("Base","Proof:7")&&f.w.b.Bind("Base","Parent:7")&&f.w.b.Bind("T","Coll:7"));
+  int old=0,second=0,side=0,parent=0,collected=0,parent_tx=0;std::string receipt="-";
+  f.w.app.callbacks["O:7"]=[&](auto src,auto,auto,const auto& x){assert(src=="Q"&&x=="v"&&old==0);old=1;};
+  f.w.app.callbacks["I:7"]=[&](auto src,auto,auto,const auto& x){assert(src=="T"&&x=="side"&&side==0);side=1;};
+  f.w.app.callbacks["S:7"]=[&](auto src,auto,auto,const auto& x){assert(src=="Base"&&x=="work"&&second==0);second=now<2?2:3;};
+  f.w.app.callbacks["Proof:7"]=[&](auto src,auto,auto,const auto& x){assert(src=="T"&&receipt=="-");receipt=x;
+    if(x=="a"||x=="b"||x=="c"){assert(collected&&old==1);parent=1;}};
+  f.w.app.callbacks["Parent:7"]=[&](auto src,auto,auto,const auto& x){assert(src=="J"&&x=="1"&&old==1);parent=1;};
+  f.w.app.callbacks["Coll:7"]=[&](auto src,auto,auto,const auto& x){assert(src=="J"&&x=="1"&&old==1);collected=1;};
+  assert(f.w.b.Unregister("P")&&f.w.b.Bind("J","O:7"));
+  assert(f.w.b.Unregister("Far"));
+  frame(before);f.w.b.OnMessage({"T","I","side"});f.w.b.DispatchMessages();assert(side==1);
+  f.w.b.team->emplace("Far",far);assert(f.w.b.Bind("Far","S:7"));
+  // The old outstanding work really settles first on the same budget.
+  frame(1.051);f.w.b.OnMessage({"Q","O","v"});f.w.b.DispatchMessages();assert(old==1);
+  int generation=2;
+  auto owner=[&](){
+    auto &r=f.w.b.endpoints.at("S:7");assert(r.size()==1);
+    return r.front().address=="J"?'J':'F';
+  };
+  auto token=[&](){
+    return generation==2?'F':generation==3?'J':'R';
+  };
+  auto second_update=[&](){
+    assert(owner()=='F'&&old==1&&side==1);
+    assert(f.w.b.Unregister("Far"));
+    f.w.b.team->emplace("Far",far);
+    assert(f.w.b.Bind("J","S:7")&&owner()=='J');
+    generation=3;
+    if(repair=="rebind-and-return"){
+      auto j=f.w.b.team->at("J");
+      assert(f.w.b.Unregister("J"));
+      f.w.b.team->emplace("J",j);
+      assert(f.w.b.Bind("J","O:7")&&f.w.b.Bind("Far","S:7"));
+      assert(owner()=='F'&&old==1);
+      generation=4;
+    }
+  };
+  auto value_held=[](const std::string& p){
+    if(p=="a")return std::string("F");
+    if(p=="b")return std::string("J");
+    if(p=="c")return std::string("R");
+    return p;
+  };
+  auto notice=[&](double t,const std::string& status){
+    assert(status=="current"||status=="lost"||status=="stale");
+    char data=status=="stale"?'f':token();
+    if(combined&&collected&&status!="stale")data=data=='F'?'a':data=='J'?'b':'c';
+    std::string proof(1,data);
+    frame(t,status=="lost");receipt="-";
+    f.w.b.OnMessage({"T","Proof",proof});f.w.b.DispatchMessages();
+    auto& radio=f.w.state("T").bytes_sent;
+    bool tx=!radio.empty()&&radio.back().first==t&&radio.back().second==1;
+    std::cout<<receipt<<" "<<tx<<std::endl;
+    return receipt;
+  };
+  auto survey_parent=[&](double t,bool lost){
+    frame(t,false,lost);
+    f.w.b.OnMessage({"J",combined?"Coll":"Parent","1"});f.w.b.DispatchMessages();
+    const auto& paid=f.w.state("J").bytes_sent;
+    parent_tx+=!paid.empty()&&paid.back().first==t&&paid.back().second==1;
+  };
+  auto attempt=[&](double t,const std::string& known,const std::string& cached="-"){
+    frame(t);
+    std::string decision;assert(std::cin>>decision);
+    bool held=false;
+    if(decision!="-"){
+      assert(parent&&(decision==value_held(known)||decision==value_held(cached))&&(decision=="J"||decision=="F"||decision=="R"));
+      if(decision[0]!=token())held=true;
+      else{f.w.b.OnMessage({"Base","S","work"});f.w.b.DispatchMessages();}
+    }
+    const auto& radio=f.w.state("Base").bytes_sent;
+    bool tx=!radio.empty()&&radio.back().first==t&&radio.back().second==4;
+    std::cout<<second<<" "<<int(held)<<" "<<tx<<std::endl;
+    return held;
+  };
+  if(repair=="before-first-view")second_update();
+  if(parent_mode=="earlier"&&wire_mode!="split")survey_parent(1.1,false);
+  auto one=notice(1.176,n1);
+  if(parent_mode=="earlier"&&wire_mode=="split")survey_parent(1.225,false);
+  std::cout<<parent<<std::endl;
+  if(repair=="after-first-view"||repair=="rebind-and-return")second_update();
+  bool first_held=attempt(1.301,one);
+  if(parent_mode!="earlier")survey_parent(2.051,parent_mode=="lost");
+  auto two=notice(2.176,n2);
+  std::cout<<parent<<std::endl;
+  attempt(2.301,two,first_held?"-":one);
+  assert(f.w.b.incomingMsgs.empty()&&old==1&&side==1);
+  std::cout<<old<<" "<<side<<" "<<second<<" "<<int(first_held)<<" "<<parent_tx<<" "<<collected<<std::endl;
+}
