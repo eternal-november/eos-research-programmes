@@ -1,0 +1,5 @@
+# Which earlier calibration can forecast the actual joint deadline risk?
+
+The [law, exact interval and native comparison](Forecast_Transport.tex) separate an earlier route observation, the real live outcome, and the actual receipt of permission to measure it. Late permit delivery can omit every favorable offer. An independently qualified exact marginal can sometimes recover the missing joint mass, but neither early observations nor permission to observe are guarantees that the study preserves the source law.
+
+Run `sh reproduce.sh /path/to/strategic-source-stage`. Stage the four sibling directories used by the [parent native replay](../README.md): the strategic source, isolated transfer adapter, joined source and reactive survey build. The runner verifies the reused scripts, rebuilds the original broker and named plant routines, and checks 132 paired native conditions and the full finite compatibility bounds. Requires Python, NumPy/SciPy, Git and C++17. These are authored finite comparison laws, not an independently selected assessment.
