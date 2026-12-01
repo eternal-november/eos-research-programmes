@@ -114,9 +114,10 @@ def run(berth,want,basebit,response,arm,lose=False,expired=False,renewed=False,d
                             else:prefired=int(observed in (b'I',b'II'))
                     if charged_earlier is not None:
                         assert not lose and not expired
-                        result=radio.send('2.5','C' if charged_earlier else 'A','Surface2',b'OLD!')
+                        shared=charged_earlier() if callable(charged_earlier) else charged_earlier
+                        result=radio.send('2.5','C' if shared else 'A','Surface2',b'OLD!')
                         old_charged=result[2]==b'OLD!'
-                        assert (bool(result[0]),bool(result[1]),old_charged)==(not(prefired and charged_earlier),)*3
+                        assert (bool(result[0]),bool(result[1]),old_charged)==(not(prefired and shared),)*3
                         if old_charged:
                             c.execute("insert into settlement values('old charged report',x'4f4c4421')")
                 for i in range(2):
