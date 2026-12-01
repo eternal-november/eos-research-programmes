@@ -83,7 +83,7 @@ def exact(support,deadline):
                  and r+Q(1,4)<=deadline
                  and all(4+(2 if q>=r-Q(3,4) else 0)<=5 for q in support)),None)
 
-def episode(mode,q,deadline,notice):
+def episode(mode,q,deadline,notice,protocol=None,frame_lost=False):
     with TemporaryDirectory() as temp,sqlite3.connect(Path(temp)/'receiver.db') as rc,sqlite3.connect(Path(temp)/'holder.db') as holder:
         open_receiver(rc)
         record=export(rc) # actual quanta captured before the actual q is chosen
@@ -97,6 +97,11 @@ def episode(mode,q,deadline,notice):
         holder.executescript("""create table status(active int, prior_receipt_known int, duty int, survey int);
           insert into status values(1,0,1,1);""")
         try:
+            received=None
+            if protocol is not None:
+                framed=protocol.pack(record)
+                assert len(framed)==1
+                received=radio.send('.5','Surface2','Side',framed,frame_lost)[2]
             source_issues(rc,q,radio)
             sy={EARLY:b'E',MID:b'M',LATE:b'L'}
             observation=radio.send(tap(q+Q(1,16)),'Surface2','Side',sy[q],not notice)[2]
@@ -107,7 +112,10 @@ def episode(mode,q,deadline,notice):
             # A lost notice is not a lost committed scope. Stale pre-binding
             # is not valid; a distinct new true callback may qualify one row.
             b=exact_q if exact_q is not None else record.accepted_by if valid else None
-            r=plan(b,deadline) if b is not None else None
+            if protocol is None:
+                r=plan(b,deadline) if b is not None else None
+            else:
+                r=protocol.choose(received if valid else None,record.generation,exact_q,deadline)
             slot=r if r is not None else CUTS[-1]
             members=observed(p(slot-GUARD),HIDDEN)
             bridge=('A','B')[min(members)]
@@ -124,7 +132,7 @@ def episode(mode,q,deadline,notice):
             with holder:holder.execute('update status set survey=0')
             assert rc.execute('select ticks,count from actual').fetchall()==[(int(q*TICK),2)]
             assert holder.execute('select active,duty,survey from status').fetchone()==((0,0,0) if r is not None else (1,1,0))
-            return r
+            return (r,tuple(radio.tape)) if protocol is not None else r
         finally:radio.close()
 
 def main():
