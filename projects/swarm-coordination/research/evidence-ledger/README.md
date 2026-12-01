@@ -15,3 +15,5 @@
 [Residual publication service](residual-publication/README.md): distinguishes original timely completion, actual scoped liability transfer, and later recovered service. Independent duties remain served and no new physical authority is inferred. Matched source controls tie; no I1 advancement or independently selected test.
 
 [Bounded outcomes from supplied futures](supplied-future-outcomes/README.md): retains incomparable service guarantees of a single observation-based policy; a silent robot is not a verified stop, and stipulated physical loss need not defeat the remaining mission. Abstract exact check, no new field model or acceptance change.
+
+[Scoped stack placement and refusal](scoped-stack-refusal/README.md): design map for supplied environment models, local effect authority and context-checked continuation. An exact negative certificate, insufficient proof and a hard duty conflict are distinct; smaller offers preserve protected duties.
