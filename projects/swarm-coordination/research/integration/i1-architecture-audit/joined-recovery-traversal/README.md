@@ -1,0 +1,7 @@
+# Joined civil recovery and traversal
+
+[Scope, execution and limits](Joined_Civil_Recovery.tex). The existing cave/brake local actors feed the actual shared claim. Receiving a scoped permit on the same charged broker enables the independent traversal actor and guarded footprint writer. Result custody, route acceptance, actual motion, and the final reported result remain distinct.
+
+The checked and factored direct arms have the same information, action and resource bounds. The full matrix varies what each source can actually recover, the shared aperture, grant validity/loss/contention, the footprint writer's allowed defer/alternate rights, and rebind order. No independent selection, deployment, or named-stack coverage win is claimed.
+
+Stage the 76 exact sources in `JOIN_SOURCES.tsv`; run `sh reproduce_joined.sh <source-directory>` for the compact controls or `FULL_MATRIX=1 sh reproduce_joined.sh <source-directory>` for the registered matrix. The cold archive needs no path argument. Requirements: Python 3, Git and C++17.
