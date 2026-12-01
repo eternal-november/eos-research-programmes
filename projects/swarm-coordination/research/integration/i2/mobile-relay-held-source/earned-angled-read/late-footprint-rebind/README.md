@@ -9,3 +9,5 @@ Require safe completion in every history of the declared support, then prefer a 
 Stage the 22 exact source pins in `REBIND_SOURCES.tsv` and run `sh check_rebind.sh <input-directory>`; the cold ZIP runs without an argument.
 
 [Locally selected guarded effect](contingent-effect/README.md): a lawful hold through clearance plus prior detour authority restores the fast unchanged branch at the same robust deadline, without a remote notice or rejection. The equally enabled direct control ties.
+
+[Deadline-profile comparison](causal-deadline-profile/README.md): state-by-state schedule feasibility is a relaxation. An exact shared-prefix solver compares the same physical support; the guarded effect changes the achievable profile, not the strength of the solver.
