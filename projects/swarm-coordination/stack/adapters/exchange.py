@@ -29,7 +29,6 @@ def qualified(domain,values,decision):
 def installed(domain,folder,times):
     if domain not in ('cave','warehouse'):raise ValueError(domain)
     folder.mkdir(exist_ok=True)
-    out=folder/'compatibility-observation.json'
     with Popen([sys.executable,'-I',str(ROOT/'dispatcher.py'),domain,*map(str,times)],
                cwd=folder,text=True,stdin=PIPE,stdout=PIPE) as pipe:
         def exchange(*wire):
@@ -39,18 +38,23 @@ def installed(domain,folder,times):
             return json.loads(a)
         def call(cmd,*args):
             if cmd=='stage':
-                return exchange('install',*args)['place']
+                reply=exchange('install',*args)
+                if reply.get('kind')!='installed':
+                    raise RuntimeError('canonical role refused installation: '+reply.get('why','unknown'))
+                return reply['place']
             if cmd=='observe':
                 [obs]=args
-                a=exchange('record',qualified(domain,obs,times[0]))
-                out.write_text(json.dumps(obs))
+                typed=qualified(domain,obs,times[0])
+                a=exchange('record',dict(typed,transport_echo=obs))
                 return a=={'kind':'recorded'}
             if cmd=='resume':
                 a=exchange('resolve')
-                return [a.get('route'),json.loads(out.read_text())]
+                return [a.get('route'),a['transport_echo']]
             raise ValueError(cmd)
         try:yield call
         finally:
+            interrupted=sys.exc_info()[0] is not None
             pipe.stdin.close()
-            if pipe.wait(timeout=5):raise RuntimeError('canonical role exit nonzero')
+            code=pipe.wait(timeout=5)
             pipe.stdout.close()
+            if code and not interrupted:raise RuntimeError('canonical role exit nonzero')

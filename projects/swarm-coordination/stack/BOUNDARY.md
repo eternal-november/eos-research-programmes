@@ -29,3 +29,13 @@ an informed actor able to select one route, a current operator entitled
 to issue the request, an effect accepted by its owner, and a final
 result delivered to the consumer. Those distinctions are part of the
 contract, not names for one common state.
+
+
+An exact recorded observation includes the opaque echo needed by the
+pinned fixture in the same local SQLite transaction. The echo cannot
+change the continuation. The tests terminate the role after the
+transaction commits but before the callback receives a reply, then
+resolve and retry through the normal adapter. They separately check
+lost installation replies and refusal to replace a committed profile. This is an
+observation-process restart guarantee, not a claim about crash
+atomicity of the downstream physical effect or a live database upgrade.
