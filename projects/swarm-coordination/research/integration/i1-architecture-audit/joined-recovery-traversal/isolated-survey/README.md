@@ -1,0 +1,11 @@
+# Can a local survey proceed while the shared route is still held?
+
+In a pinned civil maze, a robot may move during a communication split if its locally delivered permission constrains **every** footprint another owner can install throughout the crossing. Narrow scopes admit two- or four-move paths. A broader scope can remove either first edge, even though each individual placement has a route. Local completion does not settle the older hold or make a report free to transmit.
+
+The [claim and comparison scope](Isolated_Survey.tex) distinguish movement, durable local completion, actual delivery, and the old release. The matched COPS and MOSAIC source fragments tie. This is not a deployment result or an independent acceptance test.
+
+## Replay
+
+1. Read [the pinned joined-source manifest](https://github.com/eternal-november/eos-research-programmes/blob/420ab19e971792f85f6d2fda602e832bd754e205/projects/swarm-coordination/research/integration/i1-architecture-audit/joined-recovery-traversal/JOIN_SOURCES.tsv). Stage it as `JOIN_SOURCES.tsv` in a separate source directory. Materialize every row's source file, at the stated repository revision, at the relative destination in column 1. Put [the pinned root prepare.py](https://github.com/eternal-november/eos-research-programmes/blob/420ab19e971792f85f6d2fda602e832bd754e205/projects/swarm-coordination/research/integration/i1-architecture-audit/joined-recovery-traversal/prepare.py) in that same directory.
+2. Materialize [the comparison file manifest](COMPARED.tsv) the same way, relative to this directory. Both manifests list repository, revision, path, and Git blob ID; the build verifies the local blobs before execution. Preserve the supplied upstream licenses.
+3. Run `ISOLATED_JOBS=4 sh reproduce_isolated.sh /path/to/staged-joined-source`. Requires Git, C++17, and Python with NumPy and SciPy. The script compiles the unmodified pinned fragments and declared adapters, runs the early-publication counterexample, and compares 96 paired outcomes and one additional boundary with the [requirements table](JOINED_EXPECTED.jsonl). `python3 -B expected_from_contract.py` regenerates that table without importing the simulation or either policy.
