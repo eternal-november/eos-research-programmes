@@ -37,7 +37,7 @@ for domain in ('cave','warehouse'):
 
 @contextmanager
 def role(root,mission):
-    with Popen([sys.executable,'-I',str(ROOT/'dispatcher.py'),mission,'4','5'],cwd=root,
+    with Popen([sys.executable,'-I','-B',str(ROOT/'dispatcher.py'),mission,'4','5'],cwd=root,
            stdin=PIPE,stdout=PIPE,text=True) as p:
         def run(*row):
             print(json.dumps(row),file=p.stdin,flush=True)

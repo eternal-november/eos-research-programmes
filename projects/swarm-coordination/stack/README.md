@@ -41,7 +41,9 @@ qualified local evidence    -> durable role -> shared finite continuation kernel
   is the reference. Endpoint names, byte encodings and fault labels
   do not appear in the kernel.
 - **Role** (`dispatcher.py`): persist the profile, cut, and typed
-  observation locally, then resolve them after restart. A decision
+  observation locally, then resolve them after restart. Lost installation and
+  observation replies can be retried exactly; a conflicting record or
+  profile is refused. A decision
   to request an effect is not execution. The native effect owner
   still checks current scope and commits or refuses using its own
   evidence. The running role does not read another owner's journal.
