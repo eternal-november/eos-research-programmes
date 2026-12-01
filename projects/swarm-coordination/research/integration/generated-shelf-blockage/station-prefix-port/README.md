@@ -1,0 +1,5 @@
+# Which station prefix may a later repair replace?
+
+The [result](Station_Prefix_Commit.tex) follows a completely native MRWS ordered batch across a later stop, lost or stale notice, and a separately durable station owner. A real old four-byte station report can supply the repair at the same receive cut only when it matches the current owner, job and prefix. An exact dependency-cover comparator receives the same evidence and keeps the same earlier work.
+
+Run `sh reproduce.sh /path/to/staged-MRWS /path/to/staged-radio` with Python 3, NumPy and a C++17 compiler. Use the 19 original files and baseline manifests in the [blocked-source replay](../../mrws-blocked-source/README.md), plus its verified notice shim and return guard and the [generated-prefix wrapper](../ordered-prefix/README.md). The Git blob manifest describes the directory names expected by the runner. Use the staged `transport` tree and its native build script from the [original pinned broker replay](../../../formation-recovery/forced-support-loss/managed-source-contrast/README.md). A cold run checks all source hashes, 27 paired executions, actual byte charges, and the full exact result digest.
