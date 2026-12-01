@@ -83,7 +83,7 @@ class Writes:
 def contact(p,q,wall):
     return (sum((x-y)**2 for x,y in zip(xy(p),xy(q)))<=25 and not block(p,q,wall,Q(0)))
 
-def experiment(e,lag,will,mode,support,erase=False,guard=True):
+def experiment(e,lag,will,mode,support,erase=False,guard=True,installer=None):
     assert (e,lag) in support
     r=Radio(1)
     with TemporaryDirectory() as loc:
@@ -104,15 +104,27 @@ def experiment(e,lag,will,mode,support,erase=False,guard=True):
             assert r.send("3.25","B","J",b"A",True)[2] is None
             W.advance(3)
             assert NEW_FIX in adj(K,OLD_FIX) and not block(OLD_FIX,NEW_FIX,W.walls(),R)
-            t=cutoff(SHUT_AT,support) if mode=="clock" else (4 if mode!="late-seal" else 8)
-            m="seal" if mode=="late-seal" else mode
-            if mode=="early-clock":t=cutoff(SHUT_AT,support)-1;m="clock"
-            for i in range(4,t):W.advance(i)
-            # A watermark at t certifies effects strictly before t.
-            reply=W.certificate(t,m,support)
-            assert contact(PROBE,READ,W.walls())
-            got=r.send(str(t+.25),"C","J",reply,erase)[2]
-            W.advance(t)
+            if installer is not None:
+                stepped=3
+                def read(at,erased):
+                    nonlocal stepped
+                    for i in range(stepped+1,at):W.advance(i)
+                    reply=W.certificate(at,"clock",support)
+                    assert contact(PROBE,READ,W.walls())
+                    got=r.send(str(at+.25),"C","J",reply,erased)[2]
+                    W.advance(at);stepped=at
+                    return got
+                t,got=installer.query(read)
+            else:
+                t=cutoff(SHUT_AT,support) if mode=="clock" else (4 if mode!="late-seal" else 8)
+                m="seal" if mode=="late-seal" else mode
+                if mode=="early-clock":t=cutoff(SHUT_AT,support)-1;m="clock"
+                for i in range(4,t):W.advance(i)
+                # A watermark at t certifies effects strictly before t.
+                reply=W.certificate(t,m,support)
+                assert contact(PROBE,READ,W.walls())
+                got=r.send(str(t+.25),"C","J",reply,erase)[2]
+                W.advance(t)
             at=PROBE;outcome="pending";path=[]
             if got==b"K":
                 # Do not reissue; qualified reply names the exact old receipt.
@@ -152,6 +164,7 @@ def experiment(e,lag,will,mode,support,erase=False,guard=True):
             if outcome=="replacement":
                 assert new==[("new-exact",t-6)] and not earlier
             if outcome=="old":assert earlier[0][0]=="old-exact" and not new
+            if installer is not None:installer.finish(outcome,t)
             return outcome,t,tuple(path),tuple(earlier+new)
         finally:r.close()
 
