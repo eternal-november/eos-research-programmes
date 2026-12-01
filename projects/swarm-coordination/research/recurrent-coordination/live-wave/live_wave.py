@@ -29,17 +29,17 @@ def source_times(c,offers):
     seed=offers[c.tail_cut-1]+(c.links-1)*c.duration
     return seed,cut
 
-def prepare(c,offers,delay,granted,advance=0,stale=False):
+def prepare(c,offers,delay,granted,advance=0,stale=False,shift=None):
     assert len(delay)==c.links-1 and min(delay,default=0)>=0 and advance>=0
     seed,_=source_times(c,offers)
     events=[]
     seen={}
-    if granted or stale:heapq.heappush(events,(seed-advance,c.links-1,GEN-1 if stale else GEN))
+    if granted or stale:heapq.heappush(events,(seed-advance,c.links-1,GEN-1 if stale else GEN,shift))
     while events:
-        t,i,epoch=heapq.heappop(events)
+        t,i,epoch,q=heapq.heappop(events)
         if epoch!=GEN or i in seen:continue
-        seen[i]=t
-        if i:heapq.heappush(events,(t+delay[i-1],i-1,epoch))
+        seen[i]=t if q is None else (t,q)
+        if i:heapq.heappush(events,(t+delay[i-1],i-1,epoch,q))
     return seen
 
 def conventional(c,offers,delay,granted,advance=0):
@@ -48,12 +48,13 @@ def conventional(c,offers,delay,granted,advance=0):
     seed,need=source_times(c,offers)
     return tuple(granted and seed-advance+sum(delay[i:])<=target for i,target in enumerate(need))
 
-def simulate(c,offers,delay,granted,advance=0,stale=False):
+def simulate(c,offers,delay,granted,advance=0,stale=False,shift=0,allowance=0):
     debt=set(range(len(offers)))  # offered old jobs, never dropped on a refusal
     committed=defaultdict(set)
     ports={};held={};custody={};policy_count=[0]*c.links
     changed=[False]*c.links;wanted=c.cuts()
-    notices=prepare(c,offers,delay,granted,advance,stale)
+    assert 0<=shift<=allowance
+    notices=prepare(c,offers,delay,granted,advance,stale,shift=shift)
     queue=[(t,3,0,j) for j,t in enumerate(offers)]
     heapq.heapify(queue)
     fails=[]
@@ -64,13 +65,15 @@ def simulate(c,offers,delay,granted,advance=0,stale=False):
             assert i not in held and custody[j]==i
             # Only the local bounded admission count and a matching actual
             # branch receipt can trigger a new local captured reservation.
-            reached=policy_count[i]>=wanted[i]
-            new=reached and i in notices and notices[i]<=t
-            if reached and policy_count[i]==wanted[i]:
-                # Deadline choice at the first admission due for new epoch.
-                if not any(k==i for _,k,_,_ in fails) and (new!=granted):
-                    fails.append((t,i,j,'required epoch absent'))
-                # Count holds a spent eligibility marker, not an unbounded job index.
+            actual_notice=notices.get(i)
+            new=bool(actual_notice and actual_notice[0]<=t and
+                     0<=actual_notice[1]<=allowance and
+                     policy_count[i]>=wanted[i]+actual_notice[1])
+            # Grant contents minus actual receipts never appear in the
+            # runtime guard; the specification evaluator scores the cut.
+            expected=granted and j>=wanted[i]+shift
+            if new!=expected:
+                fails.append((t,i,j,'required epoch absent'))
             pp=SWAP[new]
             owners=((i,pp[0]),(i+1,pp[1]))
             clash=tuple(x for x in owners if x in ports)
@@ -80,7 +83,7 @@ def simulate(c,offers,delay,granted,advance=0,stale=False):
                 continue
             for u in owners:ports[u]=j
             held[i]=(t+c.duration,j,owners)
-            policy_count[i]=min(wanted[i],policy_count[i]+1)
+            policy_count[i]=min(wanted[i]+allowance,policy_count[i]+1)
             if new:changed[i]=True
             heapq.heappush(queue,(t+c.duration,0,i,j))
             heapq.heappush(queue,(t+c.duration,1,i,j))
