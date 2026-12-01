@@ -19,3 +19,5 @@
 [Scoped stack placement and refusal](scoped-stack-refusal/README.md): design map for supplied environment models, local effect authority and context-checked continuation. An exact negative certificate, insufficient proof and a hard duty conflict are distinct; smaller offers preserve protected duties.
 
 [Peer-role evidence audit](peer-role-audit/README.md) and [local progress before rejoin](../integration/i1-architecture-audit/two-local-islands/README.md): classifies the #1350–1362 runtime information boundaries, then tests actually received authorizations and independent useful local recovery followed by a separately authorized shared release. Same-interface controls tie.
+
+[Earned evidence after a hold](../integration/i1-architecture-audit/authorized-local-recheck/README.md) and [earned footprint reads](../integration/i2/mobile-relay-held-source/earned-angled-read/README.md): local actors acquire a scoped disposition or physically measured off-axis cues before revising a response. Revocation and preserved fallback are separately checked; exact same-local-data controls tie.
