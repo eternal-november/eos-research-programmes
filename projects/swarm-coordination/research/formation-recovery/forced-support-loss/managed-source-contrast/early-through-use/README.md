@@ -1,0 +1,5 @@
+# Does the first reachable bridge support a real temporary continuation?
+
+See [the finite physical and transport check](Local_Through_Use.tex). It compares a directional swept bound with direct quartic extrema on the same bounded-control continuation. A source-defined late or expired grant remains distinct from actual geometry. This is a simulated source result, not an independent assessment.
+
+Stage the thirty-two exact OMRS and transport inputs as documented by the [pinned original bridge comparison](https://github.com/eternal-november/eos-research-programmes/tree/d9c606db5fe65d5fdc1eb28be24cb0bf37aa63c5/projects/swarm-coordination/research/formation-recovery/forced-support-loss/managed-source-contrast/) and additionally stage its unchanged `crash_adapter.py` at the input root. Run `sh reproduce.sh /path/to/staged-omrs-source`. This needs Python/NumPy and C++17, recompiles the native radio, and verifies the 16 paired reports, four impossible continuous-connection predecessor cuts, and the separately scoped old service under zero command.
