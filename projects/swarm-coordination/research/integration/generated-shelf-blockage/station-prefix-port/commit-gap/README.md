@@ -1,0 +1,5 @@
+# Did the station transfer happen before the journal stopped?
+
+The [statement, proof and scope](Commit_Gap.tex) cover the same durable intent and two different native effects. The station's current inventory distinguishes the partial-batch outcomes. After the final order clears the station, a job-specific completion mark is needed instead. In both cases, an absent read stays unknown, not a reason to retry. The matched observer and retained-batch cover agree.
+
+Run `sh reproduce.sh /path/to/MRWS-stage /path/to/radio-stage /path/to/station-prefix-port`. Reuse and check the [prior staged source paths](../README.md). The first argument contains the 19 original MRWS files and pinned wrapper hierarchy; the second contains the pinned native broker source and build script; the third provides the unchanged prior `replay.py` and `suffix_cover.py`. Hashes are in `REUSE.tsv`. The runner cold-checks 44 native executions (16 partial and six terminal paired conditions), actual charged receipt service, independent work and exact output digests. Requires Python, its original NumPy dependency, Git, and a C++17 compiler.
