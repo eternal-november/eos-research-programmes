@@ -9,3 +9,5 @@
 [I1 integration preflight at #678](i1-integration-preflight/README.md): latest inventory and source-pin audit, explicit freeze gates, and the next joined development trial. No architecture disposition or independent test has been closed.
 
 [Focused cave preflight at #732](cave-preflight-732/README.md): current native comparator results, next joined-case requirements, and explicit freeze blockers. The earlier I1 inventory and source-pin audit remains the scope for any architecture disposition.
+
+[Typed I1 service preflight](typed-service-preflight/README.md): scores original settlement, routed proof, actual route admission, and independent obligations separately from a safe terminal cursor. Same installed image and exact matched controls; no named-stack verdict, comparative advancement, or independent selection.
