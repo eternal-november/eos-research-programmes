@@ -86,6 +86,8 @@ From either study directory, run `python3 -B pilot.py --json | cmp results.json`
 
 ## Joint risk
 
+**SC-SUPPLIED-SUPPORT-FORECAST: Does a supplied future support identify the law for preparation?** No. The same sixteen possible histories carry different strictly positive weights and change a risk decision, although all admitted single-view experiments have identical observable laws. Earned paired observation can separate the exact population laws. [Proof and pinned experiment](integration/i2/mobile-relay-held-source/supplied-support-forecast/README.md). Scoped R3b.
+
 **SC-TREE-RELATION-TAIL: Can an updated compatibility relation change release without changing either local menu?** Yes. When the source support is exactly a tree join, exact tail bounds reuse unchanged subtrees. One relation-only rebind toggles the native deadline guarantee even with byte-identical local scopes. A tree of local projections need not be exact. [Proof, bounds and pinned replay](integration/i2/mobile-relay-held-source/tree-relation-tail/README.md). Not I1 advancement.
 
 **SC-POLICY-SCORE-CONTEXT: Can every exact pooled policy score certify a later booking-specific cap?** No. Two pinned gate-and-radio cohorts agree on all sixteen pooled policy scores but differ under a revised cap for each booking. One extra current reference-booking loss mass restores the check. [Law, source pins and replay](integration/i2/mobile-relay-held-source/policy-score-context/README.md). Bounded R3/R4 calibration, not acceptance.
