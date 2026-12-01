@@ -118,7 +118,7 @@ def serve(s):
         copyfile(RDIR/name,Path(s)/name)
     return Popen([sys.executable,"-B","serve_image.py"],cwd=s,
                  env={},stdin=PIPE,stdout=PIPE,text=True,bufsize=1)
-def play(H,actual,C,E,pic=None,ports=None):
+def play(H,actual,C,E,pic=None,ports=None,closed=False):
     ma=MAZES[actual[0]];r=Radio(1)
     if pic is None:pic=compile_image(H,C,E,"local-family:v1:"+str((H,C,E)))
     if pic is None:return None
@@ -151,13 +151,17 @@ def play(H,actual,C,E,pic=None,ports=None):
                 if ports is not None:ports.cut(p,b,phase,cust)
                 tag,a=rpc(["select",phase]);assert tag=="accepted",a
                 if a=="done":
-                    assert cust and p==A and phase-1<=E;break
-                if ports is not None and hasattr(ports,"halt") and ports.halt(r,p,b,phase,cust,db,a):
+                    if closed:ports.done(p,cust,E)
+                    else:assert cust and p==A and phase-1<=E
+                    break
+                if not closed and ports is not None and hasattr(ports,"halt") and ports.halt(r,p,b,phase,cust,db,a):
                     assert cust and due<=C
                     with sqlite3.connect(db) as c:
                         assert c.execute("select tag from old_work").fetchall()==[("G",)]
                     return due,phase-1,attempt,pic.digest
-                if a=="ready":
+                administered=closed and a in ("exchange","export","withhold","home")
+                if administered:ports.administer(a,r,p,b,phase,cust,db)
+                elif a=="ready":
                     assert phase==0
                     assert rpc(["select",0])==["refused","already dispatched at this cut"]
                     assert rpc(["observe",1,"supplier-id"])==["refused","unqualified observation for current cut"]
@@ -190,14 +194,16 @@ def play(H,actual,C,E,pic=None,ports=None):
                     else:ports.diagnostic(r,p,b)
                     with sqlite3.connect(db) as c:c.execute("insert into old_work values('G')")
                 result=(cust,p,sight(p,cust))
+                if closed:result=ports.observe(result)
                 assert rpc(["observe",phase+1,result])==["accepted",None]
                 phase+=1
             with sqlite3.connect(db) as c:
                 assert c.execute("select cut from release").fetchall()==([(1,)] if b==F else [])
                 assert c.execute("select tag from old_work").fetchall()==[("G",)]
                 assert c.execute("select * from handoff").fetchall()==[(due,int(b==F))]
-            if ports is not None:ports.terminal(r,p,b,phase)
-            return due,phase-1,attempt,pic.digest
+            if ports is not None and not closed:ports.terminal(r,p,b,phase)
+            final_tick=ports.physical_cut if closed else phase-1
+            return due,final_tick,attempt,pic.digest
         finally:
             worker.stdin.close();assert worker.wait(timeout=4)==0;worker.stdout.close();r.close()
 
