@@ -1,0 +1,5 @@
+# Which observations let the same effect journal recover in two physical profiles?
+
+The [law, native checks and limits](Shared_Effect_Journal.tex) join the MRWS physical-to-journal gap with an actual cave custody and rebind replay. A quiet but still eligible old inbox does not license a new owner; the original delivery can still settle after the contact changes.
+
+Run `sh reproduce.sh /path/to/mrws-gap-stage /path/to/cave-assessor-stage /path/to/source-interval-stage`. The first contains the prior commit-gap bundle layout with `mrws`, `transport`, `station-prefix`, and `gap` subdirectories from the [prior replay](../README.md). Stage the other two under the exact [source interval build instructions](../../../../shared-admission-core/installed-survey-and-cave/source-interval/README.md). The latter directory supplies `build_cave.sh`, `ASSESSOR.sha`, `scope_source.py`, and `scope_writer.py`. The runner verifies source and reusable blob hashes, rebuilds both native stacks and checks 44 warehouse and 96 cave native runs. Requires Python, NumPy/SciPy, Git, and C++17.
