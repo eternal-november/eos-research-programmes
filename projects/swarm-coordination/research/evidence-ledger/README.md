@@ -11,3 +11,5 @@
 [Focused cave preflight at #732](cave-preflight-732/README.md): current native comparator results, next joined-case requirements, and explicit freeze blockers. The earlier I1 inventory and source-pin audit remains the scope for any architecture disposition.
 
 [Typed I1 service preflight](typed-service-preflight/README.md): scores original settlement, routed proof, actual route admission, and independent obligations separately from a safe terminal cursor. Same installed image and exact matched controls; no named-stack verdict, comparative advancement, or independent selection.
+
+[Residual publication service](residual-publication/README.md): distinguishes original timely completion, actual scoped liability transfer, and later recovered service. Independent duties remain served and no new physical authority is inferred. Matched source controls tie; no I1 advancement or independently selected test.
