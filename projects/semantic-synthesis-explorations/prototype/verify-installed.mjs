@@ -47,7 +47,7 @@ function checkInstalled(input, candidate){
      for(const choice of e.terms){const proof=verify(choice,B,pc);if(proof!==null)return proof;}
      return null;
    }
-   if(e.kind!=="event"||row.port!==ports.resolved[e.name]||!row.exits)return null;
+   if(e.kind!=="event"||row.done||row.port!==ports.resolved[e.name]||!row.exits)return null;
    const cases=new Map();
    for(const z of B){
      const p=W.ops[e.name](z);

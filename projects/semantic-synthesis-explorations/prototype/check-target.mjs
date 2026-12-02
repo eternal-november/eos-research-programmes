@@ -88,3 +88,23 @@ const missingLabel=interfaces(0);
 missingLabel.inspect=missingLabel.inspect.filter(x=>x.raw!=="ok");
 const partial=onTarget(plant,missingLabel);
 if(partial.status!=="unresolved"||partial.holes[0].requires.raw!=="ok")throw Error("reachable missing event did not residualize");
+
+const earlyStop=structuredClone(built);
+earlyStop.image.rows[earlyStop.image.start].done=true;
+if(checkInstalled(specified,earlyStop).status!=="invalid-image"||
+   enumerate(earlyStop.image,null,native(0)).status!=="outside-contract")
+ throw Error("accepted false terminal in weighted image");
+const supply=batteryFixture(1.9), ops=supply.target.ports.map(p=>p.op);
+const facts2=Object.fromEntries(["initial","mission",...ops.flatMap(op=>["world:"+op,"target:"+op])].map(k=>[k,"supply-model/"+k]));
+const wired={...supply,premises:facts2,target:{...supply.target,delivered:Object.fromEntries(ops.map(op=>[op,/^(strong|weak)/.test(op)?["low","high"].map(raw=>({raw,report:raw,delay:0})):[{raw:"null",report:null,delay:0}]]))}};
+const earlyBattery=buildChecked(wired);
+earlyBattery.image.rows[earlyBattery.image.start].done=true;
+const packs=[{alpha:.5,E:3.6,R1:.12,R0:.25},{alpha:.5,E:3.6,R1:.12,R0:.1}];
+const idleReplay=runODE(earlyBattery.image,1.9,packs,0);
+if(checkInstalled(wired,earlyBattery).status!=="invalid-image"||idleReplay.ok||idleReplay.trace.length)throw Error("empty execution counted as service");
+const firstBg=supply.world.ops.bg(supply.initial[1])[0][1];
+if(supply.world.ops.bg(firstBg)!=null)throw Error("background voltage checked on wrong pack");
+const repeat={start:0,rows:[{port:"power:bg",exits:{null:1}},{port:"power:bg",exits:{null:2}},{done:true}]};
+const unsafeBg=runODE(repeat,1.9,packs,0);
+if(unsafeBg.ok||unsafeBg.trace.length!==2||Math.abs(unsafeBg.diag-2.954)>1e-6)throw Error("missing voltage violation");
+console.log(JSON.stringify({falseTerminal:"rejected in both interpretations",secondBackgroundVoltage:unsafeBg.diag}));
