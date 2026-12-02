@@ -118,6 +118,82 @@ nonempty proper bit mask, and maximized matching scores for both values of
 $s$. That check agreed with the formulas. The general result is the proof
 above, not the enumeration or an efficiency comparison.
 
+\section{When is an exact linear summary compact?}
+\label{sec:compact}
+Restrict to one fiber of exported bindings and finite private fillings.
+Write a filling as an assignment to finitely valued variables $a_j$.
+Admissibility is given by constraints on declared subsets of the variables.
+For each entrance $x$, the whole row of $K_a$ is a supplied stochastic
+function of $a|_{S_x}$ for a declared scope $S_x$. This is an extra condition
+on the module semantics, not a consequence of finite state or a claim that
+these scopes can be found from samples. It uses completion choices, not
+unmodeled randomization by the controller.
+
+\paragraph{Positive case.}
+Suppose a tree decomposition covers each constraint scope and each $S_x$,
+has $B$ bags of size at most $w+1$, and has the running intersection
+property: bags containing any one variable form a connected subtree.
+If each variable has at most $D$ values, there is an exact lifted linear
+description of the joint kernel hull using at most $B D^{w+1}$ probability
+variables, plus the output coordinates. Each bag has a probability table;
+force its entries to zero on violations of constraints assigned to that bag.
+Require normalization and equality of adjacent marginals on their overlap.
+Recover each row as the expectation of its supplied row function in a bag
+containing $S_x$. These are linear equations. The count of table
+nonnegativity inequalities is at most $B D^{w+1}$; overlap equations also
+have at most $D^{w+1}$ entries per edge, apart from output equations.
+
+A distribution on admissible global assignments gives such tables.
+Conversely, root the tree, sample the root bag, and sample each child bag
+conditionally on its separator with the parent, using the child's table
+divided by its separator marginal. The separator agrees with the parent's
+marginal; values of zero mass are not sampled. The running intersection
+property ensures a consistent global assignment, and induction shows that
+each bag has its stated marginal. Every assigned constraint holds almost
+surely. The recovered kernel is therefore a convex mixture of admissible
+kernels, not a relaxation by independently optimized rows. This is an
+application of the construction in
+\href{https://arxiv.org/abs/1502.05361}{Kolman and Kouteck\'y, Extended
+Formulation for CSP that is Compact for Instances of Bounded Treewidth}
+to the boundary rows; neither the bag-gluing law nor its size bound is
+claimed as new.
+
+For one fixed scalar score a simpler matched method can maximize directly
+on the same tree, without constructing the reusable hull: place each row's
+linear reward in a bag containing its scope, reject infeasible assignments,
+and send separator-indexed maxima to the root. Combining children is exact
+because their remaining variables are disjoint once the separator is fixed;
+backtracking returns an admissible filling. A finite check compared this
+direct calculation with all assignments for 120 binary chains with two to
+eleven variables and deterministic signed local scores, with agreement in
+all cases. The benefit of a hull presentation is its interface for reuse
+across scores; this is not a demonstrated speed advantage for a single score.
+
+\paragraph{Limit even with binary, pairwise scopes.}
+Let an invisible entrance be labelled by $(i,j)$, $1\leq i\leq j\leq n$.
+Private control chooses $a\in\{0,1\}^n$ independently of that entrance, and the
+module emits $a_i a_j$. Each row has only unary or binary scope and no
+admissibility constraint is needed. Read off the output-one probability
+in each row. The hull of these coordinates is exactly
+$\operatorname{conv}\{aa^{\mathsf T}:a\in\{0,1\}^n\}$, in symmetric coordinates.
+Conversely the output-zero probabilities are affine complements, so the
+whole-kernel hull is affinely equivalent to the correlation polytope.
+By \href{https://arxiv.org/abs/1111.0837}{Fiorini et al., Theorem 7},
+every exact linear extended formulation requires $2^{\Omega(n)}$
+inequalities. This applies also to a single exact polyhedral exported
+summary meant to answer every tagged linear score: by the separation result
+above, such a summary must project to the same hull.
+
+Small row scopes alone therefore do not guarantee a small exact linear
+summary. The obstruction is about the reusable linear representation, not
+all representations, not approximate summaries, and not a lower bound
+on time to answer a particular score. The binary source with pair products
+is itself polynomial-sized. A direct solver can retain those products,
+and a query with sparse nonzero row scores may admit a much simpler
+calculation. The positive result applies to bounded width of the actual
+joint scopes, not a maximum arity or a guarantee that the width can be kept
+small through arbitrary composition.
+
 \section{Reuse and remaining obligations}
 An opaque component may supply a full conditional kernel or a certified outer
 hull at each exported binding. For maximization the latter supplies an upper
@@ -140,8 +216,8 @@ splitting repeated parameters into state-local ones.
 al., On Imperfect Recall in Multi-Agent Influence Diagrams} is precedent for
 reused decision rules at indistinguishable calls.
 
-The next semantic question is when the needed joint family can be represented
-and used without enumerating its vertices. This note neither solves that
-question nor constructs the language, elaborator, general synthesis stack,
-or an operational controller.
+The scoped linear boundary above leaves open other symbolic and approximate
+representations, and whether realistic opaque components can justify the
+necessary factor scopes. It does not construct the language, elaborator,
+general synthesis stack, or an operational controller.
 \end{document}
