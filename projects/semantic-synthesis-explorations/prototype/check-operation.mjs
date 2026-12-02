@@ -3,27 +3,48 @@ import {mkdtempSync,writeFileSync,readFileSync,readdirSync,rmSync} from "node:fs
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {openSQLite} from "./sqlite-driver.mjs";
-import {sq,act,advance,compileController} from "./core.mjs";
-import {buildChecked} from "./verify-installed.mjs";
+import {advance} from "./core.mjs";
+import {buildChecked,checkInstalled} from "./verify-installed.mjs";
 import {reservationWorld} from "./reservation-world.mjs";
 import {exportInvocation} from "./operation.mjs";
 const original=reservationWorld(), built=buildChecked(original), expansion=exportInvocation(original,built);
 if(expansion.status!=="exported")throw Error("could not export");
 const choices=["send","priority"];
-const sourceClient=sq(act("fulfil"),{op:"choose",names:choices});
+const specification=JSON.parse(readFileSync(new URL("./dispatch-specification.json",import.meta.url),"utf8"));
+const stateFields={used:"int",mark:"int",open:"bool",bad:"bool",completed:"bool",dispatchDone:"int",mode:"text",ordinaryDone:"int"};
 const usable=x=>x.used===1&&x.mark===1&&!x.open&&!x.bad;
-const finish=(name,z)=>usable(z.x)?[["ok",{...z,x:{...z.x,completed:true,mode:name,dispatchDone:z.elapsed+(name==="send"?3:1)}}]]:null;
-function requestClient(collapse){
- return {world:{ops:{fulfil:z=>{
+const finish=(name,z)=>usable(z.x)?[["ok",{...z,x:{...z.x,completed:true,mode:name,ordinaryDone:z.elapsed+3,dispatchDone:z.elapsed+(name==="send"?3:1)}}]]:null;
+function requestClient(collapse,spec=specification,fields=stateFields){
+ const commands=["fulfil",...choices], events=collapse?["done"]:["done:4","done:5","done:9"];
+ const delivered=(names)=>names.map(raw=>({raw,report:raw,delay:0}));
+ const deps=["initial","mission",...commands.flatMap(op=>["world:"+op,"target:"+op])];
+ return {world:{stateFields:fields,ops:{fulfil:z=>{
   const rows=expansion.invoke(z);return collapse&&rows?rows.map(([,q])=>["done",q]):rows;
  },send:z=>finish("send",z),priority:z=>finish("priority",z)}},
- source:sourceClient,initial:original.initial,semantics:"support",interpretation:"exact",
- target:{ports:["fulfil",...choices].map(op=>({op,kind:"command",address:op}))},
- doctrine:{floors:[0n],score:()=>0n,done:x=>usable(x)&&x.completed&&x.dispatchDone<=10&&(x.mode!=="priority"||x.dispatchDone>8)}};
+ specification:spec,initial:original.initial,semantics:"support",interpretation:"exact",
+ target:{ports:commands.map(op=>({op,kind:"command",address:op})),delivered:{fulfil:delivered(events),send:delivered(["ok"]),priority:delivered(["ok"])}},
+ premises:Object.fromEntries(deps.map(k=>[k,"dispatch-v1:"+k]))};
 }
-const good=compileController(requestClient(false)), bad=compileController(requestClient(true));
+const input=requestClient(false), good=buildChecked(input), bad=buildChecked(requestClient(true));
+if(checkInstalled(input,good).status!=="verified-relative-to-premises")throw Error("installed caller was not verified");
+const wider=structuredClone(specification);
+wider.accept[6][2]=12;
+wider.accept[7][2][1][2]=12;
+const changed=requestClient(false,wider), widened=buildChecked(changed);
+if(widened.status!=="emitted"||checkInstalled(changed,widened).status!=="verified-relative-to-premises")throw Error("changed source not installed");
+if(checkInstalled(changed,good).status!=="stale-premises")throw Error("changed assertion reused old receipt");
+if(checkInstalled(changed,{...good,receipt:widened.receipt}).status!=="invalid-image")throw Error("verifier accepted the old policy under the new assertion");
+const unbound={...stateFields};delete unbound.ordinaryDone;
+const hole=buildChecked(requestClient(false,specification,unbound));
+if(hole.status!=="unresolved"||hole.holes[0]?.requires?.stateField!=="ordinaryDone")throw Error("missing field was not left open");
+if(buildChecked(requestClient(false,specification,{...stateFields,ordinaryDone:"text"})).status!=="invalid-specification")throw Error("contradictory field sort was accepted");
+const missingValue=requestClient(false);
+const oldSend=missingValue.world.ops.send;
+missingValue.world.ops.send=z=>oldSend(z)?.map(([o,q])=>{const {ordinaryDone,...x}=q.x;return [o,{...q,x}];})??null;
+const absent=buildChecked(missingValue);
+if(absent.status!=="unresolved"||absent.holes[0]?.requires?.at!=="terminal state")throw Error("missing terminal value was treated as a failed assertion");
 if(good.status!=="emitted"||bad.status!=="unrealizable-within-source")throw Error("wrong consumer exposure");
-const actions=Object.fromEntries(Object.entries(good.program.rows[good.program.start].exits).map(([k,v])=>[k,good.program.rows[v].port]));
+const actions=Object.fromEntries(Object.entries(good.image.rows[good.image.start].exits).map(([k,v])=>[JSON.parse(k)[0],good.image.rows[v].port]));
 if(actions["done:4"]!=="send"||actions["done:5"]!=="send"||actions["done:9"]!=="priority")throw Error("lost caller obligation");
 const initial=original.initial[0];
 if(expansion.invoke({...initial,x:{...initial.x,used:1}})!==null)throw Error("outside qualified initial state");
@@ -44,12 +65,12 @@ function play(image,perform){
 const runDirectory=mkdtempSync(join(tmpdir(),"semantic-operation-"));
 try{
  const cases=[];
- for(const fault of ["none","before","after"]){
-  const device=openSQLite(join(runDirectory,fault+".db"),{disconnect:fault});
+ for(const [image,deadline] of [[good.image,10],[widened.image,12]])for(const fault of ["none","before","after"]){
+  const device=openSQLite(join(runDirectory,deadline+"-"+fault+".db"),{disconnect:fault});
   let count=0,mode=null;
   let outward=0;
   try{
-   outward=play(good.program,port=>{
+   outward=play(image,port=>{
     if(port==="fulfil"){
       if(count!==0)throw Error("inner call repeated");
       count=play(expansion.program(),inner=>{
@@ -57,23 +78,23 @@ try{
        const watch=device.durable();if(watch.used!==watch.mark||watch.used>1)throw Error("non-atomic intermediate effect");
        return JSON.stringify([report]);
       });
-      return "done:"+count;
+      return JSON.stringify(["done:"+count]);
     }
     if(port!=="priority"&&port!=="send"||mode!==null)throw Error("invalid dispatch");
     const durable=device.durable();
     if(durable.used!==1||durable.mark!==1||device.open())throw Error("caller dispatched an uncommitted order");
     mode=port;
-    writeFileSync(join(runDirectory,fault+"."+mode+".queue"),JSON.stringify({order:"R",quantity:durable.used}),{flag:"wx"});
-    return "ok";
+    writeFileSync(join(runDirectory,deadline+"-"+fault+"."+mode+".queue"),JSON.stringify({order:"R",quantity:durable.used}),{flag:"wx"});
+    return JSON.stringify(["ok"]);
    });
-   const path=join(runDirectory,fault+"."+mode+".queue");
+   const path=join(runDirectory,deadline+"-"+fault+"."+mode+".queue");
    const found=JSON.parse(readFileSync(path,"utf8"));
-   const elapsed=count+(mode==="send"?3:1), matching=readdirSync(runDirectory).filter(n=>n.startsWith(fault+".")&&n.endsWith(".queue"));
+   const elapsed=count+(mode==="send"?3:1), matching=readdirSync(runDirectory).filter(n=>n.startsWith(deadline+"-"+fault+".")&&n.endsWith(".queue"));
    if(outward!==2||matching.length!==1||found.order!=="R"||found.quantity!==1||
-      elapsed>10||(mode==="priority"&&count+3<=10))throw Error("native caller violated source");
-   cases.push({fault,count,mode,elapsed});
+      elapsed>deadline||(mode==="priority"&&count+3<=deadline))throw Error("native caller violated source");
+   cases.push({deadline,fault,count,mode,elapsed});
   }finally{device.close();}
  }
- if(cases.map(c=>[c.count,c.mode,c.elapsed].join("/")).join()!=="4/send/7,9/priority/10,5/send/8")throw Error("native route mismatch");
+ if(cases.map(c=>[c.count,c.mode,c.elapsed].join("/")).join()!=="4/send/7,9/priority/10,5/send/8,4/send/7,9/send/12,5/send/8")throw Error("native route mismatch");
  console.log(JSON.stringify({...summary,native:cases}));
 }finally{rmSync(runDirectory,{recursive:true,force:true});}
