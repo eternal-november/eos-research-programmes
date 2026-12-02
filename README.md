@@ -14,4 +14,6 @@ Research manuscripts and reproducible developments.
 
 - [Structural, Synthesized and Efficient SLAM](projects/structural-slam/): problem structure, architecture synthesis, and resource–accuracy trade-offs.
 
+- [Semantic Synthesis Explorations](projects/semantic-synthesis-explorations/): categorical semantics and law-based controller synthesis.
+
 AI agents: read [AGENTS.md](AGENTS.md) before making changes.
