@@ -1,3 +1,4 @@
+import {assemble} from "./world.mjs";
 
 import {advance, act, sq} from "./core.mjs";
 const HOLD=Object.freeze({flaw:true,blemish:true,painted:false,processed:false,notified:false});
@@ -5,20 +6,25 @@ const GOOD=Object.freeze({...HOLD,flaw:false,blemish:false});
 const done=x=>x.painted&&x.processed&&x.notified;
 const codes={paint:"p",inspect:"i",ship:"s",reject:"r",notify:"n"};
 const commands=Object.entries(codes).map(([op,address])=>({op,address,kind:"command"}));
-const exactRows=(z,action)=>{
- const {x,w}=z;
- function row(label, weight, changes={}){
-  return [label,{...z,x:{...x,...changes},w:weight}];
- }
- if(action==="inspect")return x.blemish?[row("bad",w*9n/10n),row("ok",w/10n)]:[row("ok",w)];
- if(action==="paint")return x.processed?[row("ack",w)]:[row("ack",w*19n/20n,{painted:true,blemish:false}),row("ack",w/20n)];
- if(action==="ship")return [row("ack",w,!x.processed&&!x.flaw?{processed:true}:{})];
- if(action==="reject")return [row("ack",w,!x.processed&&x.flaw?{processed:true}:{})];
- if(action==="notify")return [row("ack",w,x.processed?{notified:true}:{})];
- throw Error("unknown primitive");
+const op=(read,write,scale,run)=>({read,write,scale,run});
+const row=(mass,patch={},label="ack")=>({mass,patch,label});
+const manufactureModules={
+ robot:{
+   paint:op(["processed"],["painted","blemish"],20n,s=>s.processed?[row(20n)]:[row(19n,{painted:true,blemish:false}),row(1n)]),
+   ship:op(["flaw","processed"],["processed"],1n,s=>[row(1n,!s.flaw&&!s.processed?{processed:true}:{})]),
+   reject:op(["flaw","processed"],["processed"],1n,s=>[row(1n,s.flaw&&!s.processed?{processed:true}:{})])
+ },
+ inspection:{read:op(["indexed"],[],10n,s=>s.indexed?[row(9n,{},"bad"),row(1n,{},"ok")]:[row(10n,{},"ok")])},
+ dispatch:{notify:op(["priorProcessing"],["notification"],1n,s=>[row(1n,s.priorProcessing?{notification:true}:{})])}
 };
-function request(first,second,threshold){
- return {world:{ops:Object.fromEntries(Object.keys(codes).map(a=>[a,z=>exactRows(z,a)]))},
+const manufactureBindings={robot:Object.fromEntries(["flaw","blemish","painted","processed"].map(k=>[k,k])),inspection:{indexed:"blemish"},dispatch:{priorProcessing:"processed",notification:"notified"}};
+const manufactureSync={inspect:{with:[["inspection","read"]],report:"inspection"},
+ ...Object.fromEntries(["paint","ship","reject"].map(k=>[k,{with:[["robot",k]],report:null}])),
+ notify:{with:[["dispatch","notify"]],report:null}};
+function request(first,second,threshold,wiring=manufactureBindings){
+ const material=assemble({modules:manufactureModules,bind:wiring,sync:manufactureSync,semantics:"weighted"});
+ if(material.status!=="checked")return material;
+ return {world:material.world,
  source:sq(act(first),act(second),{op:"choose",names:["ship","reject"]},act("notify")),
  initial:[{g:0,x:HOLD,w:600n},{g:0,x:GOOD,w:1400n}],
  doctrine:{floors:[threshold],done:()=>true,score:x=>done(x)?1n:0n},
@@ -60,4 +66,4 @@ function enumerate(emitted=null, authored=null, flip=null){
  return {successes,traces:Object.fromEntries(traces)};
 }
 
-export {codes,request,enumerate};
+export {codes,request,enumerate,manufactureBindings};
