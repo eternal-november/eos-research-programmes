@@ -4,9 +4,9 @@ This prototype uses one compiler and event runtime for two development fixtures 
 
 ```sh
 cd projects/semantic-synthesis-explorations/prototype
-sha256sum -c FROZEN.sha256
 node check.mjs
 node check-buridan.mjs
+node check-target.mjs
 ```
 
 No package install is required. The checks were run with Node 24.
@@ -19,8 +19,16 @@ Inspection and battery are development fixtures, not held-out capability tests. 
 
 ## Structural transfer
 
-[The transfer check](check-buridan.mjs) uses Draper, Hanks and Weld's [C-BURIDAN model, Figures 1–3 and 6 and footnote 6](https://arxiv.org/pdf/1302.6801v1). It was selected after freezing the four files listed in the checksum manifest. Only the challenge adapter and test were added. The author prescribes inspection, painting and notification and delegates a single disposition choice; the original planner's freedom to synthesize more general orders is not claimed here.
+[The transfer check](check-buridan.mjs) uses Draper, Hanks and Weld's [C-BURIDAN model, Figures 1–3 and 6 and footnote 6](https://arxiv.org/pdf/1302.6801v1). The first transfer ran against the [frozen #1443 snapshot and checksum manifest](https://github.com/eternal-november/eos-research-programmes/tree/26650f810504456bd8eb508027351b1b69e5809d/projects/semantic-synthesis-explorations/prototype). Only the challenge adapter and test were added for that run. The author prescribes inspection, painting and notification and delegates a single disposition choice; the original planner's freedom to synthesize more general orders is not claimed here.
 
 The unchanged compiler emits reject on a bad reading and ship on an OK reading, reproducing 1,843 successes in 2,000 equiprobable cases (92.15%). Reversing the two authored operations removes the cue in the executions that can succeed; the best policy in that same envelope reaches 1,330/2,000. A separate source interpreter exhausts all four disposition tables per order. Removing the live bad-reading branch from the emitted program is rejected at execution. The reported outcome uses the published probabilities, not hardware data or privileged knowledge of flaws.
+
+## Target delivery and installed-image checks
+
+[Target delivery](target.mjs) composes a declared event interface with the world before synthesis. The same command addresses can give different observation histories. This finite interface specifies delivery at command completions: the controller only sees the events delivered by that cut. A missing or incomplete delivery rule produces an unresolved typed requirement, not an optimistic observation.
+
+[Installed-image verification](verify-installed.mjs) checks a fixed program against the source, event interface, declared semantic premises and required score or safety condition without synthesizing another program. A check records which premises it uses. This is not authentication of the target or proof that the supplied world and event laws describe physical devices. The verifier shares the source-to-obligation interpretation, so the [target regression](check-target.mjs) also runs the image against separate plant executions.
+
+The regression holds the world and source fixed. When a target delivers the manufacturing cue before the decision, the emitted policy uses it; if the target delivers it afterward, the compiler emits a different policy and cannot meet the original score. In the support-valued battery check, a syntactically valid change to the emitted service command fails verification and independently violates the modeled voltage floor. No plan on the enclosure remains `uncertified`, not a claim of physical impossibility.
 
 This is a finite integration result, not a new planning algorithm or discharge of the research contract. The program syntax is provisional; exactness of a physical interpretation is supplied, not discovered or certified by these checks. No general elaboration theorem, arbitrary world model, continuous target installation, or physical trial is claimed.

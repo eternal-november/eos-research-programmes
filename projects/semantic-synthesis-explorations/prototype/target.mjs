@@ -1,0 +1,51 @@
+
+import {generate, compileController} from "./core.mjs";
+
+// A target contract is supplied evidence, not a fitted world or a planner.
+// Delays here count completed command boundaries, not wall-clock seconds.
+class MissingDelivery extends Error {
+ constructor(op,raw){super(`Missing delivery rule for ${op}`);this.op=op;this.raw=raw;}
+}
+function composeTarget(input) {
+ const {world,source,target}=input;
+ const required=[...new Set(generate(world,source).effects.map(effect=>effect.name))];
+ const holes=[], views=new Map();
+ for(const op of required){
+   const choices=target.delivered?.[op];
+   if(!Array.isArray(choices)||!choices.length){
+      holes.push({requires:{sort:"target-delivery-law",operation:op,cut:"command-completion"}});
+      continue;
+   }
+   const byRaw=new Map();
+   for(const rule of choices){
+      if(typeof rule.raw!=="string"||!(rule.report===null||typeof rule.report==="string")||!Number.isSafeInteger(rule.delay)||rule.delay<0||byRaw.has(rule.raw))
+          return {status:"unresolved",holes:[{requires:{sort:"unambiguous target-delivery-law",operation:op}}]};
+      byRaw.set(rule.raw,rule);
+   }
+   views.set(op,byRaw);
+ }
+ if(holes.length)return {status:"unresolved",holes};
+ const ops=Object.fromEntries(required.map(op=>[op,z=>{
+   const rows=world.ops[op](z);
+   if(rows===null||rows===undefined)return rows;
+   return rows.map(([raw,s])=>{
+     const rule=views.get(op).get(raw);
+     if(!rule)throw new MissingDelivery(op,raw);
+     const updated=z.pending.map(({delay,report})=>({delay:delay-1,report}));
+     if(rule.report!==null)updated.push(rule);
+     const delivered=updated.filter(q=>q.delay===0).map(q=>q.report);
+     return [JSON.stringify(delivered),{...s,pending:updated.filter(q=>q.delay>0)}];
+   });
+ }]));
+ return {status:"checked",input:{...input,world:{ops},initial:input.initial.map(z=>({...z,pending:[]}))}};
+}
+
+function compileForTarget(input){
+ const prepared=composeTarget(input);
+ if(prepared.status!=="checked")return prepared;
+ try{return compileController(prepared.input);}catch(e){
+   if(!(e instanceof MissingDelivery))throw e;
+   return {status:"unresolved",holes:[{requires:{sort:"target-delivery-law",operation:e.op,raw:e.raw,cut:"command-completion"}}]};
+ }
+}
+export {composeTarget,compileForTarget};
