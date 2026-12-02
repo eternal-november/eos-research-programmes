@@ -7,6 +7,7 @@ cd projects/semantic-synthesis-explorations/prototype
 node check.mjs
 node check-buridan.mjs
 node check-target.mjs
+node check-sqlite.mjs
 ```
 
 No package install is required. The checks were run with Node 24.
@@ -40,3 +41,11 @@ The regression holds the world and source fixed. When a target delivers the manu
 This is a finite integration result, not a new planning algorithm or discharge of the research contract. The program syntax is provisional; exactness of a physical interpretation is supplied, not discovered or certified by these checks. No general elaboration theorem, arbitrary world model, continuous target installation, or physical trial is claimed.
 
 The installed-image and device replays reject premature termination even when no unsafe command is issued. The supply's background-action enclosure checks the loaded pack; earlier fixture code checked the other pack. The repeated-background regression exposes the difference. The original emitted schedules still pass the separate trajectory checks.
+
+## Native SQLite driver
+
+[Run `node check-sqlite.mjs`](check-sqlite.mjs) with Node 24 and its built-in SQLite module. This check uses temporary file-backed databases. The [world and source](reservation-world.mjs) declare a single inventory reservation whose stock update and order record must become visible together. The source leaves the order of primitive actions and response to a lost reply open. Synthesis chooses an executable transaction and the continuation after ambiguity. The [driver](sqlite-driver.mjs) implements individual database commands, not the policy.
+
+The same emitted controller finishes the reservation without duplication in ordinary execution and when the driver closes its connection either before commit or after commit but before reporting success. A separate database connection checks the stock and log after each action. A driver that immediately commits individual writes exposes the partial update. Without the qualified durable read, no policy in the supplied finite command and fault model meets the same requirements.
+
+SQLite's [transaction](https://sqlite.org/lang_transaction.html) and [isolation](https://sqlite.org/isolation.html) documentation motivates the declarations. The injected disconnects are controlled tests, not power-loss, storage, or concurrent-writer fault tests. The installed-image check is relative to these premises. No third-party package or new planner is involved.
