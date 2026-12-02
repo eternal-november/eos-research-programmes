@@ -159,6 +159,131 @@ scalar score. The robust upper bound under the fabricated family follows
 from the fixed-prior upper bound at $A$ even if a persistent lottery is
 allowed.
 
+\section{Compile requests from a budgeted joint certificate}
+\label{sec:budget}
+The transcript lift is exact but can be large. The following interface
+compiles on-demand updates without listing transcripts. It also specifies
+which information cannot be removed by any uniform \emph{linear} summary.
+
+Suppose hidden $(b,\theta)\in\{0,1\}^n\times[0,1]$ has an arbitrary joint
+law fixed at the start of an episode. Asking for field $i$ reveals $b_i$;
+asking again echoes the same field. A physical probe draws a fresh
+Bernoulli-$\theta$ outcome given the same persistent $\theta$.
+Each operation costs one unit. The controller can choose legal requests
+using only delivered replies. Score depends on the resulting public path.
+A score evaluated by an additional physical probe spends a unit too.
+These are specific compatible report and response semantics, not a
+presumption that arbitrary opaque reports use this form.
+
+\paragraph{Law and construction.}
+Write $\chi_S(b)=(-1)^{\sum_{i\in S}b_i}$. With $T$ operations left, keep
+\[
+      m_{S,k}=\int\chi_S(b)\theta^k\,d\mu,\qquad |S|+k\le T .
+\]
+Use unnormalized measures after observing a prefix. A reply $a$ to
+request $i$ updates the moment to
+\[
+       m'_{S,k}=\tfrac12(m_{S,k}+(-1)^a m_{S\triangle\{i\},k}).
+\]
+A physical pass or fail gives $m_{S,k+1}$ or $m_{S,k}-m_{S,k+1}$,
+respectively. These are the backward actions of multiplication by the
+corresponding event likelihoods, evaluated against the current measure.
+The budget decreases, so every right-hand side already has a coordinate.
+The mass $m_{\varnothing,0}$ weights costs and detects impossible replies.
+The construction is exact along each allowed branch. It applies also
+when some requests are forbidden; such guards can reduce the coordinates
+actually needed.
+
+\paragraph{Exact scope and lower bound.}
+For a fixed causal policy, each path with distinct reported fields $S$ and
+$u,v$ probe passes and failures contributes an observation likelihood of
+the form $\mathbf{1}\{b_S=a\}\theta^u(1-\theta)^v$, times a fixed policy
+factor. Its expansion uses only coordinates of degree at most $T$.
+Thus all bounded public-path scores for all such policies are linear
+tests on the initial certificate.
+
+If all fixed choices of at most $T$ operations are permitted and all
+public-path event scores must be supported, the exact test space has
+dimension
+\[
+         \sum_{j=0}^{\min(n,T)}\binom nj (T-j+1).
+\]
+To see necessity, request a fixed $S$ and make $k$ probes; sum the
+all-probe-pass event over all field replies, weighted by their parity
+signs. This gives $\chi_S\theta^k$. These functions are linearly independent
+by Boolean character orthogonality and polynomial independence in
+$\theta$. Given a linear summary missing a test, with mass known,
+restrict to a finite evaluation set witnessing linear independence.
+A signed measure there annihilates all retained coordinates but not that
+test. Its positive and negative parts have equal total mass; normalizing
+them gives two indistinguishable priors with different event scores.
+A fallback score between those event scores makes a decision differ.
+Consequently no smaller linear interface can preserve all these tests
+over arbitrary laws, except that known unit mass need not be stored.
+This is polynomial in $n$ at fixed $T$, but already contains $2^n$ field
+coordinates at $T=n$. It is not a lower bound for a fixed mission,
+a nonlinear representation, or complexity of solving a single query.
+A specified schedule of $j$ distinct field requests and $k$ physical
+probes needs only its own $2^j(k+1)$-dimensional space. Different accessible
+field sets, not adaptive order by itself, account for the larger uniform
+requirement.
+
+\paragraph{Why the supplier and probe certificates cannot be separated.}
+Take $b$ uniform and fix a nonempty field set $S$ of size $h$. In one law
+put $\theta=(1+\chi_S(b))/2$ and in the other
+$\theta=(1-\chi_S(b))/2$. The two laws give identical entire report and
+physical-probe marginals. They agree on every mixed adaptive transcript
+of length at most $h$: if a probe occurred then fewer than $h$ fields
+from $S$ were read, leaving its parity fair conditional on the reported
+values. Nevertheless, after those $h$ fields are delivered, the prediction
+for the first subsequent physical outcome is exactly opposite. If
+prediction has to bind before that outcome is observed, this changes the
+action, with a constant gap. A probe permitted before binding can bypass
+the example. The guard, not the premise that probes are generally
+difficult, makes the distinction material.
+
+\paragraph{Constructive check with controller-chosen requests.}
+In a finite test, two supplier fields identify one of four modes and
+four other fields give a calibration outcome for each mode. An authored
+guard allows three requests before an irreversible prediction of the
+first physical result, with a fixed backup that earns $0.80$.
+Queries each cost $0.01$ against the score. The declared test law is
+uniform on all 64 binary supplier inputs, and the physical result is
+the field selected by the mode. This address rule is an intentionally
+simple test of adaptive access, not an example of difficult inference
+from native sensor data.
+
+The compiler receives joint moments, the guard, and the scoring rules.
+It applies the update operators and derives a choice among queries,
+commitment, and backup; it is not told the query order. It emits two
+mode requests followed by the requested field for that mode, and predicts
+from that delivered value. Exact replay on the original descriptors gives
+$6208/6400=0.97$. The direct adaptive evaluator, filtering the actual
+descriptor set after each request, has the same optimum. If three field
+requests are instead fixed before seeing any replies, even allowing the
+final prediction or backup to depend on all replies, the best score is
+$5248/6400=0.82$. That is an access restriction diagnostic, not an
+advantage over the matched direct evaluator. The replay
+\texttt{node check\_budgeted\_evidence.mjs} also checks the two coupled
+laws on all fixed experiments up to the smaller budget, hence on all
+causal trees using those experiments. Neither replay runs a physical
+sensor.
+
+For a short named descriptor catalogue, keeping authorized response
+rules and filtering the descriptors on demand is simpler than either
+a transcript table or a moment basis. The test above has 129 general
+coordinates and only 64 original descriptors, so it does not demonstrate
+size savings on the test. The value of the interface is an exact
+construction from an appropriately qualified certificate without
+requiring the original catalogue, when one can justify the joint
+statistics. The finite-rank perspective is established in
+\href{https://proceedings.neurips.cc/paper_files/paper/2001/hash/1e4d36177d71bbb3558e43af9577d70e-Abstract.html}
+{predictive state representations} and
+\href{https://www.sciencedirect.com/science/article/abs/pii/S0022000071800053}
+{Carlyle and Paz's linear realization result}. This is a scoped
+application to the supplier/probe budget, not a new general theory of
+predictive states.
+ 
 \section{Reuse and what is still missing}
 Keeping the three supplier identities and using direct inference is
 simpler for this fixture; it gives the same answer. For larger models an
