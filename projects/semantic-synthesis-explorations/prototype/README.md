@@ -49,3 +49,17 @@ The installed-image and device replays reject premature termination even when no
 The same emitted controller finishes the reservation without duplication in ordinary execution and when the driver closes its connection either before commit or after commit but before reporting success. A separate database connection checks the stock and log after each action. A driver that immediately commits individual writes exposes the partial update. Without the qualified durable read, no policy in the supplied finite command and fault model meets the same requirements.
 
 SQLite's [transaction](https://sqlite.org/lang_transaction.html) and [isolation](https://sqlite.org/isolation.html) documentation motivates the declarations. The injected disconnects are controlled tests, not power-loss, storage, or concurrent-writer fault tests. The installed-image check is relative to these premises. No third-party package or new planner is involved.
+
+## Given robot controllers
+
+[Run the robot and station check](check-station.mjs) to compare given position and pose controllers against two station mount orientations. The same source asks for a usable station sample. The station's geometry and reports are specified separately from robot motion. The three starting poses and one-motion-command budget define a finite test, not a guarantee for nearby starts.
+
+Use Node 24, Python with NumPy and Matplotlib, and the [pinned Robotarium source](https://github.com/robotarium/robotarium_python_simulator/tree/2b1b6136a242c164e53081b794ebf10d904cbaae) on Python's import path. From this directory:
+
+```sh
+PYTHONPATH=/path/to/robotarium_python_simulator MPLBACKEND=Agg node check-station.mjs
+```
+
+The [driver probe](driver_probe.py) calls the unmodified upstream controller functions and wheel-clamping code, with the published simulator's discrete unicycle update. It does not import the full simulator or connect to a robot. It produces finite endpoint poses, not preselected actions or station-success labels. The world description binds those poses to the station model. An independently written [station execution harness](station-driver.py) runs the emitted instruction table against fresh controller calls and real-valued contact checks in that simulation. The controller sees only tag, command acknowledgement and sample events.
+
+The position controller works for the east-facing station in this fixture. It cannot meet the north-facing requirement with the admitted operations and starts. The given pose controller works with either station, and synthesis branches on the tag when the mount is unknown. This is evidence about the compiler's separation of world description, given controller and source; it is not hardware validation, a new robot-control law, or a new independently selected transfer.
