@@ -6,4 +6,4 @@ Start with the [Semantic Synthesis Research Contract v0.3.1](contracts/Semantic_
 
 ## Results
 
-- [What can a component forget about a shared controller?](research/Shared_Policy_Boundaries.tex) For finite serial stochastic modules and a single expected terminal score, a joint boundary summary can discard private policy names, but it must retain shared bindings. Includes a proof, a scalable counterexample to coarser summaries, and the limits of the result.
+- [What can a component forget about a shared controller?](research/Shared_Policy_Boundaries.tex) For finite serial stochastic modules and a single expected terminal score, a joint boundary summary can discard private policy names, but it must retain shared bindings. Includes a proof, counterexamples to coarser summaries, and an exact linear representation for bounded-width scopes with an obstruction at unbounded width.
