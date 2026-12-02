@@ -1,0 +1,187 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,hyperref}
+\title{What Must a Summary Preserve Before a Supplier Report Arrives?}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Result and boundary.}
+A finite-horizon polynomial interface can expose moments rather than the
+hidden calibration law to a controller. However, a summary that answers all
+current linear scores can lose the ability to act on a later supplier report.
+For finite deterministic reports about a fixed model descriptor, attach
+moments to compatible report transcripts \emph{before} taking any convex hull.
+This preserves all fixed-policy expected scores in the declared process,
+including observation-driven choices. An exact replay exhibits a different
+emitted policy and a threshold lost by the opposite order. This is a scoped
+construction using established laws. It is not calibration of a physical
+sensor, a general compiler, or a solver speed comparison.
+
+\section{World and specification interface}
+Let $\omega$ be a fixed supplier descriptor, hidden from the controller. It
+determines the initial law $\mu_\omega$ of a calibration parameter $\theta$
+that persists for an episode (not a new draw at each call). Conditional on
+that parameter, use finite Markov boundaries with finite actual
+observations. Ordinary world steps have joint conditional
+transition-and-observation probabilities polynomial in $\theta$, with the
+same interpretation across descriptors at each declared history. The
+boundary retains any monitor, memory, and shared random state necessary
+to multiply those probabilities. An admissible causal policy sees only
+the observations available to it, along with authored memory and declared
+private randomness. In particular, it cannot branch on $\omega$ or $\theta$
+unless the world provides that information. A deterministic supplier report
+may depend on $\omega$ and a declared request and prior history.
+It is a separate operation from drawing a physical observation.
+This note treats scalar expected terminal rewards with additive costs;
+any additional reward dependence on $\theta$ counts toward the degree.
+
+\section{Compose before discarding}
+For a fixed admissible policy, each finite history contributes its reward
+times a product of conditional kernel entries, policy factors and
+report-compatibility indicators. The policy factors are fixed for the
+given local records. For one history the product of ordinary world
+factors is polynomial. Sum these products and multiply by the terminal
+scores as in finite stochastic backward composition. An emitted report
+at a particular request cuts the sum down to worlds capable of emitting it.
+The following two statements describe what the interface may erase.
+
+\paragraph{One fixed prior.}
+If the total degree of any such contribution is at most $D$, all
+fixed-policy values are determined by the moments from degree zero through
+$D$. This includes values of adaptive policies, not merely of fixed action
+sequences. In forward reasoning, use unnormalized moments conditional on
+the observed prefix, indexed by model state if it is not observed. An
+observation likelihood $\sum_j c_j\theta^j$ sends $m_k$ to
+$\sum_j c_jm_{k+j}$. Losing degrees is permitted only after accounting for the
+polynomial factors still to come. Zero-mass paths are not observations.
+The backward construction can retain a policy witness for each authorized
+comparison. This does not license choosing a different policy at each
+hidden parameter. In one dimension on compact support, a law with those
+moments can instead be represented by at most $D+1$ atoms, by the finite
+dimensional convex hull theorem (cf.\ \href{https://arxiv.org/abs/math/0502473}
+{Bayer and Teichmann on Tchakaloff's theorem}). Direct inference on an exact
+such cubature is a matched alternative once construction of the cubature
+has been accounted for. A compact list of moments need not give cheap
+policy search.
+
+\paragraph{A family of possible priors and reports.}
+In a fixed finite interface, let $\tau$ range over allowed transcripts of
+requests, relevant histories and the corresponding supplier replies.
+Let $I_\tau(\omega)$ be one when all replies in $\tau$ are compatible with
+that descriptor at those requests, and zero otherwise. Export the joint
+vector whose coordinates are
+\[
+          M_{\tau,k}(\omega)=I_\tau(\omega)\int\theta^k\,d\mu_\omega(\theta)
+          \qquad (0\le k\le D).
+\]
+Ordinary observation likelihoods are included in polynomial factors, not
+counted again in $I_\tau$. For each fixed policy and each terminal history,
+expand its product of factors in powers of $\theta$ and pair with the
+coordinates for the report pattern in that history. Summing the resulting
+terms expresses its expected score as a single linear function of the
+\emph{same} joint vector across all branches. Thus the convex hull of
+these vectors preserves suprema and infima over descriptors for every
+fixed policy. It preserves maximin values when the policy is chosen once
+for that information interface, by equality for each policy before
+optimization. Conditioning on a positive-probability branch for a fixed
+policy uses a ratio of linear functions: under convex mixing the ratio is
+a mixture of constituent ratios with weights proportional to their
+branch masses. This is not a claim that conditional reoptimization is
+always equivalent to an ex ante maximin choice.
+
+Equivalently, for a \emph{fixed later report} specifying a constraint $E$
+on admissible prior moments $F$, the exact hull for that branch is
+$\operatorname{conv}(F\cap E)$. In general it is smaller than
+$\operatorname{conv}(F)\cap E$. A summary for existing linear scores
+cannot reinterpret a later report as a property of a fictitious mixed
+prior. If $E$ is an exposed face, equality holds: averaging values of a
+linear functional can reach its maximum only if every component of
+positive weight is maximizing. A general interior slice has no such
+guarantee. Ordinary Bayes updates of a prior family are also distinct:
+the posterior under an actual mixture is a mixture of constituent
+posteriors with likelihood-reweighted coefficients. The report here
+restricts which descriptor was present, not merely how likely an event
+was at a previously specified mixture.
+
+The transcript construction is a semantic sufficiency statement, not a
+claim of compactness: transcript coordinates may proliferate. Supplier
+reports about an unknown $\theta$ with a stochastic likelihood require an
+explicit law; the deterministic compatibility gate does not silently
+cover them. If needed evidence arrives after a choice, it cannot justify
+that earlier choice.
+
+\section{An executable controlled inspection example}
+The source prescribes processing two lots in order, but leaves the route
+and optional reference measurements open. A fast route costs one slot and
+passes with probability $\theta^2$ for the first lot and $\theta^3$ for
+the second, independently conditional on the shared parameter. Its pass
+result is not available during routing. A reference route takes two slots,
+passes with certainty, and costs $0.30$ or $0.45$ against the score.
+A one-slot reference probe costs $0.07$ and returns a fresh observed
+Bernoulli-$\theta$ result. The available schedule has five slots and must
+route both lots. The scalar score is the expected indicator that both
+passed, less expected costs. This is an authored model of procedural
+constraints and an open decision, not physical evidence.
+
+Define $A=\frac14\delta_0+\frac34\delta_{2/3}$ and
+$C=\frac34\delta_{1/3}+\frac14\delta_1$. Both have first moment $1/2$
+and second moment $1/3$. For $A$ the optimal controller uses both
+reference routes, scoring $1/4$. For $C$ it probes once, uses both fast
+routes on a pass and both reference routes otherwise, scoring
+$803142/2624400$ (about $0.30603$). Choosing that latter policy under $A$
+scores about $0.12084$. Thus independently knowing the one- and two-trial
+moments cannot justify selecting the same policy.
+
+Now take the family of supplier descriptors with priors
+$\{\delta_0,\delta_{2/3},C\}$. An authenticated-in-the-model supplier report
+of mean $1/2$ arrives before these routing choices. The actual remaining
+descriptor has prior $C$. A premature bare hull intersected with the same
+reported mean admits $A$ as well. Because $A$ has optimum $1/4$ even
+when known, no common policy for the fabricated family can beat $1/4$.
+Both reference routes achieve that value for every admitted world.
+The threshold $0.28$ therefore passes in the actual report branch and
+cannot be certified from the prematurely mixed branch. Rejection on that
+basis is not proof of unrealizability in the actual reported world.
+
+\paragraph{Executable checks.}
+Run \texttt{node check\_report\_moments.mjs} in this directory. One path
+implements backward selection over a supplied moment vector, with
+unnormalized observation updates and an emitted policy tree. A separate
+path enumerates all 1,655 legal deterministic policy trees, evaluates
+them directly on the underlying atoms, and replays the emitted policy
+against that source. It checks both optima, cross-values and the report
+contrast with exact integer arithmetic. The paths share declared world
+parameters but not a lowered transition table. For a fixed known prior
+a randomized tree cannot exceed the best deterministic tree under this
+scalar score. The robust upper bound under the fabricated family follows
+from the fixed-prior upper bound at $A$ even if a persistent lottery is
+allowed.
+
+\section{Reuse and what is still missing}
+Keeping the three supplier identities and using direct inference is
+simpler for this fixture; it gives the same answer. For larger models an
+opaque supplier may instead certify report-qualified moments without
+giving the stack its sampler or native implementation. This replay
+uses an exact test supplier that computes its certificate from a known
+model. It does not establish a method for extracting sound general
+certificates from access only to samples. An outer certificate can give
+bounds, and a feasible code witness or sound lower bound is still needed
+for a constructive guarantee. A discrepancy may justify refining the
+certificate rather than changing the source.
+
+\href{https://www.cs.cornell.edu/home/halpern/papers/bas.pdf}{Halpern,
+Updating Sets of Probabilities} discusses pointwise updating of probability
+sets. \href{https://www.ijcai.org/proceedings/2024/0740.pdf}{Bovy et al.,
+Game Semantics for Robust POMDPs} distinguishes static and revisable
+uncertainty. \href{https://proceedings.neurips.cc/paper_files/paper/2001/hash/1e4d36177d71bbb3558e43af9577d70e-Abstract.html}
+{Littman, Sutton and Singh, Predictive Representations of State} motivates
+retaining statistics for admissible action-conditioned tests. Use these
+precedents rather than treating the update algebra or the general idea of
+sufficient statistics as new. What this note checks is the consequence
+of a later supplier restriction at the interface between a semantic
+summary and an actual synthesis choice. Compact adaptive report
+interfaces, realistic suppliers, and broader integrated synthesis remain
+open.
+\end{document}

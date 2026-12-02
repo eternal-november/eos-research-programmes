@@ -7,3 +7,5 @@ Start with the [Semantic Synthesis Research Contract v0.3.1](contracts/Semantic_
 ## Results
 
 - [What can a component forget about a shared controller?](research/Shared_Policy_Boundaries.tex) For finite serial stochastic modules and a single expected terminal score, a joint boundary summary can discard private policy names, but it must retain shared bindings. Includes a proof, counterexamples to coarser summaries, and an exact linear representation for bounded-width scopes with an obstruction at unbounded width.
+
+- [What must a summary preserve before a supplier report arrives?](research/report-qualified-moments/Report_Qualified_Moments.tex) Finite-horizon polynomial kernels with a persistent hidden parameter: retain report compatibility before taking a hull. The [exact replay](research/report-qualified-moments/check_report_moments.mjs) compares emitted policies with all 1,655 legal policy trees (`node check_report_moments.mjs` in that directory); this is a modeled inspection case, not physical validation.
