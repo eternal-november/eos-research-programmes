@@ -30,13 +30,13 @@ function runODE(program,load,packs,noise,decode=String){
   const o=probe?(V+noise>=(a.startsWith("strong")?3.18:3.41)?"high":"low"):null;
   const next=advance(program,pc,decode(o));if(next.status!=="running")return {ok:false,trace,diag,svc};pc=next.pc;
  }
- return {ok:true,trace,diag,svc};
+ return {ok:trace.includes("bg")&&trace.some(a=>a.startsWith("serve")),trace,diag,svc};
 }
 function batteryFixture(LOAD){
 const actions=["bg","idle","strongA","strongB","weakA","weakB","serveA","serveB"];
 const init=[0,1].map(h=>({h,p:[[0,0],[0,0]],q:[5,5],b:false,s:false}));
 function intervalOracle(x,a,{ignoreEffects=false}={}){
- const probe=/^(strong|weak)/.test(a),service=a.startsWith("serve"),j=a.endsWith("A")?0:1;
+ const probe=/^(strong|weak)/.test(a),service=a.startsWith("serve"),j=a.endsWith("B")?1:0;
  const I=[0,0];if(probe)I[j]=a.startsWith("strong")?1.8:.8;if(service)I[j]=2.5;if(a==="bg")I[0]=LOAD;
  // Input polarization is nonnegative. Carrying both end intervals bounds a
  // monotonic constant-current trajectory between its endpoints.
