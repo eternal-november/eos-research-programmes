@@ -1,0 +1,80 @@
+{
+  "semantics": "weighted",
+  "sorts": {"flag":[false,true]},
+  "cells": {"flaw":"flag","blemish":"flag","painted":"flag","processed":"flag","notified":"flag"},
+  "modules": {
+    "robot": {
+      "paint": {
+        "read": {"processed":"flag"},
+        "write": {"painted":"flag","blemish":"flag"},
+        "scale": "20",
+        "cases": [
+          {
+            "when": {"processed":false},
+            "outcomes": [{"mass":"19","patch":{"painted":true,"blemish":false},"label":"ack"},{"mass":"1","patch":{},"label":"ack"}]
+          },
+          {"when":{"processed":true},"outcomes":[{"mass":"20","patch":{},"label":"ack"}]}
+        ]
+      },
+      "ship": {
+        "read": {"flaw":"flag","processed":"flag"},
+        "write": {"processed":"flag"},
+        "scale": "1",
+        "cases": [
+          {"when":{"flaw":false,"processed":false},"outcomes":[{"mass":"1","patch":{"processed":true},"label":"ack"}]},
+          {"when":{"flaw":false,"processed":true},"outcomes":[{"mass":"1","patch":{},"label":"ack"}]},
+          {"when":{"flaw":true,"processed":false},"outcomes":[{"mass":"1","patch":{},"label":"ack"}]},
+          {"when":{"flaw":true,"processed":true},"outcomes":[{"mass":"1","patch":{},"label":"ack"}]}
+        ]
+      },
+      "reject": {
+        "read": {"flaw":"flag","processed":"flag"},
+        "write": {"processed":"flag"},
+        "scale": "1",
+        "cases": [
+          {"when":{"flaw":false,"processed":false},"outcomes":[{"mass":"1","patch":{},"label":"ack"}]},
+          {"when":{"flaw":false,"processed":true},"outcomes":[{"mass":"1","patch":{},"label":"ack"}]},
+          {"when":{"flaw":true,"processed":false},"outcomes":[{"mass":"1","patch":{"processed":true},"label":"ack"}]},
+          {"when":{"flaw":true,"processed":true},"outcomes":[{"mass":"1","patch":{},"label":"ack"}]}
+        ]
+      }
+    },
+    "inspection": {
+      "read": {
+        "read": {"indexed":"flag"},
+        "write": {},
+        "scale": "10",
+        "cases": [
+          {"when":{"indexed":false},"outcomes":[{"mass":"10","patch":{},"label":"ok"}]},
+          {
+            "when": {"indexed":true},
+            "outcomes": [{"mass":"9","patch":{},"label":"bad"},{"mass":"1","patch":{},"label":"ok"}]
+          }
+        ]
+      }
+    },
+    "dispatch": {
+      "notify": {
+        "read": {"priorProcessing":"flag"},
+        "write": {"notification":"flag"},
+        "scale": "1",
+        "cases": [
+          {"when":{"priorProcessing":false},"outcomes":[{"mass":"1","patch":{},"label":"ack"}]},
+          {"when":{"priorProcessing":true},"outcomes":[{"mass":"1","patch":{"notification":true},"label":"ack"}]}
+        ]
+      }
+    }
+  },
+  "bind": {
+    "robot": {"flaw":"flaw","blemish":"blemish","painted":"painted","processed":"processed"},
+    "inspection": {"indexed":"blemish"},
+    "dispatch": {"priorProcessing":"processed","notification":"notified"}
+  },
+  "sync": {
+    "inspect": {"with":[["inspection","read"]],"report":"inspection"},
+    "paint": {"with":[["robot","paint"]],"report":null},
+    "ship": {"with":[["robot","ship"]],"report":null},
+    "reject": {"with":[["robot","reject"]],"report":null},
+    "notify": {"with":[["dispatch","notify"]],"report":null}
+  }
+}
