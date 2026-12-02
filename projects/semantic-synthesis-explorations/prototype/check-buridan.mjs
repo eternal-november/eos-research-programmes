@@ -1,5 +1,5 @@
 import {compileController} from "./core.mjs";
-import {request,enumerate,manufactureBindings} from "./buridan.mjs";
+import {request,enumerate,manufactureBindings,manufactureWorld} from "./buridan.mjs";
 const ip=request("inspect","paint",1601n),pi=request("paint","inspect",1601n);
 const x=compileController(ip), y=compileController(pi),bestSwapped=compileController({...pi,doctrine:{...pi.doctrine,floors:[0n]}});
 if(x.status!=="emitted"||y.status!=="unrealizable-within-source"||bestSwapped.status!=="emitted")throw Error("wrong source assessment");
@@ -21,3 +21,18 @@ const miswired=compileController(request("paint","inspect",1601n,{...manufacture
 if(openWiring.status!=="unresolved"||openWiring.holes[0].slot!=="indexed"||miswired.status!=="emitted"||
    miswired.plan.value[0]!==1843n||enumerate(miswired.program).successes!==1330)
  throw Error("wrong sensor wiring not distinguished from physical execution");
+
+const revise=()=>structuredClone(manufactureWorld);
+const incomplete=revise();
+incomplete.modules.inspection.read.cases.pop();
+const missing=request("inspect","paint",1601n,manufactureBindings,incomplete);
+if(missing.status!=="unresolved"||!missing.holes.some(h=>h.sort==="world-kernel-cases"&&h.op==="read"))
+ throw Error("unmodeled outcome was mistaken for a disabled action");
+const inconsistent=revise();
+inconsistent.modules.inspection.read.cases[1].outcomes[0].mass="8";
+if(request("inspect","paint",1601n,manufactureBindings,inconsistent).status!=="invalid-world")
+ throw Error("nonconserving supplied world was admitted");
+const blind=revise();
+blind.modules.inspection.read.cases[1].outcomes=[{mass:"10",label:"ok",patch:{}}];
+if(compileController(request("inspect","paint",1601n,manufactureBindings,blind)).status!=="unrealizable-within-source")
+ throw Error("changed kernel did not change what the specification can achieve");

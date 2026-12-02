@@ -1,4 +1,5 @@
-import {assemble} from "./world.mjs";
+import {readFileSync} from "node:fs";
+import {elaborateWorldTables} from "./world-tables.mjs";
 
 import {advance, act, sq} from "./core.mjs";
 const HOLD=Object.freeze({flaw:true,blemish:true,painted:false,processed:false,notified:false});
@@ -6,23 +7,10 @@ const GOOD=Object.freeze({...HOLD,flaw:false,blemish:false});
 const done=x=>x.painted&&x.processed&&x.notified;
 const codes={paint:"p",inspect:"i",ship:"s",reject:"r",notify:"n"};
 const commands=Object.entries(codes).map(([op,address])=>({op,address,kind:"command"}));
-const op=(read,write,scale,run)=>({read,write,scale,run});
-const row=(mass,patch={},label="ack")=>({mass,patch,label});
-const manufactureModules={
- robot:{
-   paint:op(["processed"],["painted","blemish"],20n,s=>s.processed?[row(20n)]:[row(19n,{painted:true,blemish:false}),row(1n)]),
-   ship:op(["flaw","processed"],["processed"],1n,s=>[row(1n,!s.flaw&&!s.processed?{processed:true}:{})]),
-   reject:op(["flaw","processed"],["processed"],1n,s=>[row(1n,s.flaw&&!s.processed?{processed:true}:{})])
- },
- inspection:{read:op(["indexed"],[],10n,s=>s.indexed?[row(9n,{},"bad"),row(1n,{},"ok")]:[row(10n,{},"ok")])},
- dispatch:{notify:op(["priorProcessing"],["notification"],1n,s=>[row(1n,s.priorProcessing?{notification:true}:{})])}
-};
-const manufactureBindings={robot:Object.fromEntries(["flaw","blemish","painted","processed"].map(k=>[k,k])),inspection:{indexed:"blemish"},dispatch:{priorProcessing:"processed",notification:"notified"}};
-const manufactureSync={inspect:{with:[["inspection","read"]],report:"inspection"},
- ...Object.fromEntries(["paint","ship","reject"].map(k=>[k,{with:[["robot",k]],report:null}])),
- notify:{with:[["dispatch","notify"]],report:null}};
-function request(first,second,threshold,wiring=manufactureBindings){
- const material=assemble({modules:manufactureModules,bind:wiring,sync:manufactureSync,semantics:"weighted"});
+const manufactureWorld=JSON.parse(readFileSync(new URL("./manufacture-world.json",import.meta.url),"utf8"));
+const manufactureBindings=manufactureWorld.bind;
+function request(first,second,threshold,wiring=manufactureBindings,worldDescription=manufactureWorld){
+ const material=elaborateWorldTables({...worldDescription,bind:wiring});
  if(material.status!=="checked")return material;
  return {world:material.world,
  source:sq(act(first),act(second),{op:"choose",names:["ship","reject"]},act("notify")),
@@ -66,4 +54,4 @@ function enumerate(emitted=null, authored=null, flip=null){
  return {successes,traces:Object.fromEntries(traces)};
 }
 
-export {codes,request,enumerate,manufactureBindings};
+export {codes,request,enumerate,manufactureBindings,manufactureWorld};
