@@ -1,10 +1,14 @@
 
 import {generate,prepareTarget} from "./core.mjs";
 import {composeTarget,compileForTarget} from "./target.mjs";
+import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
 
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
-function manifest(input) {
+function manifest(raw) {
+ const typed=elaborateSpecification(raw);
+ if(typed.status!=="checked")return typed;
+ const input=typed.input;
  const reasoning=generate(input.world,input.source);
  const commands=[...new Set(reasoning.effects.map(e=>e.name))];
  const evidence=input.premises??{};
@@ -15,18 +19,21 @@ function manifest(input) {
    semantics:input.semantics, interpretation:input.interpretation,
    source:structuredClone(input.source), target:structuredClone(input.target),
    floors:input.doctrine.floors.map(x=>x.toString()),
-   deps:Object.fromEntries(positions.map(key=>[key,evidence[key]]))
- },commands};
+   deps:Object.fromEntries(positions.map(key=>[key,evidence[key]])),
+   ...(typed.assertion?{assertion:typed.assertion}:{})
+ },commands,input};
 }
 function buildChecked(input){
  const meta=manifest(input);
  if(meta.status!=="checked")return meta;
- const built=compileForTarget(input);
+ let built;
+ try{built=compileForTarget(meta.input);}catch(e){if(e instanceof MissingStateValue)return e.result();throw e;}
  if(built.status!=="emitted")return built;
  return {status:"emitted",image:built.program,reasoning:built.reasoning,receipt:meta.received,claimed:built.plan.value.map(String)};
 }
-function checkInstalled(input, candidate){
- const meta=manifest(input);if(meta.status!=="checked")return meta;
+function checkInstalled(raw, candidate){
+ const meta=manifest(raw);if(meta.status!=="checked")return meta;
+ const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
  if(JSON.stringify(meta.received)!==JSON.stringify(candidate.receipt))return {status:"stale-premises"};
  const view=composeTarget(input);if(view.status!=="checked")return view;
@@ -69,7 +76,7 @@ function checkInstalled(input, candidate){
    return value;
  }
  let values;
- try{values=verify(meta.reasoning.root,Z,image.start);}catch{return {status:"invalid-evidence"};}
+ try{values=verify(meta.reasoning.root,Z,image.start);}catch(e){return e instanceof MissingStateValue?e.result():{status:"invalid-evidence"};}
  if(values===null)return {status:"invalid-image"};
  if(values.some((x,i)=>x<doc.floors[i]))return {status:"threshold-failed",value:values.map(String)};
  if(JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};
