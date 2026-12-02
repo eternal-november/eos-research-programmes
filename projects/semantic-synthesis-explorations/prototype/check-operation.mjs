@@ -48,6 +48,20 @@ const actions=Object.fromEntries(Object.entries(good.image.rows[good.image.start
 if(actions["done:4"]!=="send"||actions["done:5"]!=="send"||actions["done:9"]!=="priority")throw Error("lost caller obligation");
 const initial=original.initial[0];
 if(expansion.invoke({...initial,x:{...initial.x,used:1}})!==null)throw Error("outside qualified initial state");
+if(expansion.invoke({...initial,w:2n})!==null||
+   expansion.invoke({...initial,g:1})!==null||
+   expansion.invoke({...initial,elapsed:3})!==null||
+   expansion.invoke({...initial,pending:[{report:"queued",delay:1}]})!==null)throw Error("outside qualified call witness");
+const seen=expansion.invoke(initial);
+seen[0][1].x.bad=true;
+const disturbed=reservationWorld({transactional:false});
+for(const op of ["reserve","record"])original.world.ops[op]=disturbed.world.ops[op];
+const retained=expansion.invoke(initial);
+if(retained.some(([,s])=>s.x.bad)||retained.map(([o])=>o).sort().join(":")!=="done:4:done:5:done:9")throw Error("checked result drifted");
+if(checkInstalled(original,built).status!=="invalid-image"||
+   exportInvocation(original,built).verification!=="invalid-image")throw Error("re-export accepted changed world laws");
+const nested=exportInvocation(input,good);
+if(nested.status!=="exported"||nested.invoke(initial)?.length!==3)throw Error("checked portable caller could not be used as an operation");
 const summary={actions,withoutReturnEvidence:bad.status};
 built.image.rows[built.image.start].done=true;
 if(expansion.program().rows[expansion.program().start].done)throw Error("unsealed caller-owned image");

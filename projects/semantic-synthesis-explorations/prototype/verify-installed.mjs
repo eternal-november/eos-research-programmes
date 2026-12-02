@@ -31,7 +31,7 @@ function buildChecked(input){
  if(built.status!=="emitted")return built;
  return {status:"emitted",image:built.program,reasoning:built.reasoning,receipt:meta.received,claimed:built.plan.value.map(String)};
 }
-function checkInstalled(raw, candidate){
+function checkInstalled(raw, candidate, {captureCalls=false}={}){
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
  const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
@@ -43,43 +43,50 @@ function checkInstalled(raw, candidate){
  const pure=(z)=>Number.isInteger(z.g)&&z.g>=0&&z.g<n&&typeof z.w==="bigint"&&z.w>=0n;
  const zero=()=>Array(n).fill(0n), image=candidate.image;
  if(!Array.isArray(image?.rows)||!Number.isInteger(image.start)||!Z.length||Z.some(z=>!pure(z)||z.w===0n))return {status:"invalid-evidence"};
- function verify(e,B,pc){
+ function verify(e,B,pc,depth){
    const row=image.rows[pc];
    if(!row)return null;
    if(e.kind==="terminal"){
-     if(row.done!==true||!B.every(z=>doc.done(z.x)))return null;
-     const v=zero();for(const s of B)v[s.g]+=s.w*doc.score(s.x);return v;
+     if(row.done!==true||!B.every(({state})=>doc.done(state.x)))return null;
+     const value=zero(), calls=[];
+     for(const {state,entry} of B){
+       value[state.g]+=state.w*doc.score(state.x);
+       if(captureCalls)calls.push({entry,steps:depth,state:structuredClone(state)});
+     }
+     return {value,calls};
    }
    if(e.kind==="alternatives"){
-     for(const choice of e.terms){const proof=verify(choice,B,pc);if(proof!==null)return proof;}
+     for(const choice of e.terms){const proof=verify(choice,B,pc,depth);if(proof!==null)return proof;}
      return null;
    }
    if(e.kind!=="event"||row.done||row.port!==ports.resolved[e.name]||!row.exits)return null;
    const cases=new Map();
-   for(const z of B){
+   for(const {state:z,entry} of B){
      const p=W.ops[e.name](z);
      if(!Array.isArray(p)||!p.length||p.some(([label,s])=>typeof label!=="string"||!pure(s)||s.g!==z.g))return null;
      if(input.semantics==="weighted"?p.reduce((v,[,s])=>v+s.w,0n)!==z.w:
         input.semantics!=="support"||p.some(([,s])=>s.w!==z.w))return null;
      for(const [label,s] of p){if(s.w===0n)continue;
        if(!cases.has(label))cases.set(label,[]);
-       cases.get(label).push(s);
+       cases.get(label).push({state:s,entry});
      }
    }
    if(cases.size!==Object.keys(row.exits).length)return null;
-   let value=zero();
+   let value=zero();const calls=[];
    for(const [label,states] of cases){
      if(!Object.hasOwn(row.exits,label)||!Number.isInteger(row.exits[label]))return null;
-     const branch=verify(e.next,states,row.exits[label]);if(branch===null)return null;
-     value=value.map((v,i)=>v+branch[i]);
+     const branch=verify(e.next,states,row.exits[label],depth+1);if(branch===null)return null;
+     value=value.map((v,i)=>v+branch.value[i]);
+     for(const call of branch.calls)calls.push(call);
    }
-   return value;
+   return {value,calls};
  }
- let values;
- try{values=verify(meta.reasoning.root,Z,image.start);}catch(e){return e instanceof MissingStateValue?e.result():{status:"invalid-evidence"};}
- if(values===null)return {status:"invalid-image"};
+ let proof;
+ try{proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry})),image.start,0);}catch(e){return e instanceof MissingStateValue?e.result():{status:"invalid-evidence"};}
+ if(proof===null)return {status:"invalid-image"};
+ const values=proof.value;
  if(values.some((x,i)=>x<doc.floors[i]))return {status:"threshold-failed",value:values.map(String)};
  if(JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};
- return {status:"verified-relative-to-premises",value:values.map(String)};
+ return {status:"verified-relative-to-premises",value:values.map(String),...(captureCalls?{calls:proof.calls}:{})};
 }
 export {buildChecked,checkInstalled};
