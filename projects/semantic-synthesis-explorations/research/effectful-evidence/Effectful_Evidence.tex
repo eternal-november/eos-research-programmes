@@ -1,0 +1,180 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,hyperref}
+\title{Synthesizing with Measurements That Change the Plant}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Result.}
+An observation can identify which continuation would have been possible
+before making the observation, yet eliminate that continuation by changing
+the plant. In this finite-horizon model the synthesizer uses qualified
+pairs of reports and successor states. A pulse and a required background
+operation have to be ordered around a load that depends on the pulse
+result. Changing the background load changes both the probe selected and,
+in one branch, the order of the two required operations. The analytical
+certificate, independent source check, and executable policy are scoped to
+the modeled stationary supply. No physical equipment or native software
+package was run.
+
+\section{Certificate and use}
+Consider an opaque command with a concrete, possibly nondeterministic
+joint relation $J_a(x)\subseteq O\times X$ of delivered reports and next
+states. Its success and within-step safety are separate assertions.
+A certificate for an input set $B$ may expose a sound output enclosure
+for each delivered report, with a check that $a$ is safe and enabled
+throughout $B$. It need not provide its implementation or solve any
+mission. For robust reasoning the backward condition is definedness
+and safety together with
+\[
+       (o,x')\in J_a(x) \ \Longrightarrow\ Q(o,x')
+\]
+for every allowed outcome. This condition composes in the reverse order
+of sequential execution. At an information cut the construction chooses
+one action valid at \emph{every} compatible $x$; it then generates
+separate continuation conditions only for reports actually available
+there. Each branch uses the certified successor enclosure for that report,
+not the input set.
+
+Soundness for an outer enclosure follows by induction: the concrete
+state starts inside the enclosure, the chosen action is safe there, and
+the true delivered pair is included in the appropriate successor branch.
+The branch program can therefore continue under its own stated inputs.
+Failure to synthesize in an outer enclosure is not a proof of
+unrealizability. For the negative claims here a separate exhaustive
+calculation covers a genuine subfamily (both resistance placements at
+nominal parameters) with the original observation interface. A controller
+robust for the full family would also have to work there. These are
+ordinary robust predecessor and refinement principles; see
+\href{https://arxiv.org/abs/1503.03715}{Reissig, Weber and Rungger} for a
+general feedback refinement account. This experiment does not claim a
+stronger general abstraction theorem.
+
+\section{Model and one partially specified program}
+The supply uses two packs, one of which has low series resistance. The
+controller does not know which. We take a one-RC, constant open-circuit
+voltage specialization of the documented
+\href{https://thevenin.readthedocs.io/stable/user_guide/model_description.html}
+{Th\'evenin model}. In one constant-current slot, polarization $p$ and
+remaining charge budget $q$ update by
+\[
+ p'= \alpha p+(1-\alpha)R_1 I,\qquad
+ q'=q-I,\qquad V(t)=E-R_0 I-p(t).
+\]
+Here $\alpha=\exp(-\Delta t/(R_1C_1))$. Charge is measured in
+ampere-slots. For each fixed parameter set, the constant-current
+polarization trajectory is monotone between its endpoints, so their
+maximum bounds the worst voltage, not just the terminal voltage.
+Unpowered packs relax during the slot. The constant $E$ approximation
+explicitly suppresses state-of-charge dependence of open-circuit voltage.
+Parameters below are invented model fixtures, not operating instructions,
+battery calibration, or empirical safety limits.
+
+The source requires a 2.5-ampere service slot and one background slot
+within three slots, with no fixed ordering between them. The background
+operation draws a declared current from pack A. The source leaves
+which pack to probe and serve, and the order of commands, open.
+A strong probe uses 1.8 amperes on one pack and returns a bit as to whether
+noisy end voltage is at least $3.18$; a weak probe uses $0.8$ and
+threshold $3.41$. The bounded measurement error is $\pm0.11$.
+Only the delivered bit is visible. In the model, voltage must never go
+below $3.15$ during service, or $3.0$ during a powered background or
+probe slot. Each pack starts at $p=0$, $q=5$. The fixed-per-episode
+parameters of either pack range over
+\[
+\begin{split}
+  \alpha&\in[.49,.51],\quad E\in[3.598,3.602],\quad R_1\in[.118,.122],\\
+  R_0&\in[.099,.101]\ \text{for low resistance, or}\ [.249,.251]\ \text{otherwise}.
+\end{split}
+\]
+The parameters may vary independently within these bounds. The solver
+does not infer these physical premises from samples.
+
+\section{What makes a continuation implementable}
+The opaque transition interface used in the test returns report-indexed
+intervals for polarization and charge, with conservative voltage and
+permitted-action checks. Propagation by interval arithmetic is sound
+because polarization and currents are nonnegative and the recurrence
+is a sum of their products with bounded nonnegative coefficients.
+Both intervals are carried into each feasible reported branch, without
+assuming that the exact successor is also observed. For a strong probe
+the minimum possible reported voltage on a low-resistance pack exceeds
+$3.19420$, while the maximum on a high-resistance pack is below
+$3.15973$. The $3.18$ cut separates them. A high-resistance pack
+maintains the probe floor, with bound $3.034204$. A weak probe can
+produce the same report in both nominal resistance placements.
+
+A simple independent calculation identifies the physical restriction
+that the report alone does not contain. With pre-service polarization
+$p_s$, define
+\[
+ H=E-R_0 I_{\rm service}-V_{\min},\quad
+ r=(1-\alpha)R_1 I_{\rm service},\quad
+ p_*=\min\{H,(H-r)/\alpha\}.
+\]
+Voltage at both ends requires $p_s\le p_*$. If $p_*>0$, a starting
+polarization $p_1>0$ after the pulse and no load during recovery require
+$w\ge \max\{0,\log(p_*/p_1)/\log\alpha\}$ idle slots, interpreted as
+a fractional time bound or rounded up on an integer schedule.
+The charge and deadline checks are additional constraints.
+At nominal values $E=3.6,R_1=.12,\alpha=.5$ and low $R_0=.1$,
+$p_*=.1$ but a strong pulse leaves $p_1=.108$. Immediate service on
+the tested low-resistance pack violates the service floor ($3.146$);
+one idle slot is sufficient. A higher-quality report is not a free
+substitute for that slot.
+
+\paragraph{Effect of the other required work.}
+The same recursion and observation mechanism, on three declared
+background loads, give the following policies. The background can
+serve as the relaxing slot only for packs it does not load too much.
+\begin{itemize}
+ \item Zero: probe A or B; do the background work, then serve from the
+ identified low-resistance pack.
+ \item $0.9$ on A: probe B. Background then service works in both
+ report branches. Probing A would leave too little charge in the
+ branch requiring service from A.
+ \item $1.9$ on A: still probe B. If B is low resistance, do background
+ then serve from B; if A is low resistance, serve from A then do
+ background. With the opposite order in the latter branch, even
+ the nominal model violates the service voltage. The interval proof
+ certifies both actual orders, including the background floor when
+ A has high resistance.
+\end{itemize}
+In all three nominal cases, requiring background first leaves no
+feasible controller: the direct finite belief-tree enumeration checks
+all eight possible first commands and all permitted observation
+branches. This proves the negative claim for the corresponding
+broader parameter boxes by inclusion of those nominal worlds. A
+purported read-only probe that keeps the report and the charge debit
+but erases its polarization effect admits a background-first program
+at zero background load. The original model refutes it with the same
+report and a $3.146$ service voltage. This replacement dropped
+concrete poststates; it was not a conservative abstraction.
+
+\section{Evidence, limits, and the matched simple account}
+Run \texttt{node check\_effectful\_evidence.mjs} beside this note.
+The certificate-based synthesis path solves a short finite robust
+game over the supplied boxes. A separate complete nominal evaluator
+uses the actual state and possible report sets, without the interval
+enclosures, under the same action and observation permissions. It
+agrees on the emitted policies' first commands and the timing
+obstructions. Independently integrating the documented scalar ODE
+rather than using the closed slot recurrence then replays the emitted
+branches at all box corners and both extreme noise choices:
+3,072 guarded traces agree. These numerical checks are not a proof
+over the continuum. Soundness over it comes from the interval and
+endpoint arguments above.
+
+A direct method that keeps both packs' physical state and the
+reported bit is simpler for a small horizon; the test demonstrates
+no solver advantage against it. An information-only comparison
+solves a different problem. The reusable result is the scoped
+interface between an opaque command's report and physical
+successor, together with an example where its physical content
+determines the compiled order of already authored obligations.
+Deriving or validating comparable evidence from a native
+black-box simulator or hardware, and certifying larger feedback
+compositions, remain open.
+\end{document}
