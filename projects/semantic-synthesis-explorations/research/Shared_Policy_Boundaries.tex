@@ -1,0 +1,147 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,hyperref}
+\title{What Can a Component Forget About a Shared Controller?}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Scope.}
+For finite serial stochastic modules, a joint summary of boundary kernels can
+forget private policy names for a single expected terminal score. It must retain
+the bindings used elsewhere. Exact per-entrance summaries, and even an exact
+joint summary with those bindings erased, can yield the wrong result. This is a
+scoped reuse of elementary kernel and convexity laws, not a new solver or a
+claim of novelty.
+
+\section{Open reasoning and closed execution}
+Let $M:X\to Y$ be a module with finite semantic boundary states. A boundary
+state carries the memory, monitor state and environmental dependencies needed
+for the next transition: once the boundary and policy are fixed, the next
+module's law does not depend on the discarded prefix. It need not be visible to
+control. If the score distinguishes noncompletion or an intermediate effect,
+include an appropriate outcome or monitor in the boundary. There is no
+feedback through the cut in this note.
+
+A policy filling $\theta$ assigns an action distribution to each binding name
+and actual local record. Two calls with the same key use the same distribution,
+not necessarily the same random draw. For example, with fresh draws two
+Bernoulli-$p$ calls differ with probability $2p(1-p)$; a stored shared draw must
+be modeled separately. The filling cannot depend on hidden state except through
+information the controller actually receives. Let $K_M(\theta)$ be the
+stochastic matrix obtained by summing internal executions with each boundary
+outcome. The backward transformer on a terminal score $q$ is
+$W_M^\theta(q)=K_M(\theta)q$.
+
+In $M;N$ choose one filling for the union of names, then restrict it to each
+module. Writing $\theta_M,\theta_N$ for those restrictions, direct evaluation
+and backward reasoning agree:
+\[
+\mathbb E_{\lambda,\theta}^{M;N}q
+ =\sum_{x,y,z}\lambda_x K_M(\theta_M)_{xy} K_N(\theta_N)_{yz}q_z
+ =\lambda W_M^{\theta_M}\bigl(W_N^{\theta_N}(q)\bigr).
+\]
+The first equality conditions at the sufficient boundary; the second
+reassociates finite sums. Identifying two binding names reindexes the kernel
+family; it does not identify two draws.
+
+\section{Exact summary at a private binding boundary}
+Let $s$ be the exported bindings. At each fixed $s$, the admissible private
+fillings $(u,v)$ of $M,N$ must form a nonempty product. In particular, no
+otherwise unrecorded agreement may constrain both, and anything a later
+context can bind or identify is not private. Assume compact filling sets and
+continuous finite kernels. Define
+\[
+ H_M(s)=\operatorname{conv}\{K_M(s,u):u\text{ admissible}\},
+\]
+and likewise for $N$. Convexify whole matrices, not their rows separately. Then
+\[
+ H_{M;N}(s)=\operatorname{conv}\{AB:A\in H_M(s),\ B\in H_N(s)\}.
+\]
+Original products are included on the right. Conversely, for
+$A=\sum_i a_i A_i$ and $B=\sum_j b_j B_j$ made from attainable kernels,
+$AB=\sum_{i,j}a_i b_jA_iB_j$. Every original product in this sum is admissible
+by the product assumption. Iteration applies to serial blocks under the same
+boundary condition. The attainable set and its hull have the same maximum for
+any single linear score. No runtime mixing of policies is required: given a
+witnessed finite decomposition, at least one constituent realizes at least the
+mixture's scalar score. An unannotated hull alone need not supply a way to
+recover that constituent.
+
+The summary is a complete invariant for the following declared tests. The
+consumer can keep the entrance $x$ as a spectator tag, hidden from control,
+and score $q_x(y)\in[0,1]$ at exit, with uniform entrance law and a fixed
+exported binding. Every linear functional of the matrix is, up to a positive
+scale and constant, such a score: shift each row's coefficients and scale them,
+using the fixed row sums. Distinct compact convex sets differ on one such
+functional. Indeed, if $A$ belongs to one set and not the other and $B$ is its
+nearest point in the latter, the functional with coefficient $A-B$ is strictly
+greater at $A$ than its maximum on the latter set. This proves necessity and
+sufficiency for these tests, not minimality for less expressive consumers or
+arbitrary feedback.
+
+\paragraph{What convexification does not buy.}
+Consider two fresh calls with the same Bernoulli row, where the probability of
+zero is $p$. A hidden entrance either requires both calls to return zero or
+requires both to return one. The success vector is $(p^2,(1-p)^2)$.
+One fixed row gives maximin value $1/4$: for $p\leq1/2$ its first coordinate is
+at most $1/4$, and for $p\geq1/2$ its second is. The hull contains $(1/2,1/2)$
+by mixing the two constant rows, which requires a persistent lottery not
+provided by the two fresh calls. Thus the scalar law is not a license to
+certify simultaneous thresholds or robust service over several input laws.
+
+\section{A scalable failure of coarser summaries}
+There are $n\ge2$ hidden entrances, sampled uniformly. Before seeing the
+entrance, private control chooses the first $n-1$ bits of a vector $b$. The
+module completes the last bit by its authored parity rule and emits $b_i$ at
+entrance $i$. An exported deterministic bit $s$ requires parity $s$ in $M_0$
+and parity $1-s$ in $M_1$. Every assignment on a proper set of coordinates can
+be extended to either parity, so every proper row projection of the two
+kernel hulls agrees at each $s$. Taking the hull after forgetting $s$ also gives
+the same full cube for both modules.
+
+A context that retains the same binding $s$ and privately scores against
+$r^s=(0,\ldots,0,s)$ distinguishes them. At a uniformly chosen entrance, the
+score is one when the emitted bit matches $r^s_i$. The maximum is $1$ for $M_0$
+and $(n-1)/n$ for $M_1$: parity forces at least one mismatch, and flipping one
+bit attains the bound. Randomizing over private assignments cannot improve
+either scalar maximum. Each parity vector is exposed by its own matching
+score, so an explicit vertex list requires $2^{n-1}$ entries. The parity rule
+itself is compact; this is not a symbolic lower bound.
+
+A matched direct construction keeps the policy bindings and optimizes the same
+closed score. It solves this example by the same parity argument. An
+independent finite check enumerated all binary vectors for $2\le n\le9$,
+partitioned them by parity, compared the sets of projections under every
+nonempty proper bit mask, and maximized matching scores for both values of
+$s$. That check agreed with the formulas. The general result is the proof
+above, not the enumeration or an efficiency comparison.
+
+\section{Reuse and remaining obligations}
+An opaque component may supply a full conditional kernel or a certified outer
+hull at each exported binding. For maximization the latter supplies an upper
+bound, not a realizing policy. A constructive lower claim needs a witness;
+separate interval bounds on rows do not establish joint attainability. A
+persistent environmental variable used on both sides of a cut must be carried
+or justified by an appropriate joint contract, not silently resampled.
+
+\href{https://arxiv.org/abs/1903.01237}{Dijkstra Monads for All} is an existing
+route to compositional backward reasoning through effect observations.
+\href{https://arxiv.org/abs/2401.08377}{Watanabe et al., Pareto Curves for
+Compositionally Model Checking String Diagrams of MDPs}, Proposition 3,
+matches all entrance distributions by letting the scheduler remember the
+entrance. That is a different information interface, not a theorem refuted by
+the hidden-entrance example.
+\href{https://arxiv.org/abs/1602.05113}{Quatmann et al., Parameter Synthesis for
+Markov Models: Faster Than Ever} already uses the relaxation obtained by
+splitting repeated parameters into state-local ones.
+\href{https://cgi.cse.unsw.edu.au/~eptcs/paper.cgi?TARK2023.17.pdf}{Hammond et
+al., On Imperfect Recall in Multi-Agent Influence Diagrams} is precedent for
+reused decision rules at indistinguishable calls.
+
+The next semantic question is when the needed joint family can be represented
+and used without enumerating its vertices. This note neither solves that
+question nor constructs the language, elaborator, general synthesis stack,
+or an operational controller.
+\end{document}
