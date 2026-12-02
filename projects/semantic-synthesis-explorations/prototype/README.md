@@ -17,6 +17,12 @@ No package install is required. The checks were run with Node 24.
 
 Inspection and battery are development fixtures, not held-out capability tests. Their [joint check](check.mjs) exercises both through the same entry point. Their models and execution oracles are separated from the compiler: inspection independently drives the emitted instruction table from packets and probe outcomes, and the battery check runs numerical trajectories. Binding checks preserve a missing or ambiguous resolution rather than supplying it as a control choice. A no-plan result on a conservative enclosure is not an impossibility claim.
 
+## Supplied world composition
+
+[World assembly](world.mjs) binds local reading and writing ports to explicit shared cells and interprets declared synchronous commands. Every participant reads the same pre-state; only declared local writes are applied. Conflicting writers and missing bindings stay unresolved. A command with multiple participants must declare product coupling in this fragment; it is not inferred merely from the availability of separate marginals. Support products and probability products use distinct interpretations. The synchronization presentation borrows from [JANI](https://www.stormchecker.org/files/BDHHJT17.pdf); this prototype is not a JANI importer.
+
+The manufacturing model binds its inspector to surface blemish rather than the hidden flaw. A wrong binding can preserve the shape of an executable while inventing a passing score; the separate plant replay rejects that score. The station supply composes two pack enclosures and a duty monitor in the same action, with both packs reading the one supplied health assignment, rather than independently selecting initial pack types. Existing source and ODE interpreters remain the comparison.
+
 ## Structural transfer
 
 [The transfer check](check-buridan.mjs) uses Draper, Hanks and Weld's [C-BURIDAN model, Figures 1–3 and 6 and footnote 6](https://arxiv.org/pdf/1302.6801v1). The first transfer ran against the [frozen #1443 snapshot and checksum manifest](https://github.com/eternal-november/eos-research-programmes/tree/26650f810504456bd8eb508027351b1b69e5809d/projects/semantic-synthesis-explorations/prototype). Only the challenge adapter and test were added for that run. The author prescribes inspection, painting and notification and delegates a single disposition choice; the original planner's freedom to synthesize more general orders is not claimed here.
