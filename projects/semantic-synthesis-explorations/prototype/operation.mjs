@@ -1,44 +1,45 @@
-import {prepareTarget,advance} from "./core.mjs";
 import {checkInstalled} from "./verify-installed.mjs";
-import {composeTarget} from "./target.mjs";
+
+// This interface is an exact finite call table, not a live query of a model
+// that may have changed since verification. Qualify every entry argument.
+const scalar=v=>v===null||typeof v==="boolean"||typeof v==="string"||
+ (typeof v==="number"&&Number.isFinite(v)&&!Object.is(v,-0));
+function record(x){
+ if(!x||Object.getPrototypeOf(x)!==Object.prototype)return null;
+ const keys=Reflect.ownKeys(x);
+ if(keys.some(k=>typeof k!=="string"))return null;
+ if(keys.some(k=>{const d=Object.getOwnPropertyDescriptor(x,k);return !d.enumerable||!Object.hasOwn(d,"value");}))return null;
+ return keys;
+}
+function entryKey(z){
+ const args=record(z);
+ if(!args||!["x","g","w"].every(k=>Object.hasOwn(z,k))||
+    args.some(k=>!["x","g","w","pending"].includes(k))||
+    (Object.hasOwn(z,"pending")&&(args.at(-1)!=="pending"||!Array.isArray(z.pending)||z.pending.length!==0))||
+    !Number.isSafeInteger(z.g)||Object.is(z.g,-0)||typeof z.w!=="bigint")return undefined;
+ const keys=record(z.x);
+ if(!keys||keys.some(k=>!scalar(z.x[k])))return undefined;
+ // Preserve the observable order of enumerable fields used by JS primitives.
+ return JSON.stringify([args.filter(k=>k!=="pending"),z.g,String(z.w),keys.map(k=>[k,z.x[k]])]);
+}
 function exportInvocation(input,artifact){
  if(input.semantics!=="support")return {status:"unresolved",requires:"scope for weighted open calls"};
- if(checkInstalled(input,artifact).status!=="verified-relative-to-premises")return {status:"unresolved",requires:"verified installed controller"};
- const prepared=composeTarget(input);
- if(prepared.status!=="checked")return prepared;
- const W=prepared.input.world,cfg=prepareTarget(input.target,Object.keys(W.ops));
- if(cfg.status!=="checked")return cfg;
- const names=Object.fromEntries(Object.entries(cfg.resolved).map(([name,port])=>[port,name]));
- const keys=Object.keys(input.initial[0].x).sort();
- const primitive=v=>v===null||typeof v==="boolean"||typeof v==="string"||(typeof v==="number"&&Number.isFinite(v)&&!Object.is(v,-0));
- const key=x=>{
-   if(Object.keys(x).length!==keys.length||keys.some(k=>!Object.hasOwn(x,k)||!primitive(x[k])))return undefined;
-   return JSON.stringify(keys.map(k=>x[k]));
- };
- if(input.initial.some(z=>key(z.x)===undefined))return {status:"unresolved",requires:"identifiable finite scalar entry state"};
- const allowed=new Set(input.initial.map(z=>key(z.x)));
- const image=structuredClone(artifact.image);
- function invoke(z){
-  if(!allowed.has(key(z.x))||z.pending?.length)return null;
-  function follow(pc,q,n){
-   const row=image.rows[pc];
-   if(!row||n>image.rows.length)throw Error("invalid installed image");
-   if(row.done){
-    if(q.pending.length)throw Error("pending effects cannot be hidden by export");
-    const {pending,...final}=q;
-    return [["done:"+n,{...final,elapsed:n}]];
-   }
-   const rows=W.ops[names[row.port]](q);
-   if(!rows?.length)throw Error("disabled installed command");
-   return rows.flatMap(([event,s])=>{
-    const next=advance(image,pc,event);
-    if(next.status!=="running")throw Error("invalid installed exit");
-    return follow(next.pc,s,n+1);
-   });
-  }
-  return follow(image.start,{...z,pending:[]},0);
+ const keys=input.initial.map(entryKey);
+ if(!keys.length||keys.includes(undefined)||new Set(keys).size!==keys.length)return {status:"unresolved",requires:"qualified finite scalar entry witness"};
+ const sealed=structuredClone({image:artifact.image,receipt:artifact.receipt,claimed:artifact.claimed});
+ const proof=checkInstalled(input,sealed,{captureCalls:true});
+ if(proof.status!=="verified-relative-to-premises")return {status:"unresolved",requires:"verified installed controller",verification:proof.status};
+ const table=new Map();
+ for(const {entry,steps,state} of proof.calls){
+   const {pending,...final}=state;
+   if(!Array.isArray(pending)||pending.length)return {status:"unresolved",requires:"no queued events at call return"};
+   const key=keys[entry];
+   if(!table.has(key))table.set(key,[]);
+   table.get(key).push(["done:"+steps,{...final,elapsed:steps}]);
  }
- try{for(const z of input.initial)invoke(z);}catch(e){return {status:"unresolved",requires:e.message};}
- return {status:"exported",invoke,program:()=>structuredClone(image),receipt:structuredClone(artifact.receipt)};
+ if(keys.some(key=>!table.get(key)?.length))return {status:"unresolved",requires:"complete checked call table"};
+ return {status:"exported",invoke:z=>{
+    const rows=table.get(entryKey(z));return rows?structuredClone(rows):null;
+ },program:()=>structuredClone(sealed.image),receipt:structuredClone(sealed.receipt)};
 }
 export {exportInvocation};
