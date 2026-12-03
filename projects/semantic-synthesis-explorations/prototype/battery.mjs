@@ -4,7 +4,7 @@ const spread=[
  [.49,.51],[3.598,3.602],[.118,.122]
 ];
 const parameters=(h)=>spread[0].flatMap(alpha=>spread[1].flatMap(E=>spread[2].flatMap(R1=>(h?[.099,.101]:[.249,.251]).map(R0=>({alpha,E,R1,R0})))));
-function runODE(program,load,packs,noise,decode=String){
+function runODE(program,load,packs,noise,decode=String, voltage={normal:3,service:3.15}){
  let state=[0,0], charge=[5,5], diag=Infinity, svc=Infinity, trace=[];
  let pc=program.start;
  while(!program.rows[pc].done){
@@ -27,13 +27,15 @@ function runODE(program,load,packs,noise,decode=String){
    }
   }
   if(serve)svc=Math.min(svc,min);else diag=Math.min(diag,min);
-  if(charge.some(q=>q< -1e-9)||(serve?min<3.15:min<3))return {ok:false,trace,diag,svc};
+  if(charge.some(q=>q< -1e-9)||(serve?min<voltage.service:min<voltage.normal))return {ok:false,trace,diag,svc};
   const o=probe?(V+noise>=(a.startsWith("strong")?3.18:3.41)?"high":"low"):null;
   const next=advance(program,pc,decode(o));if(next.status!=="running")return {ok:false,trace,diag,svc};pc=next.pc;
  }
  return {ok:trace.includes("bg")&&trace.some(a=>a.startsWith("serve")),trace,diag,svc};
 }
-function batteryFixture(LOAD){
+const minimumVoltage="terminal-voltage-min";
+const enclosureContract="thevenin-hold-enclosure/v1";
+function batteryFixture(LOAD,{checkLegacyFloor=true}={}){
  const actions=["bg","idle","strongA","strongB","weakA","weakB","serveA","serveB"];
  function onePack(action,index){
   const probe=/^(strong|weak)/.test(action),
@@ -46,11 +48,14 @@ function batteryFixture(LOAD){
    const patch={p,q};
    if(!active||(!probe&&!serve&&!bg))return [{patch,label:"null"}];
    const rs=index===v.health?[.099,.101]:[.249,.251];
-   if(3.598-rs[1]*current-Math.max(v.p[1],p[1])<(serve?3.15:3))return null;
-   if(!probe)return [{patch,label:"null"}];
+   const lo=3.598-rs[1]*current-Math.max(v.p[1],p[1]);
+   const hi=3.602-rs[0]*current-Math.max(v.p[0],p[0]);
+   const edgeEvidence={[minimumVoltage]:{contract:enclosureContract,lo,hi}};
+   if(checkLegacyFloor&&lo<(serve?3.15:3))return null;
+   if(!probe)return [{patch,label:"null",edgeEvidence}];
    const vmin=3.598-rs[1]*current-p[1]-.11,vmax=3.602-rs[0]*current-p[0]+.11;
    const cut=action.startsWith("strong")?3.18:3.41;
-   return [...(vmin<cut?[{patch,label:"low"}]:[]),...(vmax>=cut?[{patch,label:"high"}]:[])];
+   return [...(vmin<cut?[{patch,label:"low",edgeEvidence}]:[]),...(vmax>=cut?[{patch,label:"high",edgeEvidence}]:[])];
   }};
  }
  function duty(a){return {read:[],write:["b","s"],run(){return [{patch:a==="bg"?{b:true}:a.startsWith("serve")?{s:true}:{},label:"null"}]}};}
@@ -59,7 +64,8 @@ function batteryFixture(LOAD){
  const sync=Object.fromEntries(actions.map(a=>[a,{with:[["A",a],["B",a],["duty",a]],report:a.endsWith("B")?"B":"A",joint:"product"}]));
  const N=assemble({modules,bind,sync,semantics:"support"});if(N.status!=="checked")throw Error("bad network");
  const encode=({h,p,q,b,s})=>({h,pA:p[0],pB:p[1],qA:q[0],qB:q[1],b,s});
- return {world:N.world,source:budget(3,actions),target:{ports:actions.map(op=>({op,kind:"command",address:"power:"+op}))},
+ const effectEvidence=Object.fromEntries(actions.filter(a=>a!=="idle").map(a=>[a,{[minimumVoltage]:enclosureContract}]));
+ return {world:{...N.world,effectEvidence,stateFields:{b:"bool",s:"bool"}},source:budget(3,actions),target:{ports:actions.map(op=>({op,kind:"command",address:"power:"+op}))},
   initial:[0,1].map(h=>({g:0,w:1n,x:encode({h,p:[[0,0],[0,0]],q:[5,5],b:false,s:false})})),
   doctrine:{done:x=>x.b&&x.s,score:()=>0n,floors:[0n]},semantics:"support",interpretation:"outer"};
 }
@@ -80,4 +86,4 @@ function battery(LOAD) {
 }
 
 
-export {battery, batteryFixture, parameters, runODE};
+export {battery, batteryFixture, parameters, runODE, minimumVoltage};

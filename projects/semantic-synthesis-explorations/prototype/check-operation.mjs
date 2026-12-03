@@ -112,3 +112,18 @@ try{
  if(cases.map(c=>[c.count,c.mode,c.elapsed].join("/")).join()!=="4/send/7,9/priority/10,5/send/8,4/send/7,9/send/12,5/send/8")throw Error("native route mismatch");
  console.log(JSON.stringify({...summary,native:cases}));
 }finally{rmSync(runDirectory,{recursive:true,force:true});}
+
+const qualifiedCall=requestClient(false), measure="call-command-count", contract="verified-call-steps/v1";
+const call=qualifiedCall.world.ops.fulfil;
+qualifiedCall.world.effectEvidence={fulfil:{[measure]:contract}};
+qualifiedCall.world.ops.fulfil=z=>call(z)?.map(([label,state])=>{
+ const n=state.elapsed;
+ return [label,{...state,edgeEvidence:{[measure]:{contract,lo:n,hi:n}}}];
+})??null;
+const withLimit=limit=>({...qualifiedCall,specification:{...specification,
+ during:[{commands:["fulfil"],measure,relation:"at-most",limit}]}});
+const allowed=buildChecked(withLimit(9)), tooWeak=buildChecked(withLimit(8));
+if(allowed.status!=="emitted"||!allowed.reasoning.effects.some(e=>e.obligations?.[0]?.endpoint==="hi")||
+  checkInstalled(withLimit(9),allowed).status!=="verified-relative-to-premises"||tooWeak.status!=="uncertified"||
+  !tooWeak.blocked.some(b=>b.obligation.measure===measure&&b.endpoint===9))
+ throw Error("serial call evidence was not consumed by the generated upper-bound implication");

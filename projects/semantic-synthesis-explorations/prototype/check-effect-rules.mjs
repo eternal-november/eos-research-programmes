@@ -1,0 +1,46 @@
+import {batteryFixture,parameters,runODE,minimumVoltage} from "./battery.mjs";
+import {buildChecked,checkInstalled} from "./verify-installed.mjs";
+const load=1.9;
+const {source,doctrine,...plant}=batteryFixture(load,{checkLegacyFloor:false});
+const commands=plant.target.ports.map(p=>p.op);
+const emitRaw=op=>op.startsWith("weak")||op.startsWith("strong")?["high","low"]:["null"];
+plant.target.delivered=Object.fromEntries(commands.map(op=>[op,emitRaw(op).map(raw=>({raw,report:raw,delay:0}))]));
+plant.premises=Object.fromEntries(["initial","mission",...commands.flatMap(op=>["world:"+op,"target:"+op])].map(k=>[k,"supply:"+load+":"+k]));
+const serve=commands.filter(a=>a.startsWith("serve"));
+const request=(normal,service)=>({...plant,specification:{procedure:source,score:0,floors:["0"],
+ accept:["and",["field","b","bool"],["field","s","bool"]],
+ during:[
+ {commands:commands.filter(a=>a!=="idle"&&!serve.includes(a)),measure:minimumVoltage,relation:"at-least",limit:normal},
+ {commands:serve,measure:minimumVoltage,relation:"at-least",limit:service}
+ ]}});
+const standard=request(3,3.15), built=buildChecked(standard), lower=request(3,3.13), easy=buildChecked(lower);
+if(built.status!=="emitted"||easy.status!=="emitted"||
+   checkInstalled(standard,built).status!=="verified-relative-to-premises"||
+   checkInstalled(lower,easy).status!=="verified-relative-to-premises")
+ throw Error("bound failed to reach checked synthesis");
+const changed=checkInstalled(standard,{...easy,receipt:built.receipt});
+const hard=request(3,3.5), cannot=buildChecked(hard);
+if(cannot.status!=="uncertified"||!cannot.blocked.some(d=>d.obligation.measure===minimumVoltage)||
+   !built.reasoning.effects.some(e=>e.obligations?.[0]?.endpoint==="lo"))
+ throw Error("expected a generated lower-bound obligation and qualified refusal");
+const evidenceGone={...plant.world,ops:{...plant.world.ops}};
+for(const op of commands.filter(a=>a!=="idle"))evidenceGone.ops[op]=z=>plant.world.ops[op](z)?.map(([o,{edgeEvidence,...s}])=>[o,s])??null;
+const noEvidence={...standard,world:evidenceGone};
+const lost=buildChecked(noEvidence);
+if(lost.status!=="uncertified"||checkInstalled(noEvidence,built).status!=="uncertified"||
+ !lost.blocked.some(b=>b.status==="missing-evidence"))
+ throw Error("unqualified answers passed as effects");
+const decode=o=>JSON.stringify([String(o)]), stats=[];
+for(const [config,artifact] of [[{normal:3,service:3.15},built],[{normal:3,service:3.13},easy]]) {
+ let n=0;const choices=new Set();let min=Infinity,svc=Infinity;
+ for(const h of [0,1])for(const a of parameters(h===0))for(const b of parameters(h===1))for(const noise of [-.11,.11]){
+  const result=runODE(artifact.image,load,[a,b],noise,decode,config);
+  if(!result.ok)throw Error("controller missed its stated requirement in independent model");
+  n++;choices.add(result.trace[0]);min=Math.min(min,result.diag);svc=Math.min(svc,result.svc);
+ }
+ stats.push({config,n,first:[...choices],minimumNonserviceVoltage:min,minimumServiceVoltage:svc});
+}
+if(JSON.stringify(built.image)===JSON.stringify(easy.image)||changed.status!=="uncertified"||
+   stats[1].minimumServiceVoltage>=3.15)
+ throw Error("changing the requirement did not have a material checked effect "+JSON.stringify(stats));
+console.log(JSON.stringify({schedules:stats,receiptSubstitution:changed.status,missingBound:lost.status,stronger:cannot.status}));
