@@ -16,6 +16,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When can a finite report-driven controller keep unbounded counters safe?](prototype/README.md#unbounded-counter-safety) Derive a finite executable or a checked obstruction from exact Presburger laws, upward bad states, downward enabledness, and report-preserving simulation. The [proof](prototype/Unbounded_Counter_Safety.tex) separates unbounded safety from timing, liveness, and solver limits.
+
 - [How can synthesis choose exact numeric arguments from partial readings?](prototype/README.md#rational-argument-feedback) Derive a finite guarded affine controller without discretizing the plant state or the command alphabet. The [proof](prototype/Rational_Feedback.tex) distinguishes causal choices, native enablement, exact argument realization and arithmetic limits.
 
 - [When can synthesis reuse checked behavior after observations change?](prototype/README.md#causal-reuse-across-changed-observations) Generate a native constraint from an accepted reference trace language, then independently check the original native paths. The [proof](prototype/Causal_Trace_Reuse.tex) distinguishes the retained behavior, the actual native information, and the comparison's limits.

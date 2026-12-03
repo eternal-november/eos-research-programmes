@@ -42,6 +42,56 @@ A missing branch after an admitted report produces a typed continuation demand a
 
 `node check-proposed-image.mjs` exercises checked values, continuation demands, effect evidence, stale premises, and accepting and running the same proposed image through the portable interface.
 
+## Unbounded counter safety
+
+The portable profile with `kind: "presburger-counter-safety"` uses a finite
+set of hidden modes and unbounded natural-number counters. The target supplies
+initial report labels, subsequent delivered report labels, and a `ports`
+object mapping logical commands to distinct native addresses. Initialization
+chooses a state jointly with its actual initial report; each command jointly
+produces a new state and one actual report. No time horizon, counter bound,
+hidden-state read, or extra observation is added. The specification forbids
+states at interaction cuts; a disabled command loses, and there is no stop
+action.
+
+The job has `world: {dimension,modes,initial,rules}`,
+`target: {initialReports,reports,ports}`, and `specification: {bad}`.
+Initial fibers have `{mode,report,where}`, bad fibers have `{mode,where}`,
+and rules have `{command,report,from,to,where}`. A `where` is a
+disjunction of conjunctions of `{coef,op,bound}` rows; rule coordinates are
+the old counters followed by the new counters. Coefficients and bounds
+are exact decimal integer strings. Operations are `=`, `<=`, `<`,
+`>=`, `>`, and `!=`; a congruence uses `op: "congruent"`
+and a positive decimal-string `modulus`. Empty disjunction means false;
+empty conjunction means true.
+
+`node portable.mjs compile JOB` emits a **checked** controller image or a
+**checked** ranked obstruction bound to the original job bytes. The compiler
+first establishes upward bad states, downward enabledness from actual
+transitions, and simulation that preserves each delivered report within
+enabled states. It then computes an exact finite obstruction basis or
+an earlier loss proof. `check JOB ARTIFACT` rechecks the emitted object
+against the source, not the synthesis search; `accept JOB PROPOSAL`
+also accepts a bare controller image or bare obstruction for that check.
+
+`run JOB IMAGE` rechecks before releasing any native address, waits for an
+initial `{"report":"..."}`, then emits a command and waits for the command's
+actual report before advancing. The runtime carries just a finite memory
+index. A driver must faithfully execute the address and deliver the
+corresponding report. Non-executable proofs, stale artifacts, unexpected
+reports, and checker failure do not produce further commands. The runner
+does not control hardware by itself; it does not certify timing or behavior
+between reports.
+
+This optional profile uses Python 3 and a local Z3 shared library as a trusted
+Presburger decision engine. If unavailable or an implementation budget is
+exhausted, it returns an unresolved status rather than a negative proof.
+There is no solver dependency for the ordinary profile. The
+[written proof](Unbounded_Counter_Safety.tex) gives the exact scope and
+related work. Run `node check-counter-safety.mjs` for structural conformance,
+including partial reports, disabledness, a checked loss rank, and portable
+compile/check/install and byte binding.
+
 ## Rational argument feedback
 
 The portable `kind: "rational-feedback"` profile has a finite sequence of
