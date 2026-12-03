@@ -190,6 +190,19 @@ if(JSON.stringify(actionsOf(normalGroup.image))===JSON.stringify(actionsOf(rever
    bothImage.claimed.join()!=="11970,1330")
  throw Error("native replay did not distinguish pooled and conditional scores");
 
+// A failed paint can retain the normal acknowledgement. A weighted end
+// score may accept anyway; a cut invariant must protect those histories too.
+const cut=structuredClone(described);
+cut.specification.invariant=["or",["not",["field","processed","bool"]],["field","painted","bool"]];
+const preservedCut=structuredClone(described);
+preservedCut.specification.invariant=["or",["not",["field","notified","bool"]],["field","processed","bool"]];
+const absentCutField=structuredClone(cut);
+absentCutField.specification.invariant=["field","unmodeled","bool"];
+if(buildChecked(cut).status!=="unrealizable-within-source"||
+   buildChecked(preservedCut).status!=="emitted"||
+   buildChecked(absentCutField).status!=="unresolved")
+ throw Error("source invariant shed positive mass or invented a world field");
+
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
  const vector=validateEmitted(lowerBoth,bothImage.image,options);
@@ -239,6 +252,11 @@ if(process.argv.includes("--validated")){
    if(result.status!=="validator-rejected"||!result.reason.includes(reason))
      throw Error("incorrect validation of changed original wiring: "+JSON.stringify(result));
  }
+ const cutRejected=validateEmitted(cut,actual.image,options);
+ const observedInvariant=buildValidated(preservedCut,options);
+ if(cutRejected.status!=="validator-rejected"||!cutRejected.reason.includes("cutInvariant")||
+   observedInvariant.status!=="validated"||observedInvariant.value!=="1843")
+   throw Error("independent validation did not check the authored cut restriction");
  const typedMismatch=structuredClone(described);
  typedMismatch.worldDescription.sorts.quantity=[0,1];
  typedMismatch.worldDescription.cells.audit="quantity";

@@ -122,6 +122,7 @@ def deliveryAt (target : Target) (command : Command) (raw : Report)
 structure Contract where
   source : List Clause
   accept : State → Bool
+  invariant : State → Bool
   score : State → Int
   floors : List Int
 
@@ -141,7 +142,7 @@ structure Trace where
 inductive Failure where
   | missingCode | wrongCommand | nonterminal | notAccepted
   | missingWorld | invalidKernel | missingReport | badBranch
-  | threshold
+  | threshold | cutInvariant
   deriving Repr, BEq
 
 structure Subrun where
@@ -162,10 +163,12 @@ def massValue (spec : Contract) (traces : List Trace) : Int :=
 def CompleteAt (world : World) (target : Target) (image : Image)
     (spec : Contract) : List Clause → Nat → Atom → List Trace → Prop
   | [], pc, atom, traces =>
+    spec.invariant atom.state = true ∧
     ∃ row, image.rows[pc]? = some row ∧ row.command = none ∧ row.exits = [] ∧
       spec.accept atom.state = true ∧
       traces = [{actions := [], final := atom.state, mass := atom.mass}]
   | clause :: rest, pc, atom, traces =>
+    spec.invariant atom.state = true ∧
     ∃ (row : Instruction) (port : String) (command : Command) (k : Kernel)
       (branches : List (Outcome × Subrun)),
       image.rows[pc]? = some row ∧ row.command = some port ∧
@@ -227,6 +230,9 @@ private theorem permits_sound (c : Clause) (cmd : Command)
 def observe (world : World) (target : Target) (image : Image) (spec : Contract)
     (source : List Clause) (pc : Nat) (atom : Atom) :
     Except Failure {ts : List Trace // CompleteAt world target image spec source pc atom ts} := do
+  let safe ← if h : spec.invariant atom.state = true then
+    pure (⟨(),h⟩ : {_u : Unit // spec.invariant atom.state = true})
+    else throw .cutInvariant
   let row ← match h : image.rows[pc]? with
     | none => throw .missingCode
     | some row => pure (⟨row,h⟩ : {r // image.rows[pc]? = some r})
@@ -236,7 +242,7 @@ def observe (world : World) (target : Target) (image : Image) (spec : Contract)
       if hex : row.val.exits = [] then
         if ha : spec.accept atom.state = true then
           pure ⟨_, by
-            exact ⟨row.val,row.property,hcmd,hex,ha,rfl⟩⟩
+            exact ⟨safe.property,row.val,row.property,hcmd,hex,ha,rfl⟩⟩
         else throw .notAccepted
       else throw .nonterminal
     else throw .nonterminal
@@ -279,7 +285,7 @@ def observe (world : World) (target : Target) (image : Image) (spec : Contract)
                       {group := atom.group, state := o.state, mass := numer / k.val.denominator, pending := r.pending} r.tails})
           else throw .invalidKernel
         pure ⟨branches.val.flatMap (fun p => prependAction cmd.val p.2), by
-          exact ⟨row.val,address.val,cmd.val,k.val,branches.val,row.property,
+          exact ⟨safe.property,row.val,address.val,cmd.val,k.val,branches.val,row.property,
             address.property,cmd.property,permits_sound _ _ hperm,k.property,hnorm.1,hnorm.2,
             branches.property.1,branches.property.2,rfl⟩⟩
       else throw .invalidKernel
@@ -990,8 +996,17 @@ inductive ScoreDenotes (fields : CellDomains) : Json → (State → Int) → Pro
       ScoreDenotes fields j (fun x => if f x then 1 else 0)
   | literal {j n} : j.getInt? = .ok n → SmallInt n → ScoreDenotes fields j (fun _ => n)
 
+def specKeys (j : Json) : List String :=
+  ["procedure","accept","score","floors"] ++ if (jitem j "invariant").isOk then ["invariant"] else []
+
+def InvariantDenotes (fields : CellDomains) (j : Json) (f : State → Bool) : Prop :=
+  match jitem j "invariant" with
+  | .error _ => f = (fun _ => true)
+  | .ok raw => PDenotes fields raw f
+
 def SourceDenotes (fields : CellDomains) (j : Json) (spec : Contract) : Prop :=
-  sameNames (((jentries j).toOption.getD []).map Prod.fst) ["procedure","accept","score","floors"] = true ∧
+  sameNames (((jentries j).toOption.getD []).map Prod.fst) (specKeys j) = true ∧
+  InvariantDenotes fields j spec.invariant ∧
   (∃ accept, jitem j "accept" = .ok accept ∧ PDenotes fields accept spec.accept) ∧
   (∃ p, jitem j "procedure" = .ok p ∧ ProcedureDenotes p spec.source) ∧
   (∃ score, jitem j "score" = .ok score ∧ ScoreDenotes fields score spec.score) ∧
@@ -1075,8 +1090,17 @@ def parseScore (fields : CellDomains) (j : Json) : Decode {f // ScoreDenotes fie
       pure ⟨_,ScoreDenotes.indicator h sub.property⟩
     | _ => throw "expected integer score or indicator"
 
+def parseInvariant (fields : CellDomains) (j : Json) :
+    Decode {f // InvariantDenotes fields j f} := do
+  match read : jitem j "invariant" with
+  | .error _ => pure ⟨fun _ => true, by simp [InvariantDenotes, read]⟩
+  | .ok raw =>
+    let pred ← parsePredicate fields 64 raw
+    pure ⟨pred.val, by simpa [InvariantDenotes, read] using pred.property⟩
+
 def parseSpec (fields : CellDomains) (j : Json) : Decode {s // SourceDenotes fields j s} := do
-  if ht : sameNames (((jentries j).toOption.getD []).map Prod.fst) ["procedure","accept","score","floors"] = true then
+  if ht : sameNames (((jentries j).toOption.getD []).map Prod.fst) (specKeys j) = true then
+    let inv ← parseInvariant fields j
     let rawAccept ← parsed (jitem j "accept")
     let accept ← parsePredicate fields 64 rawAccept.val
     let p ← parsed (jitem j "procedure")
@@ -1093,8 +1117,8 @@ def parseSpec (fields : CellDomains) (j : Json) : Decode {s // SourceDenotes fie
           else throw "noncanonical floor"
         | none => throw "bad floor"
       | _ => throw "expected decimal floor"
-    pure ⟨{source:=source.val,accept:=accept.val,score:=score.val,floors:=parsedFloors.val.map Prod.snd}, by
-      refine ⟨ht,⟨rawAccept.val,rawAccept.property,accept.property⟩,⟨p.val,p.property,source.property⟩,
+    pure ⟨{source:=source.val,accept:=accept.val,invariant:=inv.val,score:=score.val,floors:=parsedFloors.val.map Prod.snd}, by
+      refine ⟨ht,inv.property,⟨rawAccept.val,rawAccept.property,accept.property⟩,⟨p.val,p.property,source.property⟩,
         ⟨scoreSyntax.val,scoreSyntax.property,score.property⟩,parsedFloors.val,?_,rfl,parsedFloors.property.2⟩
       rw [parsedFloors.property.1]
       exact fs.property⟩

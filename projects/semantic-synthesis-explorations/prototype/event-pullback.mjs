@@ -28,7 +28,9 @@ function deriveEventPullback(world,event,semantics,groups){
       throw Error("support outcome changes witness weight");
      for(const [o,q] of rows){
        if(q.w===0n)continue;
-       const edge=takeEdge(q),next=checkEdgeRules(event.obligations,edge.evidence,z,edge.state,remaining);
+       const edge=takeEdge(q);
+       if(event.cutGuard&&!event.cutGuard.holds(edge.state.x))return {status:"cut-violated",assertion:event.cutGuard.assertion};
+       const next=checkEdgeRules(event.obligations,edge.evidence,z,edge.state,remaining);
        if(next.status)return {status:"unjustified",reason:next};
        if(!byReport.has(o))byReport.set(o,[]);
        byReport.get(o).push({state:edge.state,remaining:next.remaining});
