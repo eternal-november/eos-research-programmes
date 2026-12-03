@@ -1,6 +1,6 @@
 
-import {advance,generate,prepareTarget,SourceProcedureError,UnsupportedObjective,checkObjective,acceptsTerminal,terminalContribution} from "./core.mjs";
-import {composeTarget,compileForTarget,compileComposed} from "./target.mjs";
+import {advance,generate,prepareTarget,SourceProcedureError,UnsupportedObjective,checkObjective,acceptsTerminal,terminalContribution,solve,emit} from "./core.mjs";
+import {composeTarget,compileForTarget,compileComposed,MissingDelivery} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue,conditionScore} from "./specification.mjs";
 import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
@@ -67,11 +67,11 @@ function buildChecked(input,{solveTable,quotientContexts=false}={}){
  return {status:"emitted",image:built.program,reasoning:{...built.reasoning,...(meta.reasoning.traceObligations?{traceObligations:meta.reasoning.traceObligations}:{})},receipt:meta.received,claimed:built.plan.value.map(String),
    ...(built.deferred?{deferred:built.deferred}:{})};
 }
-function checkInstalled(raw,candidate,{captureCalls=false,diagnose=false,captureDelivery=false}={}){
+function checkInstalled(raw,candidate,{captureCalls=false,captureProtocol=false,diagnose=false,captureDelivery=false}={}){
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
- return checkBoundImage(meta,candidate,{captureCalls,diagnose,captureDelivery});
+ return checkBoundImage(meta,candidate,{captureCalls:captureCalls||captureProtocol,captureProtocol,diagnose,captureDelivery});
 }
-function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,diagnose=false,captureDelivery=false}={}){
+function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=false,entryPopulation,diagnose=false,captureDelivery=false}={}){
  const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
  if(JSON.stringify(meta.received)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
@@ -101,7 +101,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
  }
  let unsatisfied=null, diagnostic=null;
  const step=(e,row,label)=>({command:e.name,port:row.port,report:label});
- const extend=(trace,e,row,label)=>diagnose?[...trace,step(e,row,label)]:undefined;
+ const extend=(trace,e,row,label)=>diagnose||captureProtocol?[...trace,step(e,row,label)]:undefined;
  function remember(trace,classification,reason,detail={}){
    if(diagnose)diagnostic={classification,reason,interpretation:input.interpretation,trace,...detail};
  }
@@ -130,7 +130,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
        if(captureCalls){
          const exported=structuredClone(state);
          if(meta.input.responseRules.length)delete exported.responseMemory;
-         calls.push({entry,steps:depth,state:exported});
+         calls.push({entry,steps:depth,state:exported,...(captureProtocol?{protocol:trace}:{})});
        }
      }
      return {value,calls,...(captureDelivery?{delivery:{pc,done:true}}:{})};
@@ -221,7 +221,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
      remember([],"admitted-execution","initial-requirement-failed",{assertion:meta.reasoning.initialGuard.assertion});
      return {status:"cut-violated",at:"initial",assertion:meta.reasoning.initialGuard.assertion,...(diagnostic?{diagnostic}:{})};
    }
-   proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0,diagnose?[]:undefined);
+   proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0,diagnose||captureProtocol?[]:undefined);
  }catch(e){return e instanceof MissingStateValue||e instanceof UnsupportedObjective?e.result():{status:"invalid-evidence"};}
  if(proof===null){
    const detail=diagnostic?{diagnostic}:{};
@@ -367,4 +367,25 @@ function buildTable(raw,solveConstraints,quotientContexts){
    throw e;
  }
 }
-export {buildChecked,checkInstalled,buildContinuation,checkContinuation};
+// Keep structurally different witnesses even if the standalone score ties.
+// A separate target-interface obligation can distinguish those images.
+function enumerateCheckedCandidates(raw){
+ if(Object.hasOwn(raw.target??{},"maxRows")||Object.hasOwn(raw.target??{},"rowSemantics"))
+   return {status:"unresolved",holes:[{requires:{sort:"candidate enumeration for this target layout"}}]};
+ try{
+   const meta=manifest(raw);if(meta.status!=="checked")return meta;
+   const native=composeTarget(meta.input);if(native.status!=="checked")return native;
+   const {world,initial,doctrine,semantics}=native.input;
+   const binding=prepareTarget(meta.input.target,meta.commands);
+   if(binding.status!=="checked")return binding;
+   const {front,blocked}=solve(world,meta.reasoning,initial,doctrine,semantics,{preserveWitnesses:true});
+   return {status:"enumerated",blocked,images:front.filter(plan=>plan.value.every((v,i)=>v>=doctrine.floors[i]))
+      .map(plan=>({image:emit(plan.tree,binding),receipt:structuredClone(meta.received),claimed:plan.value.map(String)}))};
+ }catch(e){
+   if(e instanceof MissingDelivery)return {status:"unresolved",holes:[{requires:{
+      sort:"target-delivery-law",operation:e.op,raw:e.raw,cut:"command-completion"}}]};
+   if(e instanceof MissingStateValue||e instanceof TableError||e instanceof UnsupportedObjective)return e.result();
+   throw e;
+ }
+}
+export {buildChecked,checkInstalled,buildContinuation,checkContinuation,enumerateCheckedCandidates};

@@ -1,4 +1,4 @@
-import {checkInstalled} from "./verify-installed.mjs";
+import {deriveInstalledFragment} from "./fragment-law.mjs";
 
 // This interface is an exact finite call table, not a live query of a model
 // that may have changed since verification. Qualify every entry argument.
@@ -26,21 +26,23 @@ function exportInvocation(input,artifact){
  if(input.semantics!=="support")return {status:"unresolved",requires:"scope for weighted open calls"};
  const keys=input.initial.map(entryKey);
  if(!keys.length||keys.includes(undefined)||new Set(keys).size!==keys.length)return {status:"unresolved",requires:"qualified finite scalar entry witness"};
- const sealed=structuredClone({image:artifact.image,receipt:artifact.receipt,claimed:artifact.claimed});
- const proof=checkInstalled(input,sealed,{captureCalls:true});
- if(proof.status!=="verified-relative-to-premises")return {status:"unresolved",requires:"verified installed controller",verification:proof.status};
+ const fragment=deriveInstalledFragment(input,artifact);
+ if(fragment.status!=="derived")return {status:"unresolved",requires:"verified installed controller",
+   verification:fragment.verification??fragment.status};
  const table=new Map();
- for(const {entry,steps,state} of proof.calls){
-   const {pending,...final}=state;
-   if(!Array.isArray(pending)||pending.length)return {status:"unresolved",requires:"no queued events at call return"};
-   const key=keys[entry];
-   if(!table.has(key))table.set(key,[]);
-   table.get(key).push(["done:"+steps,{...final,elapsed:steps}]);
+ for(const [i,key] of keys.entries()){
+   const rows=[];
+   for(const {steps,state} of fragment.exits(i)){
+     const {pending,...final}=state;
+     if(!Array.isArray(pending)||pending.length)return {status:"unresolved",requires:"no queued events at call return"};
+     rows.push(["done:"+steps,{...final,elapsed:steps}]);
+   }
+   table.set(key,rows);
  }
  if(keys.some(key=>!table.get(key)?.length))return {status:"unresolved",requires:"complete checked call table"};
  return {status:"exported",invoke:z=>{
     const rows=table.get(entryKey(z));return rows?structuredClone(rows):null;
- },program:()=>structuredClone(sealed.image),receipt:structuredClone(sealed.receipt)};
+ },program:fragment.program,receipt:fragment.receipt()};
 }
 
 // Export a checked, settled support call as a local component. The caller
