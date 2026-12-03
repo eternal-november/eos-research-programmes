@@ -16,6 +16,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When can synthesis reuse checked behavior after observations change?](prototype/README.md#causal-reuse-across-changed-observations) Generate a native constraint from an accepted reference trace language, then independently check the original native paths. The [proof](prototype/Causal_Trace_Reuse.tex) distinguishes the retained behavior, the actual native information, and the comparison's limits.
+
 - [When can an outer controller use a command that runs a lower controller?](prototype/README.md#sealed-stochastic-runners) Compile against joint returns of a finite stochastic runner while checking the original primitive boundaries. The [written proof](prototype/Sealed_Stochastic_Runners.tex) separates sure return from probability-one return and explains exactly what the installed target exposes.
 
 - [When does a checked controller survive a change in the native law?](prototype/README.md#revalidating-a-controller-across-a-native-law-change) The same installer consumes joint lottery containment or affine disturbance inclusion at the command entries used by the old proof. The [written proof](prototype/Native_Law_Transport.tex) states the retained context, observability and guard limits.

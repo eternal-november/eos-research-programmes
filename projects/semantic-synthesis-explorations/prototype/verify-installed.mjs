@@ -14,6 +14,7 @@ import {elaborateWorldFamily,indexWorldFamily} from "./world-parameters.mjs";
 import {deriveRetainedPrefix,checkOpenPrefix} from "./retained-prefix.mjs";
 import {makeAnchorRows} from "./command-law-slices.mjs";
 import {isStochasticAuthority,elaborateStochasticAuthority,evaluateStochasticAuthority} from "./stochastic-authority.mjs";
+import {decodeComparison,deriveReferenceCursor} from "./causal-reference-cursor.mjs";
 import {deriveProjectionDemand} from "./projection-demand.mjs";
 import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
@@ -212,7 +213,7 @@ function checkInstalled(raw,candidate,{captureCalls=false,captureProtocol=false,
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
  return checkBoundImage(meta,candidate,{captureCalls:captureCalls||captureProtocol,captureProtocol,diagnose,captureDelivery,captureNativeScope});
 }
-function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=false,entryPopulation,diagnose=false,captureDelivery=false,captureNativeScope=false,deriveClaim=false,guardedSubset=false}={}){
+function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=false,captureCutStates=false,entryPopulation,diagnose=false,captureDelivery=false,captureNativeScope=false,deriveClaim=false,guardedSubset=false}={}){
  const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
  if(JSON.stringify(meta.received)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
@@ -240,7 +241,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
       Object.entries(row.exits).every(([event,q])=>eventVector(event)&&Number.isInteger(q)&&Object.hasOwn(image.rows,q)))))
       return {status:"invalid-image"};
  }
- let unsatisfied=null, diagnostic=null;
+ let unsatisfied=null, diagnostic=null, cutCount=0;
  const step=(e,row,label)=>({command:e.name,port:row.port,report:label});
  const extend=(trace,e,row,label)=>diagnose||captureProtocol?[...trace,step(e,row,label)]:undefined;
  function remember(trace,classification,reason,detail={}){
@@ -266,12 +267,12 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
        return null;
      }
      const value=zero(), calls=[];
-     for(const {state,entry} of B){
+     for(const {state,entry,cutStates} of B){
        value[state.g]+=terminalContribution(input.semantics,doc,state);
        if(captureCalls){
          const exported=structuredClone(state);
          if(meta.input.responseRules.length)delete exported.responseMemory;
-         calls.push({entry,steps:depth,state:exported,...(captureProtocol?{protocol:trace}:{})});
+         calls.push({entry,steps:depth,state:exported,...(captureProtocol?{protocol:trace}:{}),...(captureCutStates?{cutStates}:{})});
        }
      }
      return {value,calls,...(captureDelivery?{delivery:{pc,done:true}}:{}),...(captureNativeScope?{nativeScope:[]}:{})};
@@ -294,7 +295,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
    }
    if(e.kind!=="event"||row.done||row.port!==ports.resolved[e.name]||!row.exits)return null;
    const cases=new Map();
-   for(const {state:z,entry,remaining} of B){
+   for(const {state:z,entry,remaining,cutStates} of B){
      let p;
      try{p=W.ops[e.name](takeEdge(z).state);}catch(error){
        if(error instanceof OpenKernelCase){
@@ -326,7 +327,9 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
          return null;
        }
        if(!cases.has(label))cases.set(label,[]);
-       cases.get(label).push({state:edge.state,entry,remaining:next.remaining});
+       if(captureCutStates&&++cutCount>100000)throw Error("checked trace capture budget");
+       cases.get(label).push({state:edge.state,entry,remaining:next.remaining,
+          ...(captureCutStates?{cutStates:[...cutStates,structuredClone(edge.state.x)]}:{})});
      }
    }
    const procedures=new Map();
@@ -382,7 +385,8 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
      remember([],"admitted-execution","initial-requirement-failed",{assertion:meta.reasoning.initialGuard.assertion});
      return {status:"cut-violated",at:"initial",assertion:meta.reasoning.initialGuard.assertion,...(diagnostic?{diagnostic}:{})};
    }
-   proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0,diagnose||captureProtocol?[]:undefined);
+   proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[],
+   ...(captureCutStates?{cutStates:[structuredClone(state.x)]}:{})})),image.start,0,diagnose||captureProtocol?[]:undefined);
  }catch(e){
    if(e instanceof MissingDelivery)return {status:"unresolved",holes:[{requires:{
      sort:"target-delivery-law",operation:e.op,raw:e.raw,cut:"command-completion"}}]};
@@ -700,4 +704,86 @@ function enumerateCheckedCandidates(raw){
    throw e;
  }
 }
-export {buildChecked,buildRetainedPrefix,checkInstalled,buildContinuation,checkContinuation,checkProposedImage,checkWorldRestriction,enumerateCheckedCandidates};
+// Comparison of a causal native policy with a previously accepted reference
+// language. Neither the old proof path nor its cursor is an input to execution.
+const causalProfile=raw=>raw&&raw.specification&&inputIsClosedOfferWorld(raw)&&raw.semantics==="support"&&
+ raw.interpretation==="exact"&&!Object.hasOwn(raw.worldDescription,"kind")&&
+ !Object.hasOwn(raw.worldDescription,"parameterContext")&&
+ !["eventProtocol","flowInterface","rowSemantics","maxRows"].some(k=>Object.hasOwn(raw.target??{},k));
+const causalUnavailable=reason=>({status:"causal-transport-unresolved",reason});
+const captureCausalPaths=(meta,artifact)=>checkBoundImage(meta,artifact,{
+ captureCalls:true,captureProtocol:true,captureCutStates:true
+});
+function prepareCausal(referenceInput,referenceImage,nativeInput,comparison){
+ if(!causalProfile(referenceInput)||!causalProfile(nativeInput))
+   return causalUnavailable("closed exact finite support command targets required");
+ const reference=manifest(referenceInput),native=manifest(nativeInput);
+ if(reference.status!=="checked"||native.status!=="checked")
+   return {status:"causal-transport-unresolved",reference:reference.status,native:native.status};
+ const alphabet=decodeComparison(structuredClone(comparison),
+   {commands:reference.commands,fields:reference.input.world.stateFields},
+   {commands:native.commands,fields:native.input.world.stateFields});
+ if(alphabet.status!=="checked-causal-alphabet")return alphabet;
+ const proof=captureCausalPaths(reference,referenceImage);
+ if(proof.status!=="verified-relative-to-premises")
+   return {status:"causal-reference-not-accepted",verification:proof.status};
+ return {status:"prepared",native,reference,proof,alphabet};
+}
+// The audit follows the independently verified concrete native paths and
+// compares whole words, not candidate search's incremental cursors.
+function checkPreparedCausal(ctx,candidate){
+ const {native,reference,proof,alphabet}=ctx;
+ const verified=captureCausalPaths(native,candidate);
+ if(verified.status!=="verified-relative-to-premises")
+   return {status:"causal-native-not-accepted",verification:verified.status};
+ function word(initial,call,start,letter){
+   const {entry,protocol,cutStates,state}=call;
+   if(!Array.isArray(state.pending)||state.pending.length)throw Error("settled comparison boundary required");
+   return JSON.stringify([
+     start({g:initial[entry].g,x:cutStates[0]}),
+     protocol.map(({command,report},i)=>letter(command,report,{x:cutStates[i+1]}))
+   ]);
+ }
+ const prior=new Set(proof.calls.map(path=>word(reference.input.initial,path,alphabet.referenceRoot,alphabet.referenceLetter)));
+ for(const path of verified.calls){
+   if(!prior.has(word(native.input.initial,path,alphabet.nativeRoot,alphabet.nativeLetter)))
+     return {status:"causal-prefix-comparison-failed",entry:path.entry,steps:path.steps};
+ }
+ return {status:"verified-causal-transport",checkedPaths:verified.calls.length,referenceWords:prior.size};
+}
+function checkCausalTransport(referenceInput,referenceImage,nativeInput,nativeImage,comparison){
+ try{
+   const ctx=prepareCausal(referenceInput,referenceImage,nativeInput,comparison);
+   return ctx.status==="prepared"?checkPreparedCausal(ctx,nativeImage):ctx;
+ }catch(e){return causalUnavailable(e.message);}
+}
+function buildCausalTransport(referenceInput,referenceImage,nativeInput,comparison){
+ try{
+   const ctx=prepareCausal(referenceInput,referenceImage,nativeInput,comparison);
+   if(ctx.status!=="prepared")return ctx;
+   const {reference,native,proof,alphabet}=ctx;
+   const cursor=deriveReferenceCursor(reference.input.initial,proof.calls,alphabet);
+   const composed=composeTarget(native.input);
+   if(composed.status!=="checked")return composed;
+   const near=composed.input, shadow=Symbol("checked reference prefix");
+   const initial=near.initial.map(z=>({...z,[shadow]:cursor.start(z)}));
+   const {doctrine}=near, ops=Object.fromEntries(Object.entries(near.world.ops).map(([op,k])=>[op,z=>{
+     // Do not pass reference proof memory into a native implementation.
+     const {[shadow]:prefix,...nativeState}=z;
+     const image=k(nativeState);
+     return Array.isArray(image)?image.map(([report,next])=>
+       [report,{...next,[shadow]:cursor.advance(prefix,op,report,next)}]):image;
+   }]));
+   const problem={...near,initial,world:{ops},doctrine:{...doctrine,
+     acceptAtom:z=>cursor.canReturn(z[shadow],z)&&(!doctrine.acceptAtom||doctrine.acceptAtom(z))}};
+   const made=compileComposed(problem);
+   if(made.status!=="emitted")
+     return {status:"causal-transport-not-built",reason:made.status};
+   const artifact={image:made.program,receipt:native.received,claimed:made.plan.value.map(String)};
+   const checked=checkPreparedCausal(ctx,artifact);
+   return checked.status==="verified-causal-transport"?
+     {status:"emitted-causal-transport",artifact,checked,referenceNodes:cursor.nodes}:checked;
+ }catch(e){return causalUnavailable(e.message);}
+}
+
+export {buildCausalTransport,checkCausalTransport,buildChecked,buildRetainedPrefix,checkInstalled,buildContinuation,checkContinuation,checkProposedImage,checkWorldRestriction,enumerateCheckedCandidates};

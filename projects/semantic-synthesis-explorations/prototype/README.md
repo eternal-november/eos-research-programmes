@@ -42,6 +42,29 @@ A missing branch after an admitted report produces a typed continuation demand a
 
 `node check-proposed-image.mjs` exercises checked values, continuation demands, effect evidence, stale premises, and accepting and running the same proposed image through the portable interface.
 
+## Causal reuse across changed observations
+
+`buildCausalTransport(reference, oldImage, native, comparison)` constrains
+native synthesis with the concrete paths of an already accepted reference
+image. The comparison declares native-to-reference command names, the
+ordered protected field pairs, and report projections (explicit `null`
+omits a label without omitting the cut). It matches each native path with
+one full reference path at the same scenario and protected entry. The new
+controller still branches on the native reports it actually receives.
+
+`checkCausalTransport(reference, oldImage, native, newImage, comparison)`
+checks the original native job and compares complete projected words without
+using the search cursor. `installCausalTransport` repeats that comparison
+and executes through the ordinary native stream. This is behavioral reuse
+for finite exact support jobs with settled cuts, not reuse of old image
+bytes, a quantified comparison of probabilities, or preservation of facts
+left out of the comparison.
+
+The [written proof](Causal_Trace_Reuse.tex) states the exact transport
+constraint. Run `node check-causal-transport.mjs` for structural
+conformance, including direct candidate enumeration and the native
+report-only installation path.
+
 ## Sealed stochastic runners
 
 A stochastic authority world may additionally supply a fixed lower runner.
