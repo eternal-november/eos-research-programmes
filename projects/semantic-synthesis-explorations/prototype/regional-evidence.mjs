@@ -1,29 +1,9 @@
+import {zero,neg,add,mul,parseRat,exactFloat,show} from "./rational.mjs";
+
 // Data-only certificates for a declared closed affine branch cover.
 // Arithmetic describes IEEE-754 endpoints exactly, not rounded decimals.
 const rec=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x,keys)=>rec(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-const gcd=(x,y)=>{x=x<0n?-x:x;while(y)[x,y]=[y,x%y];return x;};
-const rational=(n,d)=>{const g=gcd(n,d);return {n:n/g,d:d/g};};
-const zero={n:0n,d:1n};
-const neg=x=>({n:-x.n,d:x.d});
-const add=(x,y)=>rational(x.n*y.d+y.n*x.d,x.d*y.d);
-const mul=(x,y)=>rational(x.n*y.n,x.d*y.d);
-
-function parseRat(x){
- if(typeof x!=="string"||x.length>128||!/^(-?[1-9][0-9]*|0)(\/[1-9][0-9]*)?$/.test(x))return null;
- const [n,d="1"]=x.split("/");
- return rational(BigInt(n),BigInt(d));
-}
-function exactFloat(x){
- if(typeof x!=="number"||!Number.isFinite(x))return null;
- const data=new DataView(new ArrayBuffer(8));
- data.setFloat64(0,x);
- const bits=data.getBigUint64(0), field=(bits>>52n)&2047n;
- const mantissa=(field?1n<<52n:0n)|(bits&((1n<<52n)-1n));
- const exponent=(field||1n)-1075n,n=(bits>>63n?-1n:1n)*mantissa;
- return exponent>=0n?rational(n<<exponent,1n):rational(n,1n<<(-exponent));
-}
-
 function contradiction(rows,coefficients,dimension){
  if(!Array.isArray(coefficients)||coefficients.length!==rows.length)return false;
  const weights=Array.from(coefficients,parseRat);
@@ -77,7 +57,6 @@ function regionalBox(law,inputs){
 function regionalConstraints(law,inputs){
  const box=regionalBox(law,inputs);
  if(!box)return null;
- const show=({n,d})=>d===1n?String(n):String(n)+"/"+String(d);
  return [...law.leaves].map(([path,leaf])=>({path,
    rows:[...box,...leaf.guards].map(row=>({normal:row.lhs.map(show),bound:show(row.rhs)}))}));
 }

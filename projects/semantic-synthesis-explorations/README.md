@@ -6,7 +6,7 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Runnable prototype
 
-[One compiler from source to execution](prototype/README.md) connects partial bindings, generated reasoning, synthesis and target event dispatch. Run the development checks and a frozen C-BURIDAN transfer from the same directory. This is a finite implementation, not contract acceptance.
+[One compiler from source to execution](prototype/README.md) connects partial bindings, generated reasoning, synthesis and target event dispatch. Run the development checks and a frozen C-BURIDAN transfer from the same directory. The implementation emits finite controllers, including for the sampled affine profile below. This is not contract acceptance.
 
 ## Background
 
@@ -15,6 +15,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 [Interface-directed evidence queries for controller synthesis](background/interface-directed-evidence-queries.md) develops a scoped query-adequacy argument for opaque components, explains joint evidence and open continuations, and proposes tests for demand-driven semantic acquisition. Background proposal, not implemented capability.
 
 ## Results
+
+- [How can a controller be checked between observations?](prototype/README.md#sampled-affine-dynamics-and-intersample-safety) For held affine dynamics with bounded disturbances and a sampled target, the compiler derives a continuous tube bound and conservative successor/report relation. The [written proof](prototype/Sampled_Affine_Flow.tex) and portable checks distinguish intersample safety, sampled goals, and the target's timing premise.
 
 - [What can a component forget about a shared controller?](research/Shared_Policy_Boundaries.tex) For finite serial stochastic modules and a single expected terminal score, a joint boundary summary can discard private policy names, but it must retain shared bindings. Includes a proof, counterexamples to coarser summaries, and an exact linear representation for bounded-width scopes with an obstruction at unbounded width.
 

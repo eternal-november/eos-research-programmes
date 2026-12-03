@@ -2,6 +2,7 @@
 import {advance,generate,prepareTarget,SourceProcedureError,UnsupportedObjective,checkObjective,acceptsTerminal,terminalContribution,solve,emit} from "./core.mjs";
 import {composeTarget,compileForTarget,compileComposed,MissingDelivery} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue,conditionScore} from "./specification.mjs";
+import {elaborateSampledFlow} from "./sampled-flow.mjs";
 import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
@@ -25,7 +26,7 @@ function inputIsClosedOfferWorld(raw){
 function manifest(raw,{rows,phase}={}) {
  if(Object.hasOwn(raw.specification??{},"conditionalFloors"))
    return {status:"unresolved",holes:[{requires:{sort:"checked weighted prefix for conditional floors"}}]};
- let suppliedWorld,wiring,family,familyReceipt,usesProjectedOutcomes,projection,commandScopes;
+ let suppliedWorld,wiring,family,familyReceipt,usesProjectedOutcomes,projection,commandScopes,flow;
  if(Object.hasOwn(raw.target??{},"rowSemantics")&&raw.target.rowSemantics!==undefined&&
     (raw.target.rowSemantics!=="admitted-delivery"||raw.semantics!=="support"||!["exact","outer"].includes(raw.interpretation)))
    return {status:"invalid-target",reason:"admitted-delivery rows require a support interpretation"};
@@ -33,17 +34,32 @@ function manifest(raw,{rows,phase}={}) {
    if(Object.hasOwn(raw,"world"))return {status:"invalid-world",reason:"world supplied twice"};
    suppliedWorld=structuredClone(raw.worldDescription);
    if(raw.semantics!==suppliedWorld?.semantics)return {status:"invalid-world",reason:"different world interpretation"};
-   const expanded=elaborateWorldFamily(suppliedWorld,raw.worldProviders);
-   if(!["ordinary","elaborated-family"].includes(expanded.status))return expanded;
-   if(expanded.status==="elaborated-family")family=expanded;
-   const lowered=family?family.worlds[0]:elaborateWorldTables(suppliedWorld,raw.worldProviders,{captureScopes:!!rows});
-   if(lowered.status!=="checked")return lowered;
-   wiring=lowered.wiring;usesProjectedOutcomes=lowered.usesProjectedOutcomes;
-   commandScopes=lowered.commandScopes;
-   raw={...raw,world:lowered.world};
+   if(suppliedWorld?.kind==="sampled-affine-flow"){
+     if(raw.semantics!=="support"||raw.interpretation!=="outer")
+       return {status:"invalid-world",reason:"sampled flow requires outer support"};
+     flow=elaborateSampledFlow(suppliedWorld,raw.specification,raw.target,raw.initial);
+     if(flow.status!=="checked")return flow;
+     raw={...raw,world:flow.world,target:flow.target};
+   }else{
+     const expanded=elaborateWorldFamily(suppliedWorld,raw.worldProviders);
+     if(!["ordinary","elaborated-family"].includes(expanded.status))return expanded;
+     if(expanded.status==="elaborated-family")family=expanded;
+     const lowered=family?family.worlds[0]:elaborateWorldTables(suppliedWorld,raw.worldProviders,{captureScopes:!!rows});
+     if(lowered.status!=="checked")return lowered;
+     wiring=lowered.wiring;usesProjectedOutcomes=lowered.usesProjectedOutcomes;
+     commandScopes=lowered.commandScopes;
+     raw={...raw,world:lowered.world};
+   }
  }
+ if(!flow&&["flowSafety","flowGoal"].some(k=>Object.hasOwn(raw.specification??{},k)))
+   return {status:"invalid-specification",reason:"flow assertions require a continuous interpretation"};
  let typed=elaborateSpecification(raw);
  if(typed.status!=="checked")return typed;
+ if(flow){
+   const original=typed.input.doctrine;
+   typed={...typed,input:{...typed.input,doctrine:{...original,done:x=>original.done(x)&&flow.goal(x)}},
+     assertion:{...typed.assertion,flow:flow.flowAssertion}};
+ }
  if(family){
    if(!typed.assertion||Object.hasOwn(raw.target??{},"eventProtocol"))
      return {status:"unresolved",holes:[{requires:{sort:"authored specification and common command interface for world family"}}]};
