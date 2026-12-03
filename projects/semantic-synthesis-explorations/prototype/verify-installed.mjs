@@ -7,6 +7,7 @@ import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
 import {elaborateResponses} from "./response-monitor.mjs";
 import {eventContinuation} from "./event-pullback.mjs";
+import {deriveWorldView} from "./world-view.mjs";
 import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
 // This records the supplied model premises. It neither certifies that the
@@ -57,15 +58,40 @@ function manifest(raw) {
    ...(responses.rules.length?{responseObligations:responses.rules}:{})
  },commands,input};
 }
-function buildChecked(input,{solveTable,quotientContexts=false}={}){
- if(input.target?.rowSemantics==="admitted-delivery")return buildTable(input,solveTable,quotientContexts);
+function synthesisWorldView(meta,raw,options){
+ if(options===undefined)return {status:"checked",input:meta.input};
+ if(!Object.hasOwn(raw,"worldDescription")||raw.interpretation!=="exact"||!meta.received.assertion||
+    meta.input.edgeRules.length||!Array.isArray(options?.retain))
+   return {status:"unresolved",holes:[{requires:{sort:"exact authored finite world and preserved assertions for world view"}}]};
+ const lost=Object.keys(meta.received.assertion.fields).filter(k=>!options.retain.includes(k));
+ if(lost.length)return {status:"unresolved",holes:lost.map(field=>({requires:{sort:"retained source field",field}}))};
+ const view=deriveWorldView({description:meta.received.worldDescription,world:meta.input.world,
+   semantics:meta.input.semantics,operations:meta.commands,retain:options.retain,maxStates:options.maxStates});
+ if(view.status!=="derived")return view;
+ if(meta.input.initial.some(z=>!view.admissible(z.x)))return {status:"invalid-entry-population"};
+ return {status:"checked",proof:view.proof,
+   input:{...meta.input,world:view.world,initial:meta.input.initial.map(z=>({...z,x:view.project(z.x)}))}};
+}
+function buildChecked(input,{solveTable,quotientContexts=false,worldView}={}){
+ if(input.target?.rowSemantics==="admitted-delivery")return buildTable(input,solveTable,quotientContexts,worldView);
  const meta=manifest(input);
  if(meta.status!=="checked")return meta;
- let built;
- try{built=compileForTarget(meta.input);}catch(e){if(e instanceof MissingStateValue||e instanceof TableError)return e.result();throw e;}
+ let built, selected;
+ try{
+   selected=synthesisWorldView(meta,input,worldView);
+   if(selected.status!=="checked")return selected;
+   built=compileForTarget(selected.input);
+ }catch(e){if(e instanceof MissingStateValue||e instanceof TableError)return e.result();throw e;}
  if(built.status!=="emitted")return built;
- return {status:"emitted",image:built.program,reasoning:{...built.reasoning,...(meta.reasoning.traceObligations?{traceObligations:meta.reasoning.traceObligations}:{})},receipt:meta.received,claimed:built.plan.value.map(String),
+ const proposed={status:"emitted",image:built.program,reasoning:{...built.reasoning,...(meta.reasoning.traceObligations?{traceObligations:meta.reasoning.traceObligations}:{})},receipt:meta.received,claimed:built.plan.value.map(String),
    ...(built.deferred?{deferred:built.deferred}:{})};
+ if(!selected.proof)return proposed;
+ // Acceptance consumes the original model and premises, not the quotient
+ // or its projected transition tables.
+ const checked=checkBoundImage(meta,proposed,{diagnose:true});
+ if(checked.status!=="verified-relative-to-premises")
+   return {status:"world-view-image-uncertified",verification:checked};
+ return {...proposed,worldView:selected.proof};
 }
 function checkInstalled(raw,candidate,{captureCalls=false,captureProtocol=false,diagnose=false,captureDelivery=false}={}){
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
@@ -322,7 +348,7 @@ function checkContinuation(raw,prior,log,specification,revision,candidate){
  if(resumed.status!=="checked")return resumed;
  return checkBoundImage(resumed.meta,candidate,{entryPopulation:resumed.observed});
 }
-function buildTable(raw,solveConstraints,quotientContexts){
+function buildTable(raw,solveConstraints,quotientContexts,worldView){
  const meta=manifest(raw);
  if(meta.status!=="checked")return meta;
  const {input}=meta;
@@ -335,9 +361,11 @@ function buildTable(raw,solveConstraints,quotientContexts){
  };
  const K=ports.maxRows;
  if(!Number.isSafeInteger(K)||K<1||K>32)return {status:"outside-table-profile",reason:"table bound must be within 1..32"};
- const composed=composeTarget(input);
- if(composed.status!=="checked")return composed;
  try {
+   const selected=synthesisWorldView(meta,raw,worldView);
+   if(selected.status!=="checked")return selected;
+   const composed=composeTarget(selected.input);
+   if(composed.status!=="checked")return composed;
    const graph=compileContexts(composed.input,meta.reasoning,meta.commands);
    const reasoningGraph=quotientContexts?coarsenSupportGraph(graph):graph;
    const query=boundedTableQuery(reasoningGraph,K);
@@ -360,7 +388,8 @@ function buildTable(raw,solveConstraints,quotientContexts){
    const check=checkBoundImage(meta,candidate);
    if(check.status!=="verified-relative-to-premises")return {status:"uncertified",check};
    return {status:"emitted",...candidate,metrics,...(graph.holes.length?{deferred:graph.holes}:{}),
-     guarantee:"all-admitted-executions",interpretation:input.interpretation};
+     guarantee:"all-admitted-executions",interpretation:input.interpretation,
+     ...(selected.proof?{worldView:selected.proof}:{})};
  } catch(e){
    if(e instanceof OutsideTableProfile)return {status:"outside-table-profile",reason:e.message};
    if(e instanceof MissingStateValue||e instanceof TableError)return e.result();

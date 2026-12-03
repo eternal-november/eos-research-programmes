@@ -45,14 +45,14 @@ function assemble({modules,bind,sync,semantics}){
   if(measures.size)scopes.set(name,Object.fromEntries(measures));
  }
  if(holes.length)return {status:"unresolved",holes};
- const ops={};
+ const ops={}, kernels={};
  for(const [name,{entries,report,measures,sources}] of Object.entries(clauses)){
   // This product is over distinct authored source names, not the consumers.
   // Each name is sampled once within this execution of the command.
   const draws=sources.reduce((as,[id,{scale,weights}])=>as.flatMap(a=>weights.filter(w=>w.mass>0n).map(w=>({
     values:{...a.values,[id]:w.value},mass:a.mass*w.mass,scale:a.scale*scale
   }))),[{values:{},mass:1n,scale:1n}]);
-  ops[name]=z=>{
+  const jointRows=z=>{
    const mixed=[];
    for(const assignment of draws){
    let joint=[{patch:{},label:"ack",mass:assignment.mass,scale:assignment.scale,evidence:{}}];
@@ -105,14 +105,22 @@ function assemble({modules,bind,sync,semantics}){
    }
    for(const row of joint)mixed.push(row);
    }
-   return mixed.map(a=>{
+   return mixed;
+  };
+  ops[name]=z=>jointRows(z)?.map(a=>{
      const w=z.w*a.mass;
      if(w%a.scale!==0n)throw Error("insufficient integer units");
      return [a.label,{...z,w:w/a.scale,x:{...z.x,...a.patch},...(Object.keys(a.evidence).length?{edgeEvidence:a.evidence}:{})}];
-   });
+   })??null;
+  // The assembled law before choosing integer population units. This is
+  // an analysis operation, not a controller report or a runtime action.
+  kernels[name]=x=>{
+   const rows=jointRows({x});
+   return rows===null?null:rows.map(r=>({label:r.label,x:{...x,...r.patch},n:r.mass,d:r.scale,
+     qualifiedEffects:Object.keys(r.evidence).length!==0}));
   };
  }
- return {status:"checked",world:{ops,...(scopes.size?{effectEvidence:Object.fromEntries(scopes)}:{})}};
+ return {status:"checked",world:{ops,kernels,...(scopes.size?{effectEvidence:Object.fromEntries(scopes)}:{})}};
 }
 
 export {assemble,OpenKernelCase};

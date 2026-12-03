@@ -50,6 +50,14 @@ Inspection and battery are development fixtures, not held-out capability tests. 
 
 [The event pullback](event-pullback.mjs) interprets a generated event and its effect obligations against the bound world and delivered report interface. It applies an observation-indexed continuation to each whole population that shares a delivered report, then combines those results in the chosen logic. Exact weighted synthesis and synthesis against support enclosures use this same operation. Weighted outcomes conserve mass; support outcomes do not become probabilities. A missing qualified bound stays distinct from an unavailable command. The manufacturing check also applies the operation to two fixed continuations without searching and checks both scores against the independent forward replay. This is a reusable operation in the finite model, not evidence of transfer to arbitrary dynamics.
 
+## Checking an analysis view of the world
+
+A caller may supply `buildChecked(input, {worldView: {retain: [...]}})` for a closed finite world. The [view checker](world-view.mjs) tests the requested projection on the **assembled joint command laws** before synthesis. States with the same retained cells must agree on enabledness and on the law of the raw report and retained successor together. In support mode this compares sets; in weighted mode it compares exact rational masses. A common draw stays common: equality of each participant's marginal law would not warrant projecting away a cell that changes their joint effect.
+
+The compiler refuses to forget fields used by authored assertions. A valid projection is used by the existing backward solver or, for support targets, the forward constraint solver. Target delivery remains unchanged, and the emitted image is checked against the original world and source before acceptance. Effects requiring a separate opaque bound, an open law, or a view beyond the finite enumeration limit do not get a preservation claim. This is an exact analysis view of the authored command footprint, not automatic structure discovery or an efficiency guarantee.
+
+`node check-world-view.mjs` checks the joint-law and original-source conditions. With `--bounded-table` it also checks the forward constraint path using the existing optional solver.
+
 ## Supplied world composition
 
 [World assembly](world.mjs) binds local reading and writing ports to explicit shared cells and interprets declared synchronous commands. Every participant reads the same pre-state; only declared local writes are applied. Conflicting writers and missing bindings stay unresolved. A command with multiple participants must declare its coupling; it is not inferred from their separate marginals. Support products and probability products use distinct interpretations. The synchronization presentation borrows from [JANI](https://www.stormchecker.org/files/BDHHJT17.pdf); this prototype is not a JANI importer.
