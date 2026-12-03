@@ -1,4 +1,5 @@
 import {assemble} from "./world.mjs";
+import {resolveSameCells} from "./world-wiring.mjs";
 
 // Registered providers and exact tables both present local laws, not
 // solutions. Only finite table input domains are enumerated.
@@ -14,7 +15,10 @@ function elaborateWorldTables(spec,providers=new Map()){
  const need=(p,msg)=>{if(!p)throw new TableError(msg);};
  try{
   need(shape(spec)&&shape(spec.sorts)&&shape(spec.cells)&&shape(spec.modules)&&shape(spec.bind)&&shape(spec.sync),"world tables and wiring required");
-  const {sorts,cells,modules,bind,sync,semantics}=spec;
+  const {sorts,cells,modules,sync,semantics}=spec;
+  const wiring=resolveSameCells(spec);
+  if(wiring.status!=="checked")return wiring;
+  const bind=wiring.bind;
   need(semantics==="weighted"||semantics==="support","invalid world interpretation");
   const type=new Map();
   for(const [name,values] of Object.entries(sorts)){
@@ -119,7 +123,7 @@ function elaborateWorldTables(spec,providers=new Map()){
   if(holes.length)return {status:"unresolved",holes};
   const lowered=assemble({modules:ready,bind,sync,semantics});
   if(lowered.status!=="checked")return lowered;
-  return {status:"checked",world:{...lowered.world,stateFields:Object.fromEntries([...cellSort].map(([name,t])=>[name,type.get(t).base]))}};
+  return {status:"checked",wiring:wiring.derived,world:{...lowered.world,stateFields:Object.fromEntries([...cellSort].map(([name,t])=>[name,type.get(t).base]))}};
  }catch(e){if(e instanceof TableError)return {status:"invalid-world",reason:e.message};throw e;}
 }
 export {elaborateWorldTables,TableError};

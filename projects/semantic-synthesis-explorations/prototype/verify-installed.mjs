@@ -8,13 +8,14 @@ import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
 function manifest(raw) {
- let suppliedWorld;
+ let suppliedWorld, wiring;
  if(Object.hasOwn(raw,"worldDescription")){
    if(Object.hasOwn(raw,"world"))return {status:"invalid-world",reason:"world supplied twice"};
    suppliedWorld=structuredClone(raw.worldDescription);
    if(raw.semantics!==suppliedWorld?.semantics)return {status:"invalid-world",reason:"different world interpretation"};
    const lowered=elaborateWorldTables(suppliedWorld,raw.worldProviders);
    if(lowered.status!=="checked")return lowered;
+   wiring=lowered.wiring;
    raw={...raw,world:lowered.world};
  }
  const typed=elaborateSpecification(raw);
@@ -37,6 +38,7 @@ function manifest(raw) {
    deps:Object.fromEntries(positions.map(key=>[key,evidence[key]])),
    ...(typed.assertion?{assertion:typed.assertion}:{}),
    ...(suppliedWorld?{worldDescription:suppliedWorld}:{}),
+   ...(wiring?.length?{wiringCompletion:wiring}:{}),
    ...(checked.rules.length?{transitionObligations:checked.rules}:{})
  },commands,input};
 }
