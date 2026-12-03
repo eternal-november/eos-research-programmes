@@ -7,7 +7,7 @@ const validator=fileURLToPath(new URL("./Validator.lean",import.meta.url));
 function serialized(input,image){
  const {worldDescription,specification,initial,semantics,interpretation,target}=input;
  if(!worldDescription||!specification||!target||!Array.isArray(initial)||
-    Object.hasOwn(worldDescription,"sameCells")||Object.hasOwn(input,"world")||Object.hasOwn(input,"source")||Object.hasOwn(input,"doctrine")||Object.hasOwn(input,"worldProviders"))
+    Object.hasOwn(input,"world")||Object.hasOwn(input,"source")||Object.hasOwn(input,"doctrine")||Object.hasOwn(input,"worldProviders"))
   throw Error("the independent validator needs original finite world and specification data");
  if(initial.some(a=>typeof a.w!=="bigint"))throw Error("expected exact integer initial mass");
  return JSON.stringify({worldDescription,specification,initial:initial.map(a=>({x:a.x,g:a.g,w:String(a.w)})),

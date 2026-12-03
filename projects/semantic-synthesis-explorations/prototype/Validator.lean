@@ -677,11 +677,90 @@ def parseSync (sorts : Json) (cells : List (String × Json)) (domains : CellDoma
 def CellDenotes (sorts : Json) (raw : String × Json) (cell : String × Domain) : Prop :=
   raw.1 = cell.1 ∧ DomainDenotes sorts raw.2 cell.2
 
+abbrev LocalPort := String × String
+abbrev PortEquation := LocalPort × LocalPort
+
+def readLocalPort (j : Json) : Decode LocalPort := do
+  match ← jarray j with
+  | [.str component, .str slot] =>
+    need (!component.isEmpty && !slot.isEmpty) "empty local port"
+    pure (component, slot)
+  | _ => throw "invalid local port"
+
+def readPortEquation (j : Json) : Decode PortEquation := do
+  match ← jarray j with
+  | [a,b] => pure (← readLocalPort a, ← readLocalPort b)
+  | _ => throw "invalid same-cell equation"
+
+def portSort (sorts modules : Json) (port : LocalPort) : Decode String := do
+  let ops ← (jitem modules port.1).bind jentries
+  let kinds ← ops.flatMapM fun (_,op) =>
+    ["read","write"].filterMapM fun face => do
+      let fields ← (jitem op face).bind jentries
+      (byName fields port.2).mapM Json.getStr?
+  match kinds.eraseDups with
+  | [kind] =>
+    let _ ← checkDomain sorts (.str kind)
+    pure kind
+  | _ => throw "undeclared or multiply sorted same-cell port"
+
+def nextPorts (edges : List PortEquation) (ports : List LocalPort) : List LocalPort :=
+  (ports ++ edges.flatMap (fun (a,b) =>
+    (if ports.contains a then [b] else []) ++ (if ports.contains b then [a] else []))).eraseDups
+
+def namedAnchor (cells wiring : Json) (port : LocalPort) (kind : String) : Decode (Option String) := do
+  match jitem wiring port.1 with
+  | .error _ => pure none
+  | .ok component =>
+    let slots ← jentries component
+    match byName slots port.2 with
+    | none => pure none
+    | some raw =>
+      let cell ← raw.getStr?
+      need ((jtext cells cell).toOption == some kind) "invalid same-cell anchor"
+      pure (some cell)
+
+def extendPort (wiring : Json) (port : LocalPort) (cell : String) : Decode Json := do
+  let modules ← jentries wiring
+  let slots ← (byName modules port.1).mapM jentries
+  match byName (slots.getD []) port.2 with
+  | some _ => pure wiring
+  | none =>
+    pure (Json.mkObj ((modules.filter fun p => p.1 != port.1) ++
+      [(port.1, Json.mkObj ((slots.getD []) ++ [(port.2, .str cell)]))]))
+
+-- This is checked by Lean from the authored world, never a completed JS copy.
+-- Each supplied equation has a single sort. All original anchors reachable
+-- by its edges must name exactly one cell, including for ports unused today.
+def effectiveWiring (world : Json) : Decode Json := do
+  let wiring ← jitem world "bind"
+  match jitem world "sameCells" with
+  | .error _ => pure wiring
+  | .ok equations =>
+    let _ ← jentries wiring
+    let sorts ← jitem world "sorts"
+    let cells ← jitem world "cells"
+    let modules ← jitem world "modules"
+    let edges ← (← jarray equations).mapM readPortEquation
+    let ports := (edges.flatMap fun (a,b) => [a,b]).eraseDups
+    let kinds ← ports.mapM fun p => do pure (p, ← portSort sorts modules p)
+    for (a,b) in edges do
+      need ((kinds.lookup a) == (kinds.lookup b)) "incompatible same-cell sorts"
+    let claims ← kinds.mapM fun (p,kind) => do
+      let reachable := (List.range ports.length).foldl (fun acc _ => nextPorts edges acc) [p]
+      need ((nextPorts edges reachable).all reachable.contains) "unclosed same-cell class"
+      let cells ← reachable.filterMapM fun q => namedAnchor cells wiring q kind
+      match cells.eraseDups with
+      | [cell] => pure (p,cell)
+      | [] => throw "unresolved same-cell class"
+      | _ => throw "conflicting same-cell anchors"
+    claims.foldlM (fun w (p,c) => extendPort w p c) wiring
+
 def WorldDenotes (j : Json) (value : World × CellDomains) : Prop :=
   ∃ (sorts modules wiring : Json) (fields : List ((String × Json) × (String × Domain)))
     (commands : List ((String × Json) × (String × SyncStep))),
     jtext j "semantics" = .ok "weighted" ∧ jitem j "sorts" = .ok sorts ∧
-    jitem j "modules" = .ok modules ∧ jitem j "bind" = .ok wiring ∧
+    jitem j "modules" = .ok modules ∧ effectiveWiring j = .ok wiring ∧
     (jitem j "cells").bind jentries = .ok (fields.map Prod.fst) ∧ value.2 = fields.map Prod.snd ∧
     (∀ p ∈ fields, CellDenotes sorts p.1 p.2) ∧
     (jitem j "sync").bind jentries = .ok (commands.map Prod.fst) ∧
@@ -699,7 +778,7 @@ def parseWorld (j : Json) : Decode {w // WorldDenotes j w} := do
       pure ⟨(name,d.val),rfl,d.property⟩
     let domains := fields.val.map Prod.snd
     let modules ← parsed (jitem j "modules")
-    let wiring ← parsed (jitem j "bind")
+    let wiring ← parsed (effectiveWiring j)
     let operations ← parsed ((jitem j "sync").bind jentries)
     let commands ← collect
       (R := fun (p : String × Json) (q : String × SyncStep) =>
@@ -1059,7 +1138,6 @@ def RawSourceRealizes (bundle : Json) (value : List Int) : Prop :=
 def certifyJson (bundle : Json) : Decode {v // RawSourceRealizes bundle v} := do
   need ((← jtext bundle "semantics") == "weighted" && (← jtext bundle "interpretation") == "exact") "exact weighted profile required"
   let rawWorld ← parsed (jitem bundle "worldDescription")
-  need (!(jitem rawWorld.val "sameCells").isOk) "partial world wiring is outside the independent profile"
   let material ← parseWorld rawWorld.val
   let source ← parsed (jitem bundle "specification")
   let spec ← parseSpec material.val.2 source.val
