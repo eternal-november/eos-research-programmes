@@ -1,4 +1,5 @@
 import {compileController, act, budget} from './core.mjs';
+import {buildChecked,checkInstalled} from './verify-installed.mjs';
 import {battery} from './battery.mjs';
 import {inspection} from './inspection.mjs';
 const out={battery:[0,.9,1.9].map(battery),inspection:[inspection(0),inspection(1),inspection(1,true)]};
@@ -18,3 +19,27 @@ for (const operation of [z=>[["lost",{...z,w:4n}]],z=>[["mint",{...z,w:6n}]],z=>
  if(!reject)throw Error("invalid primitive accepted");
 }
 console.log("target binding and transition evidence guards pass");
+
+const witness={g:0,w:1n,x:{ok:true}};
+const premises={initial:"same-input",mission:"same-objective","world:step":"same-support","target:step":"same-delivery"};
+const supportRequest=(copies,score,floor)=>({
+ world:{ops:{step:z=>Array.from({length:copies},()=>["ok",z])}},source:act("step"),initial:[witness],
+ doctrine:{done:x=>x.ok,score:()=>score,floors:[floor]},semantics:"support",interpretation:"exact",premises,
+ target:{ports:[{op:"step",kind:"command",address:"targetStep"}],delivered:{step:[{raw:"ok",report:"ok",delay:0}]}}
+});
+for(const copies of [1,2]){
+ const outcome=supportRequest(copies,1n,2n);
+ const baseline=supportRequest(copies,0n,0n), code=buildChecked(baseline);
+ if(compileController(outcome).status!=="unresolved"||buildChecked(outcome).status!=="unresolved"||
+    checkInstalled(outcome,code).status!=="unresolved")throw Error("support inferred quantitative mass from duplicating a row");
+ if(code.status!=="emitted"||checkInstalled(baseline,code).status!=="verified-relative-to-premises")
+  throw Error("support safety depends on how often a transition was listed");
+ if(buildChecked(supportRequest(copies,1n,0n)).status!=="unresolved")throw Error("unqualified numeric callback was silently ignored");
+}
+const weighted=(copies)=>({...supportRequest(copies,1n,2n),semantics:"weighted",initial:[{...witness,w:2n}],
+ world:{ops:{step:z=>Array.from({length:copies},()=>["ok",{...z,w:z.w/BigInt(copies)}])}}});
+for(const copies of [1,2]){
+ const job=weighted(copies), result=buildChecked(job);
+ if(result.status!=="emitted"||result.claimed[0]!=="2"||checkInstalled(job,result).status!=="verified-relative-to-premises")
+  throw Error("mass-preserving split changed the weighted score");
+}
