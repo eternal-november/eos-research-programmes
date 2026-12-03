@@ -1,5 +1,5 @@
 import {advance} from "./core.mjs";
-import {checkInstalled} from "./verify-installed.mjs";
+import {checkInstalled,checkWorldRestriction} from "./verify-installed.mjs";
 
 // This is a host-side guard, outside any target instruction-row budget.
 // Rechecking the original model yields the admitted report tree of this
@@ -14,7 +14,16 @@ function installStream(input,candidate){
  if(proof.status!=="verified-relative-to-premises")return proof;
  const offers=Object.hasOwn(input.target??{},"eventProtocol")?
    new Map(input.target.ports.map(p=>[p.address,p.events.slice()])):null;
- let frontier=proof.delivery, steps=0, failure=null;
+ return guardedStream(image,proof.delivery,offers);
+}
+function installRestrictedStream(previous,revised,artifact){
+ const proof=checkWorldRestriction(previous,revised,artifact);
+ if(proof.status!=="verified-world-restriction")return proof;
+ const machine=guardedStream(proof.image,proof.delivery,null);
+ return {...machine,value:proof.value,retained:proof.retained};
+}
+function guardedStream(image,delivery,offers){
+ let frontier=delivery,steps=0,failure=null;
  const halt=status=>{failure={status,steps};return current();};
  const current=()=>{
    if(failure)return {...failure};
@@ -36,4 +45,4 @@ function installStream(input,candidate){
  }
  return {status:"ready",current,receive};
 }
-export {installStream};
+export {installStream,installRestrictedStream};

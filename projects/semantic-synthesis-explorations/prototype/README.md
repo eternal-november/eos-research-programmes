@@ -82,6 +82,12 @@ The compiler derives one controller across the admitted completions and checks t
 
 `node check-world-parameters.mjs` checks the elaboration, common controller, runtime observations, rebinding refusal, and portable weighted build/check path. The finite profile covers declared deterministic-law arguments with a common command interface, not arbitrary missing dynamics, automatic identification, or proof reuse after a revision. See also [Multi-Environment Markov Decision Processes](https://arxiv.org/abs/1405.4733) for the underlying fixed-but-unknown environment distinction.
 
+### Revalidating an existing image after model narrowing
+
+`installRestrictedStream(previous, revised, artifact)` is a separate gate for restricting an exact persistent model family before a fresh run. It checks the original artifact and verifies that the revised set of bindings is a subset with the same authored laws, specification, target, and initial populations. It then verifies the unchanged image against the revised input and derives a fresh report guard. Extra image exits from discarded worlds remain in the image but the new stream refuses them. The ordinary installer still rejects the old receipt for the new problem.
+
+The narrower family is a supplied premise, not inferred from an observed report or established by this check. This does not authorize mid-run replacement, a target change, or an unguarded installation with a different physical interface. `node check-world-parameters.mjs` checks the restricted stream, changed target and model widening, and an invalid prior image.
+
 ## Supplied world composition
 
 [World assembly](world.mjs) binds local reading and writing ports to explicit shared cells and interprets declared synchronous commands. Every participant reads the same pre-state; only declared local writes are applied. Conflicting writers and missing bindings stay unresolved. A command with multiple participants must declare its coupling; it is not inferred from their separate marginals. Support products and probability products use distinct interpretations. The synchronization presentation borrows from [JANI](https://www.stormchecker.org/files/BDHHJT17.pdf); this prototype is not a JANI importer.

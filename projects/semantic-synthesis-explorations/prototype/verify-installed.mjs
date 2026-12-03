@@ -143,7 +143,7 @@ function checkInstalled(raw,candidate,{captureCalls=false,captureProtocol=false,
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
  return checkBoundImage(meta,candidate,{captureCalls:captureCalls||captureProtocol,captureProtocol,diagnose,captureDelivery});
 }
-function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=false,entryPopulation,diagnose=false,captureDelivery=false,deriveClaim=false}={}){
+function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=false,entryPopulation,diagnose=false,captureDelivery=false,deriveClaim=false,guardedSubset=false}={}){
  const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
  if(JSON.stringify(meta.received)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
@@ -284,7 +284,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
        {requirement:{sort:"authored continuation at delivered report",pc,report:label,
          authored:{stop,commands:[...commands].sort()}}});
    };
-   if(input.target.rowSemantics!=="admitted-delivery"&&cases.size!==Object.keys(row.exits).length){
+   if(!guardedSubset&&input.target.rowSemantics!=="admitted-delivery"&&cases.size!==Object.keys(row.exits).length){
      if(diagnose){
        const missing=[...cases.keys()].find(label=>!validExit(label));
        if(missing!==undefined)missingExit(missing);
@@ -517,6 +517,46 @@ function checkProposedImage(raw,proposal){
      holes:[{requires:{...checked.diagnostic.requirement,history:checked.diagnostic.trace}}]};
  return checked;
 }
+// Revalidate before fresh installation, not after a live prefix. The
+// admitted-report guard is part of this realization: the unchanged image
+// may retain syntactically valid exits for discarded worlds.
+function checkWorldRestriction(previous,revised,prior){
+ const old=manifest(previous);if(old.status!=="checked")return old;
+ const now=manifest(revised);if(now.status!=="checked")return now;
+ const a=old.received,b=now.received;
+ const refusal=reason=>({status:"not-world-restriction",reason});
+ if(!a.worldFamily||!b.worldFamily||a.interpretation!=="exact"||b.interpretation!=="exact")
+   return refusal("exact persistent model families required");
+ const equal=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ const core=meta=>{
+   const clone=structuredClone(meta.worldDescription);
+   delete clone.parameterContext.admitted;
+   return clone;
+ };
+ if(!equal(core(a),core(b))||!equal(a.source,b.source)||!equal(a.assertion,b.assertion)||
+    !equal(a.target,b.target)||!equal(a.transitionObligations,b.transitionObligations)||
+    !equal(a.responseObligations,b.responseObligations)||
+    !equal(a.worldFamily.authoredFloors,b.worldFamily.authoredFloors)||
+    !equal(a.worldFamily.initial,b.worldFamily.initial)||
+    Object.keys(a.deps).some(k=>!k.startsWith("world:")&&a.deps[k]!==b.deps[k]))
+   return refusal("world law, source, target, or installed premises changed");
+ const key=x=>JSON.stringify(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0));
+ const oldBindings=new Set(a.worldFamily.bindings.map(key));
+ if(!b.worldFamily.bindings.every(x=>oldBindings.has(key(x))))
+   return refusal("revision introduces an unverified model binding");
+ let bound;
+ try{bound=structuredClone({image:prior.image,receipt:prior.receipt,claimed:prior.claimed});}
+ catch{return {status:"invalid-artifact"};}
+ const accepted=checkBoundImage(old,bound);
+ if(accepted.status!=="verified-relative-to-premises")
+   return {status:"prior-image-uncertified",verification:accepted};
+ const proposed={image:bound.image,receipt:b};
+ const checked=checkBoundImage(now,proposed,{deriveClaim:true,captureDelivery:true,guardedSubset:true,diagnose:true});
+ if(checked.status!=="verified-relative-to-premises")
+   return {status:"restricted-image-uncertified",verification:checked};
+ return {status:"verified-world-restriction",image:bound.image,delivery:checked.delivery,
+   value:checked.value,retained:b.worldFamily.bindings.length};
+}
 // Keep structurally different witnesses even if the standalone score ties.
 // A separate target-interface obligation can distinguish those images.
 function enumerateCheckedCandidates(raw){
@@ -538,4 +578,4 @@ function enumerateCheckedCandidates(raw){
    throw e;
  }
 }
-export {buildChecked,checkInstalled,buildContinuation,checkContinuation,checkProposedImage,enumerateCheckedCandidates};
+export {buildChecked,checkInstalled,buildContinuation,checkContinuation,checkProposedImage,checkWorldRestriction,enumerateCheckedCandidates};
