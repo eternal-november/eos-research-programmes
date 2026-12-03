@@ -1,5 +1,5 @@
 
-import {generate,prepareTarget} from "./core.mjs";
+import {generate,prepareTarget,UnsupportedObjective,checkObjective,terminalContribution} from "./core.mjs";
 import {composeTarget,compileForTarget} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
 import {elaborateWorldTables} from "./world-tables.mjs";
@@ -19,6 +19,7 @@ function manifest(raw) {
  }
  const typed=elaborateSpecification(raw);
  if(typed.status!=="checked")return typed;
+ try{checkObjective(typed.input.semantics,typed.input.doctrine,typed.assertion);}catch(e){if(e instanceof UnsupportedObjective)return e.result();throw e;}
  const commands=[...new Set(generate(typed.input.world,typed.input.source).effects.map(e=>e.name))];
  const clauses=Object.hasOwn(raw.specification??{},"during")?raw.specification.during:[];
  const checked=elaborateEdgeRules(clauses,typed.input.world,new Set(commands));
@@ -67,7 +68,7 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
      if(row.done!==true||!B.every(({state})=>doc.done(state.x)))return null;
      const value=zero(), calls=[];
      for(const {state,entry} of B){
-       value[state.g]+=state.w*doc.score(state.x);
+       value[state.g]+=terminalContribution(input.semantics,doc,state);
        if(captureCalls)calls.push({entry,steps:depth,state:structuredClone(state)});
      }
      return {value,calls};
@@ -101,7 +102,7 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
    return {value,calls};
  }
  let proof;
- try{proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0);}catch(e){return e instanceof MissingStateValue?e.result():{status:"invalid-evidence"};}
+ try{proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0);}catch(e){return e instanceof MissingStateValue||e instanceof UnsupportedObjective?e.result():{status:"invalid-evidence"};}
  if(proof===null)return unsatisfied?{status:"uncertified",blocked:[unsatisfied]}:{status:"invalid-image"};
  const values=proof.value;
  if(values.some((x,i)=>x<doc.floors[i]))return {status:"threshold-failed",value:values.map(String)};

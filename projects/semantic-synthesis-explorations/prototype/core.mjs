@@ -1,5 +1,20 @@
 import {initialBudget,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 const terminal=Object.freeze({kind:"terminal"});
+class UnsupportedObjective extends Error {
+ result(){return {status:"unresolved",holes:[{requires:{sort:"quantitative interpretation",interpretation:"support",objective:"terminal score"}}]};}
+}
+function checkObjective(semantics,doctrine,sourceAssertion){
+ if(semantics==="support"&&(doctrine.floors.some(v=>v!==0n)||(sourceAssertion&&sourceAssertion.score!==0)))
+  throw new UnsupportedObjective("support outcomes have no weights for a quantitative objective");
+}
+function terminalContribution(semantics,doc,state){
+ const score=doc.score(state.x);
+ if(semantics==="support"){
+  if(score!==0n)throw new UnsupportedObjective("support endpoint has a nonzero score");
+  return 0n;
+ }
+ return state.w*score;
+}
 function generate(world,source,edgeRules=[]) {
  const effects=[];
  function lower(s,next) {
@@ -31,6 +46,7 @@ function generate(world,source,edgeRules=[]) {
  return {root:lower(source,terminal), effects,...(budgets.length?{budgets}:{})};
 }
 function solve(world,ir,initial,doctrine,semantics) {
+ checkObjective(semantics,doctrine);
  const n=doctrine.floors.length,zero=()=>Array(n).fill(0n);
  const add=(a,b)=>a.map((x,i)=>x+b[i]);
  const dom=(a,b)=>a.every((x,i)=>x>=b[i]);
@@ -46,7 +62,7 @@ function solve(world,ir,initial,doctrine,semantics) {
   if(e.kind==="terminal"){
    if(!B.every(({state})=>doctrine.done(state.x)))return [];
    const value=zero();
-   for(const {state:z} of B)value[z.g]+=z.w*doctrine.score(z.x);
+   for(const {state:z} of B)value[z.g]+=terminalContribution(semantics,doctrine,z);
    return [{value, tree:{done:true}}];
   }
   if(e.kind==="alternatives"){
@@ -138,7 +154,8 @@ function compileController({world,source,initial,doctrine,target,semantics,inter
  const reasoning=generate(world,source,edgeRules);
  const binding=prepareTarget(target,[...new Set(reasoning.effects.map(x=>x.name))]);
  if(binding.status!=="checked")return binding;
- const choices=solve(world,reasoning,initial,doctrine,semantics);
+ let choices;
+ try{choices=solve(world,reasoning,initial,doctrine,semantics);}catch(e){if(e instanceof UnsupportedObjective)return e.result();throw e;}
  if(!choices.plan)return {status:interpretation==="exact"&&!choices.blocked.length?"unrealizable-within-source":"uncertified",reasoning,candidates:choices.front.length,
    ...(choices.blocked.length?{blocked:choices.blocked}:{})};
  return {status:"emitted",reasoning,plan:choices.plan,program:emit(choices.plan.tree,binding),candidates:choices.front.length};
@@ -147,4 +164,4 @@ const sq=(...terms)=>({op:"seq",terms});
 const act=name=>({op:"act",name});
 const budget=(count,names)=>({op:"budget",count,names});
 
-export {elaborateBindings,prepareTarget,compileController,generate,solve,emit,advance,sq,act,budget};
+export {elaborateBindings,prepareTarget,compileController,generate,solve,emit,advance,sq,act,budget,UnsupportedObjective,checkObjective,terminalContribution};
