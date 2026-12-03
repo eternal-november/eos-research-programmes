@@ -35,14 +35,17 @@ function runODE(program,load,packs,noise,decode=String, voltage={normal:3,servic
 }
 const minimumVoltage="terminal-voltage-min";
 const enclosureContract="thevenin-hold-enclosure/v1";
-function batteryFixture(LOAD,{checkLegacyFloor=true}={}){
+function batteryFixture(LOAD,{checkLegacyFloor=true,renameCells={}}={}){
  const revision="stationary-supply/v1/load:"+LOAD;
  const actions=["bg","idle","strongA","strongB","weakA","weakB","serveA","serveB"];
  function onePack(action,index){
   const probe=/^(strong|weak)/.test(action),
         serve=action.startsWith("serve"),bg=action==="bg",
         selected=action.endsWith("B")?1:0, active=selected===index;
-  return {read:["health","p","q"],write:["p","q"],run(v){
+  const effects=active&&(probe||serve||bg)?{[minimumVoltage]:{
+   contract:enclosureContract,revision,before:[["health"],["p"],["q"]],after:[]
+  }}:{};
+  return {read:["health","p","q"],write:["p","q"],effects,run(v){
    const current=active?(serve?2.5:bg?LOAD:probe?(action.startsWith("strong")?1.8:.8):0):0;
    const p=[.49*v.p[0]+.49*.118*current,.51*v.p[1]+.51*.122*current],q=v.q-current;
    if(q< -1e-12)return null;
@@ -62,15 +65,14 @@ function batteryFixture(LOAD,{checkLegacyFloor=true}={}){
  }
  function duty(a){return {read:[],write:["b","s"],run(){return [{patch:a==="bg"?{b:true}:a.startsWith("serve")?{s:true}:{},label:"null"}]}};}
  const modules=Object.fromEntries([["A",0],["B",1],["duty",null]].map(([k,i])=>[k,Object.fromEntries(actions.map(a=>[a,i===null?duty(a):onePack(a,i)]))]));
- const bind={A:{health:"h",p:"pA",q:"qA"},B:{health:"h",p:"pB",q:"qB"},duty:{b:"b",s:"s"}};
+const cell=k=>renameCells[k]??k;
+ const bind={A:{health:cell("h"),p:cell("pA"),q:cell("qA")},
+  B:{health:cell("h"),p:cell("pB"),q:cell("qB")},duty:{b:"b",s:"s"}};
  const sync=Object.fromEntries(actions.map(a=>[a,{with:[["A",a],["B",a],["duty",a]],report:a.endsWith("B")?"B":"A",joint:"product"}]));
  const N=assemble({modules,bind,sync,semantics:"support"});if(N.status!=="checked")throw Error("bad network");
- const encode=({h,p,q,b,s})=>({h,pA:p[0],pB:p[1],qA:q[0],qB:q[1],b,s});
- const effectEvidence=Object.fromEntries(actions.filter(a=>a!=="idle").map(a=>{
-  const pack=a.endsWith("B")?"B":"A";
-  return [a,{[minimumVoltage]:{contract:enclosureContract,revision,before:[["x","h"],["x","p"+pack],["x","q"+pack]],after:[]}}];
- }));
- return {world:{...N.world,effectEvidence,stateFields:{b:"bool",s:"bool"}},source:budget(3,actions),target:{ports:actions.map(op=>({op,kind:"command",address:"power:"+op}))},
+ const encode=({h,p,q,b,s})=>({[cell("h")]:h,[cell("pA")]:p[0],[cell("pB")]:p[1],
+  [cell("qA")]:q[0],[cell("qB")]:q[1],b,s});
+ return {world:{...N.world,stateFields:{b:"bool",s:"bool"}},source:budget(3,actions),target:{ports:actions.map(op=>({op,kind:"command",address:"power:"+op}))},
   initial:[0,1].map(h=>({g:0,w:1n,x:encode({h,p:[[0,0],[0,0]],q:[5,5],b:false,s:false})})),
   doctrine:{done:x=>x.b&&x.s,score:()=>0n,floors:[0n]},semantics:"support",interpretation:"outer"};
 }
