@@ -16,6 +16,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When does a fragment boundary justify replacement?](background/open-component-boundaries-and-revalidation.md#oc-sub-1-finite-serial-substitution-through-a-sufficient-boundary) OC-SUB-1 derives finite serial substitution for total kernels and callers factoring through a sufficient boundary, with a support variant. The [finite checker](background/check-open-component-boundary.mjs) tests kernel composition and separating counterexamples; shared choices, interference and live migration require further laws.
+
 - [How can one controller satisfy sure safety and a worst-case score?](prototype/README.md#environment-choice-and-chance-on-one-installed-controller) For stagewise full-state environment choice followed by a lottery, one original image is checked with positive support and exact lower expectations. The [written proof](prototype/Stochastic_Authority.tex) distinguishes controller observation, environment information, and persistent uncertainty.
 
 - [How can a controller be checked between observations?](prototype/README.md#sampled-affine-dynamics-and-intersample-safety) For held affine dynamics with bounded disturbances and a sampled target, the compiler derives a continuous tube bound and conservative successor/report relation. The [written proof](prototype/Sampled_Affine_Flow.tex) and portable checks distinguish intersample safety, sampled goals, and the target's timing premise.
