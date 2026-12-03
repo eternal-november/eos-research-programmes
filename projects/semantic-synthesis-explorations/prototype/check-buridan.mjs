@@ -370,8 +370,15 @@ if(process.argv.includes("--bounded-table")){
  const {solveSMTTable}=await import("./solve-smt2.mjs");
  const finiteRows=input=>({...input,target:{...input.target,maxRows:6,rowSemantics:"admitted-delivery"}});
  const shared=finiteRows(sureCoupled), split=finiteRows(sureSeparated);
- const candidate=buildChecked(shared,{solveTable:solveSMTTable});
- const missed=buildChecked(split,{solveTable:solveSMTTable});
+ const measured=buildChecked(shared,{solveTable:solveSMTTable});
+ const unquotientedFailure=buildChecked(split,{solveTable:solveSMTTable});
+ const candidate=buildChecked(shared,{solveTable:solveSMTTable,quotientContexts:true});
+ const missed=buildChecked(split,{solveTable:solveSMTTable,quotientContexts:true});
+ if(measured.status!=="emitted"||checkInstalled(shared,measured).status!=="verified-relative-to-premises"||
+    !directSure(false,measured.image)||unquotientedFailure.status!=="no-table-proposed"||
+    candidate.metrics?.originalContexts!==measured.metrics.contexts||
+    !(candidate.metrics.contexts<measured.metrics.contexts&&candidate.metrics.constraints<measured.metrics.constraints))
+   throw Error("the quotient did not reduce the matched original problem");
  if(candidate.status!=="emitted"||checkInstalled(shared,candidate).status!=="verified-relative-to-premises"||
     !directSure(false,candidate.image)||directSure(true,candidate.image)||missed.status!=="no-table-proposed")
    throw Error("generated table constraints do not preserve the authored shared-draw law");
@@ -379,8 +386,14 @@ if(process.argv.includes("--bounded-table")){
    throw Error("unsupported target semantics entered the exact-branch Lean route");
  if(checkInstalled(split,candidate).status!=="stale-premises")
    throw Error("different world law silently accepted an old receipt");
+ const transposed=structuredClone(candidate);
+ const exits=transposed.image.rows[transposed.image.start].exits;
+ const mark=framed(0,"marked"),clear=framed(0,"clear");
+ [exits[mark],exits[clear]]=[exits[clear],exits[mark]];
+ if(checkInstalled(shared,transposed).status==="verified-relative-to-premises"||directSure(false,transposed.image))
+   throw Error("a swapped observation passed acceptance");
  console.log(JSON.stringify({boundedTable:{shared:candidate.image.rows.length,split:missed.status,
-    independentlyReplayed:true,...candidate.metrics}}));
+    independentlyReplayed:true,originalConstraints:measured.metrics.constraints,...candidate.metrics}}));
 }
 
 if(process.argv.includes("--validated")){

@@ -6,7 +6,7 @@ import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
 import {elaborateResponses} from "./response-monitor.mjs";
-import {compileContexts,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
+import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
@@ -52,8 +52,8 @@ function manifest(raw) {
    ...(responses.rules.length?{responseObligations:responses.rules}:{})
  },commands,input};
 }
-function buildChecked(input,{solveTable}={}){
- if(input.target?.rowSemantics==="admitted-delivery")return buildTable(input,solveTable);
+function buildChecked(input,{solveTable,quotientContexts=false}={}){
+ if(input.target?.rowSemantics==="admitted-delivery")return buildTable(input,solveTable,quotientContexts);
  const meta=manifest(input);
  if(meta.status!=="checked")return meta;
  let built;
@@ -235,7 +235,7 @@ function checkContinuation(raw,prior,log,specification,revision,candidate){
  if(resumed.status!=="checked")return resumed;
  return checkBoundImage(resumed.meta,candidate,{entryPopulation:resumed.observed});
 }
-function buildTable(raw,solveConstraints){
+function buildTable(raw,solveConstraints,quotientContexts){
  const meta=manifest(raw);
  if(meta.status!=="checked")return meta;
  const {input}=meta;
@@ -252,10 +252,12 @@ function buildTable(raw,solveConstraints){
  if(composed.status!=="checked")return composed;
  try {
    const graph=compileContexts(composed.input,meta.reasoning,meta.commands);
-   const query=boundedTableQuery(graph,K);
+   const reasoningGraph=quotientContexts?coarsenSupportGraph(graph):graph;
+   const query=boundedTableQuery(reasoningGraph,K);
    let answer;
    try {answer=solveConstraints(query);} catch {return {status:"no-solver-answer",reason:"solver did not complete"};}
-   const metrics={contexts:graph.contexts.length,constraints:query.constraints};
+   const metrics={contexts:reasoningGraph.contexts.length,constraints:query.constraints,
+     ...(quotientContexts?{originalContexts:graph.contexts.length}:{})};
    if(answer?.status!=="sat"){
      if(answer?.status!=="unsat")return {status:"no-solver-answer",metrics};
      if(graph.holes.length)return {status:"unresolved",holes:graph.holes,metrics};

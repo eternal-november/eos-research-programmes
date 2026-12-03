@@ -97,6 +97,44 @@ function compileContexts(input,reasoning,commands){
  return {contexts,entries,names,labels,holes:[...holes.values()],blockedBounds:[...blockedBounds.values()]};
 }
 
+// Refine by the labeled successor sets of the elaborated support
+// transition system. A context's allowed command set includes its
+// justified stopping option. No physical states or provider inputs
+// are merged before their action and effect obligations are evaluated.
+function coarsenSupportGraph(graph){
+ const order=([a,x],[b,y])=>a-b||x-y;
+ function moveOptions(context,classes){
+   const result=new Map();
+   for(const [op,edges] of [...context.options].sort(([a],[b])=>a-b)){
+     const unique=new Map();
+     for(const [report,to] of edges){
+       const pair=[report,classes[to]];
+       unique.set(pair.join(":"),pair);
+     }
+     result.set(op,[...unique.values()].sort(order));
+   }
+   return result;
+ }
+ let classes=graph.contexts.map(()=>0);
+ for(;;){
+   const partition=new Map(),representatives=[];
+   const revised=graph.contexts.map((context,i)=>{
+     const selected=moveOptions(context,classes);
+     const signature=JSON.stringify([classes[i],[...selected]]);
+     if(!partition.has(signature)){
+       partition.set(signature,representatives.length);
+       representatives.push({options:selected});
+     }
+     return partition.get(signature);
+   });
+   if(revised.every((block,i)=>block===classes[i])){
+     const entries=[...new Set(graph.entries.map(entry=>classes[entry]))];
+     return {...graph,contexts:representatives,entries};
+   }
+   classes=revised;
+ }
+}
+
 function boundedTableQuery(graph,K){
  const decl=[], checks=[], wanted=[];
  const act=p=>"a_"+p, next=(p,label)=>"d_"+p+"_"+label;
@@ -152,4 +190,4 @@ function decodeTable(graph,K,binding,values){
    port:row.port,exits:Object.fromEntries(Object.entries(row.exits).map(([l,q])=>[l,repr.get(q)]))
  })};
 }
-export {compileContexts,boundedTableQuery,decodeTable,OutsideTableProfile};
+export {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile};
