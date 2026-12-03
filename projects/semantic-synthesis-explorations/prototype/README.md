@@ -42,6 +42,44 @@ A missing branch after an admitted report produces a typed continuation demand a
 
 `node check-proposed-image.mjs` exercises checked values, continuation demands, effect evidence, stale premises, and accepting and running the same proposed image through the portable interface.
 
+## Retaining a controller prefix when the modeled environment changes
+
+`buildRetainedPrefix(previous, revised, accepted, frontier, solveSMTTable)`
+in [the original-model checker](verify-installed.mjs) accepts a frontier
+of nonempty, prefix-free **delivered histories** of the old execution.
+Each history is an array of vectors of reports delivered together.
+The caller names a boundary in observable execution, not a list of
+instruction numbers or a predicate on hidden plant state.
+
+The old job and image are verified before [the cut is derived](retained-prefix.mjs).
+The compiler fixes the native instructions reached before the cut and
+synthesizes the open continuations together under the revised job and the
+same row-allocation discipline. Branches that previously finished without
+hitting the frontier remain retained. A native instruction shared between
+retained and open histories prevents this particular cut; the compiler
+does not duplicate code or add memory to obtain the split. Reaching a new
+pre-cut report not supported by the checked old prefix also prevents this
+preservation claim, even if ordinary full synthesis succeeds.
+
+The old checked execution supplies reusable raw command outcomes only
+when [the authored operation slice](world-tables.mjs), including its wiring
+and joint draw, and the complete pre-command record match. At a newly
+reached entry or a changed law the compiler recomputes
+rather than reuse one of those outcomes. Target delivery, specification
+monitoring, and independent acceptance all use the revised original job.
+The ordinary guarded installer runs the new image; it does not get the
+proof-time observation tree as any new source of world information.
+
+This is fresh compilation for bounded support tables, using the existing
+optional table solver. It preserves literal stored instructions and some
+conditional command analysis, not all proofs about the old controller,
+live replacement, weighted feedback, or independence of multiple holes.
+Opaque jobs do not use the command-outcome cache.
+Failure under a retained prefix does not show that no controller for the
+revised job exists. Run `node check-proposed-image.mjs --retained-prefix` for interface
+conformance: retained bytes, changed law and newly reached entry,
+incompatible reports, shared instructions and an untrusted proposal.
+
 ## Checked transport at a fragment boundary
 
 [`synthesizeFragmentTransport`](fragment-transport.mjs) compares two presented finite fragments at a declared return boundary. It builds a reference image and enumerates native candidates from the authored native source and target, retaining distinct witnesses even when their standalone scores tie. It rechecks original inputs and images for both sides, derives ordered delivered observations and terminal laws per entry, and chooses one native image across all declared entry pairs. The existing [settled operation export](operation.mjs) also consumes this [verified fragment-law producer](fragment-law.mjs), with its narrower return view.
