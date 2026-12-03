@@ -12,7 +12,8 @@ const natural=x=>typeof x==="string"&&/^(0|[1-9][0-9]*)$/.test(x);
 class TableError extends Error {
  result(){return {status:"invalid-world",reason:this.message};}
 }
-function elaborateWorldTables(spec,providers=new Map()){
+function elaborateWorldTables(spec,providers=new Map(),{projection}={}){
+ let usesProjectedOutcomes=false;
  const need=(p,msg)=>{if(!p)throw new TableError(msg);};
  try{
   need(shape(spec)&&shape(spec.sorts)&&shape(spec.cells)&&shape(spec.modules)&&shape(spec.bind)&&shape(spec.sync),"world tables and wiring required");
@@ -75,8 +76,10 @@ function elaborateWorldTables(spec,providers=new Map()){
     };
     if(linked){
      const request=op.provider;
-     need(exactKeys(request,["id","revision"])&&typeof request.id==="string"&&request.id.length&&
-      typeof request.revision==="string"&&request.revision.length,"invalid provider reference at "+where);
+     const projected=request?.mode==="projected-support";
+     need(exactKeys(request,projected?["id","revision","mode"]:["id","revision"])&&
+      typeof request.id==="string"&&request.id.length&&typeof request.revision==="string"&&request.revision.length,
+      "invalid provider reference at "+where);
      const supplied=providers instanceof Map?providers.get(request.id):undefined;
      if(!supplied||supplied.revision!==request.revision){
       holes.push({sort:"primitive implementation",module,op:name,id:request.id,revision:request.revision});
@@ -86,10 +89,38 @@ function elaborateWorldTables(spec,providers=new Map()){
       holes.push({sort:"primitive interpretation",module,op:name,semantics,id:request.id});
       return [name,{}];
      }
-     need(typeof supplied.run==="function"&&(!Object.hasOwn(supplied,"analyze")||typeof supplied.analyze==="function")&&
+     need((projected?typeof supplied.projectOutcomes==="function":typeof supplied.run==="function")&&
+      (!Object.hasOwn(supplied,"analyze")||typeof supplied.analyze==="function")&&
       exactKeys(supplied.read,read)&&exactKeys(supplied.write,write)&&
       read.every(k=>supplied.read[k]===type.get(op.read[k]).base)&&
       write.every(k=>supplied.write[k]===type.get(op.write[k]).base),"provider interface mismatch at "+where);
+     if(projected){
+       usesProjectedOutcomes=true;
+       need(!Object.hasOwn(supplied,"effects")&&!Object.hasOwn(supplied,"analyze"),
+         "projected outcome provider needs separate effect qualification at "+where);
+       const requested=projection?write.filter(slot=>projection.retained.includes(bind[module][slot])):null;
+       return [name,{read,write,run(data){
+         need(argumentsFit(data),"arguments outside provider domain at "+where);
+         const query={component:module,operation:name,revision:request.revision,
+           inputs:read.map(slot=>[slot,structuredClone(data[slot])]),
+           outputs:requested?.slice()??null,view:"joint-raw-report-and-patch"};
+         const missing=()=>{
+           const hole=new OpenKernelCase(module,name,data);
+           hole.requires={sort:"qualified projected outcome law",...query};
+           throw hole;
+         };
+         if(!requested)return missing();
+         const answer=supplied.projectOutcomes(structuredClone(query));
+         if(!answer||JSON.stringify(answer.query)!==JSON.stringify(query))return missing();
+         if(answer.status==="disabled")return Object.hasOwn(answer,"outcomes")?missing():null;
+         if(answer.status!=="covered"||!Array.isArray(answer.outcomes)||!answer.outcomes.length)return missing();
+         return Array.from(answer.outcomes,row=>{
+           checkOutcome(row);
+           need(Object.keys(row.patch).every(slot=>requested.includes(slot)),"projection returned an unrequested field at "+where);
+           return {label:row.label,patch:{...row.patch}};
+         });
+       }}];
+     }
      return [name,{read,write,effects:supplied.effects,analyze:supplied.analyze,run:data=>{
        need(argumentsFit(data),"arguments outside provider domain at "+where);
        const rows=supplied.run(data);
@@ -196,7 +227,7 @@ function elaborateWorldTables(spec,providers=new Map()){
   if(holes.length)return {status:"unresolved",holes};
   const lowered=assemble({modules:ready,bind,sync:resolvedSync,semantics});
   if(lowered.status!=="checked")return lowered;
-  return {status:"checked",wiring:wiring.derived,world:{...lowered.world,stateFields:Object.fromEntries([...cellSort].map(([name,t])=>[name,type.get(t).base]))}};
+  return {status:"checked",wiring:wiring.derived,usesProjectedOutcomes,world:{...lowered.world,stateFields:Object.fromEntries([...cellSort].map(([name,t])=>[name,type.get(t).base]))}};
  }catch(e){if(e instanceof TableError)return {status:"invalid-world",reason:e.message};throw e;}
 }
 export {elaborateWorldTables,TableError};

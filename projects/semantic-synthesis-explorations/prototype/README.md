@@ -98,6 +98,14 @@ Run `node check-mastermind.mjs --deterministic-law` and `node check-buridan.mjs 
 
 This expression profile is not a cost-saving claim about the compiler or a language for arbitrary dynamics. The separate Lean original-source path still accepts the enumerated presentation, not the new term syntax.
 
+### Deriving joint outcome queries from continuations
+
+A support provider may advertise `mode: "projected-support"` and supply `projectOutcomes` instead of a full successor table. The [demand pass](projection-demand.mjs) derives which cells the authored assertions or later commands can use from the original source and wired read signatures. It requests the raw report jointly with only the provider's writes to those cells. It includes possible authored branches conservatively; it does not find a smallest projection. Returned coverage is checked for the exact operation, revision, local input region and requested outputs. A wrong or absent qualification leaves a typed obligation.
+
+Only the declared outer support interpretation is accepted here. Coverage of the reply is a supplied modeling premise, not inferred from samples. Analysis may see the local region; the controller receives only the ordinary target reports. The original-source verifier regenerates the demand. This profile does not certify opaque intermediate effects or let a fragment exporter claim omitted fields never changed.
+
+`node check-projection-demand.mjs` checks that adding a following read changes the requested projection, that replacing the joint answer by its separate marginals loses the shared policy, and that the eager full-outcome interpretation and the projected query yield the same checked image under the matched law. The regional provider in this interface check derives the outcomes from interval endpoints rather than a table of input points. No performance or physical-validity claim follows.
+
 ### Requesting an opaque bound rather than eagerly producing it
 
 A registered provider can supply both a successor law and an optional analyzer for its declared numeric effects. The world assembler attaches a query capability to the actual transition, with the local operation and revision and the specified entry and successor projections. The generated effect check asks it for a qualified range only when it needs that measure. The resulting range is checked under the same operation, revision and scope as a supplied eager bound. The query does not see the whole specification, choose the action, add an observation, or become part of the installed table. It is an analysis interface, not proof that a supplied opaque law is physically sound. Bound vocabulary is supplied, not inferred for arbitrary expressions; the engine may issue requests for candidate actions it eventually rejects.

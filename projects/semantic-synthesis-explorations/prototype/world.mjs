@@ -120,7 +120,11 @@ function assemble({modules,bind,sync,semantics}){
      qualifiedEffects:Object.keys(r.evidence).length!==0}));
   };
  }
- return {status:"checked",world:{ops,kernels,...(scopes.size?{effectEvidence:Object.fromEntries(scopes)}:{})}};
+ const footprints=Object.fromEntries(Object.entries(clauses).map(([name,{entries}])=>[name,{
+   reads:[...new Set(entries.flatMap(({def,link})=>def.read.map(k=>link[k])))].sort(),
+   writes:[...new Set(entries.flatMap(({def,link})=>def.write.map(k=>link[k])))].sort()
+ }]));
+ return {status:"checked",world:{ops,kernels,footprints,...(scopes.size?{effectEvidence:Object.fromEntries(scopes)}:{})}};
 }
 
 export {assemble,OpenKernelCase};

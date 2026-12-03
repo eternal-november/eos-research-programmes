@@ -20,6 +20,7 @@ function deriveInstalledFragment(input,artifact){
  const proof=checkInstalled({...input,initial},sealed,{captureProtocol:true});
  if(proof.status!=="verified-relative-to-premises")
    return {status:"unresolved",requires:"verified installed fragment",verification:proof.status};
+ if(sealed.receipt.projection)return {status:"unresolved",requires:"fragment law preserving the omitted fields or an explicitly projected return"};
  const exits=initial.map(()=>[]);
  const total=initial.map(()=>0n);
  for(const {entry,steps,state,protocol} of proof.calls){

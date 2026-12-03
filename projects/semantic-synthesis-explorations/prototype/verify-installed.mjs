@@ -10,6 +10,7 @@ import {eventContinuation} from "./event-pullback.mjs";
 import {deriveWorldView} from "./world-view.mjs";
 import {prepareOfferInteraction,UnjustifiedInteraction} from "./offer-target.mjs";
 import {elaborateWorldFamily,indexWorldFamily} from "./world-parameters.mjs";
+import {deriveProjectionDemand} from "./projection-demand.mjs";
 import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
 function inputIsClosedOfferWorld(raw){
@@ -22,7 +23,7 @@ function inputIsClosedOfferWorld(raw){
 function manifest(raw) {
  if(Object.hasOwn(raw.specification??{},"conditionalFloors"))
    return {status:"unresolved",holes:[{requires:{sort:"checked weighted prefix for conditional floors"}}]};
- let suppliedWorld,wiring,family,familyReceipt;
+ let suppliedWorld,wiring,family,familyReceipt,usesProjectedOutcomes,projection;
  if(Object.hasOwn(raw.target??{},"rowSemantics")&&raw.target.rowSemantics!==undefined&&
     (raw.target.rowSemantics!=="admitted-delivery"||raw.semantics!=="support"||!["exact","outer"].includes(raw.interpretation)))
    return {status:"invalid-target",reason:"admitted-delivery rows require a support interpretation"};
@@ -35,7 +36,7 @@ function manifest(raw) {
    if(expanded.status==="elaborated-family")family=expanded;
    const lowered=family?family.worlds[0]:elaborateWorldTables(suppliedWorld,raw.worldProviders);
    if(lowered.status!=="checked")return lowered;
-   wiring=lowered.wiring;
+   wiring=lowered.wiring;usesProjectedOutcomes=lowered.usesProjectedOutcomes;
    raw={...raw,world:lowered.world};
  }
  let typed=elaborateSpecification(raw);
@@ -64,6 +65,16 @@ function manifest(raw) {
  try {commands=[...new Set(generate(typed.input.world,typed.input.source).effects.map(e=>e.name))];}
  catch(e){if(e instanceof SourceProcedureError)return e.result();throw e;}
  const clauses=Object.hasOwn(raw.specification??{},"during")?raw.specification.during:[];
+ if(usesProjectedOutcomes){
+   if(!typed.assertion||raw.interpretation!=="outer"||nativeEvents||family||
+      !Array.isArray(clauses)||clauses.length)
+     return {status:"unresolved",holes:[{requires:{sort:"outer support projection with authored fields and qualified effects"}}]};
+   projection=deriveProjectionDemand(typed.input.world,commands,typed.assertion);
+   if(projection.status!=="derived")return projection;
+   const bound=elaborateWorldTables(suppliedWorld,raw.worldProviders,{projection});
+   if(bound.status!=="checked")return bound;
+   typed={...typed,input:{...typed.input,world:bound.world}};
+ }
  const checked=elaborateEdgeRules(clauses,typed.input.world,new Set(commands));
  if(checked.status!=="checked")return checked;
  const responses=elaborateResponses(raw.specification,commands,typed.input.target);
@@ -83,6 +94,8 @@ function manifest(raw) {
    ...(typed.assertion?{assertion:typed.assertion}:{}),
    ...(suppliedWorld?{worldDescription:suppliedWorld}:{}),
    ...(familyReceipt?{worldFamily:familyReceipt}:{}),
+   ...(projection?{projection:{retained:projection.retained,operations:projection.operations,
+      warrant:"qualified provider outer joint outcome law"}}:{}),
    ...(wiring?.length?{wiringCompletion:wiring}:{}),
    ...(checked.rules.length?{transitionObligations:checked.rules}:{}),
    ...(responses.rules.length?{responseObligations:responses.rules}:{})
