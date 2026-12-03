@@ -12,6 +12,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 [Controller synthesis under constrained interaction](background/controller-synthesis-under-constrained-interaction.md) explains the categorical synthesis judgment, the roles of observations and authority, and what must be preserved to reuse synthesis across substrates.
 
+[Interface-directed evidence queries for controller synthesis](background/interface-directed-evidence-queries.md) develops a scoped query-adequacy argument for opaque components, explains joint evidence and open continuations, and proposes tests for demand-driven semantic acquisition. Background proposal, not implemented capability.
+
 ## Results
 
 - [What can a component forget about a shared controller?](research/Shared_Policy_Boundaries.tex) For finite serial stochastic modules and a single expected terminal score, a joint boundary summary can discard private policy names, but it must retain shared bindings. Includes a proof, counterexamples to coarser summaries, and an exact linear representation for bounded-width scopes with an obstruction at unbounded width.
