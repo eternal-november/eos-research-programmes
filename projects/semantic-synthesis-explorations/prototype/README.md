@@ -42,6 +42,47 @@ A missing branch after an admitted report produces a typed continuation demand a
 
 `node check-proposed-image.mjs` exercises checked values, continuation demands, effect evidence, stale premises, and accepting and running the same proposed image through the portable interface.
 
+## Rational argument feedback
+
+The portable `kind: "rational-feedback"` profile has a finite sequence of
+native addresses, with typed rational arguments and partial reports at each
+cut. The authored world supplies a joint initial state/report relation and
+a joint transition for each phase. The target declares its address and
+argument domain; the specification supplies per-phase safety and the
+terminal requirement. The controllers branch only on reports actually
+received and arguments already issued. They do not enumerate a state grid
+or select from a finite list of argument values.
+
+A relation is a disjunction of conjunctions of rows `{coef,bound,strict}`
+representing linear comparisons. Coefficients and bounds are exact
+rational strings; an empty disjunction is false, an empty conjunction
+true. Coordinate order is state then initial report in `world.initial`;
+old state, argument, successor state and next report in each
+`world.steps` and `specification.safe`; actual history (initial report
+followed by alternating issued arguments and reports) then proposed
+argument in each `target.allowed`; final state in `specification.goal`.
+The dimensions `world.state`, `target.argument` and `target.report`
+are common to every phase. The lengths of `world.steps`,
+`target.addresses`, `target.allowed` and `specification.safe` agree.
+
+`portable.mjs compile` derives the guarded affine image and evidence.
+`accept` also permits a separately proposed image. `check` rebuilds the
+original closed-loop path obligations and replays exact contradiction
+certificates, without using the synthesis winning sets. Nonblocking is
+checked at each compatible hidden state, not inferred from completed
+traces. `run` first checks the byte-bound job and image; it reads
+`{"report":[...]}` with rational strings, starting at the initial report,
+and emits the native address and rational argument vector on each command.
+The device must implement the submitted relations and exact encoding.
+No rounding, real-time progress, stochastic score or arbitrary
+continuous-time dynamics are certified.
+
+The [written proof](Rational_Feedback.tex) explains completeness for the
+finite exact game, the actual executable, and the arithmetic trust
+boundary. Run `node check-rational-feedback.mjs` for structural
+conformance of native command parameters, original-law validation and
+portable dispatch.
+
 ## Causal reuse across changed observations
 
 `buildCausalTransport(reference, oldImage, native, comparison)` constrains

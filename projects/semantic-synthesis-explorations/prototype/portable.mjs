@@ -1,10 +1,13 @@
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
+import {synthesizeRationalFeedback} from "./rational-feedback-synthesis.mjs";
+import {checkRationalCertificate,deriveRationalCertificate} from "./rational-feedback-verifier.mjs";
+import {installRationalFeedback} from "./rational-feedback-stream.mjs";
 import {installStream} from "./installed-stream.mjs";
 import {buildChecked,checkInstalled,checkProposedImage} from "./verify-installed.mjs";
 
-const format="semantic-synthesis/image/v1";
+const format="semantic-synthesis/image/v1", rationalFormat="semantic-synthesis/rational-image/v1";
 const record=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x,keys)=>record(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const issue=(status,reason)=>Object.assign(new Error(reason),{status});
@@ -21,6 +24,7 @@ function read(path,status){
 function loadJob(path){
  const raw=read(path,"invalid-job");
  const spec=parse(raw,"invalid-job");
+ if(spec?.kind==="rational-feedback")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),rational:true};
  if(!exact(spec,["worldDescription","specification","target","semantics","interpretation","initial"])||
     !record(spec.worldDescription)||!record(spec.specification)||!record(spec.target)||
     !(spec.worldDescription.kind==="sampled-affine-flow"?
@@ -88,11 +92,51 @@ async function run(job,artifact){
  } finally {stream.close();}
 }
 
+async function rationalPortable(mode,job,args){
+ if(mode==="compile"||mode==="accept"){
+   if(mode==="compile"&&args.length)return {status:"unsupported-rational-solver-mode"};
+   let image,certificate;
+   if(mode==="compile"){
+     const built=synthesizeRationalFeedback(job.input);
+     if(built.status!=="emitted-rational-controller")return built;
+     ({image,certificate}=built);
+   }else{
+     image=parse(read(args[0],"invalid-rational-proposal"),"invalid-rational-proposal");
+     certificate=deriveRationalCertificate(job.input,image);
+     if(certificate.status!=="rational-certificate")return certificate;
+   }
+   const verified=checkRationalCertificate(job.input,image,certificate);
+   return verified.status==="verified-rational-image"?
+     {format:rationalFormat,jobDigest:job.jobDigest,image,certificate}:verified;
+ }
+ const artifact=parse(read(args[0],"invalid-rational-artifact"),"invalid-rational-artifact");
+ if(!exact(artifact,["format","jobDigest","image","certificate"])||artifact.format!==rationalFormat)
+   return {status:"invalid-rational-artifact"};
+ if(job.jobDigest!==artifact.jobDigest)return {status:"stale-job"};
+ if(mode==="check")return checkRationalCertificate(job.input,artifact.image,artifact.certificate);
+ const machine=installRationalFeedback(job.input,artifact);
+ if(machine.status!=="ready")return machine;
+ const stream=createInterface({input:process.stdin,crlfDelay:Infinity});
+ try{
+   let state=machine.current();
+   for await(const line of stream){
+     let input;
+     try{input=JSON.parse(line);}catch{return {status:"invalid-numeric-report",step:state.step};}
+     if(!exact(input,["report"]))return {status:"invalid-numeric-report",step:state.step};
+     state=machine.receive(input.report);
+     if(state.status!=="command")return state;
+     print(state);
+   }
+   return {status:"awaiting-report",step:state.step};
+ }finally{stream.close();}
+}
+
 async function main([mode,jobPath,...args]){
  const valid=jobPath&&(mode==="compile"?(args.length===0||args.length===1&&args[0]==="--table"):
    (mode==="check"||mode==="run"||mode==="accept")&&args.length===1);
  if(!valid)return {status:"usage",commands:["compile JOB [--table]","accept JOB PROPOSAL","check JOB IMAGE","run JOB IMAGE"]};
  const job=loadJob(jobPath);
+ if(job.rational)return rationalPortable(mode,job,args);
  if(mode==="accept"){
    const proposal=parse(read(args[0],"invalid-proposal"),"invalid-proposal");
    const accepted=checkProposedImage(job.input,proposal);
@@ -117,4 +161,4 @@ let result;
 try{result=await main(process.argv.slice(2));}
 catch(e){result={status:e.status??"invalid-input",reason:e.message};}
 print(result);
-if(result.format!==format&&!["verified-relative-to-premises","done"].includes(result.status))process.exitCode=1;
+if(![format,rationalFormat].includes(result.format)&&!["verified-relative-to-premises","verified-rational-image","done"].includes(result.status))process.exitCode=1;

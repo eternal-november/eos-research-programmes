@@ -16,6 +16,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [How can synthesis choose exact numeric arguments from partial readings?](prototype/README.md#rational-argument-feedback) Derive a finite guarded affine controller without discretizing the plant state or the command alphabet. The [proof](prototype/Rational_Feedback.tex) distinguishes causal choices, native enablement, exact argument realization and arithmetic limits.
+
 - [When can synthesis reuse checked behavior after observations change?](prototype/README.md#causal-reuse-across-changed-observations) Generate a native constraint from an accepted reference trace language, then independently check the original native paths. The [proof](prototype/Causal_Trace_Reuse.tex) distinguishes the retained behavior, the actual native information, and the comparison's limits.
 
 - [When can an outer controller use a command that runs a lower controller?](prototype/README.md#sealed-stochastic-runners) Compile against joint returns of a finite stochastic runner while checking the original primitive boundaries. The [written proof](prototype/Sealed_Stochastic_Runners.tex) separates sure return from probability-one return and explains exactly what the installed target exposes.
