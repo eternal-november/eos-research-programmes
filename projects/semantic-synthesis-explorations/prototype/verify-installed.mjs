@@ -4,6 +4,7 @@ import {composeTarget,compileForTarget} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
 import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
+import {OpenKernelCase} from "./world.mjs";
 
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
@@ -48,7 +49,8 @@ function buildChecked(input){
  let built;
  try{built=compileForTarget(meta.input);}catch(e){if(e instanceof MissingStateValue||e instanceof TableError)return e.result();throw e;}
  if(built.status!=="emitted")return built;
- return {status:"emitted",image:built.program,reasoning:built.reasoning,receipt:meta.received,claimed:built.plan.value.map(String)};
+ return {status:"emitted",image:built.program,reasoning:built.reasoning,receipt:meta.received,claimed:built.plan.value.map(String),
+   ...(built.deferred?{deferred:built.deferred}:{})};
 }
 function checkInstalled(raw, candidate, {captureCalls=false}={}){
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
@@ -84,7 +86,11 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
    if(e.kind!=="event"||row.done||row.port!==ports.resolved[e.name]||!row.exits)return null;
    const cases=new Map();
    for(const {state:z,entry,remaining} of B){
-     const p=W.ops[e.name](takeEdge(z).state);
+     let p;
+     try{p=W.ops[e.name](takeEdge(z).state);}catch(error){
+       if(error instanceof OpenKernelCase){unsatisfied={status:"open-world-case",obligation:{...error.requires,command:e.name}};return null;}
+       throw error;
+     }
      if(!Array.isArray(p)||!p.length||p.some(([label,s])=>typeof label!=="string"||!pure(s)||s.g!==z.g))return null;
      if(input.semantics==="weighted"?p.reduce((v,[,s])=>v+s.w,0n)!==z.w:
         input.semantics!=="support"||p.some(([,s])=>s.w!==z.w))return null;
@@ -115,6 +121,7 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
      return {status:"cut-violated",at:"initial",assertion:meta.reasoning.initialGuard.assertion};
    proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0);
  }catch(e){return e instanceof MissingStateValue||e instanceof UnsupportedObjective?e.result():{status:"invalid-evidence"};}
+ if(proof===null&&unsatisfied?.status==="open-world-case")return {status:"unresolved",holes:[{requires:unsatisfied.obligation}]};
  if(proof===null)return unsatisfied?.status==="cut-violated"?unsatisfied:
    unsatisfied?{status:"uncertified",blocked:[unsatisfied]}:{status:"invalid-image"};
  const values=proof.value;

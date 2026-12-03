@@ -292,6 +292,33 @@ if(sharedImage.status!=="emitted"||separateImage.status!=="emitted"||
  throw Error("fresh joint evidence was treated as independent or admitted when it was not supplied");
 console.log(JSON.stringify({sameMarginals:{shared:3800,separate:3743,unchangedFloor:3770}}));
 
+// Author an open kernel case; do not replace it by a disabled row.
+// Its missing probability law can matter to ship, never to reject.
+const unknownShipping=structuredClone(described);
+const shipping=unknownShipping.worldDescription.modules.robot.ship;
+shipping.openCases=true;
+shipping.cases=shipping.cases.filter(row=>!row.when.flaw||row.when.processed);
+const lowShipping=structuredClone(unknownShipping);lowShipping.specification.floors=["500"];
+const safeShipping=buildChecked(lowShipping),blockedShipping=buildChecked(unknownShipping);
+const disabledShipping=structuredClone(unknownShipping);
+const specifiedShip=disabledShipping.worldDescription.modules.robot.ship;
+delete specifiedShip.openCases;
+specifiedShip.cases.push({when:{flaw:true,processed:false},disabled:true});
+const lowDisabled=structuredClone(disabledShipping);lowDisabled.specification.floors=["500"];
+const noShip=buildChecked(lowDisabled);
+const flags=result=>result?.some(h=>h.requires?.sort==="world-kernel-case"&&h.requires.component==="robot"&&
+ h.requires.operation==="ship"&&h.requires.arguments.flaw===true&&h.requires.arguments.processed===false);
+if(safeShipping.status!=="emitted"||safeShipping.claimed[0]!=="570"||!flags(safeShipping.deferred)||
+   enumerate(safeShipping.image,null,framed).successes!==570||
+   checkInstalled(lowShipping,safeShipping).status!=="verified-relative-to-premises"||
+   blockedShipping.status!=="unresolved"||!flags(blockedShipping.holes)||
+   checkInstalled(lowShipping,{...checked,receipt:safeShipping.receipt}).status!=="unresolved"||
+   noShip.status!=="emitted"||JSON.stringify(noShip.image)!==JSON.stringify(safeShipping.image)||
+   buildChecked(disabledShipping).status!=="unrealizable-within-source"||
+   buildChecked(described).claimed[0]!=="1843")
+ throw Error("missing world case was disabled, invented, or needed by the supposedly known policy");
+console.log(JSON.stringify({openShipping:{knownScore:570,completeScore:1843,highWhileOpen:blockedShipping.status}}));
+
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
  const vector=validateEmitted(lowerBoth,bothImage.image,options);
@@ -362,6 +389,13 @@ if(process.argv.includes("--validated")){
    brokenJoint.status!=="validator-rejected"||!brokenJoint.reason.includes("threshold")||
    noDrawLaw.status!=="validator-rejected"||!noDrawLaw.reason.includes("draw"))
    throw Error("independent check did not bind the common draw from the original model");
+ const routeKnown=buildValidated(lowShipping,options), routeDisabled=buildValidated(lowDisabled,options);
+ const usedUnknown=validateEmitted(lowShipping,actual.image,options);
+ const noKnownHigh=buildValidated(unknownShipping,options);
+ if(routeKnown.status!=="validated"||routeKnown.value!=="570"||!flags(routeKnown.deferred)||
+   noKnownHigh.compilerStatus!=="unresolved"||!flags(noKnownHigh.holes)||routeDisabled.status!=="validated"||
+   routeDisabled.value!=="570"||usedUnknown.status!=="validator-rejected"||!usedUnknown.reason.includes("missingWorld"))
+   throw Error("independent checker filled an open world case or refused a known execution");
  const typedMismatch=structuredClone(described);
  typedMismatch.worldDescription.sorts.quantity=[0,1];
  typedMismatch.worldDescription.cells.audit="quantity";

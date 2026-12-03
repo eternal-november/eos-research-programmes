@@ -1,3 +1,11 @@
+// An omitted case in an explicitly partial law is not a disabled command.
+class OpenKernelCase extends Error {
+ constructor(module,operation,args){
+  super("open world case at "+module+"."+operation);
+  this.requires={sort:"world-kernel-case",component:module,operation,arguments:structuredClone(args)};
+ }
+}
+
 function assemble({modules,bind,sync,semantics}){
  if(semantics!=="weighted"&&semantics!=="support")throw Error("Unknown world interpretation");
  const clauses={}, holes=[], scopes=new Map();
@@ -87,4 +95,4 @@ function assemble({modules,bind,sync,semantics}){
  return {status:"checked",world:{ops,...(scopes.size?{effectEvidence:Object.fromEntries(scopes)}:{})}};
 }
 
-export {assemble};
+export {assemble,OpenKernelCase};

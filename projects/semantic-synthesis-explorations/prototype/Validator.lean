@@ -707,6 +707,25 @@ def parseSample (draws : List (String × DrawLaw)) (entry : Json)
         else throw "draw has wrong sort"
       | _ => throw "invalid sample port"
 
+-- Omission means an incomplete law only when the author says so.
+-- Disabled rows are still explicit and retain their original meaning.
+def CaseCoverageDenotes (entry : Json) (present required : Nat) : Prop :=
+  match jitem entry "openCases" with
+  | .error _ => present = required
+  | .ok (.bool true) => present ≤ required
+  | _ => False
+
+def checkCaseCoverage (entry : Json) (present required : Nat) :
+    Decode {_u : Unit // CaseCoverageDenotes entry present required} :=
+  match h : jitem entry "openCases" with
+  | .error _ =>
+    if same : present = required then pure ⟨(),by simpa [CaseCoverageDenotes,h] using same⟩
+    else throw "incomplete case table without explicit open cases"
+  | .ok (.bool true) =>
+    if fits : present ≤ required then pure ⟨(),by simpa [CaseCoverageDenotes,h] using fits⟩
+    else throw "too many local cases"
+  | _ => throw "invalid open-case declaration"
+
 def ParticipantDenotes (sorts : Json) (cells : List (String × Json))
     (domains : CellDomains) (modules wiring provider : Json) (draws : List (String × DrawLaw))
     (wire : Json) (entryOut : String × ComponentStep) : Prop :=
@@ -723,7 +742,8 @@ def ParticipantDenotes (sorts : Json) (cells : List (String × Json))
     distinctNames (out.boundWrites.map Prod.snd) = true ∧
     jitem entry "scale" = .ok scaleJson ∧ WeightDenotes scaleJson out.scale ∧ out.scale > 0 ∧
     (jitem entry "cases").bind jarray = .ok (cases.map Prod.fst) ∧ out.cases = cases.map Prod.snd ∧
-    out.cases.length = caseSpace scope ∧ (out.cases.map Prod.fst).eraseDups.length = out.cases.length ∧
+    CaseCoverageDenotes entry out.cases.length (caseSpace scope) ∧
+    (out.cases.map Prod.fst).eraseDups.length = out.cases.length ∧
     casesWithin domains scope out.cases = true ∧
     ∀ r ∈ cases, CaseDenotes out.reads out.boundWrites provider out.scale r.1 r.2
 
@@ -747,12 +767,13 @@ def parseParticipant (sorts : Json) (cells : List (String × Json)) (domains : C
       let pairs ← collect (R := CaseDenotes reads w.val provider scale.val) cases.val
         (parseCase reads w.val provider scale.val)
       let loaded := pairs.val.map Prod.snd
-      if total : loaded.length = caseSpace scope ∧ (loaded.map Prod.fst).eraseDups.length = loaded.length ∧
+      let coverage ← checkCaseCoverage entry.val loaded.length (caseSpace scope)
+      if total : (loaded.map Prod.fst).eraseDups.length = loaded.length ∧
           casesWithin domains scope loaded = true then
         pure ⟨(component,{scale:=scale.val,boundReads:=r.val,boundWrites:=w.val,reads,sample:=sample.val,cases:=loaded}), by
           refine ⟨selected.val,bind.val,entry.val,n.val,pairs.val,selected.property,rfl,entry.property,bind.property,
             r.property,w.property,sample.property,rfl,writable,n.property,scale.property,positive,
-            ?_,rfl,total.1,total.2.1,total.2.2,pairs.property.2⟩
+            ?_,rfl,coverage.property,total.1,total.2,pairs.property.2⟩
           rw [pairs.property.1]; exact cases.property⟩
       else throw "incomplete or duplicate cases"
     else throw "zero scale"
