@@ -319,6 +319,53 @@ if(safeShipping.status!=="emitted"||safeShipping.claimed[0]!=="570"||!flags(safe
  throw Error("missing world case was disabled, invented, or needed by the supposedly known policy");
 console.log(JSON.stringify({openShipping:{knownScore:570,completeScore:1843,highWhileOpen:blockedShipping.status}}));
 
+// Now forget *probabilities*, not joint support. These are possible draws,
+// with no scales or row weights. The mission is no longer a score floor.
+function asSupport(problem,interpretation="exact"){
+ const input=structuredClone(problem);
+ input.semantics="support";input.interpretation=interpretation;
+ input.worldDescription.semantics="support";
+ for(const cmds of Object.values(input.worldDescription.modules))for(const cmd of Object.values(cmds)){
+  delete cmd.scale;
+  for(const row of cmd.cases)if(row.outcomes){
+   row.outcomes=row.outcomes.filter(o=>BigInt(o.mass)>0n);
+   for(const out of row.outcomes)delete out.mass;
+  }
+ }
+ for(const syn of Object.values(input.worldDescription.sync))if(syn.draws)
+  for(const [name,law] of Object.entries(syn.draws))
+   syn.draws[name]={sort:law.sort,values:law.weights.filter(r=>BigInt(r.mass)>0n).map(r=>r.value)};
+ input.initial=input.initial.map(a=>({...a,w:1n}));
+ input.specification.score=0;input.specification.floors=["0"];
+ input.specification.accept=["or",["not",["field","painted","bool"]],["field","notified","bool"]];
+ return input;
+}
+const sureCoupled=asSupport(coupled), sureSeparated=asSupport(separated), outside=asSupport(separated,"outer");
+function directSure(split,image,rule){
+ for(const flaw of [false,true])for(const painted of [false,true])for(const independent of [false,true]){
+   const seen=split?independent:painted, report=seen?(flaw?"marked":"clear"):"blank";
+   let action;
+   if(image){
+    const row=image.rows[image.start],next=image.rows[row.exits[framed(0,report)]];
+    const notify=image.rows[next.exits[framed(1,"ack")]];
+    if(row.port!=="p"||!["s","r"].includes(next.port)||notify.port!=="n"||
+       !image.rows[notify.exits[framed(2,"ack")]]?.done)throw Error("robust source execution changed");
+    action=next.port;
+   }else action=rule[report];
+   if(painted&&(action==="r")!==flaw)return false;
+ }
+ return true;
+}
+const sure=buildChecked(sureCoupled), unsure=buildChecked(sureSeparated), onlyOuter=buildChecked(outside);
+const noScores=structuredClone(sureCoupled);noScores.specification.score=["indicator",["field","notified","bool"]];
+if(sure.status!=="emitted"||sure.claimed[0]!=="0"||checkInstalled(sureCoupled,sure).status!=="verified-relative-to-premises"||
+   !directSure(false,sure.image)||directSure(true,sure.image)||!allRules.some(r=>directSure(false,null,r))||
+   allRules.some(r=>directSure(true,null,r))||unsure.status!=="unrealizable-within-source"||
+   onlyOuter.status!=="uncertified"||buildChecked(noScores).status!=="unresolved")
+ throw Error("sure control counted possibilities as rewards or lost the joint support");
+console.log(JSON.stringify({sureSupport:{shared:!directSure(true,sure.image)&&directSure(false,sure.image),
+ separated:unsure.status,enclosureOnly:onlyOuter.status}}));
+
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
  const vector=validateEmitted(lowerBoth,bothImage.image,options);
@@ -396,6 +443,16 @@ if(process.argv.includes("--validated")){
    noKnownHigh.compilerStatus!=="unresolved"||!flags(noKnownHigh.holes)||routeDisabled.status!=="validated"||
    routeDisabled.value!=="570"||usedUnknown.status!=="validator-rejected"||!usedUnknown.reason.includes("missingWorld"))
    throw Error("independent checker filled an open world case or refused a known execution");
+ const certifiedSure=buildValidated(sureCoupled,options);
+ const certifiedOuter=buildValidated(asSupport(coupled,"outer"),options);
+ const failedSure=validateEmitted(sureSeparated,sure.image,options);
+ const requestedScore=validateEmitted(noScores,sure.image,options);
+ if(certifiedSure.status!=="validated"||certifiedSure.guarantee!=="all-admitted-executions"||
+   certifiedSure.interpretation!=="exact"||Object.hasOwn(certifiedSure,"value")||!directSure(false,certifiedSure.image)||
+   certifiedOuter.status!=="validated"||certifiedOuter.guarantee!=="all-admitted-executions"||certifiedOuter.interpretation!=="outer"||
+   failedSure.status!=="validator-rejected"||!failedSure.reason.includes("notAccepted")||
+   requestedScore.status!=="validator-rejected"||!requestedScore.reason.includes("support has no weighted score"))
+   throw Error("native acceptance did not distinguish sure support from weighted objectives");
  const typedMismatch=structuredClone(described);
  typedMismatch.worldDescription.sorts.quantity=[0,1];
  typedMismatch.worldDescription.cells.audit="quantity";

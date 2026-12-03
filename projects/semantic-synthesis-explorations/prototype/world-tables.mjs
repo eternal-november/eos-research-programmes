@@ -49,7 +49,7 @@ function elaborateWorldTables(spec,providers=new Map()){
     const read=Object.keys(op.read).sort(),write=Object.keys(op.write).sort();
     const sample=Object.hasOwn(op,"sample")?op.sample:null;
     if(Object.hasOwn(op,"sample")){
-     need(!linked&&semantics==="weighted"&&Array.isArray(sample)&&sample.length===2&&
+     need(!linked&&Array.isArray(sample)&&sample.length===2&&
        typeof sample[0]==="string"&&sample[0].length&&!Object.hasOwn(op.read,sample[0])&&!Object.hasOwn(op.write,sample[0])&&
        typeof sample[1]==="string"&&type.get(sample[1])?.size!==undefined,"invalid local draw argument at "+where);
     }
@@ -137,11 +137,18 @@ function elaborateWorldTables(spec,providers=new Map()){
    const named=s.joint==="named-draw-product";
    const sources=new Map(),used=new Set();
    if(named){
-    need(semantics==="weighted","named draw composition requires exact masses");
     if(!Object.hasOwn(s,"draws"))holes.push({sort:"joint draw laws",name});
     else{
      need(shape(s.draws)&&Object.keys(s.draws).length>0,"expected a nonempty draw declaration at "+name);
      for(const [id,d] of Object.entries(s.draws)){
+      if(semantics==="support"){
+       need(id.length&&exactKeys(d,["sort","values"])&&typeof d.sort==="string"&&
+        type.get(d.sort)?.size!==undefined&&Array.isArray(d.values)&&d.values.length>0&&
+        new Set(d.values).size===d.values.length&&d.values.every(v=>type.get(d.sort).has(v)),
+        "invalid unweighted draw support at "+name+"."+id);
+       sources.set(id,{sort:d.sort,scale:1n,weights:d.values.map(value=>({value,mass:1n}))});
+       continue;
+      }
       need(id.length&&exactKeys(d,["sort","scale","weights"])&&typeof d.sort==="string"&&
        type.get(d.sort)?.size!==undefined&&natural(d.scale)&&BigInt(d.scale)>0n&&Array.isArray(d.weights),"invalid draw law at "+name+"."+id);
       const domain=type.get(d.sort),seen=new Set(),scale=BigInt(d.scale);

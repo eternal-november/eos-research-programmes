@@ -32,7 +32,12 @@ function validateEmitted(input,image,{lean="lean"}={}){
  if(scores.length!==input.specification.floors?.length)
    return {status:"validator-unavailable",reason:"wrong number of validator scores"};
  // Return the exact image serialized for checking, not a mutable alias.
- return {status:"validated",...(scores.length===1?{value:scores[0]}:{values:scores}),image:JSON.parse(request).image};
+ const imageOut=JSON.parse(request).image;
+ if(input.semantics==="support"){
+   if(scores.some(score=>score!=="0"))return {status:"validator-unavailable",reason:"support verification has no weighted score"};
+   return {status:"validated",guarantee:"all-admitted-executions",interpretation:input.interpretation,image:imageOut};
+ }
+ return {status:"validated",...(scores.length===1?{value:scores[0]}:{values:scores}),image:imageOut};
 }
 
 function buildValidated(input,options){
