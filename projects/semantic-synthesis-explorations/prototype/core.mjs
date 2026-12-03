@@ -47,7 +47,7 @@ function generate(world,source,edgeRules=[],cutGuard) {
  return {root:lower(source,terminal), effects,...(budgets.length?{budgets}:{}),
    ...(cutGuard?{initialGuard:cutGuard}:{})};
 }
-function solve(world,ir,initial,doctrine,semantics) {
+function solve(world,ir,initial,doctrine,semantics,{preserveWitnesses=false}={}) {
  checkObjective(semantics,doctrine);
  const n=doctrine.floors.length,zero=()=>Array(n).fill(0n);
  const add=(a,b)=>a.map((x,i)=>x+b[i]);
@@ -57,6 +57,9 @@ function solve(world,ir,initial,doctrine,semantics) {
  if(!initial.length||initial.some(z=>!valid(z)||z.w===0n))throw Error("invalid initial population");
  if(semantics!=="weighted"&&semantics!=="support")throw Error("unknown transition semantics");
  function insert(A,x) {
+  // The score quotient is valid only when the target does not inspect
+  // the structure of a witness. A later layout must see the alternatives.
+  if(preserveWitnesses){A.push(x);return A;}
   if(A.some(v=>dom(v.value,x.value)))return A;
   return [...A.filter(v=>!dom(x.value,v.value)),x];
  }
@@ -104,6 +107,23 @@ function emit(plan,binding){
  }
  const start=write(plan);return {start,rows};
 }
+// Exact suffix sharing: a row identity is the command address and the
+// complete delivered-event-to-child function. No merge across different
+// domains or optimistic inference about unreachable reports is attempted.
+function emitShared(plan,binding){
+ if(binding.status!=="checked")throw Error("unbound target");
+ const rows=[],index=new Map();
+ function write(t){
+  const exits=t.done?null:Object.entries(t.obs)
+   .sort(([a],[b])=>a<b?-1:a>b?1:0).map(([event,child])=>[event,write(child)]);
+  const address=t.done?null:binding.resolved[t.a], key=JSON.stringify([address,exits]);
+  if(index.has(key))return index.get(key);
+  const id=rows.length;index.set(key,id);
+  rows.push(t.done?{done:true}:{port:address,exits:Object.fromEntries(exits)});
+  return id;
+ }
+ const start=write(plan);return {start,rows};
+}
 function advance(program,n,event){
  const instruction=program.rows[n];
  if(!instruction||instruction.done||!Object.hasOwn(instruction.exits,event))return {status:"outside-contract"};
@@ -133,6 +153,9 @@ function elaborateBindings({domains,equalities=[],requirements={}}){
         holes.length?{status:"ambiguous",holes,lookup}:{status:"checked",lookup};
 }
 function prepareTarget(target,required){
+ const limited=Object.hasOwn(target,"maxRows");
+ if(limited&&(!Number.isSafeInteger(target.maxRows)||target.maxRows<0))
+  return {status:"invalid-target",reason:"expected a nonnegative exact instruction row bound"};
  const ports=target.ports.filter(p=>p.kind==="command").map((p,i)=>({...p,id:i}));
  const domains=Object.fromEntries(required.map(n=>[n,ports.filter(p=>p.op===n).map(p=>p.id)]));
  const requirements=Object.fromEntries(required.map(n=>[n,{sort:"target-port",direction:"command",worldOperation:n}]));
@@ -140,18 +163,34 @@ function prepareTarget(target,required){
  if(found.status!=="checked")return {status:"unresolved",holes:found.holes};
  const resolved=Object.fromEntries(required.map(n=>[n,ports[found.lookup[n]].address]));
  if(new Set(Object.values(resolved)).size!==Object.keys(resolved).length)return {status:"unresolved",holes:[{requires:{sort:"unambiguous physical address"}}]};
- return {status:"checked",resolved};
+ return {status:"checked",resolved,...(limited?{maxRows:target.maxRows}:{})};
 }
 
 function compileController({world,source,initial,doctrine,target,semantics,interpretation,edgeRules,cutGuard}){
  const reasoning=generate(world,source,edgeRules,cutGuard);
  const binding=prepareTarget(target,[...new Set(reasoning.effects.map(x=>x.name))]);
  if(binding.status!=="checked")return binding;
+ const limited=Object.hasOwn(binding,"maxRows");
+ if(limited)reasoning.realization={kind:"instruction-row-limit",layout:"exact-suffix-sharing",maxRows:binding.maxRows};
  let choices;
- try{choices=solve(world,reasoning,initial,doctrine,semantics);}catch(e){if(e instanceof UnsupportedObjective)return e.result();throw e;}
+ try{choices=solve(world,reasoning,initial,doctrine,semantics,{preserveWitnesses:limited});}catch(e){if(e instanceof UnsupportedObjective)return e.result();throw e;}
  if(!choices.plan)return {status:interpretation==="exact"&&!choices.blocked.length?"unrealizable-within-source":"uncertified",reasoning,candidates:choices.front.length,
    ...(choices.blocked.length?{blocked:choices.blocked}:{})};
- return {status:"emitted",reasoning,plan:choices.plan,program:emit(choices.plan.tree,binding),candidates:choices.front.length};
+ if(!limited)return {status:"emitted",reasoning,plan:choices.plan,program:emit(choices.plan.tree,binding),candidates:choices.front.length};
+ const passing=choices.front.filter(candidate=>candidate.value.every((v,i)=>v>=doctrine.floors[i]));
+ let best, smallestPassingRows=Infinity;
+ for(const plan of passing){
+  const program=emitShared(plan.tree,binding);
+  smallestPassingRows=Math.min(smallestPassingRows,program.rows.length);
+  if(program.rows.length>binding.maxRows)continue;
+  const strict=!best||plan.value.some((v,i)=>v>best.plan.value[i]);
+  if(!best||(strict&&plan.value.every((v,i)=>v>=best.plan.value[i]))||
+     (plan.value.every((v,i)=>v===best.plan.value[i])&&program.rows.length<best.program.rows.length))best={plan,program};
+ }
+ if(!best)return {status:interpretation==="exact"&&!choices.blocked.length?"no-realization-in-exact-suffix-layout":"uncertified",
+   reasoning,smallestPassingRows,candidates:choices.front.length,
+   ...(choices.blocked.length?{blocked:choices.blocked}:{})};
+ return {status:"emitted",reasoning,...best,candidates:choices.front.length};
 }
 const sq=(...terms)=>({op:"seq",terms});
 const act=name=>({op:"act",name});

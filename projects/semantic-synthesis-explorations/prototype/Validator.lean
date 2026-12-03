@@ -105,6 +105,7 @@ structure DeliveryRule where
 structure Target where
   commandForAddress : String → Option Command
   delivery : Command → Report → Option DeliveryRule
+  maxRows : Option Nat := none
 
 -- Deliveries are counted in completed command cuts. The queue is part of the
 -- execution history, never a world cell the source or controller can inspect.
@@ -142,7 +143,7 @@ structure Trace where
 inductive Failure where
   | missingCode | wrongCommand | nonterminal | notAccepted
   | missingWorld | invalidKernel | missingReport | badBranch
-  | threshold | cutInvariant
+  | threshold | cutInvariant | targetStorageExceeded
   deriving Repr, BEq
 
 structure Subrun where
@@ -198,9 +199,19 @@ def groupValues (spec : Contract) (branches : List (Atom × List Trace)) : List 
 def floorsMet (values floors : List Int) : Bool :=
   values.length == floors.length && (values.zip floors).all (fun (v,f) => v ≥ f)
 
+def imageFitsTarget (target : Target) (image : Image) : Prop :=
+  match target.maxRows with
+  | none => True
+  | some n => image.rows.size ≤ n
+
+def imageFitsTargetB (target : Target) (image : Image) : Bool :=
+  match target.maxRows with
+  | none => true
+  | some n => image.rows.size ≤ n
+
 def Validated (world : World) (target : Target) (image : Image)
     (spec : Contract) (initial : List Atom) (value : List Int) : Prop :=
-  initial ≠ [] ∧ (∀ a ∈ initial, a.mass > 0) ∧ groupsAdmitted spec initial = true ∧
+  imageFitsTarget target image ∧ initial ≠ [] ∧ (∀ a ∈ initial, a.mass > 0) ∧ groupsAdmitted spec initial = true ∧
   ∃ branches : List (Atom × List Trace), branches.map Prod.fst = initial ∧
     (∀ p ∈ branches, CompleteAt world target image spec spec.source image.start p.1 p.2) ∧
     value = groupValues spec branches ∧ floorsMet value spec.floors = true
@@ -294,6 +305,13 @@ def observe (world : World) (target : Target) (image : Image) (spec : Contract)
 def validateCertified (world : World) (target : Target) (image : Image)
     (spec : Contract) (initial : List Atom) :
     Except Failure {v : List Int // Validated world target image spec initial v} := do
+  let fits ← if ok : imageFitsTargetB target image = true then
+    pure (⟨(),by
+      cases h : target.maxRows with
+      | none => simp [imageFitsTarget,h]
+      | some n => simpa [imageFitsTarget,imageFitsTargetB,h] using ok⟩ :
+      {_u : Unit // imageFitsTarget target image})
+    else throw .targetStorageExceeded
   if hgroups : groupsAdmitted spec initial = true then
     if hnonempty : initial ≠ [] then
       if hpositive : (initial.all fun a => 0 < a.mass) = true then
@@ -301,7 +319,7 @@ def validateCertified (world : World) (target : Target) (image : Image)
         let value := groupValues spec branches.val
         if hfloor : floorsMet value spec.floors = true then
           pure ⟨value,by
-            refine ⟨hnonempty, ?_, hgroups, branches.val, branches.property.1, branches.property.2, rfl, hfloor⟩
+            refine ⟨fits.property, hnonempty, ?_, hgroups, branches.val, branches.property.1, branches.property.2, rfl, hfloor⟩
             intro a ha
             have h := (List.all_eq_true.mp hpositive) a ha
             exact of_decide_eq_true h⟩
@@ -871,7 +889,22 @@ def DeliveryDenotes (j : String × Json) (entry : Command × List (Report × Del
     distinctNames (entry.2.map Prod.fst) = true ∧
     ∀ p ∈ wires, WireReportDenotes p.1 p.2
 
+def StorageDenotes (j : Json) (bound : Option Nat) : Prop :=
+  match jitem j "maxRows" with
+  | .error _ => bound = none
+  | .ok v => ∃ n, v.getNat? = .ok n ∧ n ≤ 9007199254740991 ∧ bound = some n
+
+def parseStorage (j : Json) : Decode {bound // StorageDenotes j bound} := do
+  match h : jitem j "maxRows" with
+  | .error _ => pure ⟨none,by simp [StorageDenotes,h]⟩
+  | .ok v =>
+    let n ← parsed v.getNat?
+    if hn : n.val ≤ 9007199254740991 then
+      pure ⟨some n.val, by simpa [StorageDenotes,h] using (show ∃ k, v.getNat? = .ok k ∧ k ≤ 9007199254740991 ∧ some n.val = some k from ⟨n.val,n.property,hn,rfl⟩)⟩
+    else throw "instruction row bound outside exact range"
+
 def TargetDenotes (j : Json) (target : Target) : Prop :=
+  StorageDenotes j target.maxRows ∧
   ∃ (ports : List (Json × (String × Command))) (delivery : List ((String × Json) × (Command × List (Report × DeliveryRule)))),
     (jitem j "ports").bind jarray = .ok (ports.map Prod.fst) ∧
     distinctNames ((ports.map Prod.snd).map Prod.fst) = true ∧
@@ -884,6 +917,7 @@ def TargetDenotes (j : Json) (target : Target) : Prop :=
       (byName (delivery.map Prod.snd) cmd).bind fun wires => byName wires raw
 
 def parseTarget (j : Json) : Decode {t // TargetDenotes j t} := do
+  let storage ← parseStorage j
   let ports ← parsed ((jitem j "ports").bind jarray)
   let addresses ← collect (R := PortDenotes) ports.val fun p => do
     match hk : jtext p "kind" with
@@ -914,9 +948,9 @@ def parseTarget (j : Json) : Decode {t // TargetDenotes j t} := do
           refine ⟨rfl,decoded.val,?_,rfl,complete,decoded.property.2⟩
           rw [decoded.property.1]; exact rules.property⟩
       else throw "ambiguous delivery"
-    pure ⟨{commandForAddress:=byName actual,delivery:=fun cmd raw =>
+    pure ⟨{commandForAddress:=byName actual,maxRows:=storage.val,delivery:=fun cmd raw =>
         (byName (deliveries.val.map Prod.snd) cmd).bind fun wires => byName wires raw}, by
-      refine ⟨addresses.val,deliveries.val,?_,unique.1,unique.2,addresses.property.2,
+      refine ⟨storage.property,addresses.val,deliveries.val,?_,unique.1,unique.2,addresses.property.2,
         ?_,deliveries.property.2,fun _ => rfl,fun _ _ => rfl⟩
       · rw [addresses.property.1]; exact ports.property
       · rw [deliveries.property.1]; exact records.property⟩

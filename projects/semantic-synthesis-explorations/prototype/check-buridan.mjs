@@ -203,6 +203,35 @@ if(buildChecked(cut).status!=="unrealizable-within-source"||
    buildChecked(absentCutField).status!=="unresolved")
  throw Error("source invariant shed positive mass or invented a world field");
 
+// The world, reports and source are identical in both target runs. Only
+// the resident row limit changes. Enumerate the four source-level policies
+// independently; their row counts follow from this fixed interface's shape.
+const rowInput=maxRows=>{
+ const input=structuredClone(described);
+ input.specification.floors=["1300"];
+ input.target.maxRows=maxRows;
+ return input;
+};
+const small=rowInput(5), roomy=rowInput(7);
+const compact=buildChecked(small), room=buildChecked(roomy);
+const directRows=Object.entries(direct.inspectFirst).map(([decisions,score])=>({
+ decisions, score, rows:decisions[0]===decisions[1]?5:7
+}));
+const matchedBest=limit=>Math.max(...directRows.filter(x=>x.rows<=limit).map(x=>x.score));
+const roomyReplay=enumerate(room.image,null,framed), compactReplay=enumerate(compact.image,null,framed);
+const compactForHighFloor=structuredClone(small);
+compactForHighFloor.specification.floors=["1601"];
+const misses=buildChecked(compactForHighFloor);
+if(room.status!=="emitted"||compact.status!=="emitted"||room.image.rows.length!==7||compact.image.rows.length!==5||
+   room.claimed[0]!=="1843"||compact.claimed[0]!=="1330"||
+   roomyReplay.successes!==matchedBest(7)||compactReplay.successes!==matchedBest(5)||
+   checkInstalled(roomy,room).status!=="verified-relative-to-premises"||
+   checkInstalled(small,compact).status!=="verified-relative-to-premises"||
+   checkInstalled(small,{...room,receipt:compact.receipt}).status!=="target-storage-exceeded"||
+   misses.status!=="no-realization-in-exact-suffix-layout"||misses.smallestPassingRows!==7)
+ throw Error("planning discarded a valid smaller realization or accepted one that cannot be installed");
+console.log(JSON.stringify({targetRows:{roomy:roomyReplay.successes,compact:compactReplay.successes,matched:directRows}}));
+
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
  const vector=validateEmitted(lowerBoth,bothImage.image,options);
@@ -257,6 +286,15 @@ if(process.argv.includes("--validated")){
  if(cutRejected.status!=="validator-rejected"||!cutRejected.reason.includes("cutInvariant")||
    observedInvariant.status!=="validated"||observedInvariant.value!=="1843")
    throw Error("independent validation did not check the authored cut restriction");
+ const tooLarge=validateEmitted(small,room.image,options);
+ const compactOK=buildValidated(small,options);
+ const padding=structuredClone(compact.image);padding.rows.push({done:true});
+ const padNo=validateEmitted(small,padding,options);
+ if(tooLarge.status!=="validator-rejected"||!tooLarge.reason.includes("targetStorageExceeded")||
+   padNo.status!=="validator-rejected"||!padNo.reason.includes("targetStorageExceeded")||
+   compactOK.status!=="validated"||compactOK.value!=="1330"||
+   enumerate(compactOK.image,null,framed).successes!==1330)
+   throw Error("independent gate ignored the resident row budget");
  const typedMismatch=structuredClone(described);
  typedMismatch.worldDescription.sorts.quantity=[0,1];
  typedMismatch.worldDescription.cells.audit="quantity";
