@@ -1,7 +1,8 @@
 import {buildValidated,validateEmitted} from "./validated-build.mjs";
 import {readFileSync} from "node:fs";
 import {buildChecked,checkInstalled} from "./verify-installed.mjs";
-import {compileController} from "./core.mjs";
+import {compileController,generate} from "./core.mjs";
+import {deriveEventPullback} from "./event-pullback.mjs";
 import {request,enumerate,manufactureBindings,manufactureWorld} from "./buridan.mjs";
 const ip=request("inspect","paint",1601n),pi=request("paint","inspect",1601n);
 const x=compileController(ip), y=compileController(pi),bestSwapped=compileController({...pi,doctrine:{...pi.doctrine,floors:[0n]}});
@@ -15,6 +16,34 @@ const badRow=x.program.rows.slice(), original=badRow[x.program.start];
 const exits={...original.exits}; delete exits.bad;
 badRow[x.program.start]={...original,exits};
 if(enumerate({...x.program,rows:badRow}).status!=="outside-contract")throw Error("generated branch bypassed");
+
+// Apply the generated events to two fixed contingent continuations without
+// invoking search. The source replay separately checks both fixed policies.
+function fixedContinuationScore(reasoning,input,disposition){
+ function backward(node,population,seen){
+   if(node.kind==="terminal")
+    return population.reduce((score,{state})=>score+state.w*input.doctrine.score(state.x),0n);
+   if(node.kind==="alternatives"){
+    const selected=node.terms.length===1?node.terms[0]:
+     node.terms.find(term=>term.name===disposition[seen]);
+    if(!selected)throw Error("not an authored continuation");
+    return backward(selected,population,seen);
+   }
+   const step=deriveEventPullback(input.world,node,input.semantics,1);
+   const answer=step(population,(report,next)=>backward(node.next,next,node.name==="inspect"?report:seen),
+    family=>family.reduce((score,[,value])=>score+value,0n));
+   if(answer.status!=="applied")throw Error("could not apply generated transformer");
+   return answer.value;
+ }
+ return backward(reasoning.root,input.initial.map(state=>({state,remaining:[]})),undefined);
+}
+const fixedWorldReasoning=generate(ip.world,ip.source);
+const fixedScores=[{bad:"reject",ok:"ship"},{bad:"ship",ok:"ship"}]
+ .map(rule=>fixedContinuationScore(fixedWorldReasoning,ip,rule));
+if(fixedScores[0]!==BigInt(direct.inspectFirst.rs)||
+   fixedScores[1]!==BigInt(direct.inspectFirst.ss)||fixedScores[0]===fixedScores[1])
+ throw Error("generated backward operation did not transport the distinct continuations");
+
 const simple=direct.inspectFirst.ss;
 if(simple>=1601||first.successes<=simple)throw Error("trivial baseline");
 console.log(JSON.stringify({publishedAuthoredOrder:first,matchedPaintFirst:second,publishedThresholdReordered:y.status,matchedEnumeration:direct,removedBranch:"rejected"}));

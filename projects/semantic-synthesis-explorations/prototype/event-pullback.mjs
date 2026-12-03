@@ -1,0 +1,41 @@
+import {checkEdgeRules,takeEdge} from "./edge-rules.mjs";
+
+function finiteAtom(z,groups){
+ return Number.isInteger(z.g)&&z.g>=0&&z.g<groups&&typeof z.w==="bigint"&&z.w>=0n;
+}
+
+// Interpret a generated event as a backward operation on the current
+// information state. Its continuation receives a whole population for each
+// delivered report. The supplied combination interprets those results; the
+// pullback itself does not choose a command or search for a policy.
+function deriveEventPullback(world,event,semantics,groups){
+ if(event.kind!=="event"||!Object.hasOwn(world.ops,event.name))
+  throw Error("expected a generated event bound to a primitive");
+ if(semantics!=="weighted"&&semantics!=="support")throw Error("unknown transition semantics");
+ const outcomes=world.ops[event.name],valid=z=>finiteAtom(z,groups);
+ return (information,post,combine)=>{
+   if(!information.length||information.some(({state})=>!valid(state)||state.w===0n))
+    throw Error("invalid current population");
+   const byReport=new Map();
+   for(const {state:z,remaining} of information){
+     const rows=outcomes.call(world.ops,takeEdge(z).state);
+     if(rows===null||rows===undefined)return {status:"disabled"};
+     if(!Array.isArray(rows)||rows.length===0)throw Error("enabled primitive has no declared outcomes");
+     if(rows.some(([o,q])=>typeof o!=="string"||!valid(q)||q.g!==z.g))throw Error("invalid observation outcome");
+     if(semantics==="weighted"&&rows.reduce((a,[,q])=>a+q.w,0n)!==z.w)
+      throw Error("transition loses or invents mass");
+     if(semantics==="support"&&rows.some(([,q])=>q.w!==z.w))
+      throw Error("support outcome changes witness weight");
+     for(const [o,q] of rows){
+       if(q.w===0n)continue;
+       const edge=takeEdge(q),next=checkEdgeRules(event.obligations,edge.evidence,z,edge.state,remaining);
+       if(next.status)return {status:"unjustified",reason:next};
+       if(!byReport.has(o))byReport.set(o,[]);
+       byReport.get(o).push({state:edge.state,remaining:next.remaining});
+     }
+   }
+   return {status:"applied",value:combine([...byReport].map(([report,b])=>[report,post(report,b)]))};
+ };
+}
+
+export {deriveEventPullback,finiteAtom};
