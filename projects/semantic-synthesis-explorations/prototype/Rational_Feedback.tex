@@ -1,0 +1,159 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\title{Causal synthesis of rational command arguments}
+\author{}
+\begin{document}
+\maketitle
+
+\section{A numeric target without state feedback}
+A finite sequence of target phases has fixed native addresses and
+rational argument and report spaces. The initial relation \(I(x,y_0)\)
+and phase law \(R_t(x,a,x',y')\) are given by finite Boolean
+combinations of affine comparisons with rational coefficients. The
+state \(x\) is hidden and retains all latent state needed by these
+laws. At phase \(t\), the controller sees only
+\[
+h_t=(y_0,a_0,y_1,\ldots,a_{t-1},y_t)
+\]
+and issues \(a_t\). The environment resolves an admitted transition
+with its jointly specified \(x'\) and actual next report \(y'\).
+The source supplies allowed arguments \(A_t(h,a)\), a hard predicate
+\(Q_t(x,a,x',y')\) on each phase and the terminal goal \(G(x)\).
+No execution is entitled to read hidden states. Nonblocking is a
+requirement even if other compatible hidden states do have a transition.
+
+Affine relations form a relational semantics with composition by
+existential projection of the joint pullback. Their predicate
+doctrine uses inverse image and quantifiers along typed projections.
+The projection variable eliminated for reasoning is not a port
+available to execution. Below \(K=\mathbb Q\) or \(K=\mathbb R\) is
+fixed throughout the semantics; the installed interface uses only
+exactly encoded rationals. Phase count is finite and not a
+wall-clock bound. No stochastic weights, timing failures,
+pre-command autonomous event or intermediate continuous trajectory
+is inferred from these phase relations.
+
+\section{Exact backward construction}
+Set \(H_0(y_0,x)=I(x,y_0)\) and
+\[
+H_{t+1}(h\!\cdot\!a\!\cdot\!y',x')=
+  \exists x\,\bigl(H_t(h,x)\land R_t(x,a,x',y')\bigr),
+\qquad D_t(h)=\exists x\,H_t(h,x).
+\]
+Do not remove unsafe prefixes from \(H_t\). Define
+\[
+\begin{aligned}
+W_N(h)&=D_N(h)\land\forall x\,(H_N(h,x)\Rightarrow G(x)),\\
+F_t(h,a)&=A_t(h,a)
+ \land\forall x\bigl(H_t(h,x)\Rightarrow
+           \exists x',y'\,R_t(x,a,x',y')\bigr)\\
+ &\quad{}\land\forall x,x',y'\bigl(
+      H_t(h,x)\land R_t(x,a,x',y')\Rightarrow
+      Q_t(x,a,x',y')\land W_{t+1}(h\!\cdot\!a\!\cdot\!y')\bigr),\\
+W_t(h)&=D_t(h)\land\exists a\,F_t(h,a).
+\end{aligned}
+\]
+Require a nonempty initial relation and \(D_0\subseteq W_0\).
+
+\begin{theorem}
+For this declared finite exact support semantics, the root test holds
+if and only if a deterministic causal controller can meet the source
+conditions. Where it holds a controller exists with finitely many
+rational affine calculations and linear tests. This does not bound
+the bit lengths of runtime input and arithmetic.
+\end{theorem}
+\begin{proof}
+At any reached history of a causal controller, the compatible states
+in \(H_t\) are exactly the states possible under its earlier moves:
+all witnesses for a given history have the same observations and the
+same earlier issued arguments. Thus an arbitrary successful policy
+has to choose one argument common to the entire fiber \(H_t(h,-)\).
+For that argument the enabledness and safety clauses are necessary,
+and continuing successfully on every possible next report is
+necessary. Starting from the terminal predicate, backward induction
+proves necessity of the root test. Conversely select one argument
+in \(F_t\) for each viable history. At each actual cut it is legal
+and enabled at every compatible state. Every admitted transition is
+safe and yields another viable history; finite induction concludes
+with the terminal predicate. The existence test rejects an empty
+initial relation as absence of a control problem rather than
+vacuously certifying an image.
+\end{proof}
+
+Quantifier elimination preserves the class of comparisons in the
+definitions. In disjunctive normal form, an existential coordinate
+can be eliminated by exact Fourier--Motzkin: keep its
+zero-coefficient rows and pair every lower bound with every upper
+bound, making their comparison strict if either bound is strict.
+One-sided bounds impose no comparison for the eliminated coordinate.
+For a nonempty one-dimensional fiber take the midpoint of active
+extrema, the one-sided extremum plus or minus one as appropriate,
+or zero if unconstrained. A tie between extrema is feasible only
+at a closed endpoint. The generator can enumerate all candidate
+pairs and test each chosen affine expression by substitution in
+the exact rows. For vector arguments, choose a prefix in the
+projection admitting all remaining coordinates, and extend in order.
+Independently solving the marginal projections for different
+coordinates would not establish that their tuple is legal. With
+priority among guards the result is finite and piecewise affine,
+possibly discontinuous. Rational presentations support the same
+closed formula decisions over \(K=\mathbb Q\) and \(K=\mathbb R\);
+a quantized or mixed real-input/rational-action target is a different
+interpretation.
+
+\section{Independent acceptance of the executable}
+Given a proposed image, reconstruct the original closed-loop trace
+relation, including the actual priority of image guards and its
+equalities between selected affine arguments and issued parameters.
+Check that no reachable trace is uncovered, issues a forbidden or
+disabled command, violates a phase predicate, or reaches a bad
+terminal state. Verify enabledness at every reachable concrete
+state by recomputing the exact domain of the authored \(R_t\);
+checking only complete paths would miss a reachable deadlock.
+The verifier does not use the synthesis winning regions. It does
+share the exact Boolean and projection kernel. In particular a
+one-way derivation of valid projected inequalities is insufficient
+to show a successor exists; the enabledness computation uses the
+complete projection rule and its reconstruction argument.
+
+For each conjunction in a bad-path condition, the checker replays
+a nonnegative linear combination of original rows that cancels all
+variables and proves a contradictory constant inequality. A
+strict conclusion requires a strictly positive multiplier on a
+strict premise. Any computation limit yields unresolved rather
+than making an empty or unrepresented system pass. Under an outer
+approximation native nonblocking would still need its own premise:
+spurious transitions can be the only apparent successors.
+The native stream evaluates accepted guard and affine terms on
+exact user-supplied device replies and issues the certified address
+and rational arguments. It assumes the driver conforms to the
+authored law, rather than authenticating reports or enforcing
+precision in a physical device.
+
+\section{What is reused and what is established}
+A direct baseline eliminates hidden states from the prefix
+constraints and uses the alternating quantified linear arithmetic
+game over actual reports and issued arguments, with constraints
+on every possible prefix. This kind of strategy synthesis is
+established by \href{https://www.cs.toronto.edu/~azadeh/resources/papers/popl18.pdf\#page=8}
+{Farzan and Kincaid, Sections 3--4}. Guarded affine witness extraction
+and midpoint choices are used in
+\href{https://oar.princeton.edu/bitstream/88435/pr1zk2n/1/EffectiveFunc.pdf}
+{Fedyukovich, Gurfinkel and Gupta, Sections 3--4}.
+The implementation contribution is a source-to-native-parameter
+path with a separate check of the original semantics, not a
+new linear arithmetic solver or demonstrated speed advantage.
+Failure of the exact, uncapped root formula is about this
+causal policy class in the supplied model. It is not evidence for
+unmodeled impossibility, and a proof-only environmental witness
+does not imply one actual adversary schedule defeating every
+different candidate.
+
+Run \texttt{node check-rational-feedback.mjs} for structural
+conformance of exact coefficients, support, guard boundaries,
+nonblocking, and parameter dispatch. These checks are not hardware
+validation, independent domain transfer, or mechanization of the
+written proof.
+\end{document}
