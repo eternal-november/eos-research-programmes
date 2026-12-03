@@ -78,7 +78,10 @@ const sorts={flag:[false,true],num:Array.from({length:13},(_,i)=>i),mode:["send"
 const mapping={bool:"flag",int:"num",text:"mode"};
 const dispatchReads={used:"int",mark:"int",bad:"bool",open:"bool",callSteps:"int"};
 const dispatchWrites={completed:"bool",mode:"text",ordinaryDone:"int"};
-const rawDispatch={},registry=new Map([["reservation",callProvider.provider]]);
+let callQueries=0;
+const rawDispatch={},registry=new Map([["reservation",{...callProvider.provider,analyze(q){
+ callQueries++;return callProvider.provider.analyze(q);
+}}]]);
 for(const name of choices){
  const id="dispatch:"+name;
  rawDispatch[name]={read:portsTo(dispatchReads,mapping),write:portsTo(dispatchWrites,mapping),
@@ -108,6 +111,12 @@ for(const [problem,expected] of [[encoded,good],[{...encoded,specification:wider
     JSON.stringify(candidate.image)!==JSON.stringify(expected.image))
   throw Error("composed checked call changed the independently replayed outer controller");
 }
+const noCallProofs=new Map(registry);
+noCallProofs.set("reservation",{...registry.get("reservation"),analyze:()=>null});
+const blockedCall=buildChecked({...encoded,worldProviders:noCallProofs});
+if(callQueries===0||blockedCall.status!=="uncertified"||
+   !blockedCall.blocked.some(x=>x.status==="missing-evidence"&&x.obligation.operation==="fulfil"))
+ throw Error("the caller did not depend on checked evidence from the sealed call");
 const outOfScope={...encoded,initial:[{...initial,x:{...initial.x,used:1}}]};
 const wrongRevision=structuredClone(encoded.worldDescription);
 wrongRevision.modules.reservation.invoke.provider.revision+=":different";

@@ -73,17 +73,25 @@ function exportInvocationComponent(input,artifact,{revision,entrySorts,returnSor
     return outside("checked entry or return outside declared call interface");
  }
  const measure="modeled-command-cost", contract="logical-command-cost/v1", localOperation="invoke";
+ const lookup=data=>{
+   const x=Object.fromEntries(entryKeys.map(k=>[k,data[k]]));
+   const entry=Object.fromEntries(argKeys.map(k=>[k,({x,g:0,w:1n})[k]]));
+   return call.invoke(entry);
+ };
  return {status:"exported",operation:localOperation,receipt:call.receipt,provider:{
    revision,semantics:"support",read:{...entrySorts},write:{...returnSorts,[countSlot]:"int"},
    effects:{[measure]:{revision,contract,before:entryKeys.map(k=>[k]),after:[[countSlot]]}},
    run(data){
-     const x=Object.fromEntries(entryKeys.map(k=>[k,data[k]]));
-     const entry=Object.fromEntries(argKeys.map(k=>[k,({x,g:0,w:1n})[k]]));
-     const rows=call.invoke(entry);
-     return rows?.map(([label,z])=>({label,
-      patch:Object.fromEntries([...returnKeys.map(k=>[k,z.x[k]]),[countSlot,z.elapsed]]),
-      edgeEvidence:{[measure]:{operation:localOperation,measure,contract,revision,
-       at:[...entryKeys.map(k=>data[k]),z.elapsed],lo:z.elapsed,hi:z.elapsed}}}))??null;
+     return lookup(data)?.map(([label,z])=>({label,
+      patch:Object.fromEntries([...returnKeys.map(k=>[k,z.x[k]]),[countSlot,z.elapsed]])}))??null;
+   },
+   analyze(request){
+     if(request.measure!==measure||request.operation!==localOperation||request.contract!==contract||request.revision!==revision||
+        request.before.length!==entryKeys.length||request.after.length!==1)return null;
+     const data=Object.fromEntries(entryKeys.map((k,i)=>[k,request.before[i]]));
+     const count=request.after[0];
+     if(!lookup(data)?.some(([,z])=>z.elapsed===count))return null;
+     return {operation:localOperation,measure,contract,revision,at:[...request.before,count],lo:count,hi:count};
    }
  }};
 }

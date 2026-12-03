@@ -82,10 +82,11 @@ function elaborateWorldTables(spec,providers=new Map()){
       holes.push({sort:"primitive interpretation",module,op:name,semantics,id:request.id});
       return [name,{}];
      }
-     need(typeof supplied.run==="function"&&exactKeys(supplied.read,read)&&exactKeys(supplied.write,write)&&
+     need(typeof supplied.run==="function"&&(!Object.hasOwn(supplied,"analyze")||typeof supplied.analyze==="function")&&
+      exactKeys(supplied.read,read)&&exactKeys(supplied.write,write)&&
       read.every(k=>supplied.read[k]===type.get(op.read[k]).base)&&
       write.every(k=>supplied.write[k]===type.get(op.write[k]).base),"provider interface mismatch at "+where);
-     return [name,{read,write,effects:supplied.effects,run:data=>{
+     return [name,{read,write,effects:supplied.effects,analyze:supplied.analyze,run:data=>{
        need(argumentsFit(data),"arguments outside provider domain at "+where);
        const rows=supplied.run(data);
        if(rows===null)return null;

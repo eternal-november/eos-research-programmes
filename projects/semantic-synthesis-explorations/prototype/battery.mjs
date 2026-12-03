@@ -35,7 +35,7 @@ function runODE(program,load,packs,noise,decode=String, voltage={normal:3,servic
 }
 const minimumVoltage="terminal-voltage-min";
 const enclosureContract="thevenin-hold-enclosure/v1";
-function batteryPresentation(LOAD,{checkLegacyFloor=true,renameCells={}}={}){
+function batteryPresentation(LOAD,{checkLegacyFloor=true,renameCells={},evidenceMode="eager",onEvidenceRequest}={}){
  const revision="stationary-supply/v1/load:"+LOAD;
  const actions=["bg","idle","strongA","strongB","weakA","weakB","serveA","serveB"];
  function onePack(action,index){
@@ -45,29 +45,43 @@ function batteryPresentation(LOAD,{checkLegacyFloor=true,renameCells={}}={}){
   const effects=active&&(probe||serve||bg)?{[minimumVoltage]:{
    contract:enclosureContract,revision,before:[["health"],["p"],["q"]],after:[]
   }}:{};
-  return {read:["health","p","q"],write:["p","q"],effects,run(v){
-   const current=active?(serve?2.5:bg?LOAD:probe?(action.startsWith("strong")?1.8:.8):0):0;
-   const p=[.49*v.p[0]+.49*.118*current,.51*v.p[1]+.51*.122*current],q=v.q-current;
+  const current=active?(serve?2.5:bg?LOAD:probe?(action.startsWith("strong")?1.8:.8):0):0;
+  const update=p=>[.49*p[0]+.49*.118*current,.51*p[1]+.51*.122*current];
+  const resistance=h=>index===h?[.099,.101]:[.249,.251];
+  const makeClaim=(health,p,q)=>{
+   const rs=resistance(health), next=update(p);
+   return {contract:enclosureContract,operation:action,measure:minimumVoltage,revision,
+     at:[health,p,q],
+     lo:3.598-rs[1]*current-Math.max(p[1],next[1]),
+     hi:3.602-rs[0]*current-Math.max(p[0],next[0])};
+  };
+  const analyzer=evidenceMode==="query"&&Object.hasOwn(effects,minimumVoltage)?{
+   analyze(request){
+    onEvidenceRequest?.(request);
+    if(request.measure!==minimumVoltage||request.operation!==action||request.contract!==enclosureContract||request.revision!==revision)return null;
+    return makeClaim(...request.before);
+   }}:{};
+  return {read:["health","p","q"],write:["p","q"],effects,...analyzer,run(v){
+   const p=update(v.p),q=v.q-current;
    if(q< -1e-12)return null;
    const patch={p,q};
    if(!active||(!probe&&!serve&&!bg))return [{patch,label:"null"}];
-   const rs=index===v.health?[.099,.101]:[.249,.251];
-   const lo=3.598-rs[1]*current-Math.max(v.p[1],p[1]);
-   const hi=3.602-rs[0]*current-Math.max(v.p[0],p[0]);
-   const edgeEvidence={[minimumVoltage]:{contract:enclosureContract,operation:action,measure:minimumVoltage,revision,
-     at:[v.health,v.p,v.q],lo,hi}};
-   if(checkLegacyFloor&&lo<(serve?3.15:3))return null;
-   if(!probe)return [{patch,label:"null",edgeEvidence}];
+   const claim=checkLegacyFloor||evidenceMode==="eager"?makeClaim(v.health,v.p,v.q):null;
+   if(checkLegacyFloor&&claim.lo<(serve?3.15:3))return null;
+   const evidence=evidenceMode==="eager"?{edgeEvidence:{[minimumVoltage]:claim}}:{};
+   if(!probe)return [{patch,label:"null",...evidence}];
+   const rs=resistance(v.health);
    const vmin=3.598-rs[1]*current-p[1]-.11,vmax=3.602-rs[0]*current-p[0]+.11;
    const cut=action.startsWith("strong")?3.18:3.41;
-   return [...(vmin<cut?[{patch,label:"low",edgeEvidence}]:[]),...(vmax>=cut?[{patch,label:"high",edgeEvidence}]:[])];
+   return [...(vmin<cut?[{patch,label:"low",...evidence}]:[]),...(vmax>=cut?[{patch,label:"high",...evidence}]:[])];
   }};
  }
  const worldProviders=new Map();
  const pack=Object.fromEntries([["A",0],["B",1]].map(([k,i])=>[k,Object.fromEntries(actions.map(a=>{
    const law=onePack(a,i),id="thevenin:"+k+":"+a;
-   const providerRevision=revision+(checkLegacyFloor?"/legacy-floor":"/source-floor");
+   const providerRevision=revision+(checkLegacyFloor?"/legacy-floor":"/source-floor")+(evidenceMode==="query"?"/demand":"");
    worldProviders.set(id,{revision:providerRevision,semantics:"support",run:law.run,effects:law.effects,
+    ...(law.analyze?{analyze:law.analyze}:{}),
     read:{health:"int",p:"closed-real-interval",q:"real"},write:{p:"closed-real-interval",q:"real"}});
    return [a,{provider:{id,revision:providerRevision},read:{health:"pack",p:"interval",q:"amount"},
     write:{p:"interval",q:"amount"}}];
