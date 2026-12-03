@@ -2,7 +2,7 @@ import {decodeRunner,runnerStream} from "./sealed-runner.mjs";
 import {advance,prepareTarget} from "./core.mjs";
 import {parseRat,cmp} from "./rational.mjs";
 import {checkNativeLawTransport} from "./native-law-transport.mjs";
-import {checkInstalled,checkWorldRestriction} from "./verify-installed.mjs";
+import {checkCausalTransport,checkInstalled,checkWorldRestriction} from "./verify-installed.mjs";
 
 // This is a host-side guard, outside any target instruction-row budget.
 // Rechecking the original model yields the admitted report tree of this
@@ -74,4 +74,13 @@ function guardedStream(image,delivery,offers,holds=null){
  }
  return {status:"ready",current,receive};
 }
-export {installStream,installRestrictedStream,installNativeLawTransport};
+function installCausalTransport(reference,prior,revised,candidate,comparison){
+ let args;
+ try{args=structuredClone([reference,prior,revised,candidate,comparison]);}
+ catch{return {status:"causal-transport-unresolved",reason:"data-only installation inputs required"};}
+ const proof=checkCausalTransport(...args);
+ if(proof.status!=="verified-causal-transport")return proof;
+ const installed=installStream(args[2],args[3]);
+ return installed.status==="ready"?{...installed,comparison:proof}:installed;
+}
+export {installCausalTransport,installStream,installRestrictedStream,installNativeLawTransport};
