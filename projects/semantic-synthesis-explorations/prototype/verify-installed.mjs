@@ -67,11 +67,11 @@ function buildChecked(input,{solveTable,quotientContexts=false}={}){
  return {status:"emitted",image:built.program,reasoning:{...built.reasoning,...(meta.reasoning.traceObligations?{traceObligations:meta.reasoning.traceObligations}:{})},receipt:meta.received,claimed:built.plan.value.map(String),
    ...(built.deferred?{deferred:built.deferred}:{})};
 }
-function checkInstalled(raw,candidate,{captureCalls=false,diagnose=false}={}){
+function checkInstalled(raw,candidate,{captureCalls=false,diagnose=false,captureDelivery=false}={}){
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
- return checkBoundImage(meta,candidate,{captureCalls,diagnose});
+ return checkBoundImage(meta,candidate,{captureCalls,diagnose,captureDelivery});
 }
-function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,diagnose=false}={}){
+function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,diagnose=false,captureDelivery=false}={}){
  const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
  if(JSON.stringify(meta.received)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
@@ -133,7 +133,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
          calls.push({entry,steps:depth,state:exported});
        }
      }
-     return {value,calls};
+     return {value,calls,...(captureDelivery?{delivery:{pc,done:true}}:{})};
    }
    if(e.kind==="alternatives"){
      const failures=[];
@@ -201,7 +201,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
      }
      return null;
    }
-   let value=zero();const calls=[];
+   let value=zero();const calls=[], frontier=captureDelivery?new Map():null;
    for(const [label,states] of cases){
      if(!validExit(label)){
        remember(extend(trace,e,row,label),"admitted-execution","missing-delivered-branch");
@@ -211,8 +211,9 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
      if(branch===null)return null;
      value=value.map((v,i)=>v+branch.value[i]);
      for(const call of branch.calls)calls.push(call);
+     if(frontier)frontier.set(label,branch.delivery);
    }
-   return {value,calls};
+   return {value,calls,...(frontier?{delivery:{pc,next:Object.fromEntries(frontier)}}:{})};
  }
  let proof;
  try{
@@ -234,7 +235,8 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
      scenarios:values.flatMap((v,i)=>v<doc.floors[i]?[{scenario:i,score:String(v),floor:String(doc.floors[i])}]:[])}
  }: {})};
  if(JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};
- return {status:"verified-relative-to-premises",value:values.map(String),...(captureCalls?{calls:proof.calls}:{})};
+ return {status:"verified-relative-to-premises",value:values.map(String),...(captureCalls?{calls:proof.calls}:{}),
+   ...(captureDelivery?{delivery:proof.delivery}:{})};
 }
 // A continuation is relative to the supplied execution record. Feasibility of
 // that record is checked; this is not authentication of a device transcript.

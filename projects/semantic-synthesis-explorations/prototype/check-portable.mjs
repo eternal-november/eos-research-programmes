@@ -38,7 +38,7 @@ async function play(job,image,driver){
  }
 }
 
-async function checkPortable(model,{score,replay,driver,mutate,rejection}){
+async function checkPortable(model,{score,replay,driver,mutate,rejection,table=false}){
  const root=mkdtempSync(join(tmpdir(),"semantic-portable-"));
  try{
    const job=join(root,"job.json"), image=join(root,"image.json");
@@ -47,7 +47,7 @@ async function checkPortable(model,{score,replay,driver,mutate,rejection}){
    const body=JSON.stringify({worldDescription,specification,target,semantics,interpretation,
      initial:initial.map(a=>({...a,w:String(a.w)}))});
    writeFileSync(job,body+"\n");
-   const result=call(["compile",job]), artifact=result.records[0];
+   const result=call(["compile",job,...(table?["--table"]:[])]), artifact=result.records[0];
    assert.equal(result.code,0,JSON.stringify(result));
    assert.equal(artifact.format,"semantic-synthesis/image/v1");
    assert.deepEqual(artifact.claimed,[String(score)]);
