@@ -42,6 +42,80 @@ A missing branch after an admitted report produces a typed continuation demand a
 
 `node check-proposed-image.mjs` exercises checked values, continuation demands, effect evidence, stale premises, and accepting and running the same proposed image through the portable interface.
 
+## Open controller assemblies with shared effects
+
+An `open-controller-assembly` job verifies **fixed local controllers** against
+one original finite component world. It reuses the existing exact support
+world description and assertion language. It does not wrap each controller
+as a sealed operation, synthesize an assembly, or assume its local certificates
+compose. The [composition argument and checker proof](Open_Controller_Assembly.tex)
+separate those claims; [the independent checker](open-assembly.mjs) explores
+all original shared effects and all declared schedules.
+
+The job has `kind`, `worldDescription`, `initial`, `target` and `specification`.
+Each initial entry is `{x,delivered}`, with one ordered label list per actor.
+The specification is `{invariant,accept,completion}` using the existing
+assertions and `completion: "safety"` or `"sure"`. Safety permits infinite
+execution but rejects nonterminal deadlock; sure additionally rejects
+reachable cycles. Neither adds fairness or a wall-clock bound.
+
+The target is `{actors,protocol,delivery}`. Each actor has an `id` and a
+`ports` object mapping permitted operations to native addresses. The protocol
+has `start` and `rows`; each row has `grants: {actor:nextProtocolRow}` and
+`events: [{name,op,next}]` for uncontrollable native events. Ready actors are
+scheduled externally; an offered command is chosen by that actor's own row.
+An environment event with no native outcome is disabled, not an erased
+possible transition. All enabled events remain in the check.
+
+`delivery[op]` gives `{raw,alternatives}` rows. Each alternative is a whole
+array of `{actor,report,delay}` messages, preserving joint dependence.
+Delay counts subsequent global native-command completions. Old pending
+messages advance before the new tuple is appended; delivered messages retain
+that order. No report of silence or hidden state is added.
+
+The proposal is `{kind: "local-controller-assembly/v1", actors: {id:program}}`.
+A program has `start` and `rows`; each row has `{command,after,on,final}`.
+`command` is a permitted logical operation or `null` (waiting); `after` is
+the row entered at issue, or `null` when waiting. `on` maps actual local
+report labels to rows. A final row issues no command and may react only to
+final rows. Peer reports never drive that actor unless expressly delivered
+to it. Peer commands can run while an earlier report is pending.
+
+```
+node portable.mjs accept JOB PROPOSAL > IMAGE
+node portable.mjs check JOB IMAGE
+node portable.mjs run JOB IMAGE
+node check-open-assembly.mjs --portable
+```
+
+`compile` reports assembly synthesis as unimplemented. `accept` and `check`
+verify the model, not whether the driver can recognize completion. Before
+any dispatch, `run` separately checks that completed-cut state pairs with
+the same initial deliveries and sequence of grants/events and joint deliveries
+agree on quiescence. In particular, a hidden native event may be possible
+on one branch but absent on a terminal branch with the same trace. If so,
+installation is unresolved on this target, even if semantic sure completion
+was verified. Exceeding the independent observation-pair budget is unresolved
+without such a witness. No stop report or observation of silence is inferred.
+
+The installed runtime initially waits for `{"initial":[...]}`. It then lists
+available local addresses and declared uncontrollable event names without
+selecting one. The event names do not assert hidden native enabledness. `{"grant":"actor"}` emits
+that actor's command; `{"event":"name"}` records an externally occurring
+event without emitting a command. The driver replies with
+`{"delivered":[...]}`, ordered by declared actors. Original-law guards reject
+inconsistent input; they neither fabricate reports nor alter local choices.
+The artifact binds the original job bytes and installation snapshots inputs.
+
+The checker handles finite plant sorts, finite local programs and bounded
+report-delay queues for an unbounded number of command steps. It reports an
+exploration budget as unresolved. Missing delivery laws likewise stay open;
+a concrete violation refutes only the proposed assembly. Native commands
+are atomic at these cuts. No overlapping continuous effects, quantitative
+probability claim, distributed deployment, live swap or device validation
+is established. The same finite component interpreter is reused; mixing
+rational, counter or stochastic-runner controllers needs further laws.
+
 ## Unbounded counter safety
 
 The portable profile with `kind: "presburger-counter-safety"` uses a finite

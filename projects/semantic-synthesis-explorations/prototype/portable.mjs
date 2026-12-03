@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {checkOpenAssembly,installOpenAssembly} from "./open-assembly.mjs";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
 import {synthesizeRationalFeedback} from "./rational-feedback-synthesis.mjs";
@@ -10,6 +11,7 @@ import {installStream} from "./installed-stream.mjs";
 import {buildChecked,checkInstalled,checkProposedImage} from "./verify-installed.mjs";
 
 const format="semantic-synthesis/image/v1", rationalFormat="semantic-synthesis/rational-image/v1";
+const assemblyFormat="semantic-synthesis/open-assembly/v1";
 const counterFormat="semantic-synthesis/counter-image/v1", counterLossFormat="semantic-synthesis/counter-obstruction/v1";
 const record=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x,keys)=>record(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
@@ -27,6 +29,7 @@ function read(path,status){
 function loadJob(path){
  const raw=read(path,"invalid-job");
  const spec=parse(raw,"invalid-job");
+ if(spec?.kind==="open-controller-assembly")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),assembly:true};
  if(spec?.kind==="presburger-counter-safety")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),counter:true};
  if(spec?.kind==="rational-feedback")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),rational:true};
  if(!exact(spec,["worldDescription","specification","target","semantics","interpretation","initial"])||
@@ -182,11 +185,43 @@ async function counterPortable(mode,job,args){
  }finally{stream.close();}
 }
 
+async function assemblyPortable(mode,job,args){
+ if(mode==="compile")return {status:"open-assembly-synthesis-not-implemented"};
+ if(mode==="accept"){
+   const image=parse(read(args[0],"invalid-assembly-proposal"),"invalid-assembly-proposal");
+   const checked=checkOpenAssembly(job.input,image);
+   return checked.status==="verified-open-assembly"?{format:assemblyFormat,jobDigest:job.jobDigest,image}:checked;
+ }
+ const artifact=parse(read(args[0],"invalid-assembly-artifact"),"invalid-assembly-artifact");
+ if(!exact(artifact,["format","jobDigest","image"])||artifact.format!==assemblyFormat)
+   return {status:"invalid-assembly-artifact"};
+ if(artifact.jobDigest!==job.jobDigest)return {status:"stale-job"};
+ if(mode==="check")return checkOpenAssembly(job.input,artifact.image);
+ const machine=installOpenAssembly(job.input,artifact.image);
+ if(machine.status!=="ready")return machine;
+ const stream=createInterface({input:process.stdin,crlfDelay:Infinity});
+ try{
+   let state=machine.current();print(state);
+   for await(const line of stream){
+     let x;try{x=JSON.parse(line);}catch{return {status:"invalid-assembly-input"};}
+     if(exact(x,["initial"]))state=machine.initialize(x.initial);
+     else if(exact(x,["grant"])&&typeof x.grant==="string")state=machine.begin("grant",x.grant);
+     else if(exact(x,["event"])&&typeof x.event==="string")state=machine.begin("event",x.event);
+     else if(exact(x,["delivered"]))state=machine.receive(x.delivered);
+     else return {status:"invalid-assembly-input"};
+     if(!["open","command","awaiting-event-delivery"].includes(state.status))return state;
+     print(state);
+   }
+   return {status:"awaiting-assembly-input",phase:state.status};
+ }finally{stream.close();}
+}
+
 async function main([mode,jobPath,...args]){
  const valid=jobPath&&(mode==="compile"?(args.length===0||args.length===1&&args[0]==="--table"):
    (mode==="check"||mode==="run"||mode==="accept")&&args.length===1);
  if(!valid)return {status:"usage",commands:["compile JOB [--table]","accept JOB PROPOSAL","check JOB IMAGE","run JOB IMAGE"]};
  const job=loadJob(jobPath);
+ if(job.assembly)return assemblyPortable(mode,job,args);
  if(job.counter)return counterPortable(mode,job,args);
  if(job.rational)return rationalPortable(mode,job,args);
  if(mode==="accept"){
@@ -213,6 +248,6 @@ let result;
 try{result=await main(process.argv.slice(2));}
 catch(e){result={status:e.status??"invalid-input",reason:e.message};}
 print(result);
-if(![format,rationalFormat,counterFormat,counterLossFormat].includes(result.format)&&
-   !["verified-relative-to-premises","verified-rational-image","verified-counter-image",
+if(![format,rationalFormat,counterFormat,counterLossFormat,assemblyFormat].includes(result.format)&&
+   !["verified-relative-to-premises","verified-rational-image","verified-counter-image","verified-open-assembly",
       "verified-counter-obstruction","done"].includes(result.status))process.exitCode=1;
