@@ -42,6 +42,29 @@ A missing branch after an admitted report produces a typed continuation demand a
 
 `node check-proposed-image.mjs` exercises checked values, continuation demands, effect evidence, stale premises, and accepting and running the same proposed image through the portable interface.
 
+## Environment choice and chance on one installed controller
+
+The [stochastic authority profile](stochastic-authority.mjs) takes a
+finite weighted plant and a menu of its joint lotteries for each
+command. The environment sees the state and issued command, chooses
+a lottery before that draw, and can choose again at the next command.
+The target, not the environment's choice index, determines what
+report is delivered to the controller and when.
+
+The finite event solver generates candidates under all positive-support
+outcomes. Each image is checked for the authored hard requirements on
+that support. The checker then computes the exact worst-case expectation
+on the **same** image, taking the minimum of the lottery expectations at
+each reachable native state. Values use the authored initial mass units,
+with separate floors by scenario. The portable installer uses the
+checked delivery tree, not the hidden state or minimizing strategy.
+
+See the [proof and scope](Stochastic_Authority.tex), and run
+`node check-stochastic-authority.mjs` for rational
+enumeration on the conformance families and portable compile, check and
+run. The profile does not cover simultaneous choices, a fixed unknown law,
+or an environment with restricted information.
+
 ## Sampled affine dynamics and intersample safety
 
 A sampled-flow job describes rational affine held modes, an initial cell

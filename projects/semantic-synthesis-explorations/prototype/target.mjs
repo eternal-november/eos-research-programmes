@@ -8,6 +8,16 @@ import {isOfferAnalysis} from "./offer-target.mjs";
 class MissingDelivery extends Error {
  constructor(op,raw){super(`Missing delivery rule for ${op}`);this.op=op;this.raw=raw;}
 }
+function deliverOutcome(rule,before,after){
+ const elapsed=before.pending.map(({delay,report})=>({delay:delay-1,report}));
+ // A list is unweighted support, freshly chosen at this cut. When two
+ // choices produce the same delivery, both latent queues are retained.
+ return rule.delays.map(delay=>{
+   const updated=rule.report===null?elapsed:[...elapsed,{report:rule.report,delay}];
+   const delivered=updated.filter(q=>q.delay===0).map(q=>q.report);
+   return [JSON.stringify(delivered),{...after,pending:updated.filter(q=>q.delay>0)}];
+ });
+}
 function composeTarget(input) {
  const {world,source,target}=input;
  if(Object.hasOwn(target,"eventProtocol")){
@@ -43,14 +53,7 @@ function composeTarget(input) {
    return rows.flatMap(([raw,s])=>{
      const rule=views.get(op).get(raw);
      if(!rule)throw new MissingDelivery(op,raw);
-     const elapsed=z.pending.map(({delay,report})=>({delay:delay-1,report}));
-     // A list is unweighted support, freshly chosen at this cut. When two
-     // choices produce the same delivery, both latent queues are retained.
-     return rule.delays.map(delay=>{
-       const updated=rule.report===null?elapsed:[...elapsed,{report:rule.report,delay}];
-       const delivered=updated.filter(q=>q.delay===0).map(q=>q.report);
-       return [JSON.stringify(delivered),{...s,pending:updated.filter(q=>q.delay>0)}];
-     });
+     return deliverOutcome(rule,z,s);
    });
  }]));
  return {status:"checked",input:withResponseMonitor({...input,world:{ops},initial:input.initial.map(z=>({...z,pending:[]}))})};
@@ -68,4 +71,4 @@ function compileComposed(input){
    return {status:"unresolved",holes:[{requires:{sort:"target-delivery-law",operation:e.op,raw:e.raw,cut:"command-completion"}}]};
  }
 }
-export {composeTarget,compileForTarget,compileComposed,MissingDelivery};
+export {deliverOutcome,composeTarget,compileForTarget,compileComposed,MissingDelivery};
