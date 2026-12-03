@@ -584,3 +584,50 @@ if(process.argv.includes("--validated")){
    throw Error("build silently bypassed the independent validator");
  console.log(JSON.stringify({independentlyValidated:true,score:actual.value}));
 }
+
+if(process.argv.includes("--deterministic-law")){
+ const {elaborateWorldTables}=await import("./world-tables.mjs");
+ const {lawCases}=await import("./finite-law.mjs");
+ const expressed=revise(), law={read:{flaw:"flag",processed:"flag"},parameters:{defective:"flag"},
+   write:{processed:"flag"},report:"ack",patch:{processed:{
+     when:["if",["read","processed"],false,["eq",["read","flaw"],["parameter","defective"]]],value:true
+   }}};
+ expressed.deterministicLaws={disposition:law};
+ for(const [op,defective] of [["ship",false],["reject",true]]){
+   const {read,write}=expressed.modules.robot[op];
+   expressed.modules.robot[op]={read,write,law:{name:"disposition",arguments:{defective}}};
+   const flag=new Map([["flag",{base:"bool",values:[false,true],has:v=>typeof v==="boolean"}]]);
+   const derived=lawCases(law,read,write,{defective},flag,"weighted");
+   for(const row of derived.cases){
+     const old=manufactureWorld.modules.robot[op].cases.find(x=>x.when.flaw===row.when.flaw&&x.when.processed===row.when.processed);
+     const [before]=old.outcomes,[after]=row.outcomes;
+     if(JSON.stringify(before.patch)!==JSON.stringify(after.patch)||before.label!==after.label||before.mass!==after.mass)
+       throw Error("a no-write case was altered during expression elaboration");
+   }
+ }
+ const loadable=JSON.parse(JSON.stringify(expressed));
+ const old=elaborateWorldTables(manufactureWorld), lowered=elaborateWorldTables(loadable);
+ if(lowered.status!=="checked")throw Error(JSON.stringify(lowered));
+ for(const flaw of [false,true])for(const processed of [false,true])for(const op of ["ship","reject"]){
+   const z={g:0,w:1n,x:{flaw,processed}};
+   if(JSON.stringify(old.world.ops[op](z),(_,x)=>typeof x==="bigint"?String(x):x)!==
+      JSON.stringify(lowered.world.ops[op](z),(_,x)=>typeof x==="bigint"?String(x):x))
+     throw Error("deterministic write differs from supplied table");
+ }
+ const input={...described,worldDescription:loadable}, candidate=buildChecked(input);
+ if(candidate.status!=="emitted"||checkInstalled(input,candidate).status!=="verified-relative-to-premises"||
+    candidate.claimed[0]!=="1843"||enumerate(candidate.image,null,framed).successes!==1843)
+   throw Error("compiled term world failed the existing source or independent replay");
+ const changed=structuredClone(expressed);changed.modules.robot.ship.law.arguments.defective=true;
+ const revised={...input,worldDescription:changed};
+ if(buildChecked(revised).status!=="unrealizable-within-source"||checkInstalled(revised,candidate).status!=="stale-premises")
+   throw Error("deterministic world edit did not change achievable source");
+ const missing=structuredClone(expressed);delete missing.modules.robot.ship.law.arguments.defective;
+ const open=buildChecked({...input,worldDescription:missing});
+ if(open.status!=="unresolved"||!open.holes.some(h=>h.sort==="deterministic law parameter"&&h.name==="defective"))
+   throw Error("the missing literal parameter became an authorized control choice");
+ const malformed=structuredClone(expressed);malformed.deterministicLaws.disposition.patch.processed.value=10;
+ if(buildChecked({...input,worldDescription:malformed}).status!=="invalid-world")
+   throw Error("wrong patch expression type was accepted");
+ console.log(JSON.stringify({deterministicDisposition:{oneLawTwoOperations:true,matchedScore:1843,changedLaw:"unrealizable",absentArgument:"unresolved"}}));
+}

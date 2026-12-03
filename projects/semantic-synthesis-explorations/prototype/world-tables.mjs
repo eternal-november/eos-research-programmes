@@ -1,5 +1,6 @@
 import {assemble,OpenKernelCase} from "./world.mjs";
 import {resolveSameCells} from "./world-wiring.mjs";
+import {lawCases,LawError} from "./finite-law.mjs";
 
 // Registered providers and exact tables both present local laws, not
 // solutions. Only finite table input domains are enumerated.
@@ -16,6 +17,8 @@ function elaborateWorldTables(spec,providers=new Map()){
  try{
   need(shape(spec)&&shape(spec.sorts)&&shape(spec.cells)&&shape(spec.modules)&&shape(spec.bind)&&shape(spec.sync),"world tables and wiring required");
   const {sorts,cells,modules,sync,semantics}=spec;
+  const laws=Object.hasOwn(spec,"deterministicLaws")?spec.deterministicLaws:{};
+  need(shape(laws),"deterministic laws must be named");
   const wiring=resolveSameCells(spec);
   if(wiring.status!=="checked")return wiring;
   const bind=wiring.bind;
@@ -26,7 +29,7 @@ function elaborateWorldTables(spec,providers=new Map()){
    if(base){
     need(values.every(v=>sort(v)===base)&&new Set(values).size===values.length,"invalid finite sort "+name);
     const domain=new Set(values);
-    type.set(name,{base,size:domain.size,has:v=>domain.has(v)});
+    type.set(name,{base,size:domain.size,values:[...domain],has:v=>domain.has(v)});
    }else{
     need(exactKeys(values,["domain"])&&["real","closed-real-interval"].includes(values.domain),"invalid declared sort "+name);
     const real=x=>typeof x==="number"&&Number.isFinite(x)&&!Object.is(x,-0);
@@ -42,10 +45,11 @@ function elaborateWorldTables(spec,providers=new Map()){
    return [module,Object.fromEntries(Object.entries(commands).map(([name,op])=>{
     const where=module+"."+name;
     need(shape(op)&&shape(op.read)&&shape(op.write),"invalid primitive interface "+where);
-    const linked=Object.hasOwn(op,"provider");
+    const linked=Object.hasOwn(op,"provider"),expressed=Object.hasOwn(op,"law");
     const openCases=Object.hasOwn(op,"openCases");
-    need(!openCases||op.openCases===true&&!linked&&semantics==="weighted","invalid open case declaration at "+where);
-    need(linked?!Object.hasOwn(op,"cases"):Array.isArray(op.cases),"expected one primitive law at "+where);
+    need(!openCases||op.openCases===true&&!linked&&!expressed&&semantics==="weighted","invalid open case declaration at "+where);
+    need(Number(linked)+Number(expressed)+Number(Object.hasOwn(op,"cases"))===1&&
+      (linked||expressed||Array.isArray(op.cases)),"expected one primitive law at "+where);
     const read=Object.keys(op.read).sort(),write=Object.keys(op.write).sort();
     const sample=Object.hasOwn(op,"sample")?op.sample:null;
     if(Object.hasOwn(op,"sample")){
@@ -93,6 +97,19 @@ function elaborateWorldTables(spec,providers=new Map()){
        need(Array.isArray(rows)&&rows.length,"provider returned no outcomes at "+where);
        return rows.map(row=>{checkOutcome(row);return row;});
      }}];
+    }
+    if(expressed){
+     const use=op.law;
+     need(!Object.hasOwn(op,"scale")&&exactKeys(use,["name","arguments"])&&
+       typeof use.name==="string"&&use.name.length&&shape(use.arguments),"invalid deterministic law instance at "+where);
+     if(!Object.hasOwn(laws,use.name)){
+       holes.push({sort:"deterministic local law",module,op:name,name:use.name});return [name,{sample}];
+     }
+     let expanded;
+     try {expanded=lawCases(laws[use.name],Object.fromEntries(inputSort),op.write,use.arguments,type,semantics);}
+     catch(e){if(e instanceof LawError)throw new TableError(where+": "+e.message);throw e;}
+     if(expanded.holes){holes.push(...expanded.holes.map(h=>({...h,module,op:name,law:use.name})));return [name,{sample}];}
+     op={...op,cases:expanded.cases,scale:"1"};
     }
     need(inputNames.every(k=>type.get(inputSort.get(k)).size!==undefined),"table needs finite input domain at "+where);
     need(semantics==="support"||natural(op.scale)&&BigInt(op.scale)>0n,"invalid mass scale at "+where);
