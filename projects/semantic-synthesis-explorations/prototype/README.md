@@ -106,6 +106,14 @@ Only the declared outer support interpretation is accepted here. Coverage of the
 
 `node check-projection-demand.mjs` checks that adding a following read changes the requested projection, that replacing the joint answer by its separate marginals loses the shared policy, and that the eager full-outcome interpretation and the projected query yield the same checked image under the matched law. The regional provider in this interface check derives the outcomes from interval endpoints rather than a table of input points. No performance or physical-validity claim follows.
 
+### Checking a regional projection certificate
+
+The `proof-regional-support` provider mode supplies evidence about a declared guarded affine law, not a replacement output table. Each authored split covers both closed halfspaces, so either branch may apply on the boundary. The request includes the actual closed input box and path constraints from that law. The provider may claim that a leaf is unreachable, but must supply nonnegative rational multipliers whose weighted sum cancels all variable coefficients and gives a strictly negative bound. The [certificate checker](regional-evidence.mjs) reconstructs the constraints and checks that contradiction exactly. The projected report and write rows come from the original leaves, never from the provider's proposed result.
+
+Unproved leaves remain in the outer coverage. A bad certificate is an unresolved obligation, not a proof of impossibility. The artifact records which regional providers use checked affine coverage versus an assumed outer reply. This checks the analysis against the authored mathematical relation, not whether a device or arbitrary executable faithfully implements that relation.
+
+`node check-regional-evidence.mjs` exercises this path, including incorrect certificates and intervals that touch a closed split. The checker does not depend on the conformance test's certificate search procedure.
+
 ### Requesting an opaque bound rather than eagerly producing it
 
 A registered provider can supply both a successor law and an optional analyzer for its declared numeric effects. The world assembler attaches a query capability to the actual transition, with the local operation and revision and the specified entry and successor projections. The generated effect check asks it for a qualified range only when it needs that measure. The resulting range is checked under the same operation, revision and scope as a supplied eager bound. The query does not see the whole specification, choose the action, add an observation, or become part of the installed table. It is an analysis interface, not proof that a supplied opaque law is physically sound. Bound vocabulary is supplied, not inferred for arbitrary expressions; the engine may issue requests for candidate actions it eventually rejects.
