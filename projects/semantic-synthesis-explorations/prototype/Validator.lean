@@ -2,7 +2,25 @@ import Lean
 
 namespace SemanticSynthesis.Validator
 
-abbrev State := List (String × Bool)
+inductive Scalar where
+  | flag (b : Bool)
+  | integer (n : Int)
+  | text (s : String)
+  deriving Repr, BEq, DecidableEq
+
+def Scalar.kind : Scalar → String
+  | .flag _ => "bool"
+  | .integer _ => "int"
+  | .text _ => "text"
+
+abbrev State := List (String × Scalar)
+
+structure Domain where
+  kind : String
+  values : List Scalar
+  deriving Repr
+
+abbrev CellDomains := List (String × Domain)
 abbrev Command := String
 abbrev Report := String
 
@@ -244,16 +262,35 @@ private def parsed {α : Type} (x : Decode α) : Decode {a // x = .ok a} :=
   | .error msg => .error msg
   | .ok a => .ok ⟨a,rfl⟩
 
+def SmallInt (n : Int) : Prop := -9007199254740991 ≤ n ∧ n ≤ 9007199254740991
+
+def ScalarDenotes (j : Json) : Scalar → Prop
+  | .flag b => j = Json.bool b
+  | .text a => j = Json.str a
+  | .integer n => j.getInt? = .ok n ∧ SmallInt n
+
+def parseScalar (j : Json) : Decode {v // ScalarDenotes j v} :=
+  match j with
+  | .bool b => .ok ⟨.flag b,rfl⟩
+  | .str a => .ok ⟨.text a,rfl⟩
+  | j =>
+    match h : j.getInt? with
+    | .ok n =>
+      if safe : -9007199254740991 ≤ n ∧ n ≤ 9007199254740991 then
+        .ok ⟨.integer n,h,safe⟩
+      else .error "outside exact integer range"
+    | .error _ => .error "expected a scalar"
+
 def RawStateDenotes (j : Json) (s : State) : Prop :=
-  ∃ rows : List ((String × Json) × (String × Bool)),
+  ∃ rows : List ((String × Json) × (String × Scalar)),
    jentries j = .ok (rows.map Prod.fst) ∧ s = rows.map Prod.snd ∧
-   ∀ r ∈ rows, r.1.1 = r.2.1 ∧ r.1.2.getBool? = .ok r.2.2
+   ∀ r ∈ rows, r.1.1 = r.2.1 ∧ ScalarDenotes r.1.2 r.2.2
 
 def stateOf (j : Json) : Decode {s // RawStateDenotes j s} := do
   let entries ← parsed (jentries j)
-  let fields ← collect (R := fun (p : String × Json) (q : String × Bool) =>
-    p.1 = q.1 ∧ p.2.getBool? = .ok q.2) entries.val fun (name,v) => do
-    let b ← parsed v.getBool?
+  let fields ← collect (R := fun (p : String × Json) (q : String × Scalar) =>
+    p.1 = q.1 ∧ ScalarDenotes p.2 q.2) entries.val fun (name,v) => do
+    let b ← parseScalar v
     pure ⟨(name,b.val),rfl,b.property⟩
   pure ⟨fields.val.map Prod.snd,⟨fields.val,by rw [fields.property.1]; exact entries.property,rfl,fields.property.2⟩⟩
 
@@ -292,21 +329,46 @@ def oneStep (op : ComponentStep) (s : State) : Option Kernel := do
   pure { denominator := op.scale, outcomes := rows.map fun result =>
     { result with state := setFields s result.state } }
 
-def BooleanDomain (sorts kind : Json) : Prop :=
-  ∃ name, kind.getStr? = .ok name ∧
-    ((jitem sorts name).bind jarray = .ok [Json.bool false,Json.bool true] ∨
-     (jitem sorts name).bind jarray = .ok [Json.bool true,Json.bool false])
+def DomainDenotes (sorts kind : Json) (domain : Domain) : Prop :=
+  ∃ (name : String) (rows : List (Json × Scalar)), kind.getStr? = .ok name ∧
+    (jitem sorts name).bind jarray = .ok (rows.map Prod.fst) ∧ domain.values = rows.map Prod.snd ∧
+    domain.values ≠ [] ∧ domain.values.eraseDups.length = domain.values.length ∧
+    domain.values.all (fun v => v.kind == domain.kind) = true ∧
+    ∀ p ∈ rows, ScalarDenotes p.1 p.2
 
-def checkBooleanDomain (sorts kind : Json) : Decode (Subtype (fun (_ : Unit) => BooleanDomain sorts kind)) := do
+def checkDomain (sorts kind : Json) : Decode {d // DomainDenotes sorts kind d} := do
   let name ← parsed kind.getStr?
-  match h : (jitem sorts name.val).bind jarray with
-  | .ok [Json.bool false,Json.bool true] => pure ⟨(),name.val,name.property,Or.inl h⟩
-  | .ok [Json.bool true,Json.bool false] => pure ⟨(),name.val,name.property,Or.inr h⟩
-  | _ => throw "non-Boolean cell domain"
+  let entries ← parsed ((jitem sorts name.val).bind jarray)
+  let rows ← collect (R := ScalarDenotes) entries.val parseScalar
+  match live : rows.val.map Prod.snd with
+  | [] => throw "empty finite domain"
+  | first :: rest =>
+    let values := first :: rest
+    if good : values.eraseDups.length = values.length ∧ values.all (fun v => v.kind == first.kind) = true then
+      pure ⟨{kind:=first.kind,values}, by
+        refine ⟨name.val,rows.val,name.property,?_,?_,by simp [values],good.1,good.2,rows.property.2⟩
+        · rw [rows.property.1]; exact entries.property
+        · exact live.symm⟩
+    else throw "heterogeneous or duplicate finite domain"
+
+def within (cells : CellDomains) (state : State) : Bool :=
+  state.all fun (key, v) => ((byName cells key).map fun domain => domain.values.contains v).getD false
+
+def scopeOf (cells : CellDomains) (links : List (String × String)) : CellDomains :=
+  links.filterMap fun (localName, globalName) => (byName cells globalName).map fun d => (localName,d)
+
+def caseSpace (cells : CellDomains) (links : List (String × String)) : Nat :=
+  (scopeOf cells links).foldl (fun n (_, d) => n * d.values.length) 1
+
+def casesWithin (cells : CellDomains) (links : List (String × String))
+    (cases : List (State × Option (List Outcome))) : Bool :=
+  cases.all fun (args, choices) =>
+    within (scopeOf cells links) args &&
+    (choices.map fun rows => rows.all fun o => within cells o.state).getD true
 
 def BindingDenotes (sorts : Json) (cells : List (String × Json)) (bind : Json)
     (raw : String × Json) (decoded : String × String) : Prop :=
-  raw.1 = decoded.1 ∧ BooleanDomain sorts raw.2 ∧
+  raw.1 = decoded.1 ∧ (∃ d, DomainDenotes sorts raw.2 d) ∧
   jtext bind raw.1 = .ok decoded.2 ∧
   ∃ declared, byName cells decoded.2 = some declared ∧ declared.getStr?.toOption = raw.2.getStr?.toOption
 
@@ -320,12 +382,12 @@ def parseInterface (sorts : Json) (cells : List (String × Json)) (bind op : Jso
     (role : String) : Decode {links // InterfaceDenotes sorts cells bind op role links} := do
   let slots ← parsed ((jitem op role).bind jentries)
   let checked ← collect (R := BindingDenotes sorts cells bind) slots.val fun (name, kind) => do
-    let domain ← checkBooleanDomain sorts kind
+    let domain ← checkDomain sorts kind
     let link ← parsed (jtext bind name)
     match binding : byName cells link.val with
     | some actual =>
       if same : actual.getStr?.toOption = kind.getStr?.toOption then
-        pure ⟨(name,link.val),rfl,domain.property,link.property,actual,binding,same⟩
+        pure ⟨(name,link.val),rfl,⟨domain.val,domain.property⟩,link.property,actual,binding,same⟩
       else throw "ill-sorted binding"
     | none => throw "undeclared cell binding"
   pure ⟨checked.val.map Prod.snd,checked.val,by rw [checked.property.1]; exact slots.property,
@@ -409,7 +471,7 @@ def parseCase (r : List String) (w : List (String × String)) (p : Json) (scale 
   else throw "malformed argument row"
 
 def OpDenotes (sorts : Json) (cells : List (String × Json))
-    (modules wiring syn : Json) (out : ComponentStep) : Prop :=
+    (domains : CellDomains) (modules wiring syn : Json) (out : ComponentStep) : Prop :=
   ∃ (component localCmd : String) (bind entry provider scaleJson : Json) (cases : List (Json × (State × Option (List Outcome)))),
     ∃ wire,
     (jitem syn "with").bind jarray = .ok [wire] ∧
@@ -423,11 +485,12 @@ def OpDenotes (sorts : Json) (cells : List (String × Json))
     distinctNames (out.boundWrites.map Prod.snd) = true ∧
     jitem entry "scale" = .ok scaleJson ∧ WeightDenotes scaleJson out.scale ∧ out.scale > 0 ∧
     (jitem entry "cases").bind jarray = .ok (cases.map Prod.fst) ∧ out.cases = cases.map Prod.snd ∧
-    out.cases.length = 2 ^ out.reads.length ∧ (out.cases.map Prod.fst).eraseDups.length = out.cases.length ∧
+    out.cases.length = caseSpace domains out.boundReads ∧ (out.cases.map Prod.fst).eraseDups.length = out.cases.length ∧
+    casesWithin domains out.boundReads out.cases = true ∧
     ∀ r ∈ cases, CaseDenotes out.reads out.boundWrites provider out.scale r.1 r.2
 
-def parseOp (sorts : Json) (cells : List (String × Json)) (modules wiring syn : Json) :
-    Decode {step // OpDenotes sorts cells modules wiring syn step} := do
+def parseOp (sorts : Json) (cells : List (String × Json)) (domains : CellDomains) (modules wiring syn : Json) :
+    Decode {step // OpDenotes sorts cells domains modules wiring syn step} := do
   match hw : (jitem syn "with").bind jarray with
   | .ok [wire] =>
     match hd : jarray wire with
@@ -454,11 +517,12 @@ def parseOp (sorts : Json) (cells : List (String × Json)) (modules wiring syn :
           let pairs ← collect (R := CaseDenotes reads w.val provider.val scale.val) cases.val
             (parseCase reads w.val provider.val scale.val)
           let loaded := pairs.val.map Prod.snd
-          if total : loaded.length = 2 ^ reads.length ∧ (loaded.map Prod.fst).eraseDups.length = loaded.length then
+          if total : loaded.length = caseSpace domains r.val ∧ (loaded.map Prod.fst).eraseDups.length = loaded.length ∧
+              casesWithin domains r.val loaded = true then
             pure ⟨{scale:=scale.val,boundReads:=r.val,boundWrites:=w.val,reads,cases:=loaded}, by
               refine ⟨component,localCmd,bind.val,entry.val,provider.val,n.val,pairs.val,wire,
                 hw,hd,entry.property,bind.property,provider.property,reportKind.property,r.property,w.property,rfl,
-                writable,n.property,scale.property,positive,?_,rfl,total.1,total.2,pairs.property.2⟩
+                writable,n.property,scale.property,positive,?_,rfl,total.1,total.2.1,total.2.2,pairs.property.2⟩
               rw [pairs.property.1]; exact cases.property⟩
           else throw "incomplete or duplicate cases"
         else throw "zero scale"
@@ -466,15 +530,19 @@ def parseOp (sorts : Json) (cells : List (String × Json)) (modules wiring syn :
     | _ => throw "component reference"
   | _ => throw "singleton command required"
 
-def WorldDenotes (j : Json) (value : World × List String) : Prop :=
-  ∃ (sorts modules wiring : Json) (cells : List (String × Json))
+def CellDenotes (sorts : Json) (raw : String × Json) (cell : String × Domain) : Prop :=
+  raw.1 = cell.1 ∧ DomainDenotes sorts raw.2 cell.2
+
+def WorldDenotes (j : Json) (value : World × CellDomains) : Prop :=
+  ∃ (sorts modules wiring : Json) (fields : List ((String × Json) × (String × Domain)))
     (commands : List ((String × Json) × (String × ComponentStep))),
     jtext j "semantics" = .ok "weighted" ∧ jitem j "sorts" = .ok sorts ∧
     jitem j "modules" = .ok modules ∧ jitem j "bind" = .ok wiring ∧
-    (jitem j "cells").bind jentries = .ok cells ∧ value.2 = cells.map Prod.fst ∧
-    (∀ v ∈ cells, BooleanDomain sorts v.2) ∧
+    (jitem j "cells").bind jentries = .ok (fields.map Prod.fst) ∧ value.2 = fields.map Prod.snd ∧
+    (∀ p ∈ fields, CellDenotes sorts p.1 p.2) ∧
     (jitem j "sync").bind jentries = .ok (commands.map Prod.fst) ∧
-    (∀ pair ∈ commands, pair.1.1 = pair.2.1 ∧ OpDenotes sorts cells modules wiring pair.1.2 pair.2.2) ∧
+    (∀ pair ∈ commands, pair.1.1 = pair.2.1 ∧
+      OpDenotes sorts (fields.map Prod.fst) value.2 modules wiring pair.1.2 pair.2.2) ∧
     ∀ state command, value.1 state command = ((byName (commands.map Prod.snd) command).bind fun step => oneStep step state)
 
 def parseWorld (j : Json) : Decode {w // WorldDenotes j w} := do
@@ -482,27 +550,29 @@ def parseWorld (j : Json) : Decode {w // WorldDenotes j w} := do
   | .ok "weighted" =>
     let sorts ← parsed (jitem j "sorts")
     let cells ← parsed ((jitem j "cells").bind jentries)
-    let domains ← collect (R := fun (entry : String × Json) (_ : Unit) => BooleanDomain sorts.val entry.2)
-      cells.val fun (_, kind) => checkBooleanDomain sorts.val kind
+    let fields ← collect (R := CellDenotes sorts.val) cells.val fun (name, kind) => do
+      let d ← checkDomain sorts.val kind
+      pure ⟨(name,d.val),rfl,d.property⟩
+    let domains := fields.val.map Prod.snd
     let modules ← parsed (jitem j "modules")
     let wiring ← parsed (jitem j "bind")
     let operations ← parsed ((jitem j "sync").bind jentries)
     let commands ← collect
       (R := fun (p : String × Json) (q : String × ComponentStep) =>
-        p.1 = q.1 ∧ OpDenotes sorts.val cells.val modules.val wiring.val p.2 q.2)
+        p.1 = q.1 ∧ OpDenotes sorts.val cells.val domains modules.val wiring.val p.2 q.2)
       operations.val fun (name,syn) => do
-        let op ← parseOp sorts.val cells.val modules.val wiring.val syn
+        let op ← parseOp sorts.val cells.val domains modules.val wiring.val syn
         pure ⟨(name,op.val),rfl,op.property⟩
-    pure ⟨((fun s name => (byName (commands.val.map Prod.snd) name).bind fun defn => oneStep defn s),cells.val.map Prod.fst), by
-      refine ⟨sorts.val,modules.val,wiring.val,cells.val,commands.val,hm,sorts.property,modules.property,wiring.property,
-        cells.property,rfl,?_,?_,commands.property.2,fun _ _ => rfl⟩
-      · intro v hv
-        have belongs : v ∈ domains.val.map Prod.fst := by rwa [domains.property.1]
-        obtain ⟨pair,hpair,heq⟩ := List.mem_map.mp belongs
-        rw [← heq]
-        exact domains.property.2 pair hpair
-      · rw [commands.property.1]; exact operations.property⟩
+    pure ⟨((fun s name => (byName (commands.val.map Prod.snd) name).bind fun defn => oneStep defn s),domains), by
+      refine ⟨sorts.val,modules.val,wiring.val,fields.val,commands.val,hm,sorts.property,modules.property,wiring.property,
+        ?_,rfl,fields.property.2,?_,?_,fun _ _ => rfl⟩
+      · rw [fields.property.1]; exact cells.property
+      · rw [commands.property.1]; exact operations.property
+      · rw [fields.property.1]; exact commands.property.2⟩
   | _ => throw "weighted world required"
+
+def boolNames (domains : CellDomains) : List String :=
+  (domains.filter fun p => p.2.kind == "bool").map Prod.fst
 
 def ExitDenotes (raw : String × Json) (decoded : Report × Nat) : Prop :=
   raw.1 = decoded.1 ∧ raw.2.getNat? = .ok decoded.2
@@ -633,23 +703,70 @@ def ProcedureDenotes (j : Json) (clauses : List Clause) : Prop :=
 def FieldDenotes (fields : List String) (j : Json) (name : String) : Prop :=
   jarray j = .ok [Json.str "field", Json.str name, Json.str "bool"] ∧ name ∈ fields
 
-def ScoreDenotes (fields : List String) (j : Json) (score : State → Int) : Prop :=
-  ∃ key : Json, ∃ fieldsWithSyntax : List (Json × String),
-    jarray j = .ok [Json.str "indicator",key] ∧
-    jarray key = .ok (Json.str "and" :: fieldsWithSyntax.map Prod.fst) ∧
-    fieldsWithSyntax.length ≥ 2 ∧
-    (∀ p ∈ fieldsWithSyntax, FieldDenotes fields p.1 p.2) ∧
-    ∀ x, score x = if (fieldsWithSyntax.map Prod.snd).all
-      (fun k => byName x k == some true) then 1 else 0
+structure ValueTerm where
+  kind : String
+  eval : State → Option Scalar
 
-def SourceDenotes (fields : List String) (j : Json) (spec : Contract) : Prop :=
+inductive ValueDenotes (fields : CellDomains) : Json → ValueTerm → Prop where
+  | constant {j v} : ScalarDenotes j v →
+      ValueDenotes fields j {kind:=v.kind,eval:=fun _ => some v}
+  | field {j k t d} : jarray j = .ok [Json.str "field",Json.str k,Json.str t] →
+      byName fields k = some d → d.kind = t →
+      ValueDenotes fields j {kind:=t,eval:=fun x => byName x k}
+
+def parseValue (fields : CellDomains) (j : Json) : Decode {v // ValueDenotes fields j v} :=
+  match h : jarray j with
+  | .ok [Json.str "field",Json.str k,Json.str t] =>
+    match hd : byName fields k with
+    | some d =>
+      if typed : d.kind = t then .ok ⟨_,ValueDenotes.field h hd typed⟩
+      else .error "incorrect field sort"
+    | none => .error "undeclared field"
+  | _ => do
+    let value ← parseScalar j
+    pure ⟨_,ValueDenotes.constant value.property⟩
+
+def valueEq (l r : ValueTerm) (x : State) : Bool :=
+  match l.eval x,r.eval x with
+  | some a, some b => a == b
+  | _,_ => false
+
+def valueLE (l r : ValueTerm) (x : State) : Bool :=
+  match l.eval x,r.eval x with
+  | some (.integer a), some (.integer b) => a ≤ b
+  | _,_ => false
+
+inductive PDenotes (fields : CellDomains) : Json → (State → Bool) → Prop where
+  | literal (b) : PDenotes fields (.bool b) (fun _ => b)
+  | field {j k} : FieldDenotes (boolNames fields) j k → PDenotes fields j (fun x => byName x k == some (.flag true))
+  | negate {j p f} : jarray j = .ok [Json.str "not",p] → PDenotes fields p f →
+      PDenotes fields j (fun x => !(f x))
+  | combine {j : Json} {children : List (Json × (State → Bool))} (all : Bool) :
+      jarray j = .ok (Json.str (if all then "and" else "or") :: children.map Prod.fst) →
+      children.length ≥ 2 → (∀ p ∈ children, PDenotes fields p.1 p.2) →
+      PDenotes fields j (fun x => if all then children.all (fun p => p.2 x) else children.any (fun p => p.2 x))
+  | eq {j l r f g} : jarray j = .ok [Json.str "eq",l,r] → PDenotes fields l f → PDenotes fields r g →
+      PDenotes fields j (fun x => f x == g x)
+
+  | scalarEq {j l r f g} : jarray j = .ok [Json.str "eq",l,r] →
+      ValueDenotes fields l f → ValueDenotes fields r g → f.kind = g.kind →
+      PDenotes fields j (valueEq f g)
+  | scalarLe {j l r f g} : jarray j = .ok [Json.str "le",l,r] →
+      ValueDenotes fields l f → ValueDenotes fields r g → f.kind = "int" → g.kind = "int" →
+      PDenotes fields j (valueLE f g)
+
+inductive ScoreDenotes (fields : CellDomains) : Json → (State → Int) → Prop where
+  | indicator {j p f} : jarray j = .ok [Json.str "indicator",p] → PDenotes fields p f →
+      ScoreDenotes fields j (fun x => if f x then 1 else 0)
+  | literal {j n} : j.getInt? = .ok n → SmallInt n → ScoreDenotes fields j (fun _ => n)
+
+def SourceDenotes (fields : CellDomains) (j : Json) (spec : Contract) : Prop :=
   sameNames (((jentries j).toOption.getD []).map Prod.fst) ["procedure","accept","score","floors"] = true ∧
-  (jitem j "accept").bind Json.getBool? = .ok true ∧ (∀ x, spec.accept x = true) ∧
+  (∃ accept, jitem j "accept" = .ok accept ∧ PDenotes fields accept spec.accept) ∧
   (∃ p, jitem j "procedure" = .ok p ∧ ProcedureDenotes p spec.source) ∧
   (∃ score, jitem j "score" = .ok score ∧ ScoreDenotes fields score spec.score) ∧
   ∃ f, (jitem j "floors").bind jarray = .ok [Json.str f] ∧
     f.toInt? = some spec.floor ∧ toString spec.floor = f
-
 
 def parseSource (j : Json) : Decode {cs // ProcedureDenotes j cs} := do
   match ho : jtext j "op" with
@@ -670,75 +787,107 @@ def parseSource (j : Json) : Decode {cs // ProcedureDenotes j cs} := do
       by rw [selected.property.1]; exact terms.property,rfl,selected.property.2⟩⟩
   | _ => throw "expected a flat sequence"
 
-def scoreField (fields : List String) (j : Json) : Decode {k // FieldDenotes fields j k} := do
-  match h : jarray j with
-  | .ok [Json.str "field",Json.str k,Json.str "bool"] =>
-    if member : k ∈ fields then
-      pure ⟨k,⟨h,member⟩⟩
-    else throw "undeclared score field"
-  | _ => throw "expected Boolean field assertion"
+private def parseConnective (fields : CellDomains) (j : Json) (all : Bool) (terms : List Json)
+    (shape : jarray j = .ok (Json.str (if all then "and" else "or") :: terms))
+    (parse : (p : Json) → Decode {f // PDenotes fields p f}) : Decode {f // PDenotes fields j f} := do
+  if size : terms.length ≥ 2 then
+    let sub ← collect (R := PDenotes fields) terms parse
+    have hc : sub.val.length = terms.length := by simpa using congrArg List.length sub.property.1
+    pure ⟨_,PDenotes.combine all (by rw [sub.property.1]; exact shape) (hc.symm ▸ size) sub.property.2⟩
+  else throw "expected at least two operands"
 
-def parseScore (fields : List String) (j : Json) : Decode {f // ScoreDenotes fields j f} := do
-  match h : jarray j with
-  | .ok [Json.str "indicator", key] =>
-    match hk : jarray key with
-    | .ok (Json.str "and" :: reads) =>
-      if hc : reads.length ≥ 2 then
-        let selected ← collect (R := FieldDenotes fields) reads (scoreField fields)
-        pure ⟨fun x => if (selected.val.map Prod.snd).all
-          (fun k => byName x k == some true) then 1 else 0,by
-          refine ⟨key,selected.val,h,?_,?_,selected.property.2,fun _ => rfl⟩
-          · rw [selected.property.1]; exact hk
-          · have hlen : selected.val.length = reads.length := by simpa using congrArg List.length selected.property.1
-            exact hlen.symm ▸ hc⟩
-      else throw "expected at least two conjuncts"
-    | _ => throw "expected a conjunction"
-  | _ => throw "expected indicator score"
+def parsePredicate (fields : CellDomains) : Nat → (j : Json) → Decode {f // PDenotes fields j f}
+  | 0, _ => throw "predicate nesting limit"
+  | depth + 1, j => do
+    match j with
+    | .bool b => pure ⟨_,PDenotes.literal b⟩
+    | j =>
+      match h : jarray j with
+      | .ok [Json.str "field",Json.str k,Json.str "bool"] =>
+        if member : (boolNames fields).contains k = true then
+          pure ⟨_,PDenotes.field ⟨h,List.contains_iff_mem.mp member⟩⟩
+        else throw "undeclared Boolean field"
+      | .ok [Json.str "not",p] =>
+        let sub ← parsePredicate fields depth p
+        pure ⟨_,PDenotes.negate h sub.property⟩
+      | .ok [Json.str "eq",l,r] =>
+        match parseValue fields l,parseValue fields r with
+        | .ok lhs,.ok rhs =>
+          if agree : lhs.val.kind = rhs.val.kind then
+            pure ⟨_,PDenotes.scalarEq h lhs.property rhs.property agree⟩
+          else throw "incompatible equality operands"
+        | _,_ =>
+          let lhs ← parsePredicate fields depth l
+          let rhs ← parsePredicate fields depth r
+          pure ⟨_,PDenotes.eq h lhs.property rhs.property⟩
+      | .ok [Json.str "le",l,r] =>
+        let lhs ← parseValue fields l
+        let rhs ← parseValue fields r
+        if ints : lhs.val.kind = "int" ∧ rhs.val.kind = "int" then
+          pure ⟨_,PDenotes.scalarLe h lhs.property rhs.property ints.1 ints.2⟩
+        else throw "integer comparison required"
+      | .ok (Json.str "and" :: terms) =>
+        parseConnective fields j true terms h (parsePredicate fields depth)
+      | .ok (Json.str "or" :: terms) =>
+        parseConnective fields j false terms h (parsePredicate fields depth)
+      | _ => throw "unsupported predicate form"
 
-def parseSpec (fields : List String) (j : Json) : Decode {s // SourceDenotes fields j s} := do
+def parseScore (fields : CellDomains) (j : Json) : Decode {f // ScoreDenotes fields j f} := do
+  match hn : j.getInt? with
+  | .ok n =>
+    if safe : -9007199254740991 ≤ n ∧ n ≤ 9007199254740991 then
+      pure ⟨fun _ => n,ScoreDenotes.literal hn safe⟩
+    else throw "score outside exact integer range"
+  | .error _ =>
+    match h : jarray j with
+    | .ok [Json.str "indicator",p] =>
+      let sub ← parsePredicate fields 64 p
+      pure ⟨_,ScoreDenotes.indicator h sub.property⟩
+    | _ => throw "expected integer score or indicator"
+
+def parseSpec (fields : CellDomains) (j : Json) : Decode {s // SourceDenotes fields j s} := do
   if ht : sameNames (((jentries j).toOption.getD []).map Prod.fst) ["procedure","accept","score","floors"] = true then
-    match ha : (jitem j "accept").bind Json.getBool? with
-    | .ok true =>
-      let p ← parsed (jitem j "procedure")
-      let source ← parseSource p.val
-      let scoreSyntax ← parsed (jitem j "score")
-      let score ← parseScore fields scoreSyntax.val
-      match hfloor : (jitem j "floors").bind jarray with
-      | .ok [Json.str f] =>
-        match hf : f.toInt? with
-        | some floor =>
-          if canonical : toString floor = f then
-            pure ⟨{source:=source.val,accept:=fun _=>true,score:=score.val,floor}, by
-              exact ⟨ht,ha,fun _ => rfl,⟨p.val,p.property,source.property⟩,
-                ⟨scoreSyntax.val,scoreSyntax.property,score.property⟩,⟨f,hfloor,hf,canonical⟩⟩⟩
-          else throw "noncanonical floor"
-        | none => throw "bad floor"
-      | _ => throw "one floor required"
-    | _ => throw "only true terminal acceptance in this profile"
+    let rawAccept ← parsed (jitem j "accept")
+    let accept ← parsePredicate fields 64 rawAccept.val
+    let p ← parsed (jitem j "procedure")
+    let source ← parseSource p.val
+    let scoreSyntax ← parsed (jitem j "score")
+    let score ← parseScore fields scoreSyntax.val
+    match hfloor : (jitem j "floors").bind jarray with
+    | .ok [Json.str f] =>
+      match hf : f.toInt? with
+      | some floor =>
+        if canonical : toString floor = f then
+          pure ⟨{source:=source.val,accept:=accept.val,score:=score.val,floor}, by
+            exact ⟨ht,⟨rawAccept.val,rawAccept.property,accept.property⟩,⟨p.val,p.property,source.property⟩,
+              ⟨scoreSyntax.val,scoreSyntax.property,score.property⟩,⟨f,hfloor,hf,canonical⟩⟩⟩
+        else throw "noncanonical floor"
+      | none => throw "bad floor"
+    | _ => throw "one floor required"
   else throw "unsupported specification clause"
 
-def AtomDenotes (names : List String) (j : Json) (a : Atom) : Prop :=
+def AtomDenotes (names : CellDomains) (j : Json) (a : Atom) : Prop :=
   (jitem j "g").bind Json.getNat? = .ok 0 ∧
   (∃ source, jitem j "x" = .ok source ∧ RawStateDenotes source a.state) ∧
-  sameNames (a.state.map Prod.fst) names = true ∧
+  sameNames (a.state.map Prod.fst) (names.map Prod.fst) = true ∧ within names a.state = true ∧
   ∃ w, jitem j "w" = .ok w ∧ WeightDenotes w a.mass
 
-def InitialDenotes (names : List String) (j : Json) (atoms : List Atom) : Prop :=
+def InitialDenotes (names : CellDomains) (j : Json) (atoms : List Atom) : Prop :=
   ∃ rows : List (Json × Atom), jarray j = .ok (rows.map Prod.fst) ∧
     atoms = rows.map Prod.snd ∧ ∀ p ∈ rows, AtomDenotes names p.1 p.2
 
-def decodeInitial (names : List String) (j : Json) : Decode {xs // InitialDenotes names j xs} := do
+def decodeInitial (names : CellDomains) (j : Json) : Decode {xs // InitialDenotes names j xs} := do
   let population ← parsed (jarray j)
   let pairs ← collect (R := AtomDenotes names) population.val fun atom => do
     match hg : (jitem atom "g").bind Json.getNat? with
     | .ok 0 =>
       let source ← parsed (jitem atom "x")
       let state ← stateOf source.val
-      if total : sameNames (state.val.map Prod.fst) names = true then
+      if total : sameNames (state.val.map Prod.fst) (names.map Prod.fst) = true ∧ within names state.val = true then
         let w ← parsed (jitem atom "w")
         let mass ← checkedWeight w.val
         pure ⟨{state:=state.val,mass:=mass.val},hg,⟨source.val,source.property,state.property⟩,
-          total,⟨w.val,w.property,mass.property⟩⟩
+          total.1,total.2,⟨w.val,w.property,mass.property⟩⟩
       else throw "incomplete initial state"
     | _ => throw "one initial population"
   pure ⟨pairs.val.map Prod.snd,pairs.val,by rw [pairs.property.1]; exact population.property,rfl,pairs.property.2⟩
