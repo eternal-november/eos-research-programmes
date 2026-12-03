@@ -410,46 +410,76 @@ def checkedWeight (j : Json) : Decode {n // WeightDenotes j n} := do
 def setFields (s patch : State) : State :=
   s.map fun (k, v) => (k, (byName patch k).getD v)
 
+structure DrawLaw where
+  sortName : String
+  domain : Domain
+  scale : Nat
+  rows : List (Scalar × Nat)
+  deriving Repr
+
+structure SamplePort where
+  slot : String
+  source : String
+  domain : Domain
+  deriving Repr
+
 structure ComponentStep where
   scale : Nat
   boundReads : List (String × String)
   boundWrites : List (String × String)
   reads : List String
+  sample : Option SamplePort
   cases : List (State × Option (List Outcome))
   deriving Repr
 
--- A participant produces a patch, not an updated world. All participants
--- in one command are interpreted at the same input state.
-def lookupCase (op : ComponentStep) (s : State) : Option Kernel := do
-  let input ← op.boundReads.mapM fun (field, cell) =>
+-- Each participant reads the original state and (if declared) the sample
+-- bound to its own input. The sample is not a state cell or a report.
+def lookupCase (op : ComponentStep) (s draws : State) : Option Kernel := do
+  let base ← op.boundReads.mapM fun (field, cell) =>
     (byName s cell).map fun b => (field, b)
-  let [(_, some rows)] := op.cases.filter fun x => x.1 == input | none
+  let input ← match op.sample with
+    | none => some base
+    | some p => (byName draws p.source).map fun v => (p.slot,v) :: base
+  let [(_, some rows)] := op.cases.filter fun x =>
+    x.1.length == input.length && x.1.all (fun (k,v) => byName input k == some v) | none
   pure {denominator:=op.scale,outcomes:=rows}
 
 structure SyncStep where
   participants : List (String × ComponentStep)
   owner : Option String
+  draws : List (String × DrawLaw)
   deriving Repr
 
 def simultaneousWrites (parts : List (String × ComponentStep)) : List String :=
   parts.flatMap fun p => p.2.boundWrites.map Prod.snd
 
-def productKernel (before : State) (owner : Option String) :
+def productKernel (before draws : State) (owner : Option String) :
     List (String × ComponentStep) → Option Kernel
   | [] => some {denominator:=1,outcomes:=[{state:=[],report:="ack",mass:=1}]}
   | (component,p)::parts => do
-    let left ← lookupCase p before
-    let right ← productKernel before owner parts
+    let left ← lookupCase p before draws
+    let right ← productKernel before draws owner parts
     let rows := left.outcomes.flatMap fun x =>
       right.outcomes.map fun y =>
         { state := x.state ++ y.state, report := if owner == some component then x.report else y.report,
           mass := x.mass * y.mass }
     pure {denominator:=left.denominator*right.denominator,outcomes:=rows}
 
-def oneStep (sync : SyncStep) (before : State) : Option Kernel :=
-  (productKernel before sync.owner sync.participants).map fun combined =>
-    {combined with outcomes:=combined.outcomes.map fun row =>
-      {row with state:=setFields before row.state}}
+def drawAssignments : List (String × DrawLaw) → List (State × Nat)
+  | [] => [([],1)]
+  | (name,law)::rest =>
+    (law.rows.filter fun p => p.2 > 0).flatMap fun (sample,n) =>
+      (drawAssignments rest).map fun (values,w) => ((name,sample)::values,n*w)
+
+def oneStep (sync : SyncStep) (before : State) : Option Kernel := do
+  let scale := sync.draws.foldl (fun n d => n * d.2.scale) 1
+  let componentScale := sync.participants.foldl (fun n p => n * p.2.scale) 1
+  let chunks ← (drawAssignments sync.draws).mapM fun (draws,weight) => do
+    let joint ← productKernel before draws sync.owner sync.participants
+    if joint.denominator != componentScale then none else
+    pure (joint.outcomes.map fun row =>
+      {row with state:=setFields before row.state,mass:=weight*row.mass})
+  pure {denominator:=scale*componentScale,outcomes:=chunks.flatten}
 
 def DomainDenotes (sorts kind : Json) (domain : Domain) : Prop :=
   ∃ (name : String) (rows : List (Json × Scalar)), kind.getStr? = .ok name ∧
@@ -479,13 +509,16 @@ def within (cells : CellDomains) (state : State) : Bool :=
 def scopeOf (cells : CellDomains) (links : List (String × String)) : CellDomains :=
   links.filterMap fun (localName, globalName) => (byName cells globalName).map fun d => (localName,d)
 
-def caseSpace (cells : CellDomains) (links : List (String × String)) : Nat :=
-  (scopeOf cells links).foldl (fun n (_, d) => n * d.values.length) 1
+def inputScope (cells : CellDomains) (r : List (String × String)) (sample : Option SamplePort) : CellDomains :=
+  scopeOf cells r ++ (sample.map fun p => [(p.slot,p.domain)]).getD []
 
-def casesWithin (cells : CellDomains) (links : List (String × String))
+def caseSpace (scope : CellDomains) : Nat :=
+  scope.foldl (fun n (_, d) => n * d.values.length) 1
+
+def casesWithin (cells scope : CellDomains)
     (cases : List (State × Option (List Outcome))) : Bool :=
   cases.all fun (args, choices) =>
-    within (scopeOf cells links) args &&
+    within scope args &&
     (choices.map fun rows => rows.all fun o => within cells o.state).getD true
 
 def BindingDenotes (sorts : Json) (cells : List (String × Json)) (bind : Json)
@@ -592,52 +625,138 @@ def parseCase (r : List String) (w : List (String × String)) (p : Json) (scale 
       | .error _ => throw "invalid disabled flag"
   else throw "malformed argument row"
 
+def DrawRowDenotes (j : Json) (row : Scalar × Nat) : Prop :=
+  (∃ raw, jitem j "value" = .ok raw ∧ ScalarDenotes raw row.1) ∧
+  (∃ raw, jitem j "mass" = .ok raw ∧ WeightDenotes raw row.2)
+
+def DrawDenotes (sorts j : Json) (law : DrawLaw) : Prop :=
+  ∃ (rawScale : Json) (rows : List (Json × (Scalar × Nat))),
+    jtext j "sort" = .ok law.sortName ∧ DomainDenotes sorts (.str law.sortName) law.domain ∧
+    jitem j "scale" = .ok rawScale ∧ WeightDenotes rawScale law.scale ∧ law.scale > 0 ∧
+    (jitem j "weights").bind jarray = .ok (rows.map Prod.fst) ∧ law.rows = rows.map Prod.snd ∧
+    law.rows.length = law.domain.values.length ∧
+    (law.rows.map Prod.fst).eraseDups.length = law.rows.length ∧
+    law.rows.all (fun r => law.domain.values.contains r.1) = true ∧
+    law.rows.foldl (fun n r => n + r.2) 0 = law.scale ∧
+    ∀ p ∈ rows, DrawRowDenotes p.1 p.2
+
+def parseDraw (sorts j : Json) : Decode {law // DrawDenotes sorts j law} := do
+  let kind ← parsed (jtext j "sort")
+  let domain ← checkDomain sorts (.str kind.val)
+  let rawScale ← parsed (jitem j "scale")
+  let size ← checkedWeight rawScale.val
+  let table ← parsed ((jitem j "weights").bind jarray)
+  let entries ← collect (R := DrawRowDenotes) table.val fun row => do
+    let raw ← parsed (jitem row "value")
+    let value ← parseScalar raw.val
+    let rawMass ← parsed (jitem row "mass")
+    let mass ← checkedWeight rawMass.val
+    pure ⟨(value.val,mass.val),⟨raw.val,raw.property,value.property⟩,⟨rawMass.val,rawMass.property,mass.property⟩⟩
+  let rows := entries.val.map Prod.snd
+  if ok : size.val > 0 ∧ rows.length = domain.val.values.length ∧
+      (rows.map Prod.fst).eraseDups.length = rows.length ∧ rows.all (fun r => domain.val.values.contains r.1) = true ∧
+      rows.foldl (fun n r => n + r.2) 0 = size.val then
+    pure ⟨{sortName:=kind.val,domain:=domain.val,scale:=size.val,rows}, by
+      refine ⟨rawScale.val,entries.val,kind.property,domain.property,rawScale.property,size.property,ok.1,
+        ?_,rfl,ok.2.1,ok.2.2.1,ok.2.2.2.1,ok.2.2.2.2,entries.property.2⟩
+      rw [entries.property.1]; exact table.property⟩
+  else throw "incomplete or unbalanced named draw law"
+
+structure LocalWire where
+  component : String
+  command : String
+  source : Option String
+
+def LocalWireDenotes (j : Json) (w : LocalWire) : Prop :=
+  jarray j = .ok ([.str w.component,.str w.command] ++ (w.source.map fun n => [.str n]).getD [])
+
+def parseLocalWire (j : Json) : Decode {w // LocalWireDenotes j w} :=
+  match h : jarray j with
+  | .ok [.str component,.str cmd] => .ok ⟨⟨component,cmd,none⟩,h⟩
+  | .ok [.str component,.str cmd,.str draw] => .ok ⟨⟨component,cmd,some draw⟩,h⟩
+  | _ => .error "invalid component reference"
+
+def SampleDenotes (draws : List (String × DrawLaw)) (entry : Json)
+    (source : Option String) (used : List String) (sample : Option SamplePort) : Prop :=
+  match source with
+  | none => (jitem entry "sample").isOk = false ∧ sample = none
+  | some name =>
+    ∃ law slot, byName draws name = some law ∧
+      (jitem entry "sample").bind jarray = .ok [.str slot,.str law.sortName] ∧
+      (!slot.isEmpty && !used.contains slot) = true ∧
+      sample = some {slot,source:=name,domain:=law.domain}
+
+def parseSample (draws : List (String × DrawLaw)) (entry : Json)
+    (source : Option String) (used : List String) :
+    Decode {s // SampleDenotes draws entry source used s} := do
+  match source with
+  | none =>
+    if h : (jitem entry "sample").isOk = false then pure ⟨none,h,rfl⟩
+    else throw "missing named draw binding"
+  | some name =>
+    match lawEq : byName draws name with
+    | none => throw "missing declared draw law"
+    | some law =>
+      match argEq : (jitem entry "sample").bind jarray with
+      | .ok [.str slot,.str sortName] =>
+        if sortEq : sortName = law.sortName then
+          if fresh : (!slot.isEmpty && !used.contains slot) = true then
+            pure ⟨some {slot,source:=name,domain:=law.domain}, law,slot,lawEq,
+              by simpa [sortEq] using argEq,fresh,rfl⟩
+          else throw "sample aliases a read or write port"
+        else throw "draw has wrong sort"
+      | _ => throw "invalid sample port"
+
 def ParticipantDenotes (sorts : Json) (cells : List (String × Json))
-    (domains : CellDomains) (modules wiring provider wire : Json) (entryOut : String × ComponentStep) : Prop :=
+    (domains : CellDomains) (modules wiring provider : Json) (draws : List (String × DrawLaw))
+    (wire : Json) (entryOut : String × ComponentStep) : Prop :=
   let out := entryOut.2
-  ∃ (localCmd : String) (bind entry scaleJson : Json) (cases : List (Json × (State × Option (List Outcome)))),
-    jarray wire = .ok [Json.str entryOut.1,Json.str localCmd] ∧
-    (jitem modules entryOut.1).bind (fun j => jitem j localCmd) = .ok entry ∧
+  let scope := inputScope domains out.boundReads out.sample
+  ∃ (selected : LocalWire) (bind entry scaleJson : Json) (cases : List (Json × (State × Option (List Outcome)))),
+    LocalWireDenotes wire selected ∧ selected.component = entryOut.1 ∧
+    (jitem modules entryOut.1).bind (fun j => jitem j selected.command) = .ok entry ∧
     jitem wiring entryOut.1 = .ok bind ∧
     InterfaceDenotes sorts cells bind entry "read" out.boundReads ∧
     InterfaceDenotes sorts cells bind entry "write" out.boundWrites ∧
-    out.reads = out.boundReads.map Prod.fst ∧
+    SampleDenotes draws entry selected.source ((out.boundReads ++ out.boundWrites).map Prod.fst) out.sample ∧
+    out.reads = scope.map Prod.fst ∧
     distinctNames (out.boundWrites.map Prod.snd) = true ∧
     jitem entry "scale" = .ok scaleJson ∧ WeightDenotes scaleJson out.scale ∧ out.scale > 0 ∧
     (jitem entry "cases").bind jarray = .ok (cases.map Prod.fst) ∧ out.cases = cases.map Prod.snd ∧
-    out.cases.length = caseSpace domains out.boundReads ∧ (out.cases.map Prod.fst).eraseDups.length = out.cases.length ∧
-    casesWithin domains out.boundReads out.cases = true ∧
+    out.cases.length = caseSpace scope ∧ (out.cases.map Prod.fst).eraseDups.length = out.cases.length ∧
+    casesWithin domains scope out.cases = true ∧
     ∀ r ∈ cases, CaseDenotes out.reads out.boundWrites provider out.scale r.1 r.2
 
 def parseParticipant (sorts : Json) (cells : List (String × Json)) (domains : CellDomains)
-    (modules wiring provider wire : Json) :
-    Decode {step // ParticipantDenotes sorts cells domains modules wiring provider wire step} := do
-  match hd : jarray wire with
-  | .ok [Json.str component,Json.str localCmd] =>
-    let entry ← parsed ((jitem modules component).bind (fun j => jitem j localCmd))
-    let bind ← parsed (jitem wiring component)
-    let r ← parseInterface sorts cells bind.val entry.val "read"
-    let w ← parseInterface sorts cells bind.val entry.val "write"
-    if writable : distinctNames (w.val.map Prod.snd) = true then
-      let n ← parsed (jitem entry.val "scale")
-      let scale ← checkedWeight n.val
-      if positive : scale.val > 0 then
-        let cases ← parsed ((jitem entry.val "cases").bind jarray)
-        let reads := r.val.map Prod.fst
-        let pairs ← collect (R := CaseDenotes reads w.val provider scale.val) cases.val
-          (parseCase reads w.val provider scale.val)
-        let loaded := pairs.val.map Prod.snd
-        if total : loaded.length = caseSpace domains r.val ∧ (loaded.map Prod.fst).eraseDups.length = loaded.length ∧
-            casesWithin domains r.val loaded = true then
-          pure ⟨(component,{scale:=scale.val,boundReads:=r.val,boundWrites:=w.val,reads,cases:=loaded}), by
-            refine ⟨localCmd,bind.val,entry.val,n.val,pairs.val,
-              hd,entry.property,bind.property,r.property,w.property,rfl,
-              writable,n.property,scale.property,positive,?_,rfl,total.1,total.2.1,total.2.2,pairs.property.2⟩
-            rw [pairs.property.1]; exact cases.property⟩
-        else throw "incomplete or duplicate cases"
-      else throw "zero scale"
-    else throw "conflicting writes"
-  | _ => throw "component reference"
+    (modules wiring provider : Json) (draws : List (String × DrawLaw)) (wire : Json) :
+    Decode {step // ParticipantDenotes sorts cells domains modules wiring provider draws wire step} := do
+  let selected ← parseLocalWire wire
+  let component := selected.val.component
+  let entry ← parsed ((jitem modules component).bind (fun j => jitem j selected.val.command))
+  let bind ← parsed (jitem wiring component)
+  let r ← parseInterface sorts cells bind.val entry.val "read"
+  let w ← parseInterface sorts cells bind.val entry.val "write"
+  let sample ← parseSample draws entry.val selected.val.source ((r.val ++ w.val).map Prod.fst)
+  if writable : distinctNames (w.val.map Prod.snd) = true then
+    let n ← parsed (jitem entry.val "scale")
+    let scale ← checkedWeight n.val
+    if positive : scale.val > 0 then
+      let cases ← parsed ((jitem entry.val "cases").bind jarray)
+      let scope := inputScope domains r.val sample.val
+      let reads := scope.map Prod.fst
+      let pairs ← collect (R := CaseDenotes reads w.val provider scale.val) cases.val
+        (parseCase reads w.val provider scale.val)
+      let loaded := pairs.val.map Prod.snd
+      if total : loaded.length = caseSpace scope ∧ (loaded.map Prod.fst).eraseDups.length = loaded.length ∧
+          casesWithin domains scope loaded = true then
+        pure ⟨(component,{scale:=scale.val,boundReads:=r.val,boundWrites:=w.val,reads,sample:=sample.val,cases:=loaded}), by
+          refine ⟨selected.val,bind.val,entry.val,n.val,pairs.val,selected.property,rfl,entry.property,bind.property,
+            r.property,w.property,sample.property,rfl,writable,n.property,scale.property,positive,
+            ?_,rfl,total.1,total.2.1,total.2.2,pairs.property.2⟩
+          rw [pairs.property.1]; exact cases.property⟩
+      else throw "incomplete or duplicate cases"
+    else throw "zero scale"
+  else throw "conflicting writes"
 
 def ProviderDenotes (j : Json) : Option String → Prop
   | none => j = Json.null
@@ -647,15 +766,62 @@ def OwnerValid (parts : List (String × ComponentStep)) : Option String → Prop
   | none => True
   | some name => (parts.filter fun p => p.1 == name).length = 1
 
+def namedDrawMode (syn : Json) : Bool :=
+  (jtext syn "joint").toOption == some "named-draw-product"
+
+def DrawModeDenotes (sorts syn : Json) (n : Nat) (draws : List (String × DrawLaw)) : Prop :=
+  if namedDrawMode syn then
+    ∃ rows : List ((String × Json) × (String × DrawLaw)),
+      (jitem syn "draws").bind jentries = .ok (rows.map Prod.fst) ∧
+      draws = rows.map Prod.snd ∧ draws ≠ [] ∧
+      ∀ p ∈ rows, p.1.1 = p.2.1 ∧ DrawDenotes sorts p.1.2 p.2.2
+  else
+    draws = [] ∧ (jitem syn "draws").isOk = false ∧
+      (n > 1 → jtext syn "joint" = .ok "product")
+
+def checkProduct (syn : Json) (n : Nat) :
+    Decode (Subtype (fun (_ : Unit) => n > 1 → jtext syn "joint" = .ok "product")) :=
+  if many : n > 1 then
+    match jtext syn "joint" with
+    | .ok "product" => .ok ⟨(),fun _ => rfl⟩
+    | _ => .error "joint product law required"
+  else .ok ⟨(),fun premise => False.elim (many premise)⟩
+
+def parseDrawMode (sorts syn : Json) (n : Nat) : Decode {ds // DrawModeDenotes sorts syn n ds} := do
+  if mode : namedDrawMode syn = true then
+    let raw ← parsed ((jitem syn "draws").bind jentries)
+    let rows ← collect (R := fun (p : String × Json) (q : String × DrawLaw) =>
+        p.1 = q.1 ∧ DrawDenotes sorts p.2 q.2) raw.val fun (name,j) => do
+      let law ← parseDraw sorts j
+      pure ⟨(name,law.val),rfl,law.property⟩
+    let ds := rows.val.map Prod.snd
+    if live : ds ≠ [] then
+      pure ⟨ds,by
+        simp only [DrawModeDenotes,mode,↓reduceIte]
+        refine ⟨rows.val,?_,rfl,live,rows.property.2⟩
+        rw [rows.property.1]; exact raw.property⟩
+    else throw "empty named draw law"
+  else
+    let product ← checkProduct syn n
+    if absent : (jitem syn "draws").isOk = false then
+      pure ⟨[],by
+        simp [DrawModeDenotes,mode,absent]
+        exact product.property⟩
+    else throw "draws require the named joint law"
+
+def drawNamesUsed (parts : List (String × ComponentStep)) : List String :=
+  (parts.filterMap fun p => p.2.sample.map SamplePort.source).eraseDups
+
 def SyncDenotes (sorts : Json) (cells : List (String × Json)) (domains : CellDomains)
     (modules wiring syn : Json) (step : SyncStep) : Prop :=
   ∃ (provider : Json) (parts : List (Json × (String × ComponentStep))),
     jitem syn "report" = .ok provider ∧ ProviderDenotes provider step.owner ∧
     (jitem syn "with").bind jarray = .ok (parts.map Prod.fst) ∧ step.participants = parts.map Prod.snd ∧
     step.participants ≠ [] ∧
-    (step.participants.length > 1 → jtext syn "joint" = .ok "product") ∧
+    DrawModeDenotes sorts syn step.participants.length step.draws ∧
+    sameNames (step.draws.map Prod.fst) (drawNamesUsed step.participants) = true ∧
     distinctNames (simultaneousWrites step.participants) = true ∧ OwnerValid step.participants step.owner ∧
-    ∀ p ∈ parts, ParticipantDenotes sorts cells domains modules wiring provider p.1 p.2
+    ∀ p ∈ parts, ParticipantDenotes sorts cells domains modules wiring provider step.draws p.1 p.2
 
 def chooseOwner (p : Json) : Decode {owner // ProviderDenotes p owner} :=
   match p with
@@ -671,30 +837,27 @@ def checkOwner (parts : List (String × ComponentStep)) (o : Option String) :
     if h : (parts.filter fun p => p.1 == name).length = 1 then .ok ⟨(),h⟩
     else .error "ambiguous report provider"
 
-def checkProduct (syn : Json) (n : Nat) :
-    Decode (Subtype (fun (_ : Unit) => n > 1 → jtext syn "joint" = .ok "product")) :=
-  if many : n > 1 then
-    match jtext syn "joint" with
-    | .ok "product" => .ok ⟨(),fun _ => rfl⟩
-    | _ => .error "joint product law required"
-  else .ok ⟨(),fun premise => False.elim (many premise)⟩
-
 def parseSync (sorts : Json) (cells : List (String × Json)) (domains : CellDomains)
     (modules wiring syn : Json) : Decode {step // SyncDenotes sorts cells domains modules wiring syn step} := do
   let provider ← parsed (jitem syn "report")
   let owner ← chooseOwner provider.val
   let rawParts ← parsed ((jitem syn "with").bind jarray)
-  let catalog ← collect (R := ParticipantDenotes sorts cells domains modules wiring provider.val)
-    rawParts.val (parseParticipant sorts cells domains modules wiring provider.val)
+  let joint ← parseDrawMode sorts syn rawParts.val.length
+  let catalog ← collect (R := ParticipantDenotes sorts cells domains modules wiring provider.val joint.val)
+    rawParts.val (parseParticipant sorts cells domains modules wiring provider.val joint.val)
   let parts := catalog.val.map Prod.snd
+  have count : parts.length = rawParts.val.length := by
+    simpa [parts] using congrArg List.length catalog.property.1
   if live : parts ≠ [] then
-    let product ← checkProduct syn parts.length
     let reportSource ← checkOwner parts owner.val
     if safe : distinctNames (simultaneousWrites parts) = true then
-      pure ⟨{participants:=parts,owner:=owner.val},by
-        refine ⟨provider.val,catalog.val,provider.property,owner.property,?_,rfl,live,
-          product.property,safe,reportSource.property,catalog.property.2⟩
-        rw [catalog.property.1]; exact rawParts.property⟩
+      if used : sameNames (joint.val.map Prod.fst) (drawNamesUsed parts) = true then
+        pure ⟨{participants:=parts,owner:=owner.val,draws:=joint.val},by
+          refine ⟨provider.val,catalog.val,provider.property,owner.property,?_,rfl,live,?_,used,
+            safe,reportSource.property,catalog.property.2⟩
+          · rw [catalog.property.1]; exact rawParts.property
+          · rw [count]; exact joint.property⟩
+      else throw "unused or missing draw at synchronization"
     else throw "conflicting writes"
   else throw "empty synchronization"
 
