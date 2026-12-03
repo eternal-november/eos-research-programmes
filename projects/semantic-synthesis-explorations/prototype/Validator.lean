@@ -644,8 +644,38 @@ def parseWorld (j : Json) : Decode {w // WorldDenotes j w} := do
 def boolNames (domains : CellDomains) : List String :=
   (domains.filter fun p => p.2.kind == "bool").map Prod.fst
 
+-- For one immediate report, the runtime's wire key is JSON.stringify([report]).
+-- Use the ECMAScript string quoting rule on Unicode scalar values rather than
+-- Lean's general-purpose JSON printer, whose equivalent spellings can differ.
+private def eventHex (x : Nat) : Char :=
+  Char.ofNat (if x < 10 then 48 + x else 87 + x)
+
+private def eventQuoteChar (c : Char) : String :=
+  match c.toNat with
+  | 8 => "\\b"
+  | 9 => "\\t"
+  | 10 => "\\n"
+  | 12 => "\\f"
+  | 13 => "\\r"
+  | 34 => "\\\""
+  | 92 => "\\\\"
+  | n =>
+    if n < 32 then "\\u00" ++ String.ofList [eventHex (n / 16), eventHex (n % 16)]
+    else String.singleton c
+
+def immediateEventKey (report : String) : String :=
+  "[\"" ++ String.join (report.toList.map eventQuoteChar) ++ "\"]"
+
+def canonicalEventKey (key : String) : Bool :=
+  match Json.parse key with
+  | .ok (.arr entries) =>
+    match entries.toList with
+    | [.str report] => key == immediateEventKey report
+    | _ => false
+  | _ => false
+
 def ExitDenotes (raw : String × Json) (decoded : Report × Nat) : Prop :=
-  raw.1 = decoded.1 ∧ raw.2.getNat? = .ok decoded.2
+  raw.1 = decoded.1 ∧ raw.2.getNat? = .ok decoded.2 ∧ canonicalEventKey raw.1 = true
 
 def InstructionDenotes (j : Json) (row : Instruction) : Prop :=
   (jitem j "done" = .ok (Json.bool true) ∧ ((jentries j).toOption.getD []).length = 1 ∧
@@ -678,7 +708,9 @@ def parseInstruction (row : Json) : Decode {i // InstructionDenotes row i} := do
       let effects ← parsed ((jitem row "exits").bind jentries)
       let exits ← collect (R := ExitDenotes) effects.val fun pair => do
         let next ← parsed pair.2.getNat?
-        pure ⟨(pair.1,next.val),rfl,next.property⟩
+        if h : canonicalEventKey pair.1 = true then
+          pure ⟨(pair.1,next.val),rfl,next.property,h⟩
+        else throw "invalid event key"
       pure ⟨{command:=some port.val,exits:=exits.val.map Prod.snd}, by
         refine Or.inr ⟨port.val,exits.val,?_,port.property,rfl,?_,rfl,exits.property.2⟩
         · rw [members.property]; exact two
@@ -699,7 +731,7 @@ def PortDenotes (j : Json) (port : String × Command) : Prop :=
 
 def WireReportDenotes (j : Json) (wire : Report × Report) : Prop :=
   (jitem j "delay").bind Json.getNat? = .ok 0 ∧ jtext j "raw" = .ok wire.1 ∧
-  ∃ delivered, jtext j "report" = .ok delivered ∧ wire.2 = (Json.arr #[Json.str delivered]).compress
+  ∃ delivered, jtext j "report" = .ok delivered ∧ wire.2 = immediateEventKey delivered
 
 def DeliveryDenotes (j : String × Json) (entry : Command × List (Report × Report)) : Prop :=
   j.1 = entry.1 ∧
@@ -739,7 +771,7 @@ def parseTarget (j : Json) : Decode {t // TargetDenotes j t} := do
         | .ok 0 =>
           let report ← parsed (jtext rule "report")
           let raw ← parsed (jtext rule "raw")
-          pure ⟨(raw.val, (Json.arr #[Json.str report.val]).compress),
+          pure ⟨(raw.val, immediateEventKey report.val),
             hdelay,raw.property,report.val,report.property,rfl⟩
         | _ => throw "only immediate delivery supported"
       let labels := decoded.val.map Prod.snd
