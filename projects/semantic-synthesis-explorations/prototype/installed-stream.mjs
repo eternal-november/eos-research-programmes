@@ -1,3 +1,4 @@
+import {decodeRunner,runnerStream} from "./sealed-runner.mjs";
 import {advance,prepareTarget} from "./core.mjs";
 import {parseRat,cmp} from "./rational.mjs";
 import {checkNativeLawTransport} from "./native-law-transport.mjs";
@@ -24,7 +25,12 @@ function installStream(input,candidate){
    if(binding.status!=="checked")return binding;
    holds=new Map(commands.map(c=>[binding.resolved[c],target.flowInterface.holds[c]]));
  }
- return guardedStream(image,proof.delivery,offers,holds);
+ const upper=guardedStream(image,proof.delivery,offers,holds);
+ const world=artifact.receipt.authority?.world;
+ if(!world?.runner)return upper;
+ const runner=decodeRunner(world.runner,Object.keys(world.menus));
+ if(runner.status!=="checked-runner")return runner;
+ return runnerStream(upper,runner,artifact.receipt.target);
 }
 function installRestrictedStream(previous,revised,artifact){
  const proof=checkWorldRestriction(previous,revised,artifact);

@@ -74,8 +74,13 @@ async function run(job,artifact){
    for await(const line of stream){
      let input;
      try {input=JSON.parse(line);}catch{return {status:"invalid-report",steps:state.step};}
-     if(!exact(input,state.hold?["delivered","elapsed"]:["delivered"]))return {status:"invalid-report",steps:state.step};
-     state=machine.receive(input.delivered,input.elapsed);
+     if(Object.hasOwn(state,"lowerStep")){
+       if(!exact(input,["reply"]))return {status:"invalid-lower-report",steps:state.step};
+       state=machine.receiveLower(input.reply);
+     }else{
+       if(!exact(input,state.hold?["delivered","elapsed"]:["delivered"]))return {status:"invalid-report",steps:state.step};
+       state=machine.receive(input.delivered,input.elapsed);
+     }
      if(state.status!=="command")return state;
      print(state);
    }

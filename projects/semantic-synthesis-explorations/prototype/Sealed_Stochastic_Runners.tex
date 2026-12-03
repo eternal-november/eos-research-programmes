@@ -1,0 +1,186 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\title{Reasoning through a sealed stochastic runner}
+\author{}
+\begin{document}
+\maketitle
+
+A command at the synthesizer's interface may be implemented by an
+already supplied lower controller, not a single plant step. The
+implementation can branch and repeat without giving the outer
+controller the power to intervene or read intermediate replies.
+This result gives that boundary an effective interpretation and an
+installation path. It distinguishes pathwise safety, sure return,
+and return with probability one.
+
+\section{Two interfaces and one world}
+An upper operation invokes a finite transducer with an entry node.
+At each node it issues one declared primitive address; the
+primitive's delivered reply determines the next node or a return
+letter. A real return is handled by the upper target's declared
+delivery law. Delays count upper return cuts, not primitive steps
+or physical time. The lower program does not read the plant state
+used to interpret the device. At entry its node is reset; supplied
+plant state and the upper queue persist between calls. The lower
+driver serializes each reply with its command. There is no upper
+observation or intervention until a return.
+
+Interpret each primitive with a finite menu of exact joint
+reply/next-state lotteries. Nature knows the model state and
+history, chooses an authorized lottery after dispatch and before
+the draw, and may choose again at the next native step. All
+persistent constraints on these choices must be in the presented
+state and laws. The compiler forms the product of lower program
+nodes and plant states. The graph exposes joint return atoms
+\((\text{return letter},\text{next plant state})\) to reasoning,
+not to execution. A missing handler, disabled reachable
+primitive, or failed authored internal invariant blocks the
+affected call. The internal invariant is checked at primitive
+state boundaries, including initial and actual return states;
+it is not a claim about what happens inside a primitive.
+
+An upper command with fixed parameter denotes this lower
+interaction followed by its caller continuation, the usual
+substitution structure for free command trees. This is the
+runner seam of \href{https://arxiv.org/html/1910.11629v2#S2.SS2}
+{Ahman and Bauer, Section 2.2}. An algebraic equation about the
+upper commands would require an additional proof that the runner
+respects it. The present interface does not impose a single
+semantics on all worlds or a universal synthesis representation.
+
+\section{Two return tests}
+For each invoked entry, draw an internal edge for each
+positive-probability native successor. In this finite, enabled
+graph, all supported paths return exactly when its reachable
+internal part is acyclic. A cycle allows an infinite supported
+path even when its probability is zero.
+
+For probability-one return under every authorized scheduler,
+start with all reachable internal states and repeatedly remove a
+state if no menu choice has all its probability inside the
+remaining set. A nonempty final set can be reached with positive
+probability and then retained, showing failure of probability-one
+return. If the set empties, give states their removal ranks.
+Each choice at a state has positive probability of exit or
+reaching a lower rank. Because the graph and menus are finite,
+there is a uniform positive probability of exit within a
+bounded block, independent of the history strategy. Thus the
+tail is geometrically bounded by blocks; in particular all
+policies have finite expected return step. The profile checks
+whichever of these two obligations is actually declared. It
+does not relabel a probabilistic return obligation as sure
+progress, nor synthesize a timeout for a nonreturning operation.
+
+\section{A derived quantitative operation}
+Let \(g\) be the caller's continuation value on joint return
+atoms, after applying the actual delivery rule and selecting the
+already fixed outer branch. For an internal state \(i\) and
+native lottery \(a\), write its expected backup as
+\[
+  (T_a v)_i=\sum_j p_{iaj}v_j+\sum_e p_{iae}g(e).
+\]
+The exact worst expected continuation is obtained from the
+finite full-information runner graph. For a fixed stationary
+policy solve \((I-Q)v=r\) with exact arithmetic. Under the
+return proof, the inverse is the nonnegative geometric series
+of the transient matrix. Switching to strictly improving rows
+decreases the current vector componentwise and strictly on a
+changed row: subtract the values and multiply the backup
+improvement by the nonnegative inverse, which contains the
+identity. Hence a finite policy cannot recur, and an unbounded
+search would terminate. The implementation caps search and
+reports unresolved on exhaustion.
+
+The independent certificate check verifies \(v_i\leq (T_a v)_i\)
+for every authorized row and equality for one indicated row at
+each state. Stop the process on actual return. Repeated
+conditional expectation gives the lower bound under every
+history-dependent policy; bounded values and probability-one
+return give the bound on the terminal payoff by dominated
+convergence. The indicated stationary policy attains equality.
+The certificate is about a nature choice in the proof. It does
+not dispatch that choice. The compiler can compute this scalar
+query without listing all joint exit distributions. Separately,
+the support of exits is derived by ordinary graph reachability
+and is not inferred from worst expectation.
+
+\begin{theorem}[Composition for a finite upper program]
+For a fixed upper image and a sealed runner as above, at each
+admitted reached command entry, compare the installed behavior
+with the interpretation that checks the runner internally and
+uses only its joint support of finite returns and its lower
+expectation operation at the outer boundary. At upper cuts,
+the support agrees with the native supported finite prefixes.
+The sure internal and outer invariants required by the source
+are preserved, and under the declared progress mode and
+stagewise nature law the accepted worst terminal score is exact.
+\end{theorem}
+\begin{proof}
+For support use concatenation of native paths at each actual
+return, retaining the concrete plant state and shared upper
+delivery queue for the proof. There is no free observation at
+the splice. The interpreter receives only a real native reply
+at the current lower node; it follows the same transducer as the
+product, and hands the upper image only the declared delivered
+return. This gives identical choices on matched observable
+histories. The checks within the graph include all positive
+support edges before the next actual return; a pathwise
+internal violation cannot vanish when a later primitive restores
+the state. For quantitative claims use backwards induction over
+the finite authored upper execution. By induction a joint exit
+determines the next valuation through the fixed program and
+delivery law. Conditioning on the earlier native history cannot
+beat the permitted lower valuation. Conversely, the minimizing
+choice witnesses can be pasted at each reached cut: the
+hypothesis grants nature precisely those fresh choices at
+native states, including any declared continuing environmental
+state. This proves exactness at every reached entry and after
+the original initial distribution is applied. Almost-sure
+return of finitely many invoked calls follows by conditioning
+on the earlier reached prefixes; that does not establish sure
+return.
+\end{proof}
+
+Dropping the correlation between reply and next state would
+replace the argument of the continuation. Hiding an actual
+pre-return effect that gives the caller a choice would instead
+change the admissible policies. Even a correct per-entry
+probability law need not compose if an undeclared persistent
+choice couples different calls. None of these losses is fixed
+by having a valid certificate for the reduced question.
+
+\section{Realization and evidence}
+The installed stream issues the lower native addresses and takes
+lower reply letters, not an externally supplied upper success
+token. It binds the driver definition to the accepted job; it
+does not compute those replies using the verification graph.
+The lower interface still assumes a conforming device and serial
+request/reply transport. A syntactically admitted reply is not
+authenticated and need not be reachable after that exact
+physical prefix. No wall-clock or interruption guarantee is
+made. The installation checks first; no live runner substitution
+or general feedback across an infinite number of upper calls is
+certified. A blocked return or evidence check is not a claim of
+unrealizability on the intended system.
+
+\href{https://arxiv.org/pdf/2401.08377#page=10}
+{Watanabe et al., Section 4.2} already give shortcut open MDPs,
+including a remainder sink; \href{https://arxiv.org/pdf/0810.5728}
+{Etessami et al.} give effective multiobjective reachability
+analysis. Direct analysis of the expanded product under the same
+information, authority and progress is the simpler baseline
+for one fixed caller. The contribution here is deriving and
+checking the two reasoning operations while installing the
+declared runner and preserving the controller's interface; no
+general solver or complexity advantage is claimed.
+
+Run \texttt{node check-runner-cut.mjs} for exact algebraic
+comparisons to independent stationary enumeration and separate
+support tests. Run \texttt{node check-sealed-runner.mjs} for
+source-to-image, installation, certificate and streamed
+dispatch checks. These are structural conformance, not
+independent domain transfer, hardware test or mechanized proof
+of the implementation.
+\end{document}

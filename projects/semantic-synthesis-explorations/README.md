@@ -16,6 +16,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When can an outer controller use a command that runs a lower controller?](prototype/README.md#sealed-stochastic-runners) Compile against joint returns of a finite stochastic runner while checking the original primitive boundaries. The [written proof](prototype/Sealed_Stochastic_Runners.tex) separates sure return from probability-one return and explains exactly what the installed target exposes.
+
 - [When does a checked controller survive a change in the native law?](prototype/README.md#revalidating-a-controller-across-a-native-law-change) The same installer consumes joint lottery containment or affine disturbance inclusion at the command entries used by the old proof. The [written proof](prototype/Native_Law_Transport.tex) states the retained context, observability and guard limits.
 
 - [When does a fragment boundary justify replacement?](background/open-component-boundaries-and-revalidation.md#oc-sub-1-finite-serial-substitution-through-a-sufficient-boundary) OC-SUB-1 derives finite serial substitution for total kernels and callers factoring through a sufficient boundary, with a support variant. The [finite checker](background/check-open-component-boundary.mjs) tests kernel composition and separating counterexamples; shared choices, interference and live migration require further laws.
