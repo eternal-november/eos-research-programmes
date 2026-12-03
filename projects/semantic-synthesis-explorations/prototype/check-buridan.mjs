@@ -97,6 +97,12 @@ if(process.argv.includes("--validated")){
  const wrongDomain=validateEmitted(typedMismatch,actual.image,options);
  if(wrongDomain.status!=="validator-rejected"||!wrongDomain.reason.includes("non-Boolean cell domain"))
    throw Error("independent parser hid a conflicting sort on a cell used only by the specification");
+ const reordered=structuredClone(described);
+ [reordered.specification.procedure.terms[0],reordered.specification.procedure.terms[1]]=
+   [reordered.specification.procedure.terms[1],reordered.specification.procedure.terms[0]];
+ const wrongOrder=validateEmitted(reordered,actual.image,options);
+ if(wrongOrder.status!=="validator-rejected"||!wrongOrder.reason.includes("wrongCommand"))
+   throw Error("validator ignored the original authored procedure");
  if(buildValidated(described,{lean:"/nonexistent/semantic-synthesis-validator"}).status!=="validator-unavailable")
    throw Error("build silently bypassed the independent validator");
  console.log(JSON.stringify({independentlyValidated:true,score:actual.value}));

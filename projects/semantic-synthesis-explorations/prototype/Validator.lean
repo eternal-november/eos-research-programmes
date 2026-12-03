@@ -114,9 +114,9 @@ def Validated (world : World) (target : Target) (image : Image)
     (∀ p ∈ branches, CompleteAt world target image spec spec.source image.start p.1 p.2) ∧
     value = massValue spec (branches.flatMap Prod.snd) ∧ value ≥ spec.floor
 
-private def collect {α β : Type} {R : α → β → Prop} (xs : List α)
-    (run : (x : α) → Except Failure {y : β // R x y}) :
-    Except Failure {ys : List (α × β) // ys.map Prod.fst = xs ∧ (∀ p ∈ ys, R p.1 p.2)} :=
+private def collect {α β ε : Type} {R : α → β → Prop} (xs : List α)
+    (run : (x : α) → Except ε {y : β // R x y}) :
+    Except ε {ys : List (α × β) // ys.map Prod.fst = xs ∧ (∀ p ∈ ys, R p.1 p.2)} :=
   match xs with
   | [] => .ok ⟨[], by simp⟩
   | x::rest => do
@@ -362,49 +362,151 @@ def parseTarget (j : Json) : Decode Target := do
   pure {commandForAddress:=byName addresses,delivery := fun cmd raw =>
     (byName delivered cmd).bind fun reports => byName reports raw}
 
-def parseSource (j : Json) : Decode (List Clause) := do
-  need ((← jtext j "op") == "seq") "expected a flat sequence"
-  (← (jitem j "terms").bind jarray).mapM fun p => do
-    match ← jtext p "op" with
-    | "act" => return Clause.required (← jtext p "name")
-    | "choose" =>
-      let cs ← (← (jitem p "names").bind jarray).mapM Json.getStr?
-      need (!cs.isEmpty && distinctNames cs) "invalid choice"
-      return Clause.openChoice cs
-    | _ => throw "unsupported source form"
+def StringsAt (j : Json) (key : String) (xs : List String) : Prop :=
+  (((jitem j key).bind jarray).bind fun a => a.mapM Json.getStr?) = .ok xs
 
-def allFields (fields : List String) (j : Json) : Decode (List String) := do
-  let op :: reads ← jarray j | throw "missing assertion"
-  need ((← op.getStr?) == "and" && !reads.isEmpty) "expected a conjunction"
-  reads.mapM fun t => do
-    let [head,key,ty] ← jarray t | throw "field assertion"
-    let k ← key.getStr?
-    need ((← head.getStr?) == "field" && (← ty.getStr?) == "bool" && fields.contains k) "untyped field assertion"
-    pure k
+def ClauseDenotes (j : Json) : Clause → Prop
+  | .required cmd => jtext j "op" = .ok "act" ∧ jtext j "name" = .ok cmd
+  | .openChoice names => jtext j "op" = .ok "choose" ∧ StringsAt j "names" names ∧
+    names ≠ [] ∧ distinctNames names = true
 
-def parseSpec (fields : List String) (j : Json) : Decode Contract := do
-  need (sameNames ((← jentries j).map Prod.fst) ["procedure","accept","score","floors"]) "unsupported specification clause"
-  need ((← (jitem j "accept").bind Json.getBool?)) "only true terminal acceptance in this profile"
-  let source ← (jitem j "procedure").bind parseSource
-  let [head,p] ← (jitem j "score").bind jarray | throw "indicator score required"
-  need ((← head.getStr?) == "indicator") "expected indicator"
-  let scored ← allFields fields p
-  let [f] ← (jitem j "floors").bind jarray | throw "one floor required"
-  let some floor := (← f.getStr?).toInt? | throw "bad floor"
-  pure {source, accept := fun _ => true,score := fun s => if scored.all (fun k => byName s k == some true) then 1 else 0, floor}
+def ProcedureDenotes (j : Json) (clauses : List Clause) : Prop :=
+  jtext j "op" = .ok "seq" ∧
+  ∃ terms : List (Json × Clause),
+    (jitem j "terms").bind jarray = .ok (terms.map Prod.fst) ∧
+    terms.map Prod.snd = clauses ∧ ∀ p ∈ terms, ClauseDenotes p.1 p.2
 
-def checkJson (bundle : Json) : Decode Int := do
-  need ((← jtext bundle "semantics") == "weighted" && (← jtext bundle "interpretation") == "exact") "exact weighted profile required"
-  let (world, names) ← (jitem bundle "worldDescription").bind parseWorld
-  let spec ← (jitem bundle "specification").bind (parseSpec names)
-  let target ← (jitem bundle "target").bind parseTarget
-  let image ← (jitem bundle "image").bind parseImage
-  let initial ← (← (jitem bundle "initial").bind jarray).mapM fun a => do
+def FieldDenotes (fields : List String) (j : Json) (name : String) : Prop :=
+  jarray j = .ok [Json.str "field", Json.str name, Json.str "bool"] ∧ name ∈ fields
+
+def ScoreDenotes (fields : List String) (j : Json) (score : State → Int) : Prop :=
+  ∃ key : Json, ∃ fieldsWithSyntax : List (Json × String),
+    jarray j = .ok [Json.str "indicator",key] ∧
+    jarray key = .ok (Json.str "and" :: fieldsWithSyntax.map Prod.fst) ∧
+    fieldsWithSyntax.length ≥ 2 ∧
+    (∀ p ∈ fieldsWithSyntax, FieldDenotes fields p.1 p.2) ∧
+    ∀ x, score x = if (fieldsWithSyntax.map Prod.snd).all
+      (fun k => byName x k == some true) then 1 else 0
+
+def SourceDenotes (fields : List String) (j : Json) (spec : Contract) : Prop :=
+  sameNames (((jentries j).toOption.getD []).map Prod.fst) ["procedure","accept","score","floors"] = true ∧
+  (jitem j "accept").bind Json.getBool? = .ok true ∧ (∀ x, spec.accept x = true) ∧
+  (∃ p, jitem j "procedure" = .ok p ∧ ProcedureDenotes p spec.source) ∧
+  (∃ score, jitem j "score" = .ok score ∧ ScoreDenotes fields score spec.score) ∧
+  ∃ f, (jitem j "floors").bind jarray = .ok [Json.str f] ∧
+    f.toInt? = some spec.floor ∧ toString spec.floor = f
+
+private def parsed {α : Type} (x : Decode α) : Decode {a // x = .ok a} :=
+  match x with
+  | .error msg => .error msg
+  | .ok a => .ok ⟨a,rfl⟩
+
+def parseSource (j : Json) : Decode {cs // ProcedureDenotes j cs} := do
+  match ho : jtext j "op" with
+  | .ok "seq" =>
+    let terms ← parsed ((jitem j "terms").bind jarray)
+    let selected ← collect (R := ClauseDenotes) terms.val fun p => do
+      match h : jtext p "op" with
+      | .ok "act" =>
+        let n ← parsed (jtext p "name")
+        pure ⟨.required n.val, ⟨h,n.property⟩⟩
+      | .ok "choose" =>
+        let names ← parsed (((jitem p "names").bind jarray).bind fun a => a.mapM Json.getStr?)
+        if valid : names.val ≠ [] ∧ distinctNames names.val = true then
+          pure ⟨.openChoice names.val,⟨h,names.property,valid.1,valid.2⟩⟩
+        else throw "invalid choice"
+      | _ => throw "unsupported source form"
+    pure ⟨selected.val.map Prod.snd, ⟨ho,selected.val,
+      by rw [selected.property.1]; exact terms.property,rfl,selected.property.2⟩⟩
+  | _ => throw "expected a flat sequence"
+
+def scoreField (fields : List String) (j : Json) : Decode {k // FieldDenotes fields j k} := do
+  match h : jarray j with
+  | .ok [Json.str "field",Json.str k,Json.str "bool"] =>
+    if member : k ∈ fields then
+      pure ⟨k,⟨h,member⟩⟩
+    else throw "undeclared score field"
+  | _ => throw "expected Boolean field assertion"
+
+def parseScore (fields : List String) (j : Json) : Decode {f // ScoreDenotes fields j f} := do
+  match h : jarray j with
+  | .ok [Json.str "indicator", key] =>
+    match hk : jarray key with
+    | .ok (Json.str "and" :: reads) =>
+      if hc : reads.length ≥ 2 then
+        let selected ← collect (R := FieldDenotes fields) reads (scoreField fields)
+        pure ⟨fun x => if (selected.val.map Prod.snd).all
+          (fun k => byName x k == some true) then 1 else 0,by
+          refine ⟨key,selected.val,h,?_,?_,selected.property.2,fun _ => rfl⟩
+          · rw [selected.property.1]; exact hk
+          · have hlen : selected.val.length = reads.length := by simpa using congrArg List.length selected.property.1
+            exact hlen.symm ▸ hc⟩
+      else throw "expected at least two conjuncts"
+    | _ => throw "expected a conjunction"
+  | _ => throw "expected indicator score"
+
+def parseSpec (fields : List String) (j : Json) : Decode {s // SourceDenotes fields j s} := do
+  if ht : sameNames (((jentries j).toOption.getD []).map Prod.fst) ["procedure","accept","score","floors"] = true then
+    match ha : (jitem j "accept").bind Json.getBool? with
+    | .ok true =>
+      let p ← parsed (jitem j "procedure")
+      let source ← parseSource p.val
+      let scoreSyntax ← parsed (jitem j "score")
+      let score ← parseScore fields scoreSyntax.val
+      match hfloor : (jitem j "floors").bind jarray with
+      | .ok [Json.str f] =>
+        match hf : f.toInt? with
+        | some floor =>
+          if canonical : toString floor = f then
+            pure ⟨{source:=source.val,accept:=fun _=>true,score:=score.val,floor}, by
+              exact ⟨ht,ha,fun _ => rfl,⟨p.val,p.property,source.property⟩,
+                ⟨scoreSyntax.val,scoreSyntax.property,score.property⟩,⟨f,hfloor,hf,canonical⟩⟩⟩
+          else throw "noncanonical floor"
+        | none => throw "bad floor"
+      | _ => throw "one floor required"
+    | _ => throw "only true terminal acceptance in this profile"
+  else throw "unsupported specification clause"
+
+def decodeInitial (names : List String) (j : Json) : Decode (List Atom) := do
+  (← jarray j).mapM fun a => do
     need ((← (jitem a "g").bind Json.getNat?) == 0) "one initial population"
     let state ← (jitem a "x").bind stateOf
     need (sameNames (state.map Prod.fst) names) "incomplete initial state"
     pure {state, mass := ← (jitem a "w").bind parseWeight}
-  (validate world target image spec initial).mapError (fun failure => reprStr failure)
+
+def RawSourceRealizes (bundle : Json) (value : Int) : Prop :=
+  ∃ world names source spec target image initial,
+    (jitem bundle "worldDescription").bind parseWorld = .ok (world,names) ∧
+    jitem bundle "specification" = .ok source ∧ SourceDenotes names source spec ∧
+    (jitem bundle "target").bind parseTarget = .ok target ∧
+    (jitem bundle "image").bind parseImage = .ok image ∧
+    (jitem bundle "initial").bind (decodeInitial names) = .ok initial ∧
+    Validated world target image spec initial value
+
+def certifyJson (bundle : Json) : Decode {v // RawSourceRealizes bundle v} := do
+  need ((← jtext bundle "semantics") == "weighted" && (← jtext bundle "interpretation") == "exact") "exact weighted profile required"
+  let material ← parsed ((jitem bundle "worldDescription").bind parseWorld)
+  let source ← parsed (jitem bundle "specification")
+  let spec ← parseSpec material.val.2 source.val
+  let target ← parsed ((jitem bundle "target").bind parseTarget)
+  let image ← parsed ((jitem bundle "image").bind parseImage)
+  let initial ← parsed ((jitem bundle "initial").bind (decodeInitial material.val.2))
+  let validated ← (validateCertified material.val.1 target.val image.val spec.val initial.val)
+    |>.mapError (fun failure => reprStr failure)
+  pure ⟨validated.val, ⟨material.val.1,material.val.2,source.val,spec.val,target.val,image.val,initial.val,
+    material.property,source.property,spec.property,target.property,image.property,initial.property,validated.property⟩⟩
+
+def checkJson (bundle : Json) : Decode Int := (certifyJson bundle).map Subtype.val
+
+theorem accepted_json_realizes_authored_source (bundle : Json) (value : Int)
+    (h : checkJson bundle = .ok value) : RawSourceRealizes bundle value := by
+  unfold checkJson at h
+  generalize certifyJson bundle = proof at h
+  cases proof with
+  | error e => cases h
+  | ok witness =>
+    change Except.ok witness.val = Except.ok value at h
+    exact (Except.ok.inj h) ▸ witness.property
 
 end SemanticSynthesis.Validator
 
