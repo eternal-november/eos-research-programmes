@@ -42,6 +42,34 @@ A missing branch after an admitted report produces a typed continuation demand a
 
 `node check-proposed-image.mjs` exercises checked values, continuation demands, effect evidence, stale premises, and accepting and running the same proposed image through the portable interface.
 
+## Sampled affine dynamics and intersample safety
+
+A sampled-flow job describes rational affine held modes, an initial cell
+and finite coordinate grid, and a convex hull of allowable additive
+disturbances. The separate target supplies each command's hold window and
+which quantized coordinates it actually reports at the next decision. The
+single specification supplies the source procedure, affine requirements
+throughout a hold, and a terminal region. See the [support and transport
+argument](Sampled_Affine_Flow.tex) and the [world elaborator](sampled-flow.mjs).
+
+The compiler derives the reachable tube and joint cell/report outcomes
+from those declarations. It reuses the existing event reasoning, search
+and original-model acceptance. A command without a continuous safety proof
+or a qualified endpoint cover stays uncertified, even if an endpoint alone
+would be acceptable. The emitted image uses delivered vectors, not the
+proof's hidden cell. This is conservative universal support: wrapping
+reachable endpoints in a box can prevent certification of a feasible policy.
+
+In portable mode the driver receives a command with its admitted hold
+window and returns the delivered vector together with a rational
+`elapsed` string. The runner refuses dispatch after a report outside that
+window. Driver timing/actuation and quantization remain premises; the
+program does not independently measure them or undo a hold already outside
+the model. Export as a nested untimed fragment is not supported.
+
+Run `node check-affine-flow.mjs --sampled-controller` for algebraic
+conformance, original-model rechecking and the native stream test.
+
 ## Retaining a controller prefix when the modeled environment changes
 
 `buildRetainedPrefix(previous, revised, accepted, frontier, solveSMTTable)`

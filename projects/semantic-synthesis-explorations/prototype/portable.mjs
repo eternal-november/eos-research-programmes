@@ -23,7 +23,10 @@ function loadJob(path){
  const spec=parse(raw,"invalid-job");
  if(!exact(spec,["worldDescription","specification","target","semantics","interpretation","initial"])||
     !record(spec.worldDescription)||!record(spec.specification)||!record(spec.target)||
-    !record(spec.worldDescription.sync)||!record(spec.target.delivered)||!Array.isArray(spec.target.ports)||
+    !(spec.worldDescription.kind==="sampled-affine-flow"?
+      record(spec.worldDescription.modes)&&record(spec.target.flowInterface):
+      record(spec.worldDescription.sync)&&record(spec.target.delivered))||
+    !Array.isArray(spec.target.ports)||
     !spec.target.ports.every(p=>record(p)&&p.kind==="command"&&typeof p.op==="string"&&p.op.length&&
       typeof p.address==="string"&&p.address.length)||
     !["support","weighted"].includes(spec.semantics)||!["exact","outer"].includes(spec.interpretation)||
@@ -38,7 +41,7 @@ function loadJob(path){
  const jobDigest=createHash("sha256").update(raw).digest("hex");
  // Premise names bind the complete byte-level job; they are not evidence
  // of the job's accuracy and do not make an edited image acceptable.
- const names=new Set([...Object.keys(spec.worldDescription.sync),...Object.keys(spec.target.delivered),
+ const names=new Set([...Object.keys(spec.worldDescription.sync??spec.worldDescription.modes??{}),...Object.keys(spec.target.delivered??{}),
    ...spec.target.ports.flatMap(port=>typeof port?.op==="string"?[port.op]:[])]);
  const keys=["initial","mission",...[...names].flatMap(op=>["world:"+op,"target:"+op])];
  const premises=Object.fromEntries(keys.map(k=>[k,"job:"+jobDigest+":"+k]));
@@ -71,8 +74,8 @@ async function run(job,artifact){
    for await(const line of stream){
      let input;
      try {input=JSON.parse(line);}catch{return {status:"invalid-report",steps:state.step};}
-     if(!exact(input,["delivered"]))return {status:"invalid-report",steps:state.step};
-     state=machine.receive(input.delivered);
+     if(!exact(input,state.hold?["delivered","elapsed"]:["delivered"]))return {status:"invalid-report",steps:state.step};
+     state=machine.receive(input.delivered,input.elapsed);
      if(state.status!=="command")return state;
      print(state);
    }

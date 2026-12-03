@@ -1,0 +1,146 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\title{Checking sampled controllers between observations}
+\author{}
+\begin{document}
+\maketitle
+
+\paragraph{Scope.}
+Finite authored source procedures, universal support semantics, a finite
+product grid over a rational box, and held affine modes with polytopic
+additive disturbances. This is a written correctness argument for the
+analysis and lowering, with executable conformance, not a machine-checked
+implementation proof or a claim about hardware. The time boundary is a
+premise: a given target holds the addressed mode for a duration in its
+declared positive interval and delivers the corresponding quantization at
+the next decision boundary. This does not model a delayed sample, autonomous
+mode switches, interruptions, or post-termination control.
+
+\section{Directional proof operation}
+Let \(X,D\) be compact convex hulls of finite vertex sets. Fix a command
+\(\dot x=Ax+b+d(t)\) with any measurable \(d(t)\in D\), independently
+of the choice \(x(0)\in X\). Write \(H_K\) for the support function of
+\(K\), \(E(t)=e^{At}\), and \(G(t)=\int_0^t E(s)\,ds\).
+For each fixed time \(t\) and covector \(\ell\), the largest reachable
+projection is
+\[
+ m_\ell(t)=H_X(E(t)^\top\ell)+\ell^\top G(t)b+
+                \int_0^t H_D(E(s)^\top\ell)\,ds.
+\]
+Variation of constants gives the upper bound. For equality choose a
+maximizing initial vertex and a maximizing disturbance vertex at each
+integration time (reverse time in the resulting disturbance). The least
+index attaining the maximum is measurable because the finitely many
+vertex scores are continuous. This proves attainment for one direction
+and one time. It does not prove that the maxima of different directions
+or at different times can be attained by a shared disturbance. A
+persistent unknown parameter or a rate-limited disturbance has a
+different law. Giving it these time-varying choices would be an
+overapproximation, not an exact implementation of its semantics.
+
+Write \(a=\|A\|_\infty\), \(T\) for the time horizon, and \(s=aT\).
+For \(s<N+2\), the absolute scalar tail of the exponential series,
+and hence the induced matrix-norm error of its order-\(N\) polynomial on
+\([0,T]\), is bounded by
+\[
+ \epsilon=\frac{s^{N+1}}{(N+1)!}\frac{1}{1-s/(N+2)}.
+\]
+Each subsequent ratio is no greater than \(s/(N+2)\). Adding this
+bound to the scalar partial sum gives \(M\ge e^{aT}\).
+Directional evaluation uses the transpose coefficients
+\(v_0=\ell,\ v_{k+1}=A^\top v_k/(k+1)\) and their integrals.
+An identically zero next coefficient makes the directional tail zero.
+Otherwise write \(\epsilon_\ell=\|\ell\|_1\epsilon\). The errors in the
+initial and drift contributions are respectively at most
+\(R_X\epsilon_\ell\) and \(t\|b\|_\infty\epsilon_\ell\), with
+\(R_X=\sup_{x\in X}\|x\|_\infty\). For \(R_D=\sup_{d\in D}\|d\|_\infty\),
+the integrand has Lipschitz constant at most
+\(L_D=\|\ell\|_1 R_D a M\); its left-rectangle error on a mesh of lengths
+\(h_i\) is bounded by \(L_D\sum_i h_i^2/2+tR_D\epsilon_\ell\), including
+the directional polynomial error. These estimates follow from
+\(E'=AE\) and \(|H_K(p)-H_K(q)|\le R_K\|p-q\|_1\).
+
+The entire function \(m_\ell\) has Lipschitz constant at most
+\(\|\ell\|_1M(aR_X+\|b\|_\infty+R_D)\) on the window.
+A uniform mesh that includes both endpoints therefore gives a certified
+upper bound on its maximum: the largest sampled upper bound plus this
+constant times half the mesh spacing. The largest sampled lower bound is
+a lower bound on the maximum. The implementation computes these
+quantities in rational arithmetic. Increasing order and refining the
+mesh make the mathematical bounds converge on bounded windows; the
+software has finite resource caps. At a guard touching its bound the
+available arithmetic test can remain inconclusive. Neither an inconclusive
+arithmetic test nor an infeasible outer abstraction proves native
+unrealizability.
+
+\section{Checked lowering and installation}
+For a command with target hold interval \([u,v]\), test the source's
+affine safety facets on \([0,v]\) and use coordinate support in both
+directions on \([u,v]\) to enclose its endpoint. The finite abstraction
+keeps all cells intersecting this endpoint box. It pairs each such cell
+with the target's quantization along the declared report coordinates.
+This keeps a report tied to a possible successor cell, but not to the
+precise endpoint or elapsed time that generated it. At a common face
+both compatible cells are included. An endpoint enclosure not proved to
+fit the finite cover leaves a residual obligation; out-of-domain
+outcomes cannot simply be discarded. The starting region is an entire
+declared cell, and terminal affine goals are checked on entire cells.
+
+\begin{theorem}[Positive transport for the declared target]
+Suppose the concrete plant obeys the supplied continuous law during each
+held command, begins in an admitted initial cell, and its target realizes
+the address, hold and observation protocol above. If the original-model
+checker accepts a finite image produced or proposed for the lowered job,
+then its concrete execution satisfies the authored affine safety
+requirements up to completion and its terminal affine goal. The image
+uses only delivered reports to choose subsequent instructions.
+\end{theorem}
+\begin{proof}
+Relate the concrete initial state to its admitted cell, which is checked
+against safety. Induct at decision boundaries. On a fixed delivered
+history the concrete and abstract images issue the same instruction;
+the enclosure is computed for every possible current cell in the
+checker, not for an observed private cell selected by the program.
+The whole hold is safe by the directional bounds. Its endpoint lies in
+at least one intersecting cell for which the actual target's quantization
+is allowed. Pair that cell and report as the next abstract step.
+Each abstract branch is checked against the actual authored remainder
+and the same emit-and-deliver interface, so the proof applies at every
+admitted next observation. If the image stops, its whole terminal cell
+satisfies the goal. The finite authored procedure and target's bounded
+hold give the stipulated completion of this finite execution.
+\end{proof}
+
+Installation asks for the driver-reported duration with the delivered
+vector and issues no next instruction when that duration is missing or
+outside the authorized hold window. This guards dispatch. It cannot
+authenticate a driver reading, retroactively repair an out-of-contract
+move, or certify future safety after the mission stops. Duration is not
+a branch variable of the synthesized image. The direction of transport
+is positive only: an axis-aligned endpoint box and the finite grid can
+admit behavior impossible in the real model.
+
+\paragraph{Relation to prior work.}
+Support-function linear reachability is established by
+\href{https://www.sciencedirect.com/science/article/pii/S1751570X09000387}{Le Guernic and Girard};
+the existing
+\href{https://plv.colorado.edu/papers/flowstar-cav13.html}{Flow* method}
+addresses materially richer polynomial dynamics. The authority and
+state-information roles in this transport are related to
+\href{https://arxiv.org/abs/1503.03715}{feedback refinement relations}.
+The contribution here is the installed path from authored flow, source
+facets and actual timing/measurement premises through the existing
+event-oriented synthesis and acceptance. Neither the support formula
+nor feedback refinement is claimed as new, nor is a performance gain
+over using those established methods with a matched target.
+
+\paragraph{Check.}
+Run \texttt{node check-affine-flow.mjs --sampled-controller} from the
+prototype directory. The arithmetic tests compare closed-form families.
+The integration test compares endpoint and intersample decisions against
+a symbolic polynomial law, rechecks the emitted portable image and
+exercises its declared hold protocol. It is interface conformance, not
+an independently chosen case study or physical validation.
+\end{document}

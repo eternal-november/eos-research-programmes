@@ -1,4 +1,5 @@
-import {advance} from "./core.mjs";
+import {advance,prepareTarget} from "./core.mjs";
+import {parseRat,cmp} from "./rational.mjs";
 import {checkInstalled,checkWorldRestriction} from "./verify-installed.mjs";
 
 // This is a host-side guard, outside any target instruction-row budget.
@@ -14,7 +15,15 @@ function installStream(input,candidate){
  if(proof.status!=="verified-relative-to-premises")return proof;
  const offers=Object.hasOwn(input.target??{},"eventProtocol")?
    new Map(input.target.ports.map(p=>[p.address,p.events.slice()])):null;
- return guardedStream(image,proof.delivery,offers);
+ let holds=null;
+ if(artifact.receipt.worldDescription?.kind==="sampled-affine-flow"){
+   const target=artifact.receipt.target;
+   const commands=Object.keys(artifact.receipt.deps).filter(k=>k.startsWith("target:")).map(k=>k.slice(7));
+   const binding=prepareTarget(target,commands);
+   if(binding.status!=="checked")return binding;
+   holds=new Map(commands.map(c=>[binding.resolved[c],target.flowInterface.holds[c]]));
+ }
+ return guardedStream(image,proof.delivery,offers,holds);
 }
 function installRestrictedStream(previous,revised,artifact){
  const proof=checkWorldRestriction(previous,revised,artifact);
@@ -22,7 +31,7 @@ function installRestrictedStream(previous,revised,artifact){
  const machine=guardedStream(proof.image,proof.delivery,null);
  return {...machine,value:proof.value,retained:proof.retained};
 }
-function guardedStream(image,delivery,offers){
+function guardedStream(image,delivery,offers,holds=null){
  let frontier=delivery,steps=0,failure=null;
  const halt=status=>{failure={status,steps};return current();};
  const current=()=>{
@@ -30,12 +39,19 @@ function guardedStream(image,delivery,offers){
    if(frontier.done)return {status:"done",steps};
    const address=image.rows[frontier.pc].port;
    return offers?{status:"offer",address,events:offers.get(address).slice(),step:steps}:
-     {status:"command",address,step:steps};
+     {status:"command",address,step:steps,...(holds?{hold:holds.get(address).slice()}: {})};
  };
- function receive(delivered){
+ function receive(delivered,elapsed){
    if(failure||frontier.done)return current();
    if(!Array.isArray(delivered)||!Array.from(delivered).every(value=>typeof value==="string"))
      return halt("invalid-report");
+   if(holds){
+     // The driver reports elapsed hold at the same boundary as its sample.
+     // This gates dispatch, not authority to move, nor does it authenticate
+     // the duration or repair behavior that already left the model.
+     const duration=parseRat(elapsed),[lo,hi]=holds.get(image.rows[frontier.pc].port).map(parseRat);
+     if(!duration||cmp(duration,lo)<0n||cmp(duration,hi)>0n)return halt("outside-hold-contract");
+   }
    const label=JSON.stringify(delivered);
    if(!Object.hasOwn(frontier.next,label))return halt("outside-contract");
    const next=frontier.next[label], turn=advance(image,frontier.pc,label);
