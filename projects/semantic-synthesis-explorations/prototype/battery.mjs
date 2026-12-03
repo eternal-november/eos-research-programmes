@@ -1,4 +1,4 @@
-import {assemble} from "./world.mjs";
+import {elaborateWorldTables} from "./world-tables.mjs";
 import {advance,sq,act,budget,compileController} from './core.mjs';
 const spread=[
  [.49,.51],[3.598,3.602],[.118,.122]
@@ -35,7 +35,7 @@ function runODE(program,load,packs,noise,decode=String, voltage={normal:3,servic
 }
 const minimumVoltage="terminal-voltage-min";
 const enclosureContract="thevenin-hold-enclosure/v1";
-function batteryFixture(LOAD,{checkLegacyFloor=true,renameCells={}}={}){
+function batteryPresentation(LOAD,{checkLegacyFloor=true,renameCells={}}={}){
  const revision="stationary-supply/v1/load:"+LOAD;
  const actions=["bg","idle","strongA","strongB","weakA","weakB","serveA","serveB"];
  function onePack(action,index){
@@ -63,18 +63,37 @@ function batteryFixture(LOAD,{checkLegacyFloor=true,renameCells={}}={}){
    return [...(vmin<cut?[{patch,label:"low",edgeEvidence}]:[]),...(vmax>=cut?[{patch,label:"high",edgeEvidence}]:[])];
   }};
  }
- function duty(a){return {read:[],write:["b","s"],run(){return [{patch:a==="bg"?{b:true}:a.startsWith("serve")?{s:true}:{},label:"null"}]}};}
- const modules=Object.fromEntries([["A",0],["B",1],["duty",null]].map(([k,i])=>[k,Object.fromEntries(actions.map(a=>[a,i===null?duty(a):onePack(a,i)]))]));
+ const worldProviders=new Map();
+ const pack=Object.fromEntries([["A",0],["B",1]].map(([k,i])=>[k,Object.fromEntries(actions.map(a=>{
+   const law=onePack(a,i),id="thevenin:"+k+":"+a;
+   const providerRevision=revision+(checkLegacyFloor?"/legacy-floor":"/source-floor");
+   worldProviders.set(id,{revision:providerRevision,semantics:"support",run:law.run,effects:law.effects,
+    read:{health:"int",p:"closed-real-interval",q:"real"},write:{p:"closed-real-interval",q:"real"}});
+   return [a,{provider:{id,revision:providerRevision},read:{health:"pack",p:"interval",q:"amount"},
+    write:{p:"interval",q:"amount"}}];
+ }))]));
+ const duty=Object.fromEntries(actions.map(a=>[a,{read:{},write:{b:"flag",s:"flag"},
+  cases:[{when:{},outcomes:[{patch:a==="bg"?{b:true}:a.startsWith("serve")?{s:true}:{},label:"null"}]}]}]));
+ const modules={...pack,duty};
 const cell=k=>renameCells[k]??k;
  const bind={A:{health:cell("h"),p:cell("pA"),q:cell("qA")},
   B:{health:cell("h"),p:cell("pB"),q:cell("qB")},duty:{b:"b",s:"s"}};
  const sync=Object.fromEntries(actions.map(a=>[a,{with:[["A",a],["B",a],["duty",a]],report:a.endsWith("B")?"B":"A",joint:"product"}]));
- const N=assemble({modules,bind,sync,semantics:"support"});if(N.status!=="checked")throw Error("bad network");
+ const worldDescription={semantics:"support",sorts:{flag:[false,true],pack:[0,1],
+  interval:{domain:"closed-real-interval"},amount:{domain:"real"}},
+  cells:{[cell("h")]:"pack",[cell("pA")]:"interval",[cell("pB")]:"interval",
+   [cell("qA")]:"amount",[cell("qB")]:"amount",b:"flag",s:"flag"},modules,bind,sync};
  const encode=({h,p,q,b,s})=>({[cell("h")]:h,[cell("pA")]:p[0],[cell("pB")]:p[1],
   [cell("qA")]:q[0],[cell("qB")]:q[1],b,s});
- return {world:{...N.world,stateFields:{b:"bool",s:"bool"}},source:budget(3,actions),target:{ports:actions.map(op=>({op,kind:"command",address:"power:"+op}))},
+ return {worldDescription,worldProviders,source:budget(3,actions),target:{ports:actions.map(op=>({op,kind:"command",address:"power:"+op}))},
   initial:[0,1].map(h=>({g:0,w:1n,x:encode({h,p:[[0,0],[0,0]],q:[5,5],b:false,s:false})})),
   doctrine:{done:x=>x.b&&x.s,score:()=>0n,floors:[0n]},semantics:"support",interpretation:"outer"};
+}
+function batteryFixture(LOAD,options){
+ const {worldDescription,worldProviders,...context}=batteryPresentation(LOAD,options);
+ const checked=elaborateWorldTables(worldDescription,worldProviders);
+ if(checked.status!=="checked")throw Error("battery presentation did not elaborate");
+ return {...context,world:checked.world};
 }
 function battery(LOAD) {
  const sourceInput=batteryFixture(LOAD);
@@ -93,4 +112,4 @@ function battery(LOAD) {
 }
 
 
-export {battery, batteryFixture, parameters, runODE, minimumVoltage};
+export {battery, batteryFixture, batteryPresentation, parameters, runODE, minimumVoltage};
