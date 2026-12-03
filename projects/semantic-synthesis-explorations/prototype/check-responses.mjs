@@ -26,6 +26,13 @@ const input=authored(10,required), tested=buildChecked(input);
 assert.equal(tested.status,"emitted");assert.deepEqual(tested.reasoning.traceObligations,required);
 assert.equal(checkInstalled(input,tested).status,"verified-relative-to-premises");
 assert.equal(checkInstalled(input,{...prior,receipt:tested.receipt}).status,"invalid-image");
+const failure=checkInstalled(input,{...prior,receipt:tested.receipt},{diagnose:true});
+assert.equal(failure.status,"invalid-image");
+assert.equal(failure.diagnostic?.classification,"admitted-execution");
+assert.equal(failure.diagnostic.reason,"stopped-with-outstanding-response");
+assert.deepEqual(failure.diagnostic.owed,required);
+assert.equal(failure.diagnostic.trace.length,4);
+assert.equal(checkInstalled(input,tested,{diagnose:true}).diagnostic,undefined);
 assert.match(validateEmitted(input,tested.image).reason,/response clauses/);
 // A commit's own "ok" does not clear the debt that commit creates.
 assert.equal(buildChecked(authored(10,[{...response,thenDelivered:"ok"}])).status,"unrealizable-within-source");
@@ -74,6 +81,20 @@ if(process.argv.includes("--bounded-table")){
 }
 const root=mkdtempSync(join(tmpdir(),"response-audit-"));
 try {
+ const witnessDevice=openSQLite(join(root,"rejected-image-witness"),{disconnect:"none"});
+ try{
+   let pc=prior.image.start;
+   for(const step of failure.diagnostic.trace){
+     assert.equal(prior.image.rows[pc].port,step.port);
+     assert.equal(JSON.stringify([witnessDevice.perform(step.port)]),step.report);
+     const next=advance(prior.image,pc,step.report);
+     assert.equal(next.status,"running");pc=next.pc;
+   }
+   assert.equal(prior.image.rows[pc].done,true);
+   assert.deepEqual({...witnessDevice.durable()},{used:1,mark:1});
+   assert.equal(failure.diagnostic.trace.some(step=>JSON.parse(step.report).includes("recorded")),false);
+ }finally{witnessDevice.close();}
+ console.log(JSON.stringify({reproducedRejection:failure.diagnostic}));
  for(const [index,{candidate,label,limit,variableDelay,metrics}] of variants.entries()){
    const checks=[];
    for(const disconnect of ["none","before","after"]){

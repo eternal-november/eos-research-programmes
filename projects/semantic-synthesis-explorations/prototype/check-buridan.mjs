@@ -86,6 +86,13 @@ const checked=buildChecked(described);
 if(checked.status!=="emitted"||checkInstalled(described,checked).status!=="verified-relative-to-premises"||
    checked.claimed[0]!=="1843"||enumerate(checked.image,null,framed).successes!==1843)
  throw Error("world and specification did not meet on the checked path");
+const silent=structuredClone(checked);
+delete silent.image.rows[silent.image.start].exits[framed(0,"bad")];
+const missingBranch=checkInstalled(described,silent,{diagnose:true});
+if(missingBranch.status!=="invalid-image"||missingBranch.diagnostic?.reason!=="missing-delivered-branch"||
+   JSON.stringify(missingBranch.diagnostic.trace)!==JSON.stringify([{command:"inspect",port:"i",report:framed(0,"bad")}])||
+   enumerate(silent.image,null,framed).status!=="outside-contract")
+ throw Error("missing delivered branch was not witnessed at the actual observation");
 
 const implicit=revise();
 delete implicit.bind.inspection.indexed;
@@ -110,11 +117,13 @@ const changed={...described,worldDescription:renamed};
 const after=buildChecked(changed);
 const revisedFraming=(step,event)=>framed(step,step===0?(event==="bad"?"ok":"bad"):event);
 const oldScore=enumerate(checked.image,null,revisedFraming).successes;
-const rebound=checkInstalled(changed,{...checked,receipt:after.receipt});
+const rebound=checkInstalled(changed,{...checked,receipt:after.receipt},{diagnose:true});
 if(after.status!=="emitted"||checkInstalled(changed,after).status!=="verified-relative-to-premises"||
    enumerate(after.image,null,revisedFraming).successes!==1843||
    oldScore!==57||checkInstalled(changed,checked).status!=="stale-premises"||
-   rebound.status!=="threshold-failed"||rebound.value[0]!==String(oldScore))
+   rebound.status!=="threshold-failed"||rebound.value[0]!==String(oldScore)||
+   rebound.diagnostic?.classification!=="aggregate"||Object.hasOwn(rebound.diagnostic,"trace")||
+   rebound.diagnostic.scenarios[0].score!==String(oldScore)||rebound.diagnostic.scenarios[0].floor!==specification.floors[0])
  throw Error("the certificate ignored the world actually used");
 if(buildChecked({...described,worldDescription:incomplete}).status!=="unresolved")
  throw Error("checked path turned a world hole into a result");

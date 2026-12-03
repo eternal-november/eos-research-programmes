@@ -64,11 +64,11 @@ function buildChecked(input,{solveTable,quotientContexts=false}={}){
  return {status:"emitted",image:built.program,reasoning:{...built.reasoning,...(meta.reasoning.traceObligations?{traceObligations:meta.reasoning.traceObligations}:{})},receipt:meta.received,claimed:built.plan.value.map(String),
    ...(built.deferred?{deferred:built.deferred}:{})};
 }
-function checkInstalled(raw,candidate,{captureCalls=false}={}){
+function checkInstalled(raw,candidate,{captureCalls=false,diagnose=false}={}){
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
- return checkBoundImage(meta,candidate,{captureCalls});
+ return checkBoundImage(meta,candidate,{captureCalls,diagnose});
 }
-function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={}){
+function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,diagnose=false}={}){
  const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
  if(JSON.stringify(meta.received)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
@@ -96,12 +96,31 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
       Object.entries(row.exits).every(([event,q])=>eventVector(event)&&Number.isInteger(q)&&Object.hasOwn(image.rows,q)))))
       return {status:"invalid-image"};
  }
- let unsatisfied=null;
- function verify(e,B,pc,depth){
+ let unsatisfied=null, diagnostic=null;
+ const step=(e,row,label)=>({command:e.name,port:row.port,report:label});
+ const extend=(trace,e,row,label)=>diagnose?[...trace,step(e,row,label)]:undefined;
+ function remember(trace,classification,reason,detail={}){
+   if(diagnose)diagnostic={classification,reason,interpretation:input.interpretation,trace,...detail};
+ }
+ function matches(e,row){
+   if(e.kind==="alternatives")return e.terms.some(t=>matches(t,row));
+   if(e.kind==="terminal")return row.done===true;
+   return e.kind==="event"&&!row.done&&row.port===ports.resolved[e.name];
+ }
+ function verify(e,B,pc,depth,trace){
    const row=image.rows[pc];
    if(!row)return null;
    if(e.kind==="terminal"){
-     if(row.done!==true||!B.every(({state})=>acceptsTerminal(doc,state)))return null;
+     if(row.done!==true)return null;
+     const failed=B.find(({state})=>!acceptsTerminal(doc,state));
+     if(failed){
+       if(diagnose){
+         const owed=meta.input.responseRules.filter((_,i)=>failed.state.responseMemory?.[i]===true);
+         remember(trace,"admitted-execution",owed.length?"stopped-with-outstanding-response":"terminal-requirement-failed",
+           owed.length?{owed}:{});
+       }
+       return null;
+     }
      const value=zero(), calls=[];
      for(const {state,entry} of B){
        value[state.g]+=terminalContribution(input.semantics,doc,state);
@@ -114,7 +133,19 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
      return {value,calls};
    }
    if(e.kind==="alternatives"){
-     for(const choice of e.terms){const proof=verify(choice,B,pc,depth);if(proof!==null)return proof;}
+     const failures=[];
+     for(const choice of e.terms){
+       if(diagnose)diagnostic=null;
+       const proof=verify(choice,B,pc,depth,trace);
+       if(proof!==null){if(diagnose)diagnostic=null;return proof;}
+       if(diagnose&&matches(choice,row))failures.push(diagnostic);
+     }
+     if(diagnose){
+       // A failed parse is not a counterexample to a different parse.
+       // Exhibit an execution only when all compatible parses agree.
+       diagnostic=failures.length&&failures.every(f=>JSON.stringify(f)===JSON.stringify(failures[0]))?
+         failures[0]:null;
+     }
      return null;
    }
    if(e.kind!=="event"||row.done||row.port!==ports.resolved[e.name]||!row.exits)return null;
@@ -122,7 +153,11 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
    for(const {state:z,entry,remaining} of B){
      let p;
      try{p=W.ops[e.name](takeEdge(z).state);}catch(error){
-       if(error instanceof OpenKernelCase){unsatisfied={status:"open-world-case",obligation:{...error.requires,command:e.name}};return null;}
+       if(error instanceof OpenKernelCase){
+         unsatisfied={status:"open-world-case",obligation:{...error.requires,command:e.name}};
+         remember(trace,"unjustified","open-world-case",{nextPort:row.port,obligation:unsatisfied.obligation});
+         return null;
+       }
        throw error;
      }
      if(!Array.isArray(p)||!p.length||p.some(([label,s])=>typeof label!=="string"||!pure(s)||s.g!==z.g))return null;
@@ -131,19 +166,36 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
      for(const [label,s] of p){if(s.w===0n)continue;
        const edge=takeEdge(s);
        if(e.cutGuard&&!e.cutGuard.holds(edge.state.x)){
-         unsatisfied={status:"cut-violated",assertion:e.cutGuard.assertion,operation:e.name};return null;
+         unsatisfied={status:"cut-violated",assertion:e.cutGuard.assertion,operation:e.name};
+         remember(extend(trace,e,row,label),"admitted-execution","cut-requirement-failed",{assertion:e.cutGuard.assertion});
+         return null;
        }
        const next=checkEdgeRules(e.obligations,edge.evidence,z,edge.state,remaining);
-       if(next.status){unsatisfied=next;return null;}
+       if(next.status){
+         unsatisfied=next;
+         remember(extend(trace,e,row,label),"unjustified",next.status,{obligation:next.obligation});
+         return null;
+       }
        if(!cases.has(label))cases.set(label,[]);
        cases.get(label).push({state:edge.state,entry,remaining:next.remaining});
      }
    }
-   if(input.target.rowSemantics!=="admitted-delivery"&&cases.size!==Object.keys(row.exits).length)return null;
+   const validExit=label=>Object.hasOwn(row.exits,label)&&Number.isInteger(row.exits[label]);
+   if(input.target.rowSemantics!=="admitted-delivery"&&cases.size!==Object.keys(row.exits).length){
+     if(diagnose){
+       const missing=[...cases.keys()].find(label=>!validExit(label));
+       if(missing!==undefined)remember(extend(trace,e,row,missing),"admitted-execution","missing-delivered-branch");
+     }
+     return null;
+   }
    let value=zero();const calls=[];
    for(const [label,states] of cases){
-     if(!Object.hasOwn(row.exits,label)||!Number.isInteger(row.exits[label]))return null;
-     const branch=verify(e.next,states,row.exits[label],depth+1);if(branch===null)return null;
+     if(!validExit(label)){
+       remember(extend(trace,e,row,label),"admitted-execution","missing-delivered-branch");
+       return null;
+     }
+     const branch=verify(e.next,states,row.exits[label],depth+1,extend(trace,e,row,label));
+     if(branch===null)return null;
      value=value.map((v,i)=>v+branch.value[i]);
      for(const call of branch.calls)calls.push(call);
    }
@@ -151,15 +203,23 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
  }
  let proof;
  try{
-   if(meta.reasoning.initialGuard&&!Z.every(z=>meta.reasoning.initialGuard.holds(z.x)))
-     return {status:"cut-violated",at:"initial",assertion:meta.reasoning.initialGuard.assertion};
-   proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0);
+   if(meta.reasoning.initialGuard&&!Z.every(z=>meta.reasoning.initialGuard.holds(z.x))){
+     remember([],"admitted-execution","initial-requirement-failed",{assertion:meta.reasoning.initialGuard.assertion});
+     return {status:"cut-violated",at:"initial",assertion:meta.reasoning.initialGuard.assertion,...(diagnostic?{diagnostic}:{})};
+   }
+   proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0,diagnose?[]:undefined);
  }catch(e){return e instanceof MissingStateValue||e instanceof UnsupportedObjective?e.result():{status:"invalid-evidence"};}
- if(proof===null&&unsatisfied?.status==="open-world-case")return {status:"unresolved",holes:[{requires:unsatisfied.obligation}]};
- if(proof===null)return unsatisfied?.status==="cut-violated"?unsatisfied:
-   unsatisfied?{status:"uncertified",blocked:[unsatisfied]}:{status:"invalid-image"};
+ if(proof===null){
+   const detail=diagnostic?{diagnostic}:{};
+   if(unsatisfied?.status==="open-world-case")return {status:"unresolved",holes:[{requires:unsatisfied.obligation}],...detail};
+   if(unsatisfied?.status==="cut-violated")return {...unsatisfied,...detail};
+   return unsatisfied?{status:"uncertified",blocked:[unsatisfied],...detail}:{status:"invalid-image",...detail};
+ }
  const values=proof.value;
- if(values.some((x,i)=>x<doc.floors[i]))return {status:"threshold-failed",value:values.map(String)};
+ if(values.some((x,i)=>x<doc.floors[i]))return {status:"threshold-failed",value:values.map(String),...(diagnose?{
+   diagnostic:{classification:"aggregate",reason:"score-floor",interpretation:input.interpretation,
+     scenarios:values.flatMap((v,i)=>v<doc.floors[i]?[{scenario:i,score:String(v),floor:String(doc.floors[i])}]:[])}
+ }: {})};
  if(JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};
  return {status:"verified-relative-to-premises",value:values.map(String),...(captureCalls?{calls:proof.calls}:{})};
 }
