@@ -1,5 +1,6 @@
 import {checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
+import {UnjustifiedInteraction} from "./offer-target.mjs";
 
 function finiteAtom(z,groups){
  return Number.isInteger(z.g)&&z.g>=0&&z.g<groups&&typeof z.w==="bigint"&&z.w>=0n;
@@ -22,6 +23,7 @@ function deriveEventPullback(world,event,semantics,groups){
      let rows;
      try{rows=outcomes.call(world.ops,takeEdge(z).state);}catch(error){
        if(error instanceof OpenKernelCase)return {status:"unjustified",reason:{status:"open-world-case",obligation:{...error.requires,command:event.name}}};
+       if(error instanceof UnjustifiedInteraction)return {status:"unjustified",reason:{status:"offer-segment-uncertified",obligation:error.requires}};
        throw error;
      }
      if(rows===null||rows===undefined)return {status:"disabled"};

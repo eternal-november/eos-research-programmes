@@ -188,9 +188,10 @@ function prepareTarget(target,required){
  const limited=Object.hasOwn(target,"maxRows");
  if(limited&&(!Number.isSafeInteger(target.maxRows)||target.maxRows<0))
   return {status:"invalid-target",reason:"expected a nonnegative exact instruction row bound"};
- const ports=target.ports.filter(p=>p.kind==="command").map((p,i)=>({...p,id:i}));
+ const kind=Object.hasOwn(target,"eventProtocol")?"offer":"command";
+ const ports=target.ports.filter(p=>p.kind===kind).map((p,i)=>({...p,id:i}));
  const domains=Object.fromEntries(required.map(n=>[n,ports.filter(p=>p.op===n).map(p=>p.id)]));
- const requirements=Object.fromEntries(required.map(n=>[n,{sort:"target-port",direction:"command",worldOperation:n}]));
+ const requirements=Object.fromEntries(required.map(n=>[n,{sort:"target-port",direction:kind,worldOperation:n}]));
  const found=elaborateBindings({domains,requirements});
  if(found.status!=="checked")return {status:"unresolved",holes:found.holes};
  const resolved=Object.fromEntries(required.map(n=>[n,ports[found.lookup[n]].address]));

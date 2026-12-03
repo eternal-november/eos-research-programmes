@@ -1,6 +1,7 @@
 
 import {generate, compileController} from "./core.mjs";
 import {withResponseMonitor} from "./response-monitor.mjs";
+import {isOfferAnalysis} from "./offer-target.mjs";
 
 // A target contract is supplied evidence, not a fitted world or a planner.
 // Delays here count completed command boundaries, not wall-clock seconds.
@@ -9,6 +10,10 @@ class MissingDelivery extends Error {
 }
 function composeTarget(input) {
  const {world,source,target}=input;
+ if(Object.hasOwn(target,"eventProtocol")){
+   if(!isOfferAnalysis(world))return {status:"unresolved",holes:[{requires:{sort:"checked offer interaction"}}]};
+   return {status:"checked",input:{...input,initial:input.initial.map(z=>({...z,pending:[]}))}};
+ }
  const required=[...new Set(generate(world,source).effects.map(effect=>effect.name))];
  const holes=[], views=new Map();
  for(const op of required){
