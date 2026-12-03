@@ -44,3 +44,13 @@ if(JSON.stringify(built.image)===JSON.stringify(easy.image)||changed.status!=="u
    stats[1].minimumServiceVoltage>=3.15)
  throw Error("changing the requirement did not have a material checked effect "+JSON.stringify(stats));
 console.log(JSON.stringify({schedules:stats,receiptSubstitution:changed.status,missingBound:lost.status,stronger:cannot.status}));
+
+const misbound={...plant.world,ops:{...plant.world.ops}};
+for(const op of serve){
+ const index=op.endsWith("A")?0:1;
+ const favorable=plant.world.ops[op](plant.initial[index])[0][1].edgeEvidence[minimumVoltage];
+ misbound.ops[op]=z=>plant.world.ops[op](z)?.map(([label,s])=>[label,{...s,edgeEvidence:{[minimumVoltage]:favorable}}])??null;
+}
+const transplant=checkInstalled({...standard,world:misbound},{...easy,receipt:built.receipt});
+if(transplant.status!=="uncertified"||!transplant.blocked.some(b=>b.status==="mismatched-evidence"))
+ throw Error("bound from another actual input passed the installed check");
