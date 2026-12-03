@@ -116,8 +116,40 @@ if(relabeledBuild.status!=="emitted"||relabeledBuild.claimed[0]!=="1843"||
    enumerate(relabeledBuild.image,null,relabeledFraming).successes!==1843)
  throw Error("report relabeling changed the score or dispatch");
 
+
+// Same authored world and disposition, but the inspection result does not
+// reach the controller until the disposition itself has finished.
+const delayed=structuredClone(described);
+for(const rule of delayed.target.delivered.inspect)rule.delay=2;
+delayed.target.delivered.paint[0].report=null;
+const lateStrong=buildChecked(delayed);
+if(lateStrong.status!=="unrealizable-within-source")
+ throw Error("late observation reached a decision that precedes it");
+const lowerFloor=structuredClone(delayed);
+lowerFloor.specification.floors=["1300"];
+const lateImage=buildChecked(lowerFloor);
+const delayedReplay=enumerate(lateImage.image,null,(()=>{
+ let reading;
+ return (step,raw)=>{
+   if(step===0)reading=raw;
+   return JSON.stringify(step<2?[]:step===2?[reading,raw]:[raw]);
+ };
+})());
+if(lateImage.status!=="emitted"||lateImage.claimed[0]!=="1330"||
+   checkInstalled(lowerFloor,lateImage).status!=="verified-relative-to-premises"||
+   delayedReplay.successes!==1330)
+ throw Error("checked path or independent runtime mishandled command-cut delivery");
+
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
+ const lateAccepted=validateEmitted(lowerFloor,lateImage.image,options);
+ const lateRejected=validateEmitted(delayed,lateImage.image,options);
+ const oldImageRejected=validateEmitted(lowerFloor,checked.image,options);
+ if(lateAccepted.status!=="validated"||lateAccepted.value!=="1330"||
+    lateRejected.status!=="validator-rejected"||!lateRejected.reason.includes("threshold")||
+    oldImageRejected.status!=="validator-rejected"||!oldImageRejected.reason.includes("badBranch"))
+   throw Error("independent checker changed the meaning of late observations");
+
  const encoded=validateEmitted(relabeled,relabeledBuild.image,options);
  if(encoded.status!=="validated"||encoded.value!=="1843")
    throw Error("validator and runtime disagree on event framing: "+JSON.stringify(encoded));

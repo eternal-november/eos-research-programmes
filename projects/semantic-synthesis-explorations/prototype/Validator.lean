@@ -62,10 +62,62 @@ def Clause.permitsB : Clause → Command → Bool
   | .required a, b => a == b
   | .openChoice as, b => as.contains b
 
+-- The runtime uses JSON.stringify on the ordered batch delivered at this cut.
+-- Use the ECMAScript string quoting rule on Unicode scalar values rather than
+-- Lean's general-purpose JSON printer, whose equivalent spellings can differ.
+private def eventHex (x : Nat) : Char :=
+  Char.ofNat (if x < 10 then 48 + x else 87 + x)
+
+private def eventQuoteChar (c : Char) : String :=
+  match c.toNat with
+  | 8 => "\\b"
+  | 9 => "\\t"
+  | 10 => "\\n"
+  | 12 => "\\f"
+  | 13 => "\\r"
+  | 34 => "\\\""
+  | 92 => "\\\\"
+  | n =>
+    if n < 32 then "\\u00" ++ String.ofList [eventHex (n / 16), eventHex (n % 16)]
+    else String.singleton c
+
+def eventKey (reports : List String) : String :=
+  "[" ++ String.intercalate "," (reports.map fun report =>
+    "\"" ++ String.join (report.toList.map eventQuoteChar) ++ "\"") ++ "]"
+
+def canonicalEventKey (key : String) : Bool :=
+  match Lean.Json.parse key with
+  | .ok (.arr entries) =>
+    match entries.toList.mapM Lean.Json.getStr? with
+    | .ok reports => key == eventKey reports
+    | .error _ => false
+  | _ => false
+
+structure ScheduledReport where
+  remaining : Nat
+  report : Report
+  deriving Repr, BEq
+
+structure DeliveryRule where
+  report : Option Report
+  delay : Nat
+
 structure Target where
   commandForAddress : String → Option Command
-  -- This first fragment accepts immediate delivery only.
-  delivery : Command → Report → Option Report
+  delivery : Command → Report → Option DeliveryRule
+
+-- Deliveries are counted in completed command cuts. The queue is part of the
+-- execution history, never a world cell the source or controller can inspect.
+def deliveryAt (target : Target) (command : Command) (raw : Report)
+    (pending : List ScheduledReport) : Option (Report × List ScheduledReport) := do
+  let rule ← target.delivery command raw
+  let aged : List ScheduledReport := pending.map fun entry => {entry with remaining := entry.remaining - 1}
+  let queue : List ScheduledReport := match rule.report with
+    | none => aged
+    | some report => aged ++ [{remaining := rule.delay, report := report}]
+  pure (eventKey ((queue.filter (fun entry => entry.remaining == 0)).map ScheduledReport.report),
+        queue.filter (fun entry => entry.remaining > 0))
+
 
 structure Contract where
   source : List Clause
@@ -76,6 +128,7 @@ structure Contract where
 structure Atom where
   state : State
   mass : Nat
+  pending : List ScheduledReport
   deriving Repr
 
 structure Trace where
@@ -92,6 +145,7 @@ inductive Failure where
 
 structure Subrun where
   delivered : Report
+  pending : List ScheduledReport
   next : Nat
   tails : List Trace
 
@@ -118,11 +172,12 @@ def CompleteAt (world : World) (target : Target) (image : Image)
       world atom.state command = some k ∧ k.denominator > 0 ∧ kernelMass k = k.denominator ∧
       branches.map Prod.fst = k.outcomes.filter (fun o => o.mass > 0) ∧
       (∀ p ∈ branches,
-        target.delivery command p.1.report = some p.2.delivered ∧
+        deliveryAt target command p.1.report atom.pending = some (p.2.delivered,p.2.pending) ∧
         row.exits.filter (fun x => x.1 == p.2.delivered) = [(p.2.delivered,p.2.next)] ∧
         atom.mass * p.1.mass % k.denominator = 0 ∧
         CompleteAt world target image spec rest p.2.next
-          {state := p.1.state, mass := atom.mass * p.1.mass / k.denominator} p.2.tails) ∧
+          {state := p.1.state, mass := atom.mass * p.1.mass / k.denominator,
+            pending := p.2.pending} p.2.tails) ∧
       traces = branches.flatMap (fun p => prependAction command p.2)
 
 def Validated (world : World) (target : Target) (image : Image)
@@ -185,26 +240,28 @@ def observe (world : World) (target : Target) (image : Image) (spec : Contract)
         let branches ← collect (k.val.outcomes.filter fun o => o.mass > 0) fun o => do
           let numer := atom.mass * o.mass
           if hdiv : numer % k.val.denominator = 0 then
-            let report ← match h : target.delivery cmd.val o.report with
+            let packet ← match h : deliveryAt target cmd.val o.report atom.pending with
               | none => throw .missingReport
-              | some report => pure (⟨report,h⟩ : {r // target.delivery cmd.val o.report = some r})
-            let exit ← match h : row.val.exits.filter (fun x => x.1 == report.val) with
-              | [(label, nx)] =>
-                if hl : label = report.val then
+              | some delivered => pure (⟨delivered,h⟩ :
+                {r // deliveryAt target cmd.val o.report atom.pending = some r})
+            let label := packet.val.1
+            let exit ← match h : row.val.exits.filter (fun x => x.1 == label) with
+              | [(name, nx)] =>
+                if hl : name = label then
                   pure (⟨nx,by simpa [hl] using h⟩ :
-                    {next // row.val.exits.filter (fun x => x.1 == report.val) = [(report.val,next)]})
+                    {next // row.val.exits.filter (fun x => x.1 == label) = [(label,next)]})
                 else throw .badBranch
               | _ => throw .badBranch
             let tails ← observe world target image spec rest exit.val
-              {state := o.state, mass := numer / k.val.denominator}
-            pure (⟨{delivered:=report.val,next:=exit.val,tails:=tails.val},
-              ⟨report.property,exit.property,hdiv,tails.property⟩⟩ :
+              {state := o.state, mass := numer / k.val.denominator, pending := packet.val.2}
+            pure (⟨{delivered:=label,pending:=packet.val.2,next:=exit.val,tails:=tails.val},
+              ⟨packet.property,exit.property,hdiv,tails.property⟩⟩ :
                 {r : Subrun //
-                    target.delivery cmd.val o.report = some r.delivered ∧
+                    deliveryAt target cmd.val o.report atom.pending = some (r.delivered,r.pending) ∧
                     row.val.exits.filter (fun x => x.1 == r.delivered) = [(r.delivered,r.next)] ∧
                     numer % k.val.denominator = 0 ∧
                     CompleteAt world target image spec rest r.next
-                      {state := o.state, mass := numer / k.val.denominator} r.tails})
+                      {state := o.state, mass := numer / k.val.denominator, pending := r.pending} r.tails})
           else throw .invalidKernel
         pure ⟨branches.val.flatMap (fun p => prependAction cmd.val p.2), by
           exact ⟨row.val,address.val,cmd.val,k.val,branches.val,row.property,
@@ -644,35 +701,6 @@ def parseWorld (j : Json) : Decode {w // WorldDenotes j w} := do
 def boolNames (domains : CellDomains) : List String :=
   (domains.filter fun p => p.2.kind == "bool").map Prod.fst
 
--- For one immediate report, the runtime's wire key is JSON.stringify([report]).
--- Use the ECMAScript string quoting rule on Unicode scalar values rather than
--- Lean's general-purpose JSON printer, whose equivalent spellings can differ.
-private def eventHex (x : Nat) : Char :=
-  Char.ofNat (if x < 10 then 48 + x else 87 + x)
-
-private def eventQuoteChar (c : Char) : String :=
-  match c.toNat with
-  | 8 => "\\b"
-  | 9 => "\\t"
-  | 10 => "\\n"
-  | 12 => "\\f"
-  | 13 => "\\r"
-  | 34 => "\\\""
-  | 92 => "\\\\"
-  | n =>
-    if n < 32 then "\\u00" ++ String.ofList [eventHex (n / 16), eventHex (n % 16)]
-    else String.singleton c
-
-def immediateEventKey (report : String) : String :=
-  "[\"" ++ String.join (report.toList.map eventQuoteChar) ++ "\"]"
-
-def canonicalEventKey (key : String) : Bool :=
-  match Json.parse key with
-  | .ok (.arr entries) =>
-    match entries.toList with
-    | [.str report] => key == immediateEventKey report
-    | _ => false
-  | _ => false
 
 def ExitDenotes (raw : String × Json) (decoded : Report × Nat) : Prop :=
   raw.1 = decoded.1 ∧ raw.2.getNat? = .ok decoded.2 ∧ canonicalEventKey raw.1 = true
@@ -729,19 +757,20 @@ def parseImage (j : Json) : Decode {i // ImageDenotes j i} := do
 def PortDenotes (j : Json) (port : String × Command) : Prop :=
   jtext j "kind" = .ok "command" ∧ jtext j "address" = .ok port.1 ∧ jtext j "op" = .ok port.2
 
-def WireReportDenotes (j : Json) (wire : Report × Report) : Prop :=
-  (jitem j "delay").bind Json.getNat? = .ok 0 ∧ jtext j "raw" = .ok wire.1 ∧
-  ∃ delivered, jtext j "report" = .ok delivered ∧ wire.2 = immediateEventKey delivered
+def WireReportDenotes (j : Json) (wire : Report × DeliveryRule) : Prop :=
+  (jitem j "delay").bind Json.getNat? = .ok wire.2.delay ∧
+  wire.2.delay ≤ 9007199254740991 ∧ jtext j "raw" = .ok wire.1 ∧
+  jitem j "report" = .ok ((wire.2.report.map Json.str).getD Json.null)
 
-def DeliveryDenotes (j : String × Json) (entry : Command × List (Report × Report)) : Prop :=
+def DeliveryDenotes (j : String × Json) (entry : Command × List (Report × DeliveryRule)) : Prop :=
   j.1 = entry.1 ∧
-  ∃ wires : List (Json × (Report × Report)),
+  ∃ wires : List (Json × (Report × DeliveryRule)),
     jarray j.2 = .ok (wires.map Prod.fst) ∧ wires.map Prod.snd = entry.2 ∧
     distinctNames (entry.2.map Prod.fst) = true ∧
     ∀ p ∈ wires, WireReportDenotes p.1 p.2
 
 def TargetDenotes (j : Json) (target : Target) : Prop :=
-  ∃ (ports : List (Json × (String × Command))) (delivery : List ((String × Json) × (Command × List (Report × Report)))),
+  ∃ (ports : List (Json × (String × Command))) (delivery : List ((String × Json) × (Command × List (Report × DeliveryRule)))),
     (jitem j "ports").bind jarray = .ok (ports.map Prod.fst) ∧
     distinctNames ((ports.map Prod.snd).map Prod.fst) = true ∧
     distinctNames ((ports.map Prod.snd).map Prod.snd) = true ∧
@@ -767,13 +796,16 @@ def parseTarget (j : Json) : Decode {t // TargetDenotes j t} := do
     let deliveries ← collect (R := DeliveryDenotes) records.val fun (name, values) => do
       let rules ← parsed (jarray values)
       let decoded ← collect (R := WireReportDenotes) rules.val fun rule => do
-        match hdelay : (jitem rule "delay").bind Json.getNat? with
-        | .ok 0 =>
-          let report ← parsed (jtext rule "report")
-          let raw ← parsed (jtext rule "raw")
-          pure ⟨(raw.val, immediateEventKey report.val),
-            hdelay,raw.property,report.val,report.property,rfl⟩
-        | _ => throw "only immediate delivery supported"
+        let lag ← parsed ((jitem rule "delay").bind Json.getNat?)
+        let raw ← parsed (jtext rule "raw")
+        if bounded : lag.val ≤ 9007199254740991 then
+          match h : jitem rule "report" with
+          | .ok (.str report) =>
+            pure ⟨(raw.val,{report:=some report,delay:=lag.val}),lag.property,bounded,raw.property,h⟩
+          | .ok .null =>
+            pure ⟨(raw.val,{report:=none,delay:=lag.val}),lag.property,bounded,raw.property,h⟩
+          | _ => throw "invalid delivered report"
+        else throw "report delay outside target profile"
       let labels := decoded.val.map Prod.snd
       if complete : distinctNames (labels.map Prod.fst) = true then
         pure ⟨(name,labels), by
@@ -972,7 +1004,7 @@ def AtomDenotes (names : CellDomains) (j : Json) (a : Atom) : Prop :=
   (jitem j "g").bind Json.getNat? = .ok 0 ∧
   (∃ source, jitem j "x" = .ok source ∧ RawStateDenotes source a.state) ∧
   sameNames (a.state.map Prod.fst) (names.map Prod.fst) = true ∧ within names a.state = true ∧
-  ∃ w, jitem j "w" = .ok w ∧ WeightDenotes w a.mass
+  a.pending = [] ∧ ∃ w, jitem j "w" = .ok w ∧ WeightDenotes w a.mass
 
 def InitialDenotes (names : CellDomains) (j : Json) (atoms : List Atom) : Prop :=
   ∃ rows : List (Json × Atom), jarray j = .ok (rows.map Prod.fst) ∧
@@ -988,8 +1020,8 @@ def decodeInitial (names : CellDomains) (j : Json) : Decode {xs // InitialDenote
       if total : sameNames (state.val.map Prod.fst) (names.map Prod.fst) = true ∧ within names state.val = true then
         let w ← parsed (jitem atom "w")
         let mass ← checkedWeight w.val
-        pure ⟨{state:=state.val,mass:=mass.val},hg,⟨source.val,source.property,state.property⟩,
-          total.1,total.2,⟨w.val,w.property,mass.property⟩⟩
+        pure ⟨{state:=state.val,mass:=mass.val,pending:=[]},hg,⟨source.val,source.property,state.property⟩,
+          total.1,total.2,rfl,⟨w.val,w.property,mass.property⟩⟩
       else throw "incomplete initial state"
     | _ => throw "one initial population"
   pure ⟨pairs.val.map Prod.snd,pairs.val,by rw [pairs.property.1]; exact population.property,rfl,pairs.property.2⟩
