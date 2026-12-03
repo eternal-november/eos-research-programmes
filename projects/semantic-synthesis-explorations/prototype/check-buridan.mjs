@@ -232,6 +232,66 @@ if(room.status!=="emitted"||compact.status!=="emitted"||room.image.rows.length!=
  throw Error("planning discarded a valid smaller realization or accepted one that cannot be installed");
 console.log(JSON.stringify({targetRows:{roomy:roomyReplay.successes,compact:compactReplay.successes,matched:directRows}}));
 
+// Existing manufacturing components, with a development-only synchronous
+// witness for the paint command. Retain the original 19/20 paint law.
+const coupled=structuredClone(described);
+coupled.initial=described.initial.map(a=>({...a,w:2n*a.w}));
+coupled.specification.procedure.terms.shift(); // the simultaneous witness supplies the cue
+coupled.specification.floors=["3770"];
+const model=coupled.worldDescription, paint=model.modules.robot.paint;
+paint.sample=["available","flag"];paint.scale="1";
+paint.cases=[false,true].flatMap(processed=>[false,true].map(available=>({
+ when:{processed,available},outcomes:[{mass:"1",label:"ack",patch:!processed&&available?{painted:true,blemish:false}:{}}]
+})));
+model.modules.witness={sense:{read:{surface:"flag"},write:{},scale:"1",sample:["available","flag"],
+ cases:[false,true].flatMap(surface=>[false,true].map(available=>({
+   when:{surface,available},outcomes:[{mass:"1",patch:{},label:available?(surface?"marked":"clear"):"blank"}]
+ }))) }};
+model.bind.witness={surface:"blemish"};
+const draw={sort:"flag",scale:"20",weights:[{value:false,mass:"1"},{value:true,mass:"19"}]};
+model.sync.paint={joint:"named-draw-product",draws:{pulse:draw},with:[["robot","paint","pulse"],["witness","sense","pulse"]],report:"witness"};
+coupled.target.delivered.paint=["marked","clear","blank"].map(deliver);
+// Change only the wiring of the noise source, not the conditional tables,
+// marginals, timings, initial population or high source floor.
+const separated=structuredClone(coupled);
+separated.worldDescription.sync.paint.draws.separate=structuredClone(draw);
+separated.worldDescription.sync.paint.with[1][2]="separate";
+const lowerJoint=structuredClone(separated);lowerJoint.specification.floors=["3700"];
+const sharedImage=buildChecked(coupled), separateImage=buildChecked(lowerJoint);
+
+function replayDraw(independent,image,rule){
+ let exact=0;
+ for(const flaw of [false,true])for(let first=0;first<20; ++first)for(let second=0;second<20; ++second){
+   const painted=first<19,seen=(independent?second:first)<19;
+   const report=seen?(flaw?"marked":"clear"):"blank";
+   let action;
+   if(image){
+    const row=image.rows[image.start], decision=image.rows[row.exits[framed(0,report)]];
+    const notify=image.rows[decision.exits[framed(1,"ack")]];
+    if(row.port!=="p"||!["s","r"].includes(decision.port)||notify.port!=="n"||
+       image.rows[notify.exits[framed(2,"ack")]].done!==true)throw Error("invalid source execution");
+    action=decision.port;
+   } else action=rule[report];
+   if(painted&&(action==="r")===flaw)exact+=flaw?3:7;
+ }
+ return exact;
+}
+const allRules=["s","r"].flatMap(marked=>["s","r"].flatMap(clear=>["s","r"].map(blank=>({marked,clear,blank}))));
+const maxDrawScore=independent=>Math.max(...allRules.map(rule=>replayDraw(independent,null,rule)));
+const unknownDraw=structuredClone(coupled);delete unknownDraw.worldDescription.sync.paint.draws.pulse;
+const unboundDraw=structuredClone(coupled);unboundDraw.worldDescription.sync.paint.with[1].pop();
+if(sharedImage.status!=="emitted"||separateImage.status!=="emitted"||
+   checkInstalled(coupled,sharedImage).status!=="verified-relative-to-premises"||
+   checkInstalled(lowerJoint,separateImage).status!=="verified-relative-to-premises"||
+   replayDraw(false,sharedImage.image)!==3800||replayDraw(true,separateImage.image)!==3743||
+   replayDraw(true,sharedImage.image)>=3770||
+   maxDrawScore(false)!==3800||maxDrawScore(true)!==3743||
+   buildChecked(separated).status!=="unrealizable-within-source"||
+   buildChecked(unboundDraw).status!=="unresolved"||
+   !["unresolved","invalid-world"].includes(buildChecked(unknownDraw).status))
+ throw Error("fresh joint evidence was treated as independent or admitted when it was not supplied");
+console.log(JSON.stringify({sameMarginals:{shared:3800,separate:3743,unchangedFloor:3770}}));
+
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
  const vector=validateEmitted(lowerBoth,bothImage.image,options);
@@ -295,6 +355,13 @@ if(process.argv.includes("--validated")){
    compactOK.status!=="validated"||compactOK.value!=="1330"||
    enumerate(compactOK.image,null,framed).successes!==1330)
    throw Error("independent gate ignored the resident row budget");
+ const jointOK=buildValidated(coupled,options), lowerOK=buildValidated(lowerJoint,options);
+ const brokenJoint=validateEmitted(separated,sharedImage.image,options);
+ const noDrawLaw=validateEmitted(unboundDraw,sharedImage.image,options);
+ if(jointOK.status!=="validated"||jointOK.value!=="3800"||lowerOK.status!=="validated"||lowerOK.value!=="3743"||
+   brokenJoint.status!=="validator-rejected"||!brokenJoint.reason.includes("threshold")||
+   noDrawLaw.status!=="validator-rejected"||!noDrawLaw.reason.includes("draw"))
+   throw Error("independent check did not bind the common draw from the original model");
  const typedMismatch=structuredClone(described);
  typedMismatch.worldDescription.sorts.quantity=[0,1];
  typedMismatch.worldDescription.cells.audit="quantity";

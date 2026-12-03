@@ -45,6 +45,15 @@ function elaborateWorldTables(spec,providers=new Map()){
     const linked=Object.hasOwn(op,"provider");
     need(linked?!Object.hasOwn(op,"cases"):Array.isArray(op.cases),"expected one primitive law at "+where);
     const read=Object.keys(op.read).sort(),write=Object.keys(op.write).sort();
+    const sample=Object.hasOwn(op,"sample")?op.sample:null;
+    if(Object.hasOwn(op,"sample")){
+     need(!linked&&semantics==="weighted"&&Array.isArray(sample)&&sample.length===2&&
+       typeof sample[0]==="string"&&sample[0].length&&!Object.hasOwn(op.read,sample[0])&&!Object.hasOwn(op.write,sample[0])&&
+       typeof sample[1]==="string"&&type.get(sample[1])?.size!==undefined,"invalid local draw argument at "+where);
+    }
+    const inputSort=new Map(Object.entries(op.read));
+    if(sample)inputSort.set(...sample);
+    const inputNames=[...inputSort.keys()].sort();
     for(const [slot,t] of [...Object.entries(op.read),...Object.entries(op.write)]){
       need(type.has(t),"unknown sort at "+where+"."+slot);
       const connected=bind[module]?.[slot];
@@ -52,7 +61,7 @@ function elaborateWorldTables(spec,providers=new Map()){
        need(cellSort.get(connected)===t,"wrong cell sort at "+where+"."+slot);
       else holes.push({sort:"world-cell",module,op:name,slot,expectedSort:t});
     }
-    const argumentsFit=data=>read.every(k=>type.get(op.read[k]).has(data[k]));
+    const argumentsFit=data=>inputNames.every(k=>type.get(inputSort.get(k)).has(data[k]));
     const checkOutcome=row=>{
      need(shape(row)&&shape(row.patch)&&typeof row.label==="string","invalid successor at "+where);
      for(const [slot,v] of Object.entries(row.patch))
@@ -82,12 +91,12 @@ function elaborateWorldTables(spec,providers=new Map()){
        return rows.map(row=>{checkOutcome(row);return row;});
      }}];
     }
-    need(read.every(k=>type.get(op.read[k]).size!==undefined),"table needs finite input domain at "+where);
+    need(inputNames.every(k=>type.get(inputSort.get(k)).size!==undefined),"table needs finite input domain at "+where);
     need(semantics==="support"||natural(op.scale)&&BigInt(op.scale)>0n,"invalid mass scale at "+where);
     const scale=semantics==="support"?1n:BigInt(op.scale),rows=new Map();
     for(const segment of op.cases){
-      need(shape(segment)&&exactKeys(segment.when,read),"invalid case arguments at "+where);
-      const signature=read.map(k=>segment.when[k]);
+      need(shape(segment)&&exactKeys(segment.when,inputNames),"invalid case arguments at "+where);
+      const signature=inputNames.map(k=>segment.when[k]);
       need(argumentsFit(segment.when),"argument outside domain at "+where);
       const key=JSON.stringify(signature);
       need(!rows.has(key),"duplicate case at "+where);
@@ -104,24 +113,57 @@ function elaborateWorldTables(spec,providers=new Map()){
       if(semantics==="weighted")need(cooked.reduce((n,r)=>n+r.mass,0n)===scale,"unbalanced mass at "+where);
       rows.set(key,cooked);
     }
-    const count=read.reduce((n,k)=>n*BigInt(type.get(op.read[k]).size),1n);
+    const count=inputNames.reduce((n,k)=>n*BigInt(type.get(inputSort.get(k)).size),1n);
     if(BigInt(rows.size)!==count)holes.push({sort:"world-kernel-cases",module,op:name,supplied:rows.size,required:String(count)});
-    return [name,{read,write,scale,run:data=>{
-     const key=JSON.stringify(read.map(k=>data[k]));
+    return [name,{read,write,scale,sample,run:data=>{
+     const key=JSON.stringify(inputNames.map(k=>data[k]));
      if(!rows.has(key))throw Error("world state outside supplied kernel at "+where);
      return rows.get(key);
     }}];
    }))];
   }));
+  const resolvedSync={};
   for(const [name,s] of Object.entries(sync)){
-   need(shape(s)&&Array.isArray(s.with)&&s.with.length>0&&s.with.every(p=>Array.isArray(p)&&p.length===2&&p.every(k=>typeof k==="string")),"invalid synchronization "+name);
+   need(shape(s)&&Array.isArray(s.with)&&s.with.length>0&&s.with.every(p=>Array.isArray(p)&&(p.length===2||p.length===3)&&p.every(k=>typeof k==="string"&&k.length)),"invalid synchronization "+name);
    need(s.report===null||typeof s.report==="string","invalid report provider "+name);
    need(name!=="__proto__","invalid command name");
-   for(const [module,op] of s.with)if(!Object.hasOwn(ready,module)||!Object.hasOwn(ready[module],op))
-    holes.push({sort:"world-command",module,op});
+   const named=s.joint==="named-draw-product";
+   const sources=new Map(),used=new Set();
+   if(named){
+    need(semantics==="weighted","named draw composition requires exact masses");
+    if(!Object.hasOwn(s,"draws"))holes.push({sort:"joint draw laws",name});
+    else{
+     need(shape(s.draws)&&Object.keys(s.draws).length>0,"expected a nonempty draw declaration at "+name);
+     for(const [id,d] of Object.entries(s.draws)){
+      need(id.length&&exactKeys(d,["sort","scale","weights"])&&typeof d.sort==="string"&&
+       type.get(d.sort)?.size!==undefined&&natural(d.scale)&&BigInt(d.scale)>0n&&Array.isArray(d.weights),"invalid draw law at "+name+"."+id);
+      const domain=type.get(d.sort),seen=new Set(),scale=BigInt(d.scale);
+      const weights=d.weights.map(row=>{
+       need(exactKeys(row,["value","mass"])&&domain.has(row.value)&&!seen.has(row.value)&&natural(row.mass),"invalid draw row at "+name+"."+id);
+       seen.add(row.value);
+       return {value:row.value,mass:BigInt(row.mass)};
+      });
+      need(seen.size===domain.size&&weights.reduce((n,r)=>n+r.mass,0n)===scale,"incomplete or unbalanced draw law at "+name+"."+id);
+      sources.set(id,{sort:d.sort,scale,weights});
+     }
+    }
+   }else need(!Object.hasOwn(s,"draws")&&s.with.every(p=>p.length===2),"draw declarations require an explicit joint draw law");
+   for(const [module,op,draw] of s.with){
+    if(!Object.hasOwn(ready,module)||!Object.hasOwn(ready[module],op)){
+     holes.push({sort:"world-command",module,op});continue;
+    }
+    const actual=ready[module][op].sample;
+    if(!actual){need(draw===undefined,"unexpected draw binding at "+name+"."+module);continue;}
+    const law=sources.get(draw);
+    if(!named||!law){holes.push({sort:"qualified command-local draw",name,module,op,draw:draw??null,expectedSort:actual[1]});continue;}
+    need(law.sort===actual[1],"wrong draw sort at "+name+"."+module);
+    used.add(draw);
+   }
+   if(named&&holes.length===0)need(used.size===sources.size,"unused declared draw at "+name);
+   resolvedSync[name]={...s,...(named?{sources:[...sources]}:{})};
   }
   if(holes.length)return {status:"unresolved",holes};
-  const lowered=assemble({modules:ready,bind,sync,semantics});
+  const lowered=assemble({modules:ready,bind,sync:resolvedSync,semantics});
   if(lowered.status!=="checked")return lowered;
   return {status:"checked",wiring:wiring.derived,world:{...lowered.world,stateFields:Object.fromEntries([...cellSort].map(([name,t])=>[name,type.get(t).base]))}};
  }catch(e){if(e instanceof TableError)return {status:"invalid-world",reason:e.message};throw e;}

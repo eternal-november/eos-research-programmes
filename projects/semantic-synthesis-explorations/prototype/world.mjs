@@ -1,10 +1,10 @@
 function assemble({modules,bind,sync,semantics}){
  if(semantics!=="weighted"&&semantics!=="support")throw Error("Unknown world interpretation");
  const clauses={}, holes=[], scopes=new Map();
- for(const [name,{with:parts,report,joint}] of Object.entries(sync)){
-  if(parts.length>1&&joint!=="product")holes.push({sort:"declared joint outcome law",name});
+ for(const [name,{with:parts,report,joint,sources=[]}] of Object.entries(sync)){
+  if(parts.length>1&&joint!=="product"&&joint!=="named-draw-product")holes.push({sort:"declared joint outcome law",name});
   const entries=[], measures=new Map();
-  for(const [module,op] of parts){
+  for(const [module,op,draw] of parts){
    const def=modules[module]?.[op], link=bind[module]??{};
    if(!def){holes.push({sort:"world-command",module,op});continue;}
    for(const slot of [...def.read,...def.write])if(typeof link[slot]!=="string")holes.push({sort:"world-cell",module,op,slot});
@@ -26,24 +26,32 @@ function assemble({modules,bind,sync,semantics}){
     measures.set(measure,{contract:spec.contract,revision:spec.revision,
      before:lift(spec.before),after:lift(spec.after)});
    }
-   entries.push({module,op,def,link,local});
+   entries.push({module,op,def,link,local,draw});
   }
   const writes=entries.flatMap(({def,link})=>def.write.map(key=>link[key])).filter(Boolean);
   if(new Set(writes).size!==writes.length)holes.push({sort:"unique writer",name});
   if(report!==null&&entries.filter(e=>e.module===report).length!==1)holes.push({sort:"report provider",name,report});
-  clauses[name]={entries,report,measures};
+  clauses[name]={entries,report,measures,sources};
   if(measures.size)scopes.set(name,Object.fromEntries(measures));
  }
  if(holes.length)return {status:"unresolved",holes};
  const ops={};
- for(const [name,{entries,report,measures}] of Object.entries(clauses)){
+ for(const [name,{entries,report,measures,sources}] of Object.entries(clauses)){
+  // This product is over distinct authored source names, not the consumers.
+  // Each name is sampled once within this execution of the command.
+  const draws=sources.reduce((as,[id,{scale,weights}])=>as.flatMap(a=>weights.filter(w=>w.mass>0n).map(w=>({
+    values:{...a.values,[id]:w.value},mass:a.mass*w.mass,scale:a.scale*scale
+  }))),[{values:{},mass:1n,scale:1n}]);
   ops[name]=z=>{
-   let joint=[{patch:{},label:"ack",mass:1n,scale:1n,evidence:{}}];
-   for(const {module,op,def,link,local} of entries){
+   const mixed=[];
+   for(const assignment of draws){
+   let joint=[{patch:{},label:"ack",mass:assignment.mass,scale:assignment.scale,evidence:{}}];
+   for(const {module,op,def,link,local,draw} of entries){
     const data=Object.fromEntries(def.read.map(k=>{
       if(!Object.hasOwn(z.x,link[k]))throw Error("missing cell "+link[k]);
       return [k,z.x[link[k]]];
     }));
+    if(def.sample)Object.defineProperty(data,def.sample[0],{value:assignment.values[draw],enumerable:true});
     const raw=def.run(data);
     if(raw===null)return null;
     if(!raw.length)throw Error("empty");
@@ -67,7 +75,9 @@ function assemble({modules,bind,sync,semantics}){
       return {patch:{...a.patch,...b.patch},label:module===report?b.label:a.label,mass:a.mass*b.n,scale:a.scale*scale,evidence:{...a.evidence,...b.evidence}};
     }));
    }
-   return joint.map(a=>{
+   for(const row of joint)mixed.push(row);
+   }
+   return mixed.map(a=>{
      const w=z.w*a.mass;
      if(w%a.scale!==0n)throw Error("insufficient integer units");
      return [a.label,{...z,w:w/a.scale,x:{...z.x,...a.patch},...(Object.keys(a.evidence).length?{edgeEvidence:a.evidence}:{})}];
