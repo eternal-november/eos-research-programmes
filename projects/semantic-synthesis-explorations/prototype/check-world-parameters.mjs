@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {buildChecked,checkInstalled} from "./verify-installed.mjs";
-import {installStream} from "./installed-stream.mjs";
+import {installStream,installRestrictedStream} from "./installed-stream.mjs";
 
 // Presentation/solver/runtime conformance over finite parametric laws.
 function source(semantics,admitted,visible=true){
@@ -58,6 +58,24 @@ for(const semantics of ["support","weighted"]){
  assert.equal(buildChecked(source(semantics,[])).status,"inconsistent-model-context");
  const populationChanged=structuredClone(old);populationChanged.initial[0].w=2n;
  assert.equal(checkInstalled(populationChanged,image).status,"stale-premises");
+ const restricted=source(semantics,[contra[1]]);
+ assert.equal(installStream(restricted,image).status,"stale-premises");
+ const transferred=installRestrictedStream(old,restricted,image);
+ assert.equal(transferred.status,"ready");
+ assert.equal(transferred.retained,1);
+ assert.deepEqual(transferred.value,semantics==="weighted"?["1","2"]:["0","0"]);
+ assert.equal(transferred.current().address,"port:sense");
+ assert.equal(transferred.receive(["1"]).address,"port:zero");
+ assert.equal(transferred.receive(["ack"]).status,"done");
+ const impossibleReport=installRestrictedStream(old,restricted,image);
+ assert.equal(impossibleReport.receive(["0"]).status,"outside-contract");
+ assert.equal(impossibleReport.current().status,"outside-contract");
+ assert.equal(installRestrictedStream(old,source(semantics,"all"),image).status,"not-world-restriction");
+ const wrongTarget=source(semantics,[contra[1]],false);
+ assert.equal(installRestrictedStream(old,wrongTarget,image).status,"not-world-restriction");
+ const forged=structuredClone(image);
+ delete forged.image.rows[forged.image.start].exits['["0"]'];
+ assert.equal(installRestrictedStream(old,restricted,forged).status,"prior-image-uncertified");
 }
 const dir=mkdtempSync(join(tmpdir(),"ss-parametric-"));
 try{
