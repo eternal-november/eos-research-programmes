@@ -1,0 +1,357 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}[theorem]{Definition}
+\title{Checking Open Controller Assemblies under Shared Effects}
+\author{}\date{}
+\begin{document}\maketitle
+
+\section{Claims and boundaries}
+Two results have different assurance roles. Section~\ref{sec:composition}
+gives a written, conditional composition argument for open components, not
+an algorithm for finding its premises. Section~\ref{sec:checker} establishes
+the interpretation of a separate executable checker for fixed local
+controllers. The checker reconstructs the original joint transition system;
+it does not accept an assembly by trusting the first result, local receipts,
+a synthesized invariant, or a previously checked closed-loop summary.
+Neither result is a general distributed synthesis algorithm.
+
+The implementation reuses the existing exact finite component world language
+and assertion elaborator. The new semantic construction is an interleaved
+assembly with separate controller memories, an explicit scheduling protocol,
+and delayed addressed reports. This is not a new physical world profile and
+not an extension of the sealed-call abstraction by renaming its exits.
+Primitive command boundaries are atomic. There is no continuous overlap of
+physical commands, wall-clock guarantee, weak-memory model, fairness premise,
+quantitative probability claim, live replacement, or physical validation.
+All report and actuation fidelity remains a target premise.
+
+\section{The interface before the proof}\label{sec:interface}
+Let an interpreted context provide a shared state carrier $X$, private
+controller memories $M_i$, pending addressed deliveries $Q$, a scheduler
+protocol state $H$, and initial configurations $Z_0$ in
+\[
+ Z=X\times H\times Q\times\prod_i M_i.
+\]
+When components have overlapping rather than identical shared interfaces,
+$X$ is the compatible-state pullback of their boundary maps. A product of
+independently chosen shared values would describe a different system.
+The assembly is not presumed defined if the wiring, authority or joint law
+is missing. Concrete aliases must agree in that pullback.
+
+There are native step relations $T_i\subseteq Z\times Z$ for the fixed
+program of participant $i$, and $T_0$ for uncontrollable environment steps.
+Each includes the real shared effect, issuance-state update, pending-delivery
+update, and exactly those local report reactions that actually occur.
+The state used by a proof can include hidden facts. By contrast, an executable
+participant is a transducer of its own issued commands and received report
+word. A shared global state, another participant's memory or a predicted
+report is not one of its inputs. An external scheduling choice is not a
+controller's command choice. The set of admitted schedules belongs to the
+context and cannot be restricted to repair a proof without changing that
+context.
+
+This relational account is an effective support interpretation, not an
+assertion that every synthesis theory should use relations. Its assertion
+fiber is $\mathcal P(Z)$; a boundary map $r$ reindexes assertions by
+$r^{-1}$, and a step relation acts by relational image. Interference
+stability is the concrete inclusion $T(P)\subseteq P$. This is the
+categorical structure used below. Reindexing a local predicate alone does
+not establish its stability in a newly assembled context. For stochastic
+interpretations the whole joint law and admissible scheduler filtration are
+additional structure; separate marginal or trace-law equalities do not
+supply that structure.
+
+\section{When local certificates compose}\label{sec:composition}
+A local certificate is indexed by its actual open interaction context.
+After reindexing to $Z$, it contains a predicate $P_i$, a rely relation
+$R_i$ for nonlocal steps, and a guarantee relation $G_i$ for its own steps.
+It proves (i) preservation of $P_i$ by its own execution under the stated
+entry premises, (ii) that its own steps satisfy $G_i$, and (iii) stability
+$R_i(P_i)\subseteq P_i$. A certificate produced with no interference has
+an identity rely, not an implicit rely covering arbitrary peers.
+
+The predicates can mention proof-only shared state, pending obligations,
+and delayed messages. Such mentions do not become sensors. An abstract
+local carrier additionally needs a simulation/coverage argument connecting
+its steps and predicates to these original steps. A list of dependency
+names is not that argument.
+
+\begin{theorem}[Grounded interference composition]
+Let $K=J\cap\bigcap_i P_i$, with $Z_0\subseteq K$. Suppose, on $K$:
+\begin{enumerate}
+\item every actual $i$-step belongs to $G_i$, preserves $J$ and $P_i$;
+\item every actual $i$-step, for $j\ne i$, belongs to $R_j$;
+\item every actual environment step preserves $J$ and belongs to every
+$R_i$;
+\item each $R_i$ preserves $P_i$;
+\item $K$ implies the required cut invariant, and $K$ at an admitted
+terminal cut implies the original terminal specification.
+\end{enumerate}
+Then every finite prefix of every original admitted execution lies in $K$,
+and every admitted terminal cut satisfies the stated terminal specification.
+\end{theorem}
+\begin{proof}
+Induct on the length of the actual execution. Initialization establishes
+$K$. For an $i$-step, the first premise preserves $J$ and $P_i$; the
+second and fourth preserve every other $P_j$. For an environment step,
+the third and fourth preserve all conjuncts. Apply the final premise.
+The argument is grounded in a single actual next step. It does not use
+one component's future success to justify another's present success.
+\end{proof}
+
+A sufficient, reusable way to discharge the second premise is
+$G_i\cap(K\times Z)\subseteq R_j$, after the boundary interpretations
+have been related. Direct checking of actual $T_i$ can succeed when that
+coarser guarantee fails. Consequently failure of certificate compatibility
+is not evidence of an invalid assembly. A relational coupling invariant
+$J$ is allowed, but it is an explicit proof obligation, not a hidden
+mission solution supplied as a world law. A global specification need not
+factor into a conjunction of independently useful local goals.
+
+The theorem says nothing by itself about absence of disabled commands,
+deadlock, fair scheduling, completion, or quantitative scores. Required
+nonblocking needs each actually offered program command to have an outcome
+at every compatible state, and every nonterminal reachable configuration
+to have an admitted next transition. Sure completion can additionally be
+established by a well-founded rank decreasing on \emph{every} admitted
+nonterminal step. Local progress on own steps does not prevent peer
+starvation; mutually conditional eventualities do not establish progress.
+A finite product with no reachable nonterminal cycle provides such a rank.
+
+\subsection{When proof alone cannot repair the assembly}
+There are three distinct failures. A coarse rely or guarantee may fail its
+comparison while direct original-law checking accepts the same programs.
+That calls for a stronger certificate, not necessarily a new controller.
+A concrete violating execution refutes the fixed assembly; at least one
+program, interaction premise, or requirement must then change. No change
+is silently licensed. Finally, a synthesis obstruction concerns \emph{all}
+controllers in a declared class, not merely the reused programs.
+
+\begin{proposition}[An information obstruction]
+Fix the peer programs and admitted context. Suppose a participant must now
+act at histories $h$ in a nonempty set $U$, all with the same local input
+history. Let $A(h)$ be the commands admitting a correct continuation under
+the original authority and goal from $h$. If
+$\bigcap_{h\in U} A(h)=\varnothing$, no deterministic local controller can
+choose a correct command at that information class. The same holds for
+sure correctness with randomized choices.
+\end{proposition}
+\begin{proof}
+The executable must select the same command at every history in $U$.
+That command would have to be in every $A(h)$. Under sure randomized
+correctness every command receiving positive probability must be in the
+intersection. Neither is possible.
+\end{proof}
+
+The proposition is conditional on correct construction of $U$ and $A(h)$;
+it is not a new general decision procedure. A proof-only observer or a
+report delivered after this decision cannot remove the obstruction.
+Changing another participant may avoid $U$ or provide timely evidence,
+but that is new joint design work. Independently finding an inhabitant of
+each local solution set does not find a compatible tuple. Where unknown
+policies share consequential constraints, synthesis must enforce them
+jointly, or use a justified decomposition with compatible witnesses.
+It need not resynthesize every component. A dependency graph suggests
+candidate blocks; it does not prove the resulting factorization complete.
+
+\section{An independent original-law assembly checker}\label{sec:checker}
+\texttt{open-assembly.mjs} takes an existing finite support
+\texttt{worldDescription}, a nonempty joint initial state/report relation,
+an explicit assembly target, one invariant/terminal/completion specification,
+and fixed local programs. It calls \texttt{elaborateWorldTables} and the
+existing assertion elaborator. Opaque providers, partial law tables,
+infinite domains, and weighted expectations are not coerced into this
+fragment. Unknown behavior stays unresolved.
+
+The target names each participant's permitted operation-to-address bindings.
+A finite protocol declares which participants may be scheduled and which
+uncontrollable native events may occur at each protocol state. Scheduling
+never selects a participant's command: the participant's current row does.
+A nonexistent outcome disables an environmental event; a disabled issued
+program command rejects the assembly. All enabled environment events are
+included. No correctness choice deletes an inconvenient event.
+
+A local row has a command or waits, an \texttt{after} row entered upon
+issuance, and a map of received report labels to successor rows. It has no
+world-state expression. Reports are processed in their declared order.
+A final row issues no further commands and may only react to final rows.
+Other participants continue to execute while a participant waits.
+
+For each command and native raw result, the target provides alternatives
+of \emph{whole addressed message tuples}. A tuple contains recipient,
+label and nonnegative delay. Delay counts later global native-command
+completions, not seconds or that recipient's turns. At a completion,
+old pending delays decrease, the new tuple is appended, zero-delay
+messages arrive, and the rest remain pending. No product of separate
+recipient marginals is substituted. Silence is not delivered as a label;
+a participant changes state only on its own issuance or actual labels.
+
+Reachability explores configurations consisting of the original hidden
+plant state, protocol state, all actual local row indices, and pending
+messages. The configuration is proof state, not the executable interface.
+If the largest delay is $D$ and at most $M$ messages are produced per step,
+there are at most $DM$ pending messages. Together with finite plant sorts,
+protocol and local rows this gives a finite product, without imposing a
+step horizon. An implementation state budget can stop exploration with
+\texttt{unresolved}; it is not an impossibility result.
+
+At each reached configuration the checker checks the original invariant.
+It enumerates every authorized ready participant and every enabled
+uncontrollable event, executes that operation's original joint law,
+updates delays and local rows, and retains all outcomes. Missing delivery
+rules are unresolved. A missing actual report branch, disabled issued
+command, violated invariant/terminal assertion, or nonterminal deadlock
+refutes the proposed assembly with a reached prefix. A terminal cut has
+all participants final, no pending deliveries, and no enabled environment
+event. In \texttt{safety} mode cycles are allowed; in \texttt{sure} mode a
+reachable cycle is rejected with a prefix and cycle. The latter means
+all-path completion in this untimed step semantics, not probability-one
+completion or a fairness-conditioned guarantee.
+
+\begin{theorem}[Original-product checking]
+With no implementation budget exhaustion and sound supplied finite laws,
+acceptance establishes the cut invariant on every original execution,
+nonblocking at every nonterminal reachable configuration, and the terminal
+assertion at every terminal cut. In \texttt{sure} mode every admitted
+maximal step execution terminates. A reported reachable cycle refutes
+sure completion of this fixed assembly. No negative result concerns all
+possible replacement controllers.
+\end{theorem}
+\begin{proof}
+Induction on step length identifies the explored product with the set of
+original reachable configurations: initialization is joint, and each
+successor uses one admitted scheduling event, the selected participant's
+local row, every original outcome, the joint delivery choice, and the
+local label transitions. No hidden predicate controls an executable choice.
+The checks establish the required predicates and enablement on this exact
+reachable set. Every finite maximal nonterminal path would be a detected
+deadlock. An infinite path in the finite reachable graph repeats a vertex;
+conversely a reachable directed cycle can be repeated because its full
+plant, protocol, local-memory and pending-delivery configuration repeats.
+Thus acyclicity is exactly all-path eventual quiescence for this fragment.
+\end{proof}
+
+\section{Installation is not the proof product}
+The portable \texttt{accept} command checks a proposed assembly and binds
+the artifact to the exact original job bytes. \texttt{check} and
+\texttt{run} repeat the original-law check. \texttt{compile} deliberately
+reports that assembly synthesis is not implemented. No local certificate
+or executable is synthesized by this result.
+
+Semantic quiescence is not necessarily recognizable by the driver.
+For completed cuts the actual driver trace consists of the initial joint
+delivery vector and subsequent triples (grant/event kind, identity, joint
+delivery vector). Commands are determined by this trace and the local
+programs, not by proof-state values. Two executions can share a trace
+even though only one has a pending native event. In the quiet execution
+there is no next native event to disambiguate the trace.
+
+Before installation, search the synchronized square of the checked graph.
+Start with all pairs of roots with identical initial delivery. Advance
+both coordinates by edges with the same trace triple. Induction on trace
+length proves that the reached pairs are exactly those with a shared
+driver trace. Consequently the terminal bit is a function of that trace
+if and only if every reached pair agrees on it. After this check, the
+guard's universal terminal test at a cut agrees with native terminality
+for every admissible faithful execution. A mismatched pair is a real
+obstruction on the given observation interface; budget exhaustion is not.
+Neither case refutes semantic safety or sure completion. \texttt{accept}
+and \texttt{check} can therefore succeed while \texttt{run} refuses
+installation before any dispatch. No quiescence acknowledgement, timeout,
+or wall-clock progress assumption is added.
+
+Installation freezes its input data. The runtime contains the original
+local transducers and a reject-only reachable-configuration guard. The
+external driver chooses a declared grant or reports an uncontrollable
+event. A grant emits the addressed command from that participant's own
+row; the driver later supplies the actual ordered delivery lists. Only
+the named recipient's local report transitions run. The guard restricts
+possible hidden configurations using those actual events, but neither
+selects commands nor manufactures old or predicted observations.
+Inconsistent input stops further dispatch. It cannot undo a physical
+command already performed or authenticate observations.
+
+This host router can see the submitted delivery vector to check it. Its
+proof-time global state is not passed to participants. The implementation
+is not a distributed deployment protocol, consensus algorithm, isolation
+mechanism, or proof of a hardware scheduler. Actual native effects are
+atomic between the declared cuts; overlapping effects need a richer native
+model, not this interleaving theorem by assertion.
+
+\section{Evidence, strongest alternative, and remaining work}
+Run \texttt{node check-open-assembly.mjs --portable}. The algebraic
+conformance family quantifies over all permutations of registers of sizes
+2--5 and all interleavings of two fixed local transducers. Both programs
+are accepted separately under the explicit no-interference contexts.
+Timely joint reporting permits their assembly; hiding a nonidentity peer
+update refutes the assembly. The check also varies report delay, authority,
+uncontrollable interference, source binding and a sure-versus-safety
+interpretation. These are structural tests of the stated laws, not a domain
+example, benchmark, independent substrate transfer, or physical experiment.
+
+The strongest simpler alternative is direct product checking of the same
+fixed programs, original transitions, scheduling authority and observations.
+That is precisely the acceptance method implemented here; no algorithmic
+advantage over it is claimed. The separate composition rule can later
+replace parts of that work only when its certificates and a checked
+assembly comparison are actually supplied. The present implementation
+does not consume those certificates, perform joint synthesis, or connect
+rational, counter, stochastic-runner and finite components into one mixed
+execution semantics. A common launcher would not establish that connection.
+
+The next assembly gate is therefore substantive: a local-certificate
+consumer must agree with this original-law check on its accepted scope;
+its refusal must remain distinct from a concrete product refutation.
+A synthesis extension must emit one tuple of local programs, keep every
+unknown choice indexed only by its actual local history/memory, and submit
+that tuple here. It must not combine individually feasible choices after
+erasing the shared constraints.
+
+\section{Prior work and the limit of the claim}
+Jones's rely--guarantee method already makes shared interference explicit
+in component specifications and gives parallel-decomposition obligations
+\cite{jones}. The first theorem above is a direct invariant form of that
+method, with this project's observation, pending-delivery and authority
+indices made explicit; no novelty in rely--guarantee reasoning is claimed.
+
+Bloem, Chatterjee, Jacobs and K\"onighofer give assume--guarantee synthesis
+for concurrent programs with partial information \cite{ags}. Their
+Section~5 constructs bounded-memory joint constraints; Theorem~4 states
+undecidability of general partial-information AGS even for safety. Their
+AGS notion additionally protects a component against peers satisfying
+their own specifications; it is stronger/different than checking one
+fixed cooperative tuple. It is a concrete prior for future synthesis,
+not a claim that this checker implements AGS or that all fixed-controller
+verification is undecidable.
+
+Lynch, Segala and Vaandrager show why parallel probabilistic contexts with
+global schedulers can distinguish branching information lost by trace-law
+comparison \cite{lsv}. Accordingly no probability-preservation theorem is
+obtained from the present support checker. A quantitative extension must
+retain the joint law and the actual scheduler information, rather than
+import independent marginals from sealed summaries.
+
+The existing \texttt{Sealed\_Stochastic\_Runners.tex} permits no outer
+intervention before return. \texttt{Causal\_Trace\_Reuse.tex} compares
+complete bounded executions against a fixed reference, not concurrent
+interference. \texttt{Rational\_Feedback.tex} gives finite-horizon exact
+argument choices; \texttt{Unbounded\_Counter\_Safety.tex} gives a particular
+unbounded safety synthesis class. None alone justifies connecting those
+controllers under arbitrary shared effects. The architectural gain here
+is an explicit original-interaction assembly boundary, not another local
+law table declared to solve that missing theorem.
+
+\begin{thebibliography}{9}
+\bibitem{jones} C. B. Jones. Tentative Steps Toward a Development Method for
+Interfering Programs. TOPLAS 5(4), 1983, especially Section~3.2.
+\url{https://doi.org/10.1145/69575.69577}.
+\bibitem{ags} R. Bloem, K. Chatterjee, S. Jacobs, R. K\"onighofer.
+Assume-Guarantee Synthesis for Concurrent Reactive Programs with Partial
+Information. TACAS 2015. \url{https://arxiv.org/abs/1411.4604}.
+\bibitem{lsv} N. Lynch, R. Segala, F. Vaandrager. Observing Branching
+Structure through Probabilistic Contexts. SIAM J. Comput. 37(4), 2007.
+\url{https://groups.csail.mit.edu/tds/papers/Lynch/siam07.pdf}.
+\end{thebibliography}
+\end{document}
