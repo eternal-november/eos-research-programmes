@@ -109,6 +109,8 @@ function checkNativeLawTransport(previous,revised,candidate){
    artifact=structuredClone({image:candidate.image,receipt:candidate.receipt,claimed:candidate.claimed});
  }catch{return unresolved("expected data-only revised job and prior artifact");}
  const kind=before?.worldDescription?.kind;
+ if(Object.hasOwn(before?.worldDescription??{},"runner")||Object.hasOwn(after?.worldDescription??{},"runner"))
+   return unresolved("runner-law transport requires a boundary comparison");
  if(!["stochastic-authority","sampled-affine-flow"].includes(kind)||kind!==after?.worldDescription?.kind)
    return unresolved("matching native transport profiles");
  if(!same(before.specification,after.specification)||!same(before.initial,after.initial)||

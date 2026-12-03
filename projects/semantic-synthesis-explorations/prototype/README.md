@@ -42,6 +42,39 @@ A missing branch after an admitted report produces a typed continuation demand a
 
 `node check-proposed-image.mjs` exercises checked values, continuation demands, effect evidence, stale premises, and accepting and running the same proposed image through the portable interface.
 
+## Sealed stochastic runners
+
+A stochastic authority world may additionally supply a fixed lower runner.
+The existing `menus` then name **lower** commands; upper target command
+names come from `runner.calls`. The runner supplies its `return` requirement
+(`sure` or `almost-sure`), a `ports` map from lower command names to distinct
+primitive addresses, and a `calls` map. Each call has an `entry` and `nodes`.
+Each node names a `primitive`; its `on` map interprets a real lower reply
+as either a `go` to another node or a `return` letter. No plant state or
+lottery choice is passed to the transducer. The upper target still defines
+delivery from that return letter; its delay counts completed upper calls.
+The optional source predicate `duringRunner` is checked at the original
+primitive state boundaries, not just on the exit.
+
+The product with the supplied primitive laws generates both a support
+check and a worst-expected-continuation query. The latter checks an exact
+Bellman certificate on the full joint return/next-state graph. A hidden
+cycle can pass probability-one return and fail sure return. A blocked
+reachable call is not compiled as an empty or successful outcome.
+
+The portable stream issues the lower addresses and reads
+`{"reply":"…"}` at each lower step rather than accepting a fabricated
+upper `delivered` event. It assumes the driver implements the supplied
+primitive contracts and associates each reply with its command. No wall
+clock, external intervention during a call, live replacement or hardware
+validation is implied. The upper program remains bounded; internal native
+repetition need not have a finite deterministic bound.
+
+The [written proof](Sealed_Stochastic_Runners.tex) gives the termination,
+value and composition arguments. Run `node check-sealed-runner.mjs` for
+compiler, verifier and streamed lower-dispatch conformance and
+`node check-runner-cut.mjs` for direct rational and support comparisons.
+
 ## Environment choice and chance on one installed controller
 
 The [stochastic authority profile](stochastic-authority.mjs) takes a

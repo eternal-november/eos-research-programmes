@@ -166,7 +166,9 @@ function buildAuthority(raw){
  for(const {image} of all.images){
    const proof=checkAuthorityImage(context,image);
    if(proof.status==="verified-relative-to-premises")
-     return {status:"emitted",image,receipt:context.receipt,claimed:proof.value,candidates:all.images.length,guarantee:"sure-support-and-worst-case-expectation"};
+     return {status:"emitted",image,receipt:context.receipt,claimed:proof.value,candidates:all.images.length,guarantee:context.game.runner?
+       "checked-runner-"+context.game.runner.progress+"-return-and-worst-case-expectation":
+       "sure-support-and-worst-case-expectation"};
    if(proof.status==="stochastic-authority-threshold-failed")rejected++;
    else bestMissing=proof;
  }

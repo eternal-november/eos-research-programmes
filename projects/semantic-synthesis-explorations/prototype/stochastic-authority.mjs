@@ -1,3 +1,5 @@
+import {decodeRunner,attachRunnerLaw} from "./sealed-runner.mjs";
+import {lowerAtRunnerReturn,checkRunnerLower} from "./runner-cut.mjs";
 import {elaborateWorldTables} from "./world-tables.mjs";
 import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
 import {deliverOutcome} from "./target.mjs";
@@ -19,7 +21,8 @@ function isStochasticAuthority(input){
 function elaborateStochasticAuthority(raw){
  let decl;
  try{decl=structuredClone(raw.worldDescription);}catch{return invalid("expected closed authored world");}
- if(!exact(decl,["kind","authority","plant","menus"])||
+ const withRunner=record(decl)&&Object.hasOwn(decl,"runner");
+ if(!exact(decl,["kind","authority","plant","menus",...(withRunner?["runner"]:[])])||
     decl.authority!=="full-state-after-command"||raw.semantics!=="weighted"||raw.interpretation!=="exact"||
     Object.hasOwn(raw,"world")||!record(decl.plant)||decl.plant.semantics!=="weighted"||
     Object.hasOwn(decl.plant,"parameterContext")||!record(decl.plant.cells)||!record(decl.plant.sorts)||
@@ -32,15 +35,19 @@ function elaborateStochasticAuthority(raw){
    return residual("finite target with one command and deterministic report delivery per step");
  const native=elaborateWorldTables(decl.plant);
  if(native.status!=="checked")return native;
- const commands=record(decl.menus)?Object.keys(decl.menus):[];
- if(!commands.length||commands.length>32||commands.some(name=>{
+ const primitives=record(decl.menus)?Object.keys(decl.menus):[];
+ if(!primitives.length||primitives.length>32||primitives.some(name=>{
    const menu=decl.menus[name];
    return !name||name==="__proto__"||!Array.isArray(menu)||!menu.length||menu.length>32||
       new Set(menu).size!==menu.length||!Array.from(menu).every(x=>typeof x==="string"&&Object.hasOwn(native.world.kernels,x));
  }))return invalid("expected nonempty qualified lottery menus");
+ const runner=withRunner?decodeRunner(decl.runner,primitives):null;
+ if(runner&&runner.status!=="checked-runner")return runner;
+ const commands=runner?[...runner.calls.keys()]:primitives;
+ if(commands.length>32)return invalid("too many runner calls");
  const target=structuredClone(raw.target),byReport=new Map();
  if(!record(target.delivered)||!Array.isArray(target.ports)||
-    target.ports.some(p=>!record(p)||p.kind!=="command"||!Object.hasOwn(decl.menus,p.op)))
+    target.ports.some(p=>!record(p)||p.kind!=="command"||!commands.includes(p.op)))
    return invalid("only menu commands may bind target ports");
  for(const op of commands){
    const input=target.delivered[op],reports=new Map();
@@ -54,7 +61,7 @@ function elaborateStochasticAuthority(raw){
    byReport.set(op,reports);
  }
  const specification=structuredClone(raw.specification);
- const typed=elaborateSpecification({...raw,world:native.world,specification});
+ const typed=elaborateSpecification({...raw,world:native.world,specification},{runner:!!runner});
  if(typed.status!=="checked")return typed;
  const {doctrine}=typed.input;
  function lotteries(op,x){
@@ -67,15 +74,18 @@ function elaborateStochasticAuthority(raw){
      return [{name,rows}];
    });
  }
+ const runnerLaw=runner?attachRunnerLaw(runner,lotteries,typed.input.runnerGuard?.holds):null;
  const ops=Object.fromEntries(commands.map(op=>[op,z=>{
+   if(runnerLaw)return [...runnerLaw(op,z.x).outcomes.values()].map(({label,x})=>[label,{...z,x}]);
    const lawful=lotteries(op,z.x);
    return lawful.length?lawful.flatMap(({rows})=>rows.map(({label,x})=>[label,{...z,x}])):null;
  }]));
  const {worldDescription:_d,...remaining}=raw;
+ const {duringRunner:_g,...outer}=specification;
  const lower={...remaining,target,world:{ops,stateFields:native.world.stateFields},semantics:"support",
-   specification:{...specification,score:0,floors:doctrine.floors.map(()=>"0")}};
+   specification:{...outer,score:0,floors:doctrine.floors.map(()=>"0")}};
  return {status:"checked",scope:{world:decl,score:typed.assertion.score,floors:doctrine.floors.map(String)},
-    lower,doctrine,lotteries,byReport};
+    lower,doctrine,lotteries,byReport,runner,runnerLaw};
 }
 
 // A proof tree from the independent sure-support checker is required.
@@ -93,19 +103,30 @@ function evaluateStochasticAuthority(meta,artifact,proof,commands){
    if(m.has(key))return m.get(key);
    if(++work>100000)throw Error("checked evaluation budget");
    const row=artifact.image.rows[cut.pc],action=actions.get(row.port);
+   function continuation(label,x){
+     const rule=meta.byReport.get(action).get(label);
+     if(!rule)throw Error("missing qualified delivery");
+     const [[observation,y]]=deliverOutcome(rule,state,{x});
+     const next=Object.hasOwn(cut.next,observation)&&cut.next[observation];
+     if(!next||row.exits[observation]!==next.pc)throw Error("positive-mass branch absent from installed controller");
+     return visit(next,y);
+   }
+   if(meta.runnerLaw){
+     const {rows,entry,outcomes}=meta.runnerLaw(action,state.x);
+     const values=new Map([...outcomes].map(([k,{label,x}])=>[k,continuation(label,x)]));
+     const payoff=k=>values.get(k), result=lowerAtRunnerReturn(rows,entry,payoff);
+     if(result.status!=="exact-lower-at-return")throw Error("runner value is unresolved");
+     const checked=checkRunnerLower(rows,entry,payoff,result.certificate);
+     if(!checked||cmp(checked,result.value)!==0n)throw Error("runner certificate rejected");
+     m.set(key,checked);return checked;
+   }
    const lawful=meta.lotteries(action,state.x);
    if(!lawful.length)throw Error("empty environment menu on an admitted history");
    let best=null;
    for(const {rows} of lawful){
      let v=zero;
-     for(const {label,x,p} of rows){
-       const rule=meta.byReport.get(action).get(label);
-       if(!rule)throw Error("missing qualified delivery");
-       const [[observation,y]]=deliverOutcome(rule,state,{x});
-       const next=Object.hasOwn(cut.next,observation)&&cut.next[observation];
-       if(!next||row.exits[observation]!==next.pc)throw Error("positive-mass branch absent from installed controller");
-       v=add(v,mul(p,visit(next,y)));
-     }
+     for(const {label,x,p} of rows)
+       v=add(v,mul(p,continuation(label,x)));
      best=best===null||cmp(v,best)<0n?v:best;
    }
    m.set(key,best);

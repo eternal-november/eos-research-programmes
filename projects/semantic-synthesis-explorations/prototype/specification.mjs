@@ -9,7 +9,7 @@ class MissingStateValue extends Error {
    {status:"unresolved",holes:[{requires:{sort:this.sort,stateField:this.field,at:this.at}}]};}
 }
 class InvalidSource extends Error {}
-function elaborateSpecification(input) {
+function elaborateSpecification(input,{runner=false}={}) {
  if(Object.hasOwn(input,"cutGuard"))return {status:"invalid-specification",reason:"cut guard must come from the specification"};
  if(!Object.hasOwn(input,"specification"))return {status:"checked",input};
  const spec=input.specification, fields=input.world.stateFields??{}, used=new Map(), missing=new Set();
@@ -56,15 +56,20 @@ function elaborateSpecification(input) {
    need(!own(input,"source")&&!own(input,"doctrine"),"specification supplied twice");
    const done=check(spec.accept), score=check(spec.score);
    const invariant=own(spec,"invariant")?check(spec.invariant,"command cut"):null;
+   need(runner||!own(spec,"duringRunner"),"internal runner invariant requires a checked runner interpretation");
+   const runnerInvariant=own(spec,"duringRunner")?check(spec.duringRunner,"internal runner cut"):null;
+   need(!runnerInvariant||runnerInvariant.sort==="bool","expected Boolean internal runner invariant");
    need(!invariant||invariant.sort==="bool","expected Boolean command-cut invariant");
    need(done.sort==="bool"&&score.sort==="int","expected Boolean acceptance and integer score");
    need(Array.isArray(spec.floors)&&spec.floors.length>0&&spec.floors.every(x=>typeof x==="string"&&/^(0|-?[1-9][0-9]*)$/.test(x)),"expected decimal integer floors");
    if(missing.size)return {status:"unresolved",holes:[...missing].sort().map(name=>({requires:{sort:used.get(name),stateField:name,at:"world interface"}}))};
    return {status:"checked",input:{...input,source:spec.procedure,
      doctrine:{done:done.run,score:x=>BigInt(score.run(x)),floors:spec.floors.map(BigInt)},
-     ...(invariant?{cutGuard:{assertion:structuredClone(spec.invariant),holds:invariant.run}}:{})},
+     ...(invariant?{cutGuard:{assertion:structuredClone(spec.invariant),holds:invariant.run}}:{}),
+     ...(runnerInvariant?{runnerGuard:{holds:runnerInvariant.run}}:{})},
      assertion:{accept:structuredClone(spec.accept),score:structuredClone(spec.score),
-       ...(invariant?{invariant:structuredClone(spec.invariant)}:{}),fields:Object.fromEntries([...used].sort(([a],[b])=>a<b?-1:a>b?1:0))}};
+       ...(invariant?{invariant:structuredClone(spec.invariant)}:{}),
+       ...(runnerInvariant?{duringRunner:structuredClone(spec.duringRunner)}:{}),fields:Object.fromEntries([...used].sort(([a],[b])=>a<b?-1:a>b?1:0))}};
  }catch(e){if(e instanceof InvalidSource)return {status:"invalid-specification",reason:e.message};throw e;}
 }
 // This is a threshold on a conditional expectation, not permission to
