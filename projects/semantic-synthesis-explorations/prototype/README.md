@@ -88,6 +88,12 @@ Run [`node check-sqlite.mjs`](check-sqlite.mjs) for native trajectory evidence. 
 
 In the finite exact weighted profile, [`node check-buridan.mjs --validated`](check-buridan.mjs) checks the same distinction using the [Lean acceptance theorem](Validator.lean) `accepted_json_realizes_authored_source`. The original image reaches 1,843 but is independently rejected when the authored invariant forbids processing an unpainted part: a failed paint still has positive mass. A preserved invariant and the original floor validate at 1,843. Node and the Lean entry point were exercised separately on the exact serialized requests. The checked meaning is a universal command-cut predicate, not a full temporal language.
 
+### Distinguishing a rejected execution from missing evidence
+
+`checkInstalled(input, candidate, {diagnose: true})` can attach the sequence of commands and delivered events used in a rejection. For a violated trace requirement, this is an execution admitted by the supplied model. It is not a report of something that happened on the device, and for an outer enclosure it may be an extra behavior of that enclosure. If compatible interpretations of the authored procedure do not support the same diagnosis, the checker withholds the trace. Stale receipts and malformed inputs are not evidence about executions.
+
+The SQLite audit check independently replays the reported four-command witness: the reservation is durable, but the old controller stops before the required later audit. The manufacturing check also reproduces an actual missing inspection branch. By contrast, the battery check's missing voltage bound is classified as **unjustified**; this is not a voltage violation. When the issue is the aggregate manufacturing score, the diagnostic gives the attained total and floor by scenario, not a single path that purports to refute an average.
+
 ### Variable delivery without invented probabilities
 
 A support-valued target can declare `delay: [0, 1]` on a delivery rule. At each actual command completion, either listed lag is possible, without assigning weights or requiring the choice to be the same on successive commands. The target still delivers only its event vector: the pending queue and the chosen delay are not extra observations. All compatible queues survive when two branches produce the same delivery. Scalar delays retain their previous meaning; the weighted and Lean paths require their own supported delivery laws and do not interpret a list as a distribution.

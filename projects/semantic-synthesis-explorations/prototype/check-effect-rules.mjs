@@ -28,9 +28,11 @@ if(cannot.status!=="uncertified"||!cannot.blocked.some(d=>d.obligation.measure==
 const evidenceGone={...plant.world,ops:{...plant.world.ops}};
 for(const op of commands.filter(a=>a!=="idle"))evidenceGone.ops[op]=z=>plant.world.ops[op](z)?.map(([o,{edgeEvidence,...s}])=>[o,s])??null;
 const noEvidence={...standard,world:evidenceGone};
-const lost=buildChecked(noEvidence);
-if(lost.status!=="uncertified"||checkInstalled(noEvidence,built).status!=="uncertified"||
- !lost.blocked.some(b=>b.status==="missing-evidence"))
+const lost=buildChecked(noEvidence), diagnostic=checkInstalled(noEvidence,built,{diagnose:true});
+if(lost.status!=="uncertified"||diagnostic.status!=="uncertified"||
+ !lost.blocked.some(b=>b.status==="missing-evidence")||
+ diagnostic.diagnostic?.classification!=="unjustified"||diagnostic.diagnostic.reason!=="missing-evidence"||
+ diagnostic.diagnostic.interpretation!=="outer"||!diagnostic.diagnostic.trace.length)
  throw Error("unqualified answers passed as effects");
 const decode=o=>JSON.stringify([String(o)]), stats=[];
 for(const [config,artifact] of [[{normal:3,service:3.15},built],[{normal:3,service:3.13},easy]]) {
