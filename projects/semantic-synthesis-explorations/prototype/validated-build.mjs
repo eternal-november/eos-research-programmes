@@ -42,7 +42,9 @@ function buildValidated(input,options){
    snapshot=structuredClone(input);
  }catch(e){return {status:"outside-validator-profile",reason:e.message};}
  const proposal=buildChecked(snapshot);
- if(proposal.status!=="emitted")return {status:"no-proposal",compilerStatus:proposal.status};
- return validateEmitted(snapshot,proposal.image,options);
+ if(proposal.status!=="emitted")return {status:"no-proposal",compilerStatus:proposal.status,
+   ...(proposal.holes?{holes:proposal.holes}:{})};
+ const checked=validateEmitted(snapshot,proposal.image,options);
+ return checked.status==="validated"&&proposal.deferred?{...checked,deferred:proposal.deferred}:checked;
 }
 export {buildValidated,validateEmitted};

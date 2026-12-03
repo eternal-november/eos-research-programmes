@@ -174,9 +174,12 @@ function compileController({world,source,initial,doctrine,target,semantics,inter
  if(limited)reasoning.realization={kind:"instruction-row-limit",layout:"exact-suffix-sharing",maxRows:binding.maxRows};
  let choices;
  try{choices=solve(world,reasoning,initial,doctrine,semantics,{preserveWitnesses:limited});}catch(e){if(e instanceof UnsupportedObjective)return e.result();throw e;}
- if(!choices.plan)return {status:interpretation==="exact"&&!choices.blocked.length?"unrealizable-within-source":"uncertified",reasoning,candidates:choices.front.length,
+ const residualCases=choices.blocked.filter(b=>b.status==="open-world-case").map(b=>({requires:b.obligation}));
+ const pending=residualCases.length?{deferred:residualCases}:{};
+ if(!choices.plan)return {status:residualCases.length?"unresolved":interpretation==="exact"&&!choices.blocked.length?"unrealizable-within-source":"uncertified",
+   reasoning,candidates:choices.front.length,...(residualCases.length?{holes:residualCases}:{}),
    ...(choices.blocked.length?{blocked:choices.blocked}:{})};
- if(!limited)return {status:"emitted",reasoning,plan:choices.plan,program:emit(choices.plan.tree,binding),candidates:choices.front.length};
+ if(!limited)return {status:"emitted",reasoning,plan:choices.plan,program:emit(choices.plan.tree,binding),candidates:choices.front.length,...pending};
  const passing=choices.front.filter(candidate=>candidate.value.every((v,i)=>v>=doctrine.floors[i]));
  let best, smallestPassingRows=Infinity;
  for(const plan of passing){
@@ -187,10 +190,10 @@ function compileController({world,source,initial,doctrine,target,semantics,inter
   if(!best||(strict&&plan.value.every((v,i)=>v>=best.plan.value[i]))||
      (plan.value.every((v,i)=>v===best.plan.value[i])&&program.rows.length<best.program.rows.length))best={plan,program};
  }
- if(!best)return {status:interpretation==="exact"&&!choices.blocked.length?"no-realization-in-exact-suffix-layout":"uncertified",
-   reasoning,smallestPassingRows,candidates:choices.front.length,
+ if(!best)return {status:residualCases.length?"unresolved":interpretation==="exact"&&!choices.blocked.length?"no-realization-in-exact-suffix-layout":"uncertified",
+   reasoning,smallestPassingRows,candidates:choices.front.length,...(residualCases.length?{holes:residualCases}:{}),
    ...(choices.blocked.length?{blocked:choices.blocked}:{})};
- return {status:"emitted",reasoning,...best,candidates:choices.front.length};
+ return {status:"emitted",reasoning,...best,candidates:choices.front.length,...pending};
 }
 const sq=(...terms)=>({op:"seq",terms});
 const act=name=>({op:"act",name});

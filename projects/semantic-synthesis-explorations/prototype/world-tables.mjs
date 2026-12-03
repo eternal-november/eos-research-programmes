@@ -1,4 +1,4 @@
-import {assemble} from "./world.mjs";
+import {assemble,OpenKernelCase} from "./world.mjs";
 import {resolveSameCells} from "./world-wiring.mjs";
 
 // Registered providers and exact tables both present local laws, not
@@ -43,6 +43,8 @@ function elaborateWorldTables(spec,providers=new Map()){
     const where=module+"."+name;
     need(shape(op)&&shape(op.read)&&shape(op.write),"invalid primitive interface "+where);
     const linked=Object.hasOwn(op,"provider");
+    const openCases=Object.hasOwn(op,"openCases");
+    need(!openCases||op.openCases===true&&!linked&&semantics==="weighted","invalid open case declaration at "+where);
     need(linked?!Object.hasOwn(op,"cases"):Array.isArray(op.cases),"expected one primitive law at "+where);
     const read=Object.keys(op.read).sort(),write=Object.keys(op.write).sort();
     const sample=Object.hasOwn(op,"sample")?op.sample:null;
@@ -114,10 +116,14 @@ function elaborateWorldTables(spec,providers=new Map()){
       rows.set(key,cooked);
     }
     const count=inputNames.reduce((n,k)=>n*BigInt(type.get(inputSort.get(k)).size),1n);
-    if(BigInt(rows.size)!==count)holes.push({sort:"world-kernel-cases",module,op:name,supplied:rows.size,required:String(count)});
+    if(BigInt(rows.size)!==count&&!openCases)holes.push({sort:"world-kernel-cases",module,op:name,supplied:rows.size,required:String(count)});
     return [name,{read,write,scale,sample,run:data=>{
      const key=JSON.stringify(inputNames.map(k=>data[k]));
-     if(!rows.has(key))throw Error("world state outside supplied kernel at "+where);
+     if(!argumentsFit(data))throw Error("world state outside declared input sorts at "+where);
+     if(!rows.has(key)){
+      if(openCases)throw new OpenKernelCase(module,name,Object.fromEntries(inputNames.map(k=>[k,data[k]])));
+      throw Error("world state outside supplied kernel at "+where);
+     }
      return rows.get(key);
     }}];
    }))];
