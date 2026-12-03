@@ -13,8 +13,8 @@ import {compileContexts,boundedTableQuery,decodeTable,OutsideTableProfile} from 
 function manifest(raw) {
  let suppliedWorld, wiring;
  if(Object.hasOwn(raw.target??{},"rowSemantics")&&raw.target.rowSemantics!==undefined&&
-    (raw.target.rowSemantics!=="admitted-delivery"||raw.semantics!=="support"||raw.interpretation!=="exact"))
-   return {status:"invalid-target",reason:"admitted-delivery rows require an exact support interpretation"};
+    (raw.target.rowSemantics!=="admitted-delivery"||raw.semantics!=="support"||!["exact","outer"].includes(raw.interpretation)))
+   return {status:"invalid-target",reason:"admitted-delivery rows require a support interpretation"};
  if(Object.hasOwn(raw,"worldDescription")){
    if(Object.hasOwn(raw,"world"))return {status:"invalid-world",reason:"world supplied twice"};
    suppliedWorld=structuredClone(raw.worldDescription);
@@ -239,7 +239,7 @@ function buildTable(raw,solveConstraints){
  const meta=manifest(raw);
  if(meta.status!=="checked")return meta;
  const {input}=meta;
- if(input.semantics!=="support"||input.interpretation!=="exact"||input.target.rowSemantics!=="admitted-delivery")
+ if(input.semantics!=="support"||!["exact","outer"].includes(input.interpretation)||input.target.rowSemantics!=="admitted-delivery")
    return {status:"outside-table-profile"};
  const ports=prepareTarget(input.target,meta.commands);
  if(ports.status!=="checked")return ports;
@@ -256,9 +256,13 @@ function buildTable(raw,solveConstraints){
    let answer;
    try {answer=solveConstraints(query);} catch {return {status:"no-solver-answer",reason:"solver did not complete"};}
    const metrics={contexts:graph.contexts.length,constraints:query.constraints};
-   if(answer?.status!=="sat")return {
-     status:answer?.status==="unsat"?(graph.incomplete?"unresolved":"no-table-proposed"):"no-solver-answer",metrics
-   };
+   if(answer?.status!=="sat"){
+     if(answer?.status!=="unsat")return {status:"no-solver-answer",metrics};
+     if(graph.holes.length)return {status:"unresolved",holes:graph.holes,metrics};
+     if(input.interpretation==="outer"||graph.blockedBounds.length)
+       return {status:"uncertified",interpretation:input.interpretation,blocked:graph.blockedBounds,metrics};
+     return {status:"no-table-proposed",metrics};
+   }
    if(!answer.values||typeof answer.values!=="object")return {status:"uncertified",reason:"missing solver assignment"};
    let image;
    try {image=decodeTable(graph,K,ports,answer.values);}
@@ -266,7 +270,8 @@ function buildTable(raw,solveConstraints){
    const candidate={image,receipt:meta.received,claimed:input.doctrine.floors.map(()=>"0")};
    const check=checkBoundImage(meta,candidate);
    if(check.status!=="verified-relative-to-premises")return {status:"uncertified",check};
-   return {status:"emitted",...candidate,metrics};
+   return {status:"emitted",...candidate,metrics,...(graph.holes.length?{deferred:graph.holes}:{}),
+     guarantee:"all-admitted-executions",interpretation:input.interpretation};
  } catch(e){
    if(e instanceof OutsideTableProfile)return {status:"outside-table-profile",reason:e.message};
    if(e instanceof MissingStateValue||e instanceof TableError)return e.result();

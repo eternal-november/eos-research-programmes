@@ -178,3 +178,43 @@ if(JSON.stringify(asked.image).includes(minimumVoltage))
  throw Error("the controller gained an undeclared analysis observation");
 console.log(JSON.stringify({deferredBound:{noSourceDemand:0,synthesisQueries,
   eagerImageMatched:true,withdrawn:"uncertified",wrongRevision:"uncertified"}}));
+
+if(process.argv.includes("--bounded-table")){
+ const {solveSMTTable}=await import("./solve-smt2.mjs");
+ const bounded=x=>({...x,target:{...x.target,rowSemantics:"admitted-delivery",maxRows:6}});
+ const api={solveTable:solveSMTTable};
+ const envelope=bounded(lazy);
+ const matched=buildChecked({...lazy,target:{...lazy.target,maxRows:6}});
+ if(matched.status!=="emitted"||matched.image.rows.length!==6||
+    checkInstalled({...lazy,target:{...lazy.target,maxRows:6}},matched).status!=="verified-relative-to-premises")
+   throw Error("the matched exact-suffix comparison did not meet the same bound");
+ const q0=received.length;
+ const candidate=buildChecked(envelope,api);
+ if(candidate.status!=="emitted"||candidate.interpretation!=="outer"||
+    candidate.guarantee!=="all-admitted-executions"||candidate.image.rows.length>6)
+   throw Error("missing bound-qualified outer table: "+JSON.stringify(candidate));
+ if(received.length<=q0)throw Error("constraint search ignored the demanded local analysis");
+ const q1=received.length;
+ if(checkInstalled(envelope,candidate).status!=="verified-relative-to-premises"||received.length<=q1)
+   throw Error("installed check trusted the solver's prior evidence request");
+ let runs=0;
+ for(const h of [0,1])for(const a of parameters(h===0))for(const b of parameters(h===1))for(const noise of [-.11,.11]){
+   if(!runODE(candidate.image,load,[a,b],noise,decode,{normal:3,service:3.15}).ok)
+     throw Error("compact conservative controller disagreed with the independent battery model");
+   runs++;
+ }
+ for(const [config,reason] of [[denied,"missing-evidence"],[stale,"mismatched-evidence"]]){
+   const changed=bounded(config), proposed=buildChecked(changed,api), fixed=checkInstalled(changed,candidate);
+   if(proposed.status!=="uncertified"||fixed.status!=="uncertified"||
+      !proposed.blocked.some(x=>x.status===reason)||!fixed.blocked.some(x=>x.status===reason))
+     throw Error("unsupported provider crossed the bounded-table acceptance path: "+JSON.stringify({proposed,fixed}));
+ }
+ const noSolution=buildChecked({...envelope,target:{...envelope.target,maxRows:1}},api);
+ if(noSolution.status!=="uncertified")
+   throw Error("a negative solver answer over an outer model became an impossibility");
+ if(JSON.stringify(candidate.image).includes(minimumVoltage))
+   throw Error("the installed controller could read analysis-only evidence");
+ console.log(JSON.stringify({conservativeTable:{rows:candidate.image.rows.length,
+   exactSuffixRows:matched.image.rows.length,runs,...candidate.metrics,
+   analyzerWithdrawal:"uncertified",wrongRevision:"uncertified",tooFewRows:noSolution.status}}));
+}
