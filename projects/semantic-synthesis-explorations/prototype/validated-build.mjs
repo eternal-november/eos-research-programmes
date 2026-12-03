@@ -6,6 +6,9 @@ const validator=fileURLToPath(new URL("./Validator.lean",import.meta.url));
 
 function serialized(input,image){
  const {worldDescription,specification,initial,semantics,interpretation,target}=input;
+ if(Object.hasOwn(worldDescription??{},"deterministicLaws")||
+    Object.values(worldDescription?.modules??{}).some(commands=>Object.values(commands??{}).some(op=>Object.hasOwn(op??{},"law"))))
+   throw Error("the independent validator currently requires original enumerated world tables");
  if(Object.values(target?.delivered??{}).some(rules=>Array.isArray(rules)&&
     rules.some(rule=>Array.isArray(rule?.delay))))
    throw Error("the independent validator currently requires fixed target delivery delays");

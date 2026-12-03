@@ -128,3 +128,31 @@ if(process.argv.includes("--validated")){
  }
  console.log(JSON.stringify({validatedThree:27,validatedBestTwo:26,validatedBlankFirst:8}));
 }
+
+if(process.argv.includes("--deterministic-law")){
+ const {elaborateWorldTables}=await import("./world-tables.mjs");
+ const expressed=structuredClone(worldDescription);
+ const s=["read","secret"],g=["parameter","guess"], at=(x,i)=>["at",x,i];
+ const count=(x,c)=>["add",...[0,1,2].map(i=>["indicator",["eq",at(x,i),c]])];
+ const black=["add",...[0,1,2].map(i=>["indicator",["eq",at(s,i),at(g,i)]])];
+ const total=["add",...colors.map(c=>["min",count(s,c),count(g,c)])];
+ expressed.deterministicLaws={scoreGuess:{read:{secret:"code"},parameters:{guess:"code"},
+   write:{correct:"flag"},report:["concat",["intText",black],":",["intText",["sub",total,black]]],
+   patch:{correct:{value:["eq",s,g]}}}};
+ for(const [guess,old] of Object.entries(expressed.modules.game))
+   expressed.modules.game[guess]={read:old.read,write:old.write,law:{name:"scoreGuess",arguments:{guess}}};
+ const loadable=JSON.parse(JSON.stringify(expressed));
+ const world=elaborateWorldTables(loadable);
+ if(world.status!=="checked")throw Error("term world did not elaborate: "+JSON.stringify(world));
+ for(const [secret,guess] of product(codes,codes)){
+   const result=world.world.ops["first:"+guess]({x:{secret,correct:false},g:0,w:1n});
+   if(result.length!==1||result[0][0]!==originalReply(secret,guess)||result[0][1].x.correct!==(secret===guess)||result[0][1].w!==1n)
+     throw Error("law disagrees with original independent scoring");
+ }
+ const authored={...bestTwo,worldDescription:loadable}, emitted=buildChecked(authored);
+ if(emitted.status!=="emitted"||emitted.claimed[0]!=="26"||run(emitted.image,false).correct!==26||
+    JSON.stringify(emitted.image)!==JSON.stringify(coveredTwo.image)||
+    validateEmitted(authored,emitted.image).status!=="outside-validator-profile")
+   throw Error("term elaboration did not drive the existing checked source path");
+ console.log(JSON.stringify({deterministicWorld:{lawBodies:1,instances:codes.length,independentReplies:codes.length**2,twoProbes:26}}));
+}
