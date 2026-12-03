@@ -1,7 +1,7 @@
 
 import {advance,generate,prepareTarget,UnsupportedObjective,checkObjective,acceptsTerminal,terminalContribution} from "./core.mjs";
 import {composeTarget,compileForTarget,compileComposed} from "./target.mjs";
-import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
+import {elaborateSpecification,MissingStateValue,conditionScore} from "./specification.mjs";
 import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
@@ -11,6 +11,8 @@ import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,Outsid
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
 function manifest(raw) {
+ if(Object.hasOwn(raw.specification??{},"conditionalFloors"))
+   return {status:"unresolved",holes:[{requires:{sort:"checked weighted prefix for conditional floors"}}]};
  let suppliedWorld, wiring;
  if(Object.hasOwn(raw.target??{},"rowSemantics")&&raw.target.rowSemantics!==undefined&&
     (raw.target.rowSemantics!=="admitted-delivery"||raw.semantics!=="support"||!["exact","outer"].includes(raw.interpretation)))
@@ -164,10 +166,15 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
 // A continuation is relative to the supplied execution record. Feasibility of
 // that record is checked; this is not authentication of a device transcript.
 // Only the new specification may vary. World and target are shared premises.
+
 function resumePremises(raw, prior, log, specification, revision){
  if(!Array.isArray(log)||typeof revision!=="string"||!revision||
-    raw.semantics!=="support"||raw.interpretation!=="exact")
+    !["support","weighted"].includes(raw.semantics)||raw.interpretation!=="exact")
    return {status:"outside-continuation-profile"};
+ const weighted=raw.semantics==="weighted";
+ if(weighted!==Object.hasOwn(specification??{},"conditionalFloors"))
+   return {status:"outside-continuation-profile",reason:weighted?
+     "weighted continuations require explicit conditional floors":"conditional floors require exact weights"};
  const priorMeta=manifest(raw);
  if(priorMeta.status!=="checked")return priorMeta;
  // This first interface does not revoke or translate earlier running
@@ -179,14 +186,7 @@ function resumePremises(raw, prior, log, specification, revision){
  if(priorCheck.status!=="verified-relative-to-premises")return {status:"invalid-prior-image",verification:priorCheck.status};
  const old=composeTarget(priorMeta.input);
  if(old.status!=="checked")return old;
- const {source,doctrine,specification:_old,...common}=raw;
- const continuation={...common,specification,premises:{...raw.premises,mission:revision}};
- const meta=manifest(continuation);
- if(meta.status!=="checked")return meta;
- // An address cannot change its meaning at the handoff, even if only
- // one of the two source procedures mentions each of its names.
- const sharedCommands=[...new Set([...priorMeta.commands,...meta.commands])];
- const addresses=prepareTarget(priorMeta.input.target,sharedCommands);
+ const addresses=prepareTarget(priorMeta.input.target,priorMeta.commands);
  if(addresses.status!=="checked")return addresses;
  const nameAt=new Map(Object.entries(addresses.resolved).map(([name,port])=>[port,name]));
  let observed=old.input.initial,pc=prior.image.start;
@@ -211,7 +211,19 @@ function resumePremises(raw, prior, log, specification, revision){
    if(!later.length)return {status:"incompatible-prefix"};
    pc=turn.pc;observed=later;
  }
+ const conditional=weighted?conditionScore(specification,observed,priorMeta.input.doctrine.floors.length):null;
+ if(conditional&&conditional.status!=="checked")return conditional;
+ const {source,doctrine,specification:_old,...common}=raw;
+ const continuation={...common,specification:conditional?.specification??specification,
+   premises:{...raw.premises,mission:revision}};
+ const meta=manifest(continuation);
+ if(meta.status!=="checked")return meta;
+ // An address cannot change its meaning at the handoff, even if only
+ // one of the two source procedures mentions each of its names.
+ const commonBinding=prepareTarget(priorMeta.input.target,[...new Set([...priorMeta.commands,...meta.commands])]);
+ if(commonBinding.status!=="checked")return commonBinding;
  meta.received={...meta.received,continuation:{
+   ...(conditional?{conditionalScore:conditional.normalization}:{}),
    receipt:structuredClone(prior.receipt),image:structuredClone(prior.image),
    log:log.map(({port,report})=>({port,report})),
  }};

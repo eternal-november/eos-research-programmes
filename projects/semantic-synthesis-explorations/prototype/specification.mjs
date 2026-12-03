@@ -67,4 +67,32 @@ function elaborateSpecification(input) {
        ...(invariant?{invariant:structuredClone(spec.invariant)}:{}),fields:Object.fromEntries([...used].sort(([a],[b])=>a<b?-1:a>b?1:0))}};
  }catch(e){if(e instanceof InvalidSource)return {status:"invalid-specification",reason:e.message};throw e;}
 }
-export {elaborateSpecification,MissingStateValue};
+// This is a threshold on a conditional expectation, not permission to
+// reuse the old aggregate floor or to renormalize a primitive kernel.
+// All masses come from the checked prefix in the supplied exact model.
+function conditionScore(specification,observed,groups){
+ const requested=specification?.conditionalFloors;
+ const signed=s=>typeof s==="string"&&/^(0|-?[1-9][0-9]*)$/.test(s);
+ const positive=s=>typeof s==="string"&&/^[1-9][0-9]*$/.test(s);
+ if(Object.hasOwn(specification??{},"floors")||!Array.isArray(requested)||
+    requested.length!==groups||!Array.from(requested).every(r=>r&&Object.keys(r).length===2&&
+      Object.hasOwn(r,"numerator")&&Object.hasOwn(r,"denominator")&&signed(r.numerator)&&positive(r.denominator)))
+   return {status:"invalid-specification",reason:"expected one explicit rational conditional floor for each prior scenario, without absolute floors"};
+ const mass=Array(groups).fill(0n);
+ for(const z of observed){
+   if(!Number.isInteger(z.g)||z.g<0||z.g>=groups||typeof z.w!=="bigint"||z.w<=0n)
+     return {status:"invalid-prefix-evidence"};
+   mass[z.g]+=z.w;
+ }
+ const holes=mass.flatMap((m,scenario)=>m===0n?[{requires:{sort:"positive conditional mass",scenario}}]:[]);
+ if(holes.length)return {status:"unresolved",holes};
+ const normalization=requested.map(({numerator,denominator},scenario)=>{
+   const n=BigInt(numerator)*mass[scenario],d=BigInt(denominator);
+   const ceil=n>=0n?(n+d-1n)/d:n/d;
+   return {scenario,numerator,denominator,mass:String(mass[scenario]),minimumRawScore:String(ceil)};
+ });
+ const {conditionalFloors,...suffix}=specification;
+ return {status:"checked",specification:{...suffix,floors:normalization.map(r=>r.minimumRawScore)},normalization};
+}
+
+export {elaborateSpecification,MissingStateValue,conditionScore};

@@ -9,6 +9,8 @@ function serialized(input,image){
  if(Object.values(target?.delivered??{}).some(rules=>Array.isArray(rules)&&
     rules.some(rule=>Array.isArray(rule?.delay))))
    throw Error("the independent validator currently requires fixed target delivery delays");
+ if(Object.hasOwn(specification??{},"conditionalFloors"))
+   throw Error("the independent validator currently starts with the unconditioned population");
  if(Object.hasOwn(specification??{},"responses"))
    throw Error("the independent validator does not check response clauses");
  if(target?.rowSemantics==="admitted-delivery")
