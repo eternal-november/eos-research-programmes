@@ -11,15 +11,19 @@ const original=reservationWorld(), built=buildChecked(original), expansion=expor
 if(expansion.status!=="exported")throw Error("could not export");
 const choices=["send","priority"];
 const specification=JSON.parse(readFileSync(new URL("./dispatch-specification.json",import.meta.url),"utf8"));
-const stateFields={used:"int",mark:"int",open:"bool",bad:"bool",completed:"bool",dispatchDone:"int",mode:"text",ordinaryDone:"int"};
+const measureCost="modeled-command-cost",pricing="reservation-dispatch-contract/v1",measureLaw="logical-command-cost/v1";
+const price=(operation,n,at)=>({[measureCost]:{operation,measure:measureCost,contract:measureLaw,revision:pricing,at,lo:n,hi:n}});
+const costScope=keys=>({[measureCost]:{contract:measureLaw,revision:pricing,before:[],after:keys}});
+const stateFields={used:"int",mark:"int",open:"bool",bad:"bool",completed:"bool",mode:"text",ordinaryDone:"int"};
 const usable=x=>x.used===1&&x.mark===1&&!x.open&&!x.bad;
-const finish=(name,z)=>usable(z.x)?[["ok",{...z,x:{...z.x,completed:true,mode:name,ordinaryDone:z.elapsed+3,dispatchDone:z.elapsed+(name==="send"?3:1)}}]]:null;
+const finish=(name,z)=>usable(z.x)?[["ok",{...z,edgeEvidence:price(name,name==="send"?3:1,[name]),x:{...z.x,completed:true,mode:name,ordinaryDone:z.elapsed+3}}]]:null;
 function requestClient(collapse,spec=specification,fields=stateFields){
  const commands=["fulfil",...choices], events=collapse?["done"]:["done:4","done:5","done:9"];
  const delivered=(names)=>names.map(raw=>({raw,report:raw,delay:0}));
  const deps=["initial","mission",...commands.flatMap(op=>["world:"+op,"target:"+op])];
- return {world:{stateFields:fields,ops:{fulfil:z=>{
-  const rows=expansion.invoke(z);return collapse&&rows?rows.map(([,q])=>["done",q]):rows;
+ return {world:{stateFields:fields,effectEvidence:{fulfil:costScope([["elapsed"]]),send:costScope([["x","mode"]]),priority:costScope([["x","mode"]])},ops:{fulfil:z=>{
+  const rows=expansion.invoke(z);return rows?.map(([report,state])=>[collapse?"done":report,
+   {...state,edgeEvidence:price("fulfil",state.elapsed,[state.elapsed])}])??null;
  },send:z=>finish("send",z),priority:z=>finish("priority",z)}},
  specification:spec,initial:original.initial,semantics:"support",interpretation:"exact",
  target:{ports:commands.map(op=>({op,kind:"command",address:op})),delivered:{fulfil:delivered(events),send:delivered(["ok"]),priority:delivered(["ok"])}},
@@ -28,8 +32,8 @@ function requestClient(collapse,spec=specification,fields=stateFields){
 const input=requestClient(false), good=buildChecked(input), bad=buildChecked(requestClient(true));
 if(checkInstalled(input,good).status!=="verified-relative-to-premises")throw Error("installed caller was not verified");
 const wider=structuredClone(specification);
-wider.accept[6][2]=12;
-wider.accept[7][2][1][2]=12;
+wider.during[0].limit=12;
+wider.accept[6][2][1][2]=12;
 const changed=requestClient(false,wider), widened=buildChecked(changed);
 if(widened.status!=="emitted"||checkInstalled(changed,widened).status!=="verified-relative-to-premises")throw Error("changed source not installed");
 if(checkInstalled(changed,good).status!=="stale-premises")throw Error("changed assertion reused old receipt");
@@ -43,7 +47,7 @@ const oldSend=missingValue.world.ops.send;
 missingValue.world.ops.send=z=>oldSend(z)?.map(([o,q])=>{const {ordinaryDone,...x}=q.x;return [o,{...q,x}];})??null;
 const absent=buildChecked(missingValue);
 if(absent.status!=="unresolved"||absent.holes[0]?.requires?.at!=="terminal state")throw Error("missing terminal value was treated as a failed assertion");
-if(good.status!=="emitted"||bad.status!=="unrealizable-within-source")throw Error("wrong consumer exposure");
+if(good.status!=="emitted"||bad.status!=="uncertified")throw Error("wrong consumer exposure");
 const actions=Object.fromEntries(Object.entries(good.image.rows[good.image.start].exits).map(([k,v])=>[JSON.parse(k)[0],good.image.rows[v].port]));
 if(actions["done:4"]!=="send"||actions["done:5"]!=="send"||actions["done:9"]!=="priority")throw Error("lost caller obligation");
 const initial=original.initial[0];
@@ -115,15 +119,24 @@ try{
 
 const qualifiedCall=requestClient(false), measure="call-command-count", contract="verified-call-steps/v1", revision="reservation-operation/v1";
 const call=qualifiedCall.world.ops.fulfil;
-qualifiedCall.world.effectEvidence={fulfil:{[measure]:{contract,revision,before:[["x","fault"]],after:[["elapsed"]]}}};
+qualifiedCall.world.effectEvidence.fulfil[measure]={contract,revision,before:[["x","fault"]],after:[["elapsed"]]};
 qualifiedCall.world.ops.fulfil=z=>call(z)?.map(([label,state])=>{
  const n=state.elapsed;
- return [label,{...state,edgeEvidence:{[measure]:{contract,revision,measure,operation:"fulfil",at:[z.x.fault,n],lo:n,hi:n}}}];
+ return [label,{...state,edgeEvidence:{...state.edgeEvidence,[measure]:{contract,revision,measure,operation:"fulfil",at:[z.x.fault,n],lo:n,hi:n}}}];
 })??null;
 const withLimit=limit=>({...qualifiedCall,specification:{...specification,
- during:[{commands:["fulfil"],measure,relation:"at-most",limit}]}});
+ during:[...specification.during,{commands:["fulfil"],measure,relation:"at-most",limit}]}});
 const allowed=buildChecked(withLimit(9)), tooWeak=buildChecked(withLimit(8));
 if(allowed.status!=="emitted"||!allowed.reasoning.effects.some(e=>e.obligations?.[0]?.endpoint==="hi")||
   checkInstalled(withLimit(9),allowed).status!=="verified-relative-to-premises"||tooWeak.status!=="uncertified"||
   !tooWeak.blocked.some(b=>b.obligation.measure===measure&&b.endpoint===9))
  throw Error("serial call evidence was not consumed by the generated upper-bound implication");
+
+const asLocal=structuredClone(specification);
+asLocal.during[0].relation="at-most";
+const weakInput=requestClient(false,asLocal), weak=buildChecked(weakInput);
+if(weak.status!=="emitted"||checkInstalled(weakInput,{...widened,receipt:weak.receipt}).status!=="verified-relative-to-premises")
+ throw Error("expected per-command bounds alone to admit the over-budget execution");
+const forced=checkInstalled(input,{...widened,receipt:good.receipt});
+if(forced.status!=="uncertified"||!forced.blocked.some(b=>b.obligation.operation==="send"&&b.remaining===1&&b.endpoint===3))
+ throw Error("the generated residual did not account for the earlier call");

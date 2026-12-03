@@ -1,4 +1,4 @@
-import {checkEdgeRules,takeEdge} from "./edge-rules.mjs";
+import {initialBudget,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 const terminal=Object.freeze({kind:"terminal"});
 function generate(world,source,edgeRules=[]) {
  const effects=[];
@@ -27,7 +27,8 @@ function generate(world,source,edgeRules=[]) {
    }
    throw Error("unknown source");
  }
- return {root:lower(source,terminal), effects};
+ const budgets=initialBudget(edgeRules);
+ return {root:lower(source,terminal), effects,...(budgets.length?{budgets}:{})};
 }
 function solve(world,ir,initial,doctrine,semantics) {
  const n=doctrine.floors.length,zero=()=>Array(n).fill(0n);
@@ -43,9 +44,9 @@ function solve(world,ir,initial,doctrine,semantics) {
  }
  function visit(e,B) {
   if(e.kind==="terminal"){
-   if(!B.every(z=>doctrine.done(z.x)))return [];
+   if(!B.every(({state})=>doctrine.done(state.x)))return [];
    const value=zero();
-   for(const z of B)value[z.g]+=z.w*doctrine.score(z.x);
+   for(const {state:z} of B)value[z.g]+=z.w*doctrine.score(z.x);
    return [{value, tree:{done:true}}];
   }
   if(e.kind==="alternatives"){
@@ -55,7 +56,7 @@ function solve(world,ir,initial,doctrine,semantics) {
   }
   if(e.kind!=="event")throw Error("unknown IR");
   const map=new Map();
-  for(const z of B){
+  for(const {state:z,remaining} of B){
     const rows=world.ops[e.name](takeEdge(z).state);
     if(rows===null||rows===undefined)return [];
     if(!Array.isArray(rows)||rows.length===0)throw Error("enabled primitive has no declared outcomes");
@@ -64,10 +65,10 @@ function solve(world,ir,initial,doctrine,semantics) {
     if(semantics==="support"&&rows.some(([,q])=>q.w!==z.w))throw Error("support outcome changes witness weight");
     for(const [o,q] of rows){
       if(q.w===0n)continue;
-      const edge=takeEdge(q), failure=checkEdgeRules(e.obligations,edge.evidence,z,edge.state);
-      if(failure){blocked.set(JSON.stringify(failure.obligation),failure);return [];}
+      const edge=takeEdge(q), next=checkEdgeRules(e.obligations,edge.evidence,z,edge.state,remaining);
+      if(next.status){blocked.set(JSON.stringify(next.obligation),next);return [];}
       if(!map.has(o))map.set(o,[]);
-      map.get(o).push(edge.state);
+      map.get(o).push({state:edge.state,remaining:next.remaining});
     }
   }
   let choices=[{value:zero(),obs:{}}];
@@ -81,7 +82,7 @@ function solve(world,ir,initial,doctrine,semantics) {
   }
   return choices.map(a=>({value:a.value,tree:{a:e.name,obs:a.obs}}));
  }
- const front=visit(ir.root,initial);
+ const front=visit(ir.root,initial.map(state=>({state,remaining:ir.budgets??[]})));
  return {front, plan:front.find(x=>dom(x.value,doctrine.floors))??null,blocked:[...blocked.values()]};
 }
 function emit(plan,binding){
