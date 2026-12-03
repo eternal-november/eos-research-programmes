@@ -1,5 +1,6 @@
 
 import {generate, compileController} from "./core.mjs";
+import {withResponseMonitor} from "./response-monitor.mjs";
 
 // A target contract is supplied evidence, not a fitted world or a planner.
 // Delays here count completed command boundaries, not wall-clock seconds.
@@ -37,7 +38,7 @@ function composeTarget(input) {
      return [JSON.stringify(delivered),{...s,pending:updated.filter(q=>q.delay>0)}];
    });
  }]));
- return {status:"checked",input:{...input,world:{ops},initial:input.initial.map(z=>({...z,pending:[]}))}};
+ return {status:"checked",input:withResponseMonitor({...input,world:{ops},initial:input.initial.map(z=>({...z,pending:[]}))})};
 }
 
 function compileForTarget(input){

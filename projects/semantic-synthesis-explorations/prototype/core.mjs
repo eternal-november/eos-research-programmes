@@ -8,6 +8,9 @@ function checkObjective(semantics,doctrine,sourceAssertion){
  if(semantics==="support"&&(doctrine.floors.some(v=>v!==0n)||(sourceAssertion&&sourceAssertion.score!==0)))
   throw new UnsupportedObjective("support outcomes have no weights for a quantitative objective");
 }
+function acceptsTerminal(doc,state){
+ return doc.done(state.x)&&(!doc.acceptAtom||doc.acceptAtom(state));
+}
 function terminalContribution(semantics,doc,state){
  const score=doc.score(state.x);
  if(semantics==="support"){
@@ -65,7 +68,7 @@ function solve(world,ir,initial,doctrine,semantics,{preserveWitnesses=false}={})
  }
  function visit(e,B) {
   if(e.kind==="terminal"){
-   if(!B.every(({state})=>doctrine.done(state.x)))return [];
+   if(!B.every(({state})=>acceptsTerminal(doctrine,state)))return [];
    const value=zero();
    for(const {state:z} of B)value[z.g]+=terminalContribution(semantics,doctrine,z);
    return [{value, tree:{done:true}}];
@@ -199,4 +202,4 @@ const sq=(...terms)=>({op:"seq",terms});
 const act=name=>({op:"act",name});
 const budget=(count,names)=>({op:"budget",count,names});
 
-export {elaborateBindings,prepareTarget,compileController,generate,solve,emit,advance,sq,act,budget,UnsupportedObjective,checkObjective,terminalContribution};
+export {elaborateBindings,prepareTarget,compileController,generate,solve,emit,advance,sq,act,budget,UnsupportedObjective,checkObjective,acceptsTerminal,terminalContribution};

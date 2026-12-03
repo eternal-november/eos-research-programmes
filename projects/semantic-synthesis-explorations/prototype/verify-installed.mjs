@@ -1,10 +1,11 @@
 
-import {advance,generate,prepareTarget,UnsupportedObjective,checkObjective,terminalContribution} from "./core.mjs";
+import {advance,generate,prepareTarget,UnsupportedObjective,checkObjective,acceptsTerminal,terminalContribution} from "./core.mjs";
 import {composeTarget,compileForTarget,compileComposed} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
 import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
+import {elaborateResponses} from "./response-monitor.mjs";
 import {compileContexts,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
 // This records the supplied model premises. It neither certifies that the
@@ -30,8 +31,11 @@ function manifest(raw) {
  const clauses=Object.hasOwn(raw.specification??{},"during")?raw.specification.during:[];
  const checked=elaborateEdgeRules(clauses,typed.input.world,new Set(commands));
  if(checked.status!=="checked")return checked;
- const input={...typed.input,edgeRules:checked.rules};
- const reasoning=generate(input.world,input.source,input.edgeRules,input.cutGuard);
+ const responses=elaborateResponses(raw.specification,commands,typed.input.target);
+ if(responses.status!=="checked")return responses;
+ const input={...typed.input,edgeRules:checked.rules,responseRules:responses.rules};
+ const generated=generate(input.world,input.source,input.edgeRules,input.cutGuard);
+ const reasoning=responses.rules.length?{...generated,traceObligations:responses.rules}:generated;
  const evidence=input.premises??{};
  const positions=["initial","mission",...commands.map(op=>"world:"+op),...commands.map(op=>"target:"+op)];
  const missing=positions.filter(key=>typeof evidence[key]!=="string"||!evidence[key].length);
@@ -44,7 +48,8 @@ function manifest(raw) {
    ...(typed.assertion?{assertion:typed.assertion}:{}),
    ...(suppliedWorld?{worldDescription:suppliedWorld}:{}),
    ...(wiring?.length?{wiringCompletion:wiring}:{}),
-   ...(checked.rules.length?{transitionObligations:checked.rules}:{})
+   ...(checked.rules.length?{transitionObligations:checked.rules}:{}),
+   ...(responses.rules.length?{responseObligations:responses.rules}:{})
  },commands,input};
 }
 function buildChecked(input,{solveTable}={}){
@@ -54,7 +59,7 @@ function buildChecked(input,{solveTable}={}){
  let built;
  try{built=compileForTarget(meta.input);}catch(e){if(e instanceof MissingStateValue||e instanceof TableError)return e.result();throw e;}
  if(built.status!=="emitted")return built;
- return {status:"emitted",image:built.program,reasoning:built.reasoning,receipt:meta.received,claimed:built.plan.value.map(String),
+ return {status:"emitted",image:built.program,reasoning:{...built.reasoning,...(meta.reasoning.traceObligations?{traceObligations:meta.reasoning.traceObligations}:{})},receipt:meta.received,claimed:built.plan.value.map(String),
    ...(built.deferred?{deferred:built.deferred}:{})};
 }
 function checkInstalled(raw,candidate,{captureCalls=false}={}){
@@ -66,7 +71,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
  // Do not select a new policy if the installed image cannot be justified.
  if(JSON.stringify(meta.received)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
  const view=composeTarget(input);if(view.status!=="checked")return view;
- const W=view.input.world, Z=entryPopulation??view.input.initial, doc=input.doctrine,n=doc.floors.length;
+ const W=view.input.world, Z=entryPopulation??view.input.initial, doc=view.input.doctrine,n=doc.floors.length;
  const ports=prepareTarget(input.target,meta.commands);
  if(ports.status!=="checked")return ports;
  const pure=(z)=>Number.isInteger(z.g)&&z.g>=0&&z.g<n&&typeof z.w==="bigint"&&z.w>=0n;
@@ -94,11 +99,15 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
    const row=image.rows[pc];
    if(!row)return null;
    if(e.kind==="terminal"){
-     if(row.done!==true||!B.every(({state})=>doc.done(state.x)))return null;
+     if(row.done!==true||!B.every(({state})=>acceptsTerminal(doc,state)))return null;
      const value=zero(), calls=[];
      for(const {state,entry} of B){
        value[state.g]+=terminalContribution(input.semantics,doc,state);
-       if(captureCalls)calls.push({entry,steps:depth,state:structuredClone(state)});
+       if(captureCalls){
+         const exported=structuredClone(state);
+         if(meta.input.responseRules.length)delete exported.responseMemory;
+         calls.push({entry,steps:depth,state:exported});
+       }
      }
      return {value,calls};
    }
@@ -163,7 +172,8 @@ function resumePremises(raw, prior, log, specification, revision){
  if(priorMeta.status!=="checked")return priorMeta;
  // This first interface does not revoke or translate earlier running
  // obligations. Sources carrying such obligations cannot be replaced here.
- if(priorMeta.reasoning.initialGuard||priorMeta.input.edgeRules.length)
+ if(priorMeta.reasoning.initialGuard||priorMeta.input.edgeRules.length||
+    priorMeta.input.responseRules.length||Object.hasOwn(specification??{},"responses"))
    return {status:"outside-continuation-profile",reason:"outstanding obligations require an explicit transfer law"};
  const priorCheck=checkBoundImage(priorMeta,prior);
  if(priorCheck.status!=="verified-relative-to-premises")return {status:"invalid-prior-image",verification:priorCheck.status};
