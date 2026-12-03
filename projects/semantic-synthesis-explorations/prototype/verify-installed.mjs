@@ -129,7 +129,7 @@ function checkInstalled(raw,candidate,{captureCalls=false,captureProtocol=false,
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
  return checkBoundImage(meta,candidate,{captureCalls:captureCalls||captureProtocol,captureProtocol,diagnose,captureDelivery});
 }
-function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=false,entryPopulation,diagnose=false,captureDelivery=false}={}){
+function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=false,entryPopulation,diagnose=false,captureDelivery=false,deriveClaim=false}={}){
  const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
  if(JSON.stringify(meta.received)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
@@ -257,17 +257,30 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
      procedures.set(label,remainder.next);
    }
    const validExit=label=>Object.hasOwn(row.exits,label)&&Number.isInteger(row.exits[label]);
+   const missingExit=label=>{
+     if(!diagnose)return;
+     const commands=new Set(), open=[procedures.get(label)];
+     let stop=false;
+     for(const term of open){
+       if(term.kind==="alternatives")open.push(...term.terms);
+       else if(term.kind==="terminal")stop=true;
+       else if(term.kind==="event")commands.add(term.name);
+     }
+     remember(extend(trace,e,row,label),"admitted-execution","missing-delivered-branch",
+       {requirement:{sort:"authored continuation at delivered report",pc,report:label,
+         authored:{stop,commands:[...commands].sort()}}});
+   };
    if(input.target.rowSemantics!=="admitted-delivery"&&cases.size!==Object.keys(row.exits).length){
      if(diagnose){
        const missing=[...cases.keys()].find(label=>!validExit(label));
-       if(missing!==undefined)remember(extend(trace,e,row,missing),"admitted-execution","missing-delivered-branch");
+       if(missing!==undefined)missingExit(missing);
      }
      return null;
    }
    let value=zero();const calls=[], frontier=captureDelivery?new Map():null;
    for(const [label,states] of cases){
      if(!validExit(label)){
-       remember(extend(trace,e,row,label),"admitted-execution","missing-delivered-branch");
+       missingExit(label);
        return null;
      }
      const branch=verify(procedures.get(label),states,row.exits[label],depth+1,extend(trace,e,row,label));
@@ -285,7 +298,11 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
      return {status:"cut-violated",at:"initial",assertion:meta.reasoning.initialGuard.assertion,...(diagnostic?{diagnostic}:{})};
    }
    proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0,diagnose||captureProtocol?[]:undefined);
- }catch(e){return e instanceof MissingStateValue||e instanceof UnsupportedObjective?e.result():{status:"invalid-evidence"};}
+ }catch(e){
+   if(e instanceof MissingDelivery)return {status:"unresolved",holes:[{requires:{
+     sort:"target-delivery-law",operation:e.op,raw:e.raw,cut:"command-completion"}}]};
+   return e instanceof MissingStateValue||e instanceof UnsupportedObjective?e.result():{status:"invalid-evidence"};
+ }
  if(proof===null){
    const detail=diagnostic?{diagnostic}:{};
    if(unsatisfied?.status==="open-world-case"||unsatisfied?.status==="open-authored-branch")return {status:"unresolved",holes:[{requires:unsatisfied.obligation}],...detail};
@@ -297,7 +314,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
    diagnostic:{classification:"aggregate",reason:"score-floor",interpretation:input.interpretation,
      scenarios:values.flatMap((v,i)=>v<doc.floors[i]?[{scenario:i,score:String(v),floor:String(doc.floors[i])}]:[])}
  }: {})};
- if(JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};
+ if(!deriveClaim&&JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};
  return {status:"verified-relative-to-premises",value:values.map(String),...(captureCalls?{calls:proof.calls}:{}),
    ...(captureDelivery?{delivery:proof.delivery}:{})};
 }
@@ -433,6 +450,59 @@ function buildTable(raw,solveConstraints,quotientContexts,worldView){
    throw e;
  }
 }
+// A proposer submits only target data. It neither supplies its own premise
+// receipt nor gets to assert a score or invoke a native command while checked.
+function proposalRecord(x){
+ if(!x||typeof x!=="object"||![Object.prototype,null].includes(Object.getPrototypeOf(x)))return null;
+ const entries=[];
+ for(const k of Reflect.ownKeys(x)){
+   const d=Object.getOwnPropertyDescriptor(x,k);
+   if(typeof k!=="string"||!d?.enumerable||!Object.hasOwn(d,"value"))return null;
+   entries.push([k,d.value]);
+ }
+ return Object.fromEntries(entries);
+}
+function proposalImage(supplied,ports){
+ const shape=(r,keys)=>r&&Reflect.ownKeys(r).length===keys.length&&keys.every(k=>Object.hasOwn(r,k));
+ const src=proposalRecord(supplied);
+ if(!shape(src,["start","rows"])||!Array.isArray(src.rows)||
+    !Number.isSafeInteger(src.start)||src.start<0||src.start>=src.rows.length)return null;
+ const {rows}=src;
+ if(Reflect.ownKeys(rows).length!==rows.length+1)return null;
+ const admitted=new Set(Object.values(ports.resolved)),result=[];
+ for(let i=0;i<rows.length;i++){
+   const value=Object.getOwnPropertyDescriptor(rows,String(i));
+   const row=value&&Object.hasOwn(value,"value")?proposalRecord(value.value):null;
+   if(shape(row,["done"])&&row.done===true){result.push({done:true});continue;}
+   if(!shape(row,["port","exits"])||!admitted.has(row.port))return null;
+   const exits=proposalRecord(row.exits);
+   if(!exits)return null;
+   for(const [report,pc] of Object.entries(exits)){
+     let v;
+     try{v=JSON.parse(report);}catch{return null;}
+     if(!Array.isArray(v)||!v.every(s=>typeof s==="string")||JSON.stringify(v)!==report||
+        !Number.isSafeInteger(pc)||pc<0||pc>=rows.length)return null;
+   }
+   result.push({port:row.port,exits});
+ }
+ return {start:src.start,rows:result};
+}
+function checkProposedImage(raw,proposal){
+ const meta=manifest(raw);
+ if(meta.status!=="checked")return meta;
+ const ports=prepareTarget(meta.input.target,meta.commands);
+ if(ports.status!=="checked")return ports;
+ const image=proposalImage(proposal,ports);
+ if(!image)return {status:"invalid-proposal",reason:"expected an image using declared target data"};
+ const bound={image,receipt:meta.received};
+ const checked=checkBoundImage(meta,bound,{deriveClaim:true,diagnose:true});
+ if(checked.status==="verified-relative-to-premises")
+   return {status:"emitted",...bound,claimed:checked.value};
+ if(checked.diagnostic?.reason==="missing-delivered-branch")
+   return {status:"proposal-incomplete",
+     holes:[{requires:{...checked.diagnostic.requirement,history:checked.diagnostic.trace}}]};
+ return checked;
+}
 // Keep structurally different witnesses even if the standalone score ties.
 // A separate target-interface obligation can distinguish those images.
 function enumerateCheckedCandidates(raw){
@@ -454,4 +524,4 @@ function enumerateCheckedCandidates(raw){
    throw e;
  }
 }
-export {buildChecked,checkInstalled,buildContinuation,checkContinuation,enumerateCheckedCandidates};
+export {buildChecked,checkInstalled,buildContinuation,checkContinuation,checkProposedImage,enumerateCheckedCandidates};

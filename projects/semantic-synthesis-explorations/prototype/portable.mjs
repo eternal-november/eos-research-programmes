@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
 import {installStream} from "./installed-stream.mjs";
-import {buildChecked,checkInstalled} from "./verify-installed.mjs";
+import {buildChecked,checkInstalled,checkProposedImage} from "./verify-installed.mjs";
 
 const format="semantic-synthesis/image/v1";
 const record=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
@@ -82,9 +82,16 @@ async function run(job,artifact){
 
 async function main([mode,jobPath,...args]){
  const valid=jobPath&&(mode==="compile"?(args.length===0||args.length===1&&args[0]==="--table"):
-   (mode==="check"||mode==="run")&&args.length===1);
- if(!valid)return {status:"usage",commands:["compile JOB [--table]","check JOB IMAGE","run JOB IMAGE"]};
+   (mode==="check"||mode==="run"||mode==="accept")&&args.length===1);
+ if(!valid)return {status:"usage",commands:["compile JOB [--table]","accept JOB PROPOSAL","check JOB IMAGE","run JOB IMAGE"]};
  const job=loadJob(jobPath);
+ if(mode==="accept"){
+   const proposal=parse(read(args[0],"invalid-proposal"),"invalid-proposal");
+   const accepted=checkProposedImage(job.input,proposal);
+   if(accepted.status!=="emitted")return summarized(accepted);
+   const {image,receipt,claimed}=accepted;
+   return {format,jobDigest:job.jobDigest,image,receipt,claimed};
+ }
  if(mode==="compile"){
    const options=args[0]==="--table"?{solveTable:(await import("./solve-smt2.mjs")).solveSMTTable}:undefined;
    const candidate=buildChecked(job.input,options);
