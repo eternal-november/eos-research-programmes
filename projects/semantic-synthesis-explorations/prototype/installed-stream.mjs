@@ -1,5 +1,6 @@
 import {advance,prepareTarget} from "./core.mjs";
 import {parseRat,cmp} from "./rational.mjs";
+import {checkNativeLawTransport} from "./native-law-transport.mjs";
 import {checkInstalled,checkWorldRestriction} from "./verify-installed.mjs";
 
 // This is a host-side guard, outside any target instruction-row budget.
@@ -31,6 +32,12 @@ function installRestrictedStream(previous,revised,artifact){
  const machine=guardedStream(proof.image,proof.delivery,null);
  return {...machine,value:proof.value,retained:proof.retained};
 }
+function installNativeLawTransport(previous,revised,artifact){
+ const proof=checkNativeLawTransport(previous,revised,artifact);
+ if(proof.status!=="verified-native-law-transport")return proof;
+ const stream=guardedStream(proof.image,proof.delivery,null,proof.holds);
+ return {...stream,lowerBound:proof.lowerBound,law:proof.law,deliveryScope:"conservative-old-support"};
+}
 function guardedStream(image,delivery,offers,holds=null){
  let frontier=delivery,steps=0,failure=null;
  const halt=status=>{failure={status,steps};return current();};
@@ -61,4 +68,4 @@ function guardedStream(image,delivery,offers,holds=null){
  }
  return {status:"ready",current,receive};
 }
-export {installStream,installRestrictedStream};
+export {installStream,installRestrictedStream,installNativeLawTransport};

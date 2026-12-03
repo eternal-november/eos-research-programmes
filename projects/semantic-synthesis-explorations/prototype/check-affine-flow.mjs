@@ -112,6 +112,35 @@ if(process.argv.includes("--sampled-controller")){
    const changedDwell=structuredClone(raw);
    changedDwell.target.flowInterface.holds.guarded=["1","2"];
    assert.equal(checkInstalled(changedDwell,built).status,"stale-premises");
+   if(process.argv.includes("--native-law-transport")){
+     const {installNativeLawTransport}=await import("./installed-stream.mjs");
+     const {checkNativeLawTransport}=await import("./native-law-transport.mjs");
+     const old=structuredClone(raw);
+     old.worldDescription.modes.guarded.disturbances=[["-1/64","0"],["1/64","0"]];
+     old.target.flowInterface.holds.guarded=["1","101/100"];
+     const anchor=buildChecked(old);
+     assert.equal(anchor.status,"emitted",JSON.stringify(anchor));
+     const revised=structuredClone(old);
+     revised.target.flowInterface.holds.guarded=["1","1"];
+     const changed=revised.worldDescription.modes.guarded;
+     changed.matrix[0][0]="1/256";
+     changed.disturbances=[["0","0"]];
+     revised.worldDescription.modes.bare.drift[0]="9";
+     revised.premises["world:guarded"]="law:new";
+     const direct=checkProposedImage(revised,anchor.image);
+     assert.equal(direct.status,"emitted",JSON.stringify(direct));
+     const proof=checkNativeLawTransport(old,revised,anchor);
+     assert.equal(proof.status,"verified-native-law-transport",JSON.stringify(proof));
+     assert.deepEqual(proof.image,anchor.image);
+     assert.deepEqual(proof.witnesses.map(w=>w.command),["guarded"]);
+     const machine=installNativeLawTransport(old,revised,anchor);
+     assert.deepEqual(machine.current().hold,["1","1"]);
+     assert.equal(machine.receive(["sample:[1]"],"1").status,"done");
+     const late=installNativeLawTransport(old,revised,anchor);
+     assert.equal(late.receive(["sample:[1]"],"101/100").status,"outside-hold-contract");
+     changed.drift[0]="3";
+     assert.equal(checkNativeLawTransport(old,revised,anchor).status,"native-transport-refused");
+   }
    const badDriver=structuredClone(raw);badDriver.target.flowInterface.sample="some-time-later";
    assert.equal(buildChecked(badDriver).status,"unresolved");
  }
