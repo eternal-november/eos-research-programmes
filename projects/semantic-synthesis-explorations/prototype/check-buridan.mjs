@@ -461,6 +461,16 @@ if(process.argv.includes("--authored-reports")){
  console.log(JSON.stringify({authoredReports:{oldAggregate:old.claimed[0],newAggregate:selected.claimed[0],
    oldReceiptSubstitution:"invalid-image",lateObservation:"unresolved",supportReplay:table.image.rows.length}}));
 }
+if(process.argv.includes("--portable")){
+ const {checkPortable}=await import("./check-portable.mjs");
+ const result=await checkPortable(described,{
+   score:1843,replay:image=>enumerate(image,null,framed).successes,rejection:"threshold-failed",
+   driver:address=>address==="i"?["bad"]:["ack"],
+   mutate:image=>{const row=image.rows.find(x=>x.port==="r");if(!row)throw Error("missing test branch");row.port="s";}
+ });
+ if(result.liveCommands.join()!=="i,p,r,n")throw Error("portable runtime ignored the live inspection report");
+ console.log(JSON.stringify(result));
+}
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
  const vector=validateEmitted(lowerBoth,bothImage.image,options);

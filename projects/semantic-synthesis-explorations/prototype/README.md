@@ -12,6 +12,22 @@ node check-sqlite.mjs
 
 No package install is required. The checks were run with Node 24.
 
+## Portable job and controller
+
+The [portable entry point](portable.mjs) accepts a UTF-8 JSON job with `worldDescription`, `specification`, `target`, `semantics`, `interpretation`, and `initial`. Each initial atom supplies `x` (state), `g` (scenario index), and `w` (positive decimal-string mass). It uses the existing checked world and specification presentations. A file cannot import host callbacks or supply its own premise identifiers.
+
+```sh
+node portable.mjs compile job.json > image.json
+node portable.mjs check job.json image.json
+node portable.mjs run job.json image.json
+```
+
+Compile writes a portable image only after the installed-image check accepts it. Check reads the original job and the saved image; it does not search for a policy. The image binds to the exact job bytes, so even a formatting edit requires rebinding. This is not proof of the world model, authentication, or a reason to trust a modified controller.
+
+The stream runner rechecks the image before emitting an address. It prints `{"status":"command","address":"…","step":0}` and waits for one line such as `{"delivered":["bad"]}`. A driver must actually realize the declared command and delivery semantics. The runner never executes a shell command, connects to a device, or infers a missing observation. Unsupported vectors stop the stream. The portable runner uses the JavaScript installed checker and exact exit domains; this entry does not package the optional table solver, registered opaque providers, or a Lean-certified runtime.
+
+Run `node check-buridan.mjs --portable` or `node check-mastermind.mjs --portable` for complete file-to-runtime checks. Separate oracles replay what was compiled, live test drivers respond to emitted addresses, and the runner refuses a different input file or an invalid image before issuing its first command.
+
 ## What runs
 
 [The core](core.mjs) builds a continuation expression from authored sequencing, required commands, finite choices and a bounded repetition fragment. The solver consumes those expressions, groups joint successors by delivered event, and holds each control decision common across states in the same observed branch. Finite support enclosures and exact integer-weight stochastic rows are interpreted separately. Only the weighted mode supports numeric terminal scores; weights cannot silently lose mass. In support mode terminal acceptance and transition obligations quantify over the possible outcomes, without assigning scores by counting rows. A numeric objective outside that interpretation is unresolved. The generated command names determine which addresses must be bound on the target. An emitted instruction table receives only delivered event labels at execution.

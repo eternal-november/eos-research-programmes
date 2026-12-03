@@ -114,6 +114,17 @@ if(run(edit,false,3).status!=="outside-contract")throw Error("removed branch was
 console.log(JSON.stringify({played,partial,blurred,bestFixedTwo:fixed,
   twoProbesAtFullFloor:tooFew.status,blankFirstAtFullFloor:refused.status,twoProbesWithPresence:byPresence,
   missingBranch:"outside-contract"}));
+if(process.argv.includes("--portable")){
+ const {checkPortable}=await import("./check-portable.mjs");
+ const result=await checkPortable(bestTwo,{
+   score:26,replay:image=>run(image,false).correct,rejection:"invalid-image",
+   driver:address=>{const [mode,code]=address.split("/");return [mode==="declare"?"ack":originalReply(codes[0],code)];},
+   mutate:image=>{image.rows[image.start].port=ports.find(p=>p.address.startsWith("declare/")).address;}
+ });
+ if(result.liveCommands.map(x=>x.split("/")[0]).join()!=="first,second,declare")
+   throw Error("portable runtime did not follow declared probe stages");
+ console.log(JSON.stringify(result));
+}
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
  for(const [job,blanked,probes,score] of [[full,false,3,27],[bestTwo,false,2,26],[relaxed,true,2,8]]){
