@@ -74,8 +74,25 @@ if(buildChecked({...described,worldDescription:incomplete}).status!=="unresolved
  throw Error("checked path turned a world hole into a result");
 console.log(JSON.stringify({jointSource:checked.claimed[0],renamedReport:{old:oldScore,new:Number(after.claimed[0])}}));
 
+
+// Renaming reports without changing which observation is read must not change
+// control or its independently replayed score, even across JSON printers.
+const reportLabels={bad:"hold\t\f",ok:"pass \"é🙂\" \\\u0001"};
+const relabeled=structuredClone(described);
+for (const rule of relabeled.target.delivered.inspect) rule.report=reportLabels[rule.raw];
+const relabeledBuild=buildChecked(relabeled);
+const relabeledFraming=(step,event)=>framed(step,step===0?reportLabels[event]:event);
+if(relabeledBuild.status!=="emitted"||relabeledBuild.claimed[0]!=="1843"||
+   checkInstalled(relabeled,relabeledBuild).status!=="verified-relative-to-premises"||
+   enumerate(relabeledBuild.image,null,relabeledFraming).successes!==1843)
+ throw Error("report relabeling changed the score or dispatch");
+
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
+ const encoded=validateEmitted(relabeled,relabeledBuild.image,options);
+ if(encoded.status!=="validated"||encoded.value!=="1843")
+   throw Error("validator and runtime disagree on event framing: "+JSON.stringify(encoded));
+
  const actual=buildValidated(described,options);
  if(actual.status!=="validated")throw Error(JSON.stringify(actual));
  if(actual.value!=="1843"||enumerate(actual.image,null,framed).successes!==1843)
