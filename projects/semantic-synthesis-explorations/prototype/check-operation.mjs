@@ -105,11 +105,21 @@ const encoded={...outer,worldProviders:registry,worldDescription:{semantics:"sup
  sync:{fulfil:{with:[["reservation",callProvider.operation]],report:"reservation"},
   ...Object.fromEntries(choices.map(name=>[name,{with:[["dispatch",name]],report:"dispatch"}]))}
 }};
+const solver=process.argv.includes("--bounded-table")?(await import("./solve-smt2.mjs")).solveSMTTable:null;
+const bounded=input=>({...input,target:{...input.target,rowSemantics:"admitted-delivery",maxRows:4}});
+const boundedCandidates=[];
 for(const [problem,expected] of [[encoded,good],[{...encoded,specification:wider},widened]]){
  const candidate=buildChecked(problem);
  if(candidate.status!=="emitted"||checkInstalled(problem,candidate).status!=="verified-relative-to-premises"||
     JSON.stringify(candidate.image)!==JSON.stringify(expected.image))
   throw Error("composed checked call changed the independently replayed outer controller");
+ if(solver){
+   const input=bounded(problem), compact=buildChecked(input,{solveTable:solver});
+   if(compact.status!=="emitted"||compact.interpretation!=="exact"||
+      checkInstalled(input,compact).status!=="verified-relative-to-premises")
+     throw Error("bounded target lost the verified command count from its closed component call");
+   boundedCandidates.push(compact);
+ }
 }
 const noCallProofs=new Map(registry);
 noCallProofs.set("reservation",{...registry.get("reservation"),analyze:()=>null});
@@ -117,6 +127,13 @@ const blockedCall=buildChecked({...encoded,worldProviders:noCallProofs});
 if(callQueries===0||blockedCall.status!=="uncertified"||
    !blockedCall.blocked.some(x=>x.status==="missing-evidence"&&x.obligation.operation==="fulfil"))
  throw Error("the caller did not depend on checked evidence from the sealed call");
+if(solver){
+ const input=bounded({...encoded,worldProviders:noCallProofs});
+ const result=buildChecked(input,{solveTable:solver});
+ if(result.status!=="uncertified"||!result.blocked.some(x=>x.status==="missing-evidence"&&x.obligation.operation==="fulfil")||
+    checkInstalled(input,boundedCandidates[0]).status!=="uncertified")
+   throw Error("bounded target accepted a withdrawn sealed call analysis");
+}
 const outOfScope={...encoded,initial:[{...initial,x:{...initial.x,used:1}}]};
 const wrongRevision=structuredClone(encoded.worldDescription);
 wrongRevision.modules.reservation.invoke.provider.revision+=":different";
@@ -149,7 +166,8 @@ function play(image,perform){
 const runDirectory=mkdtempSync(join(tmpdir(),"semantic-operation-"));
 try{
  const cases=[];
- for(const [image,deadline] of [[good.image,10],[widened.image,12]])for(const fault of ["none","before","after"]){
+ const testedImages=solver?boundedCandidates.map(x=>x.image):[good.image,widened.image];
+ for(const [image,deadline] of [[testedImages[0],10],[testedImages[1],12]])for(const fault of ["none","before","after"]){
   const device=openSQLite(join(runDirectory,deadline+"-"+fault+".db"),{disconnect:fault});
   let count=0,mode=null;
   let outward=0;
@@ -180,7 +198,7 @@ try{
   }finally{device.close();}
  }
  if(cases.map(c=>[c.count,c.mode,c.elapsed].join("/")).join()!=="4/send/7,9/priority/10,5/send/8,4/send/7,9/send/12,5/send/8")throw Error("native route mismatch");
- console.log(JSON.stringify({...summary,native:cases}));
+ console.log(JSON.stringify({...summary,native:cases,...(solver?{boundedTableRows:boundedCandidates.map(x=>x.image.rows.length)}:{})}));
 }finally{rmSync(runDirectory,{recursive:true,force:true});}
 
 const qualifiedCall=requestClient(false), measure="call-command-count", contract="verified-call-steps/v1", revision="reservation-operation/v1";

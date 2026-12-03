@@ -26,7 +26,9 @@ function compileContexts(input,reasoning,commands){
  const groups=doctrine.floors.length;
  const names=[null,...commands], ops=new Map(commands.map((v,i)=>[v,i+1]));
  const contexts=[], intern=new WeakMap(), labels=new Map(), entries=[];
- let incomplete=false;
+ const holes=new Map(), blockedBounds=new Map();
+ function remember(map, item){map.set(JSON.stringify(item),item);}
+
  function put(e,state,remaining){
    if(!intern.has(e))intern.set(e,new Map());
    const byState=intern.get(e), k=key([state,remaining]);
@@ -66,8 +68,12 @@ function compileContexts(input,reasoning,commands){
      let moves;
      try{moves=world.ops[branch.name](takeEdge(state).state);}
      catch(e){
-       if(!(e instanceof OpenKernelCase||e instanceof MissingDelivery))throw e;
-       incomplete=true;continue;
+       if(e instanceof OpenKernelCase)
+         remember(holes,{requires:{...e.requires,command:branch.name}});
+       else if(e instanceof MissingDelivery)
+         remember(holes,{requires:{sort:"target-delivery-law",operation:e.op,raw:e.raw,cut:"command-completion"}});
+       else throw e;
+       continue;
      }
      if(moves==null)continue;
      if(!Array.isArray(moves)||!moves.length)throw new OutsideTableProfile("ill-formed support row");
@@ -79,7 +85,7 @@ function compileContexts(input,reasoning,commands){
        const step=takeEdge(z);
        if(branch.cutGuard&&!branch.cutGuard.holds(step.state.x)){blocked=true;break;}
        const check=checkEdgeRules(branch.obligations,step.evidence,state,step.state,remaining);
-       if(check.status){incomplete=true;blocked=true;break;}
+       if(check.status){remember(blockedBounds,check);blocked=true;break;}
        edges.push([report,step.state,check.remaining]);
      }
      if(!blocked)options.set(op,edges.map(([report,z,budget])=>{
@@ -88,7 +94,7 @@ function compileContexts(input,reasoning,commands){
      }));
    }
  }
- return {contexts,entries,names,labels,incomplete};
+ return {contexts,entries,names,labels,holes:[...holes.values()],blockedBounds:[...blockedBounds.values()]};
 }
 
 function boundedTableQuery(graph,K){
