@@ -34,6 +34,45 @@ try{
   } finally {device.close();}
  });
  if(replayed.map(x=>x.trace.length).join(":")!=="4:9:5")throw Error("policy did not distinguish durable outcomes");
+ // Hold each supplied plant fixed when comparing the two specifications.
+ // The source names durable values directly; its endpoint does not read the
+ // legacy world's 'bad' accumulator.
+ const withSpec=(transactional,invariant)=>{
+   const {source,doctrine,world,...input}=reservationWorld({transactional});
+   const used=["field","used","int"],mark=["field","mark","int"];
+   return {...input,world:{...world,stateFields:{used:"int",mark:"int",open:"bool"}},
+     specification:{procedure:source,accept:["and",["eq",used,1],["eq",mark,1],["not",["field","open","bool"]]],
+       score:0,floors:["0"],...(invariant?{invariant:["and",["eq",used,mark],["le",used,1]]}:{})}};
+ };
+ const guardedInput=withSpec(true,true), guarded=buildChecked(guardedInput);
+ const unsafeInput=withSpec(false,false), endpointOnly=buildChecked(unsafeInput);
+ if(guarded.status!=="emitted"||checkInstalled(guardedInput,guarded).status!=="verified-relative-to-premises"||
+    !guarded.reasoning.effects.every(e=>e.cutGuard?.assertion[0]==="and")||
+    endpointOnly.status!=="emitted"||checkInstalled(unsafeInput,endpointOnly).status!=="verified-relative-to-premises"||
+    buildChecked(withSpec(false,true)).status!=="unrealizable-within-source")
+   throw Error("an authored intermediate invariant was replaced by an endpoint check");
+ function compareCuts(image,transactional,fault){
+   const device=openSQLite(join(root,`cut-${transactional}-${fault}.db`),{transactional,disconnect:fault});
+   let pc=image.start,steps=0,firstPartial=null;
+   try{
+     while(!image.rows[pc].done){
+       if(++steps>9)throw Error("controller ran beyond the source budget");
+       const event=device.perform(image.rows[pc].port),{used,mark}=device.durable();
+       if(firstPartial===null&&(used!==mark||used>1))firstPartial={step:steps,used,mark};
+       const next=advance(image,pc,JSON.stringify([event]));
+       if(next.status!=="running")throw Error("controller failed its target execution");
+       pc=next.pc;
+     }
+     const {used,mark}=device.durable();
+     return {firstPartial,completed:used===1&&mark===1&&!device.open(),steps};
+   }finally{device.close();}
+ }
+ const endpointCut=compareCuts(endpointOnly.image,false,"none");
+ const protectedCuts=["none","before","after"].map(f=>compareCuts(guarded.image,true,f));
+ if(!endpointCut.completed||!endpointCut.firstPartial||protectedCuts.some(x=>!x.completed||x.firstPartial))
+   throw Error("native SQLite did not distinguish a repaired endpoint from a safe prefix");
+ console.log(JSON.stringify({endpointOnly:endpointCut,withInvariant:protectedCuts}));
+
  const weaker=openSQLite(join(root,"immediate.db"),{transactional:false});
  try{
   weaker.perform("sqlite:begin");weaker.perform("sqlite:reserve");

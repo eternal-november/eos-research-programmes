@@ -26,7 +26,7 @@ function manifest(raw) {
  const checked=elaborateEdgeRules(clauses,typed.input.world,new Set(commands));
  if(checked.status!=="checked")return checked;
  const input={...typed.input,edgeRules:checked.rules};
- const reasoning=generate(input.world,input.source,input.edgeRules);
+ const reasoning=generate(input.world,input.source,input.edgeRules,input.cutGuard);
  const evidence=input.premises??{};
  const positions=["initial","mission",...commands.map(op=>"world:"+op),...commands.map(op=>"target:"+op)];
  const missing=positions.filter(key=>typeof evidence[key]!=="string"||!evidence[key].length);
@@ -87,7 +87,11 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
      if(input.semantics==="weighted"?p.reduce((v,[,s])=>v+s.w,0n)!==z.w:
         input.semantics!=="support"||p.some(([,s])=>s.w!==z.w))return null;
      for(const [label,s] of p){if(s.w===0n)continue;
-       const edge=takeEdge(s), next=checkEdgeRules(e.obligations,edge.evidence,z,edge.state,remaining);
+       const edge=takeEdge(s);
+       if(e.cutGuard&&!e.cutGuard.holds(edge.state.x)){
+         unsatisfied={status:"cut-violated",assertion:e.cutGuard.assertion,operation:e.name};return null;
+       }
+       const next=checkEdgeRules(e.obligations,edge.evidence,z,edge.state,remaining);
        if(next.status){unsatisfied=next;return null;}
        if(!cases.has(label))cases.set(label,[]);
        cases.get(label).push({state:edge.state,entry,remaining:next.remaining});
@@ -104,8 +108,13 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
    return {value,calls};
  }
  let proof;
- try{proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0);}catch(e){return e instanceof MissingStateValue||e instanceof UnsupportedObjective?e.result():{status:"invalid-evidence"};}
- if(proof===null)return unsatisfied?{status:"uncertified",blocked:[unsatisfied]}:{status:"invalid-image"};
+ try{
+   if(meta.reasoning.initialGuard&&!Z.every(z=>meta.reasoning.initialGuard.holds(z.x)))
+     return {status:"cut-violated",at:"initial",assertion:meta.reasoning.initialGuard.assertion};
+   proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0);
+ }catch(e){return e instanceof MissingStateValue||e instanceof UnsupportedObjective?e.result():{status:"invalid-evidence"};}
+ if(proof===null)return unsatisfied?.status==="cut-violated"?unsatisfied:
+   unsatisfied?{status:"uncertified",blocked:[unsatisfied]}:{status:"invalid-image"};
  const values=proof.value;
  if(values.some((x,i)=>x<doc.floors[i]))return {status:"threshold-failed",value:values.map(String)};
  if(JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};

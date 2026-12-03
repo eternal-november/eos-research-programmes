@@ -16,7 +16,7 @@ function terminalContribution(semantics,doc,state){
  }
  return state.w*score;
 }
-function generate(world,source,edgeRules=[]) {
+function generate(world,source,edgeRules=[],cutGuard) {
  const effects=[];
  function lower(s,next) {
    if(s.op==="seq")return s.terms.reduceRight((k,x)=>lower(x,k),next);
@@ -25,7 +25,7 @@ function generate(world,source,edgeRules=[]) {
       const terms=(s.op==="act"?[s.name]:s.names).map(name=>{
          if(!Object.hasOwn(world.ops,name))throw Error("unknown port "+name);
          const obligations=edgeRules.filter(r=>r.operation===name);
-         const checked=obligations.length?{obligations}:{};
+         const checked={...(obligations.length?{obligations}:{}),...(cutGuard?{cutGuard}:{})};
          effects.push({name, kind:s.op, law:"event-indexed pullback",...checked});
          return {kind:"event",name,next,...checked};
       });
@@ -44,7 +44,8 @@ function generate(world,source,edgeRules=[]) {
    throw Error("unknown source");
  }
  const budgets=initialBudget(edgeRules);
- return {root:lower(source,terminal), effects,...(budgets.length?{budgets}:{})};
+ return {root:lower(source,terminal), effects,...(budgets.length?{budgets}:{}),
+   ...(cutGuard?{initialGuard:cutGuard}:{})};
 }
 function solve(world,ir,initial,doctrine,semantics) {
  checkObjective(semantics,doctrine);
@@ -89,7 +90,8 @@ function solve(world,ir,initial,doctrine,semantics) {
   }
   return applied.status==="applied"?applied.value:[];
  }
- const front=visit(ir.root,initial.map(state=>({state,remaining:ir.budgets??[]})));
+ const front=ir.initialGuard&&!initial.every(z=>ir.initialGuard.holds(z.x))?[]:
+  visit(ir.root,initial.map(state=>({state,remaining:ir.budgets??[]})));
  return {front, plan:front.find(x=>dom(x.value,doctrine.floors))??null,blocked:[...blocked.values()]};
 }
 function emit(plan,binding){
@@ -141,8 +143,8 @@ function prepareTarget(target,required){
  return {status:"checked",resolved};
 }
 
-function compileController({world,source,initial,doctrine,target,semantics,interpretation,edgeRules}){
- const reasoning=generate(world,source,edgeRules);
+function compileController({world,source,initial,doctrine,target,semantics,interpretation,edgeRules,cutGuard}){
+ const reasoning=generate(world,source,edgeRules,cutGuard);
  const binding=prepareTarget(target,[...new Set(reasoning.effects.map(x=>x.name))]);
  if(binding.status!=="checked")return binding;
  let choices;
