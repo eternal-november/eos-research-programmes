@@ -20,11 +20,11 @@ function request(first,second,threshold,wiring=manufactureBindings,worldDescript
 }
 // Independent check: 2,000 equiprobable samples from the source.
 // This decoder/plant has no access to exactRows, the compiler's states or generated reasoning.
-function enumerate(emitted=null, authored=null, flip=null, onPaint=null){
+function enumerate(emitted=null, authored=null, flip=null, onPaint=null,initialBlemish=flaw=>flaw){
  let successes=0, traces=new Map();
  for(let initial=0;initial<10;initial++)for(let p=0;p<20;p++)for(let i=0;i<10;i++){
   const flaw=initial<3;
-  let blemish=flaw, paint=false, processed=false, notified=false, seen=null, pc=emitted?.start;
+  let blemish=initialBlemish(flaw), paint=false, processed=false, notified=false, seen=null, pc=emitted?.start;
   let actions=[], events=[], disposition=0;
   for(let step=0;step<4;step++){
    const op=emitted?emitted.rows[pc]?.port:step<2?authored.order[step]:step===2?authored.rule[seen]:"n";
