@@ -332,35 +332,122 @@ def parseWorld (j : Json) : Decode (World × List String) := do
     return (name, ← parseOp sorts cells modules wiring syn)
   pure ((fun s name => (byName commands name).bind fun defn => oneStep defn s),cells.map Prod.fst)
 
-def parseImage (j : Json) : Decode Image := do
-  let pc ← (jitem j "start").bind Json.getNat?
-  let instrs ← (← (jitem j "rows").bind jarray).mapM fun row => do
-    if (jitem row "done").isOk then
-      need ((← (jitem row "done").bind Json.getBool?) && (← jentries row).length == 1) "invalid terminal"
-      return {command := none, exits := []}
-    else
-      need ((← jentries row).length == 2) "invalid instruction schema"
-      let port ← jtext row "port"
-      let edges ← (← (jitem row "exits").bind jentries).mapM fun (event, address) => do
-        pure (event, ← address.getNat?)
-      return {command := some port, exits := edges}
-  pure {start := pc, rows := instrs.toArray}
+private def parsed {α : Type} (x : Decode α) : Decode {a // x = .ok a} :=
+  match x with
+  | .error msg => .error msg
+  | .ok a => .ok ⟨a,rfl⟩
 
-def parseTarget (j : Json) : Decode Target := do
-  let addresses ← (← (jitem j "ports").bind jarray).mapM fun p => do
-    need ((← jtext p "kind") == "command") "only command ports supported"
-    pure ((← jtext p "address"), (← jtext p "op"))
-  need (distinctNames (addresses.map Prod.fst) && distinctNames (addresses.map Prod.snd)) "ambiguous ports"
-  let delivered ← (← (jitem j "delivered").bind jentries).mapM fun (name, values) => do
-    let ds ← (← jarray values).mapM fun rule => do
-      need ((← (jitem rule "delay").bind Json.getNat?) == 0) "only immediate delivery supported"
-      let report ← jtext rule "report"
-      let raw ← jtext rule "raw"
-      pure (raw, (Json.arr #[Json.str report]).compress)
-    need (distinctNames (ds.map Prod.fst)) "ambiguous delivery"
-    pure (name,ds)
-  pure {commandForAddress:=byName addresses,delivery := fun cmd raw =>
-    (byName delivered cmd).bind fun reports => byName reports raw}
+def ExitDenotes (raw : String × Json) (decoded : Report × Nat) : Prop :=
+  raw.1 = decoded.1 ∧ raw.2.getNat? = .ok decoded.2
+
+def InstructionDenotes (j : Json) (row : Instruction) : Prop :=
+  (jitem j "done" = .ok (Json.bool true) ∧ ((jentries j).toOption.getD []).length = 1 ∧
+    row.command = none ∧ row.exits = []) ∨
+  ∃ (port : String) (exits : List ((String × Json) × (Report × Nat))),
+    ((jentries j).toOption.getD []).length = 2 ∧
+    jtext j "port" = .ok port ∧ row.command = some port ∧
+    (jitem j "exits").bind jentries = .ok (exits.map Prod.fst) ∧
+    row.exits = exits.map Prod.snd ∧ ∀ pair ∈ exits, ExitDenotes pair.1 pair.2
+
+def ImageDenotes (j : Json) (image : Image) : Prop :=
+  (jitem j "start").bind Json.getNat? = .ok image.start ∧
+  ∃ rows : List (Json × Instruction),
+    (jitem j "rows").bind jarray = .ok (rows.map Prod.fst) ∧
+    image.rows = (rows.map Prod.snd).toArray ∧
+    ∀ p ∈ rows, InstructionDenotes p.1 p.2
+
+def parseInstruction (row : Json) : Decode {i // InstructionDenotes row i} := do
+  let members ← parsed (jentries row)
+  match terminal : jitem row "done" with
+  | .ok (Json.bool true) =>
+    if one : members.val.length = 1 then
+      pure ⟨{command := none, exits := []}, Or.inl
+        ⟨terminal, by rw [members.property]; exact one, rfl, rfl⟩⟩
+    else throw "invalid terminal schema"
+  | .ok _ => throw "invalid terminal"
+  | .error _ =>
+    if two : members.val.length = 2 then
+      let port ← parsed (jtext row "port")
+      let effects ← parsed ((jitem row "exits").bind jentries)
+      let exits ← collect (R := ExitDenotes) effects.val fun pair => do
+        let next ← parsed pair.2.getNat?
+        pure ⟨(pair.1,next.val),rfl,next.property⟩
+      pure ⟨{command:=some port.val,exits:=exits.val.map Prod.snd}, by
+        refine Or.inr ⟨port.val,exits.val,?_,port.property,rfl,?_,rfl,exits.property.2⟩
+        · rw [members.property]; exact two
+        · rw [exits.property.1]; exact effects.property⟩
+    else throw "invalid instruction schema"
+
+def parseImage (j : Json) : Decode {i // ImageDenotes j i} := do
+  let pc ← parsed ((jitem j "start").bind Json.getNat?)
+  let rows ← parsed ((jitem j "rows").bind jarray)
+  let typed ← collect (R := InstructionDenotes) rows.val parseInstruction
+  pure ⟨{start:=pc.val,rows:=(typed.val.map Prod.snd).toArray}, by
+    refine ⟨pc.property,typed.val,?_,rfl,typed.property.2⟩
+    rw [typed.property.1]
+    exact rows.property⟩
+
+def PortDenotes (j : Json) (port : String × Command) : Prop :=
+  jtext j "kind" = .ok "command" ∧ jtext j "address" = .ok port.1 ∧ jtext j "op" = .ok port.2
+
+def WireReportDenotes (j : Json) (wire : Report × Report) : Prop :=
+  (jitem j "delay").bind Json.getNat? = .ok 0 ∧ jtext j "raw" = .ok wire.1 ∧
+  ∃ delivered, jtext j "report" = .ok delivered ∧ wire.2 = (Json.arr #[Json.str delivered]).compress
+
+def DeliveryDenotes (j : String × Json) (entry : Command × List (Report × Report)) : Prop :=
+  j.1 = entry.1 ∧
+  ∃ wires : List (Json × (Report × Report)),
+    jarray j.2 = .ok (wires.map Prod.fst) ∧ wires.map Prod.snd = entry.2 ∧
+    distinctNames (entry.2.map Prod.fst) = true ∧
+    ∀ p ∈ wires, WireReportDenotes p.1 p.2
+
+def TargetDenotes (j : Json) (target : Target) : Prop :=
+  ∃ (ports : List (Json × (String × Command))) (delivery : List ((String × Json) × (Command × List (Report × Report)))),
+    (jitem j "ports").bind jarray = .ok (ports.map Prod.fst) ∧
+    distinctNames ((ports.map Prod.snd).map Prod.fst) = true ∧
+    distinctNames ((ports.map Prod.snd).map Prod.snd) = true ∧
+    (∀ p ∈ ports, PortDenotes p.1 p.2) ∧
+    (jitem j "delivered").bind jentries = .ok (delivery.map Prod.fst) ∧
+    (∀ p ∈ delivery, DeliveryDenotes p.1 p.2) ∧
+    (∀ a, target.commandForAddress a = byName (ports.map Prod.snd) a) ∧
+    ∀ cmd raw, target.delivery cmd raw =
+      (byName (delivery.map Prod.snd) cmd).bind fun wires => byName wires raw
+
+def parseTarget (j : Json) : Decode {t // TargetDenotes j t} := do
+  let ports ← parsed ((jitem j "ports").bind jarray)
+  let addresses ← collect (R := PortDenotes) ports.val fun p => do
+    match hk : jtext p "kind" with
+    | .ok "command" =>
+      let address ← parsed (jtext p "address")
+      let op ← parsed (jtext p "op")
+      pure ⟨(address.val,op.val),hk,address.property,op.property⟩
+    | _ => throw "only command ports supported"
+  let actual := addresses.val.map Prod.snd
+  if unique : distinctNames (actual.map Prod.fst) = true ∧ distinctNames (actual.map Prod.snd) = true then
+    let records ← parsed ((jitem j "delivered").bind jentries)
+    let deliveries ← collect (R := DeliveryDenotes) records.val fun (name, values) => do
+      let rules ← parsed (jarray values)
+      let decoded ← collect (R := WireReportDenotes) rules.val fun rule => do
+        match hdelay : (jitem rule "delay").bind Json.getNat? with
+        | .ok 0 =>
+          let report ← parsed (jtext rule "report")
+          let raw ← parsed (jtext rule "raw")
+          pure ⟨(raw.val, (Json.arr #[Json.str report.val]).compress),
+            hdelay,raw.property,report.val,report.property,rfl⟩
+        | _ => throw "only immediate delivery supported"
+      let labels := decoded.val.map Prod.snd
+      if complete : distinctNames (labels.map Prod.fst) = true then
+        pure ⟨(name,labels), by
+          refine ⟨rfl,decoded.val,?_,rfl,complete,decoded.property.2⟩
+          rw [decoded.property.1]; exact rules.property⟩
+      else throw "ambiguous delivery"
+    pure ⟨{commandForAddress:=byName actual,delivery:=fun cmd raw =>
+        (byName (deliveries.val.map Prod.snd) cmd).bind fun wires => byName wires raw}, by
+      refine ⟨addresses.val,deliveries.val,?_,unique.1,unique.2,addresses.property.2,
+        ?_,deliveries.property.2,fun _ => rfl,fun _ _ => rfl⟩
+      · rw [addresses.property.1]; exact ports.property
+      · rw [deliveries.property.1]; exact records.property⟩
+  else throw "ambiguous ports"
 
 def StringsAt (j : Json) (key : String) (xs : List String) : Prop :=
   (((jitem j key).bind jarray).bind fun a => a.mapM Json.getStr?) = .ok xs
@@ -396,10 +483,6 @@ def SourceDenotes (fields : List String) (j : Json) (spec : Contract) : Prop :=
   ∃ f, (jitem j "floors").bind jarray = .ok [Json.str f] ∧
     f.toInt? = some spec.floor ∧ toString spec.floor = f
 
-private def parsed {α : Type} (x : Decode α) : Decode {a // x = .ok a} :=
-  match x with
-  | .error msg => .error msg
-  | .ok a => .ok ⟨a,rfl⟩
 
 def parseSource (j : Json) : Decode {cs // ProcedureDenotes j cs} := do
   match ho : jtext j "op" with
@@ -478,8 +561,8 @@ def RawSourceRealizes (bundle : Json) (value : Int) : Prop :=
   ∃ world names source spec target image initial,
     (jitem bundle "worldDescription").bind parseWorld = .ok (world,names) ∧
     jitem bundle "specification" = .ok source ∧ SourceDenotes names source spec ∧
-    (jitem bundle "target").bind parseTarget = .ok target ∧
-    (jitem bundle "image").bind parseImage = .ok image ∧
+    (∃ rawTarget, jitem bundle "target" = .ok rawTarget ∧ TargetDenotes rawTarget target) ∧
+    (∃ rawImage, jitem bundle "image" = .ok rawImage ∧ ImageDenotes rawImage image) ∧
     (jitem bundle "initial").bind (decodeInitial names) = .ok initial ∧
     Validated world target image spec initial value
 
@@ -488,13 +571,16 @@ def certifyJson (bundle : Json) : Decode {v // RawSourceRealizes bundle v} := do
   let material ← parsed ((jitem bundle "worldDescription").bind parseWorld)
   let source ← parsed (jitem bundle "specification")
   let spec ← parseSpec material.val.2 source.val
-  let target ← parsed ((jitem bundle "target").bind parseTarget)
-  let image ← parsed ((jitem bundle "image").bind parseImage)
+  let rawTarget ← parsed (jitem bundle "target")
+  let target ← parseTarget rawTarget.val
+  let rawImage ← parsed (jitem bundle "image")
+  let image ← parseImage rawImage.val
   let initial ← parsed ((jitem bundle "initial").bind (decodeInitial material.val.2))
   let validated ← (validateCertified material.val.1 target.val image.val spec.val initial.val)
     |>.mapError (fun failure => reprStr failure)
   pure ⟨validated.val, ⟨material.val.1,material.val.2,source.val,spec.val,target.val,image.val,initial.val,
-    material.property,source.property,spec.property,target.property,image.property,initial.property,validated.property⟩⟩
+    material.property,source.property,spec.property,⟨rawTarget.val,rawTarget.property,target.property⟩,
+    ⟨rawImage.val,rawImage.property,image.property⟩,initial.property,validated.property⟩⟩
 
 def checkJson (bundle : Json) : Decode Int := (certifyJson bundle).map Subtype.val
 

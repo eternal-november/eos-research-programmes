@@ -103,6 +103,16 @@ if(process.argv.includes("--validated")){
  const wrongOrder=validateEmitted(reordered,actual.image,options);
  if(wrongOrder.status!=="validator-rejected"||!wrongOrder.reason.includes("wrongCommand"))
    throw Error("validator ignored the original authored procedure");
+ const wrongBinding=structuredClone(described);
+ const ship=wrongBinding.target.ports.find(p=>p.op==="ship"), reject=wrongBinding.target.ports.find(p=>p.op==="reject");
+ [ship.address,reject.address]=[reject.address,ship.address];
+ const wrongReturn=structuredClone(described);
+ for(const row of wrongReturn.target.delivered.inspect)row.report=row.report==="bad"?"ok":"bad";
+ for(const revised of [wrongBinding,wrongReturn]){
+   const decision=validateEmitted(revised,actual.image,options);
+   if(decision.status!=="validator-rejected"||!decision.reason.includes("threshold"))
+     throw Error("validator ignored the declared target meaning");
+ }
  if(buildValidated(described,{lean:"/nonexistent/semantic-synthesis-validator"}).status!=="validator-unavailable")
    throw Error("build silently bypassed the independent validator");
  console.log(JSON.stringify({independentlyValidated:true,score:actual.value}));
