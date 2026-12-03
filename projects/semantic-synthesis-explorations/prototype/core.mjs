@@ -64,7 +64,7 @@ function solve(world,ir,initial,doctrine,semantics) {
     if(semantics==="support"&&rows.some(([,q])=>q.w!==z.w))throw Error("support outcome changes witness weight");
     for(const [o,q] of rows){
       if(q.w===0n)continue;
-      const edge=takeEdge(q), failure=checkEdgeRules(e.obligations,edge.evidence);
+      const edge=takeEdge(q), failure=checkEdgeRules(e.obligations,edge.evidence,z,edge.state);
       if(failure){blocked.set(JSON.stringify(failure.obligation),failure);return [];}
       if(!map.has(o))map.set(o,[]);
       map.get(o).push(edge.state);

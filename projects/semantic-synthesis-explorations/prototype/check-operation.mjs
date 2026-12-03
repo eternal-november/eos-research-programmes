@@ -113,12 +113,12 @@ try{
  console.log(JSON.stringify({...summary,native:cases}));
 }finally{rmSync(runDirectory,{recursive:true,force:true});}
 
-const qualifiedCall=requestClient(false), measure="call-command-count", contract="verified-call-steps/v1";
+const qualifiedCall=requestClient(false), measure="call-command-count", contract="verified-call-steps/v1", revision="reservation-operation/v1";
 const call=qualifiedCall.world.ops.fulfil;
-qualifiedCall.world.effectEvidence={fulfil:{[measure]:contract}};
+qualifiedCall.world.effectEvidence={fulfil:{[measure]:{contract,revision,before:[["x","fault"]],after:[["elapsed"]]}}};
 qualifiedCall.world.ops.fulfil=z=>call(z)?.map(([label,state])=>{
  const n=state.elapsed;
- return [label,{...state,edgeEvidence:{[measure]:{contract,lo:n,hi:n}}}];
+ return [label,{...state,edgeEvidence:{[measure]:{contract,revision,measure,operation:"fulfil",at:[z.x.fault,n],lo:n,hi:n}}}];
 })??null;
 const withLimit=limit=>({...qualifiedCall,specification:{...specification,
  during:[{commands:["fulfil"],measure,relation:"at-most",limit}]}});

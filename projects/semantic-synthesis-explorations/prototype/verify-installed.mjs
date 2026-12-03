@@ -84,7 +84,7 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
      if(input.semantics==="weighted"?p.reduce((v,[,s])=>v+s.w,0n)!==z.w:
         input.semantics!=="support"||p.some(([,s])=>s.w!==z.w))return null;
      for(const [label,s] of p){if(s.w===0n)continue;
-       const edge=takeEdge(s), failure=checkEdgeRules(e.obligations,edge.evidence);
+       const edge=takeEdge(s), failure=checkEdgeRules(e.obligations,edge.evidence,z,edge.state);
        if(failure){unsatisfied=failure;return null;}
        if(!cases.has(label))cases.set(label,[]);
        cases.get(label).push({state:edge.state,entry});

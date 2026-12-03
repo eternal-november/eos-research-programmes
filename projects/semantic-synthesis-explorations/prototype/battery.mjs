@@ -36,6 +36,7 @@ function runODE(program,load,packs,noise,decode=String, voltage={normal:3,servic
 const minimumVoltage="terminal-voltage-min";
 const enclosureContract="thevenin-hold-enclosure/v1";
 function batteryFixture(LOAD,{checkLegacyFloor=true}={}){
+ const revision="stationary-supply/v1/load:"+LOAD;
  const actions=["bg","idle","strongA","strongB","weakA","weakB","serveA","serveB"];
  function onePack(action,index){
   const probe=/^(strong|weak)/.test(action),
@@ -50,7 +51,8 @@ function batteryFixture(LOAD,{checkLegacyFloor=true}={}){
    const rs=index===v.health?[.099,.101]:[.249,.251];
    const lo=3.598-rs[1]*current-Math.max(v.p[1],p[1]);
    const hi=3.602-rs[0]*current-Math.max(v.p[0],p[0]);
-   const edgeEvidence={[minimumVoltage]:{contract:enclosureContract,lo,hi}};
+   const edgeEvidence={[minimumVoltage]:{contract:enclosureContract,operation:action,measure:minimumVoltage,revision,
+     at:[v.health,v.p,v.q],lo,hi}};
    if(checkLegacyFloor&&lo<(serve?3.15:3))return null;
    if(!probe)return [{patch,label:"null",edgeEvidence}];
    const vmin=3.598-rs[1]*current-p[1]-.11,vmax=3.602-rs[0]*current-p[0]+.11;
@@ -64,7 +66,10 @@ function batteryFixture(LOAD,{checkLegacyFloor=true}={}){
  const sync=Object.fromEntries(actions.map(a=>[a,{with:[["A",a],["B",a],["duty",a]],report:a.endsWith("B")?"B":"A",joint:"product"}]));
  const N=assemble({modules,bind,sync,semantics:"support"});if(N.status!=="checked")throw Error("bad network");
  const encode=({h,p,q,b,s})=>({h,pA:p[0],pB:p[1],qA:q[0],qB:q[1],b,s});
- const effectEvidence=Object.fromEntries(actions.filter(a=>a!=="idle").map(a=>[a,{[minimumVoltage]:enclosureContract}]));
+ const effectEvidence=Object.fromEntries(actions.filter(a=>a!=="idle").map(a=>{
+  const pack=a.endsWith("B")?"B":"A";
+  return [a,{[minimumVoltage]:{contract:enclosureContract,revision,before:[["x","h"],["x","p"+pack],["x","q"+pack]],after:[]}}];
+ }));
  return {world:{...N.world,effectEvidence,stateFields:{b:"bool",s:"bool"}},source:budget(3,actions),target:{ports:actions.map(op=>({op,kind:"command",address:"power:"+op}))},
   initial:[0,1].map(h=>({g:0,w:1n,x:encode({h,p:[[0,0],[0,0]],q:[5,5],b:false,s:false})})),
   doctrine:{done:x=>x.b&&x.s,score:()=>0n,floors:[0n]},semantics:"support",interpretation:"outer"};
