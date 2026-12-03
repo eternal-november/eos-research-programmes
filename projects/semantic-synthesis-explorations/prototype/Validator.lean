@@ -1038,6 +1038,7 @@ def RawSourceRealizes (bundle : Json) (value : Int) : Prop :=
 def certifyJson (bundle : Json) : Decode {v // RawSourceRealizes bundle v} := do
   need ((← jtext bundle "semantics") == "weighted" && (← jtext bundle "interpretation") == "exact") "exact weighted profile required"
   let rawWorld ← parsed (jitem bundle "worldDescription")
+  need (!(jitem rawWorld.val "sameCells").isOk) "partial world wiring is outside the independent profile"
   let material ← parseWorld rawWorld.val
   let source ← parsed (jitem bundle "specification")
   let spec ← parseSpec material.val.2 source.val

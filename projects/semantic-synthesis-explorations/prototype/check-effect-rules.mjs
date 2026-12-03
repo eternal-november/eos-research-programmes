@@ -121,3 +121,16 @@ mismatchedProviders.set("thevenin:B:strongB",{...wrongSignature,read:{...wrongSi
 if(buildChecked({...portable,worldProviders:mismatchedProviders}).status!=="invalid-world"||
    buildValidated(portable).status!=="outside-validator-profile")
  throw Error("provider declaration crossed an unsupported interface");
+
+
+// One local port's shared cell is inferred from a declared equality, not
+// from solver behavior or from having a matching declared type.
+const sharedHealth=structuredClone(portable.worldDescription);
+delete sharedHealth.bind.B.health;
+sharedHealth.sameCells=[[["A","health"],["B","health"]]];
+const partialBattery={...portable,worldDescription:sharedHealth};
+const sameBinding=buildChecked(partialBattery);
+if(sameBinding.status!=="emitted"||checkInstalled(partialBattery,sameBinding).status!=="verified-relative-to-premises"||
+   sameBinding.receipt?.wiringCompletion?.[0]?.cell!=="h"||
+   JSON.stringify(sameBinding.image)!==JSON.stringify(linked.image))
+ throw Error("the same-cell judgment did not preserve the shared hidden battery parameter");

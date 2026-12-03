@@ -86,6 +86,24 @@ const checked=buildChecked(described);
 if(checked.status!=="emitted"||checkInstalled(described,checked).status!=="verified-relative-to-premises"||
    checked.claimed[0]!=="1843"||enumerate(checked.image,null,framed).successes!==1843)
  throw Error("world and specification did not meet on the checked path");
+
+const implicit=revise();
+delete implicit.bind.inspection.indexed;
+implicit.sameCells=[[["inspection","indexed"],["robot","blemish"]]];
+const partialInput={...described,worldDescription:implicit};
+const completed=buildChecked(partialInput);
+const links=completed.receipt?.wiringCompletion;
+if(completed.status!=="emitted"||JSON.stringify(completed.image)!==JSON.stringify(checked.image)||
+   checkInstalled(partialInput,completed).status!=="verified-relative-to-premises"||
+   links?.[0]?.cell!=="blemish"||links[0].module!=="inspection")
+ throw Error("explicit wiring equation did not justify the same executed controller");
+const unanchored=structuredClone(implicit);delete unanchored.bind.robot.blemish;
+const conflicting=structuredClone(implicit);conflicting.bind.inspection.indexed="flaw";
+if(buildChecked({...described,worldDescription:unanchored}).status!=="unresolved"||
+   buildChecked({...described,worldDescription:conflicting}).status!=="invalid-world"||
+   validateEmitted(partialInput,completed.image).status!=="outside-validator-profile")
+ throw Error("partial wiring, inconsistent wiring, and independent certification were conflated");
+
 const renamed=revise();
 for(const segment of renamed.modules.inspection.read.cases)for(const outcome of segment.outcomes)
  outcome.label=outcome.label==="bad"?"ok":"bad";
