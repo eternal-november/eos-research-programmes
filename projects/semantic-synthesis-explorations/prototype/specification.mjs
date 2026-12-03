@@ -33,6 +33,10 @@ function elaborateSpecification(input) {
      }};
    }
    const terms=xs.map(check);
+   if(op==="indicator"){
+     need(terms.length===1&&terms[0].sort==="bool","indicator requires one Boolean operand");
+     return {sort:"int",run:x=>Number(terms[0].run(x))};
+   }
    let apply;
    if(op==="and"||op==="or"){
      need(terms.length>=2&&terms.every(t=>t.sort==="bool"),"expected Boolean operands");

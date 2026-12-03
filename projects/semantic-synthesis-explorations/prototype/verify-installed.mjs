@@ -2,10 +2,20 @@
 import {generate,prepareTarget} from "./core.mjs";
 import {composeTarget,compileForTarget} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
+import {elaborateWorldTables} from "./world-tables.mjs";
 
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
 function manifest(raw) {
+ let suppliedWorld;
+ if(Object.hasOwn(raw,"worldDescription")){
+   if(Object.hasOwn(raw,"world"))return {status:"invalid-world",reason:"world supplied twice"};
+   suppliedWorld=structuredClone(raw.worldDescription);
+   if(raw.semantics!==suppliedWorld?.semantics)return {status:"invalid-world",reason:"different world interpretation"};
+   const lowered=elaborateWorldTables(suppliedWorld);
+   if(lowered.status!=="checked")return lowered;
+   raw={...raw,world:lowered.world};
+ }
  const typed=elaborateSpecification(raw);
  if(typed.status!=="checked")return typed;
  const input=typed.input;
@@ -20,7 +30,8 @@ function manifest(raw) {
    source:structuredClone(input.source), target:structuredClone(input.target),
    floors:input.doctrine.floors.map(x=>x.toString()),
    deps:Object.fromEntries(positions.map(key=>[key,evidence[key]])),
-   ...(typed.assertion?{assertion:typed.assertion}:{})
+   ...(typed.assertion?{assertion:typed.assertion}:{}),
+   ...(suppliedWorld?{worldDescription:suppliedWorld}:{})
  },commands,input};
 }
 function buildChecked(input){

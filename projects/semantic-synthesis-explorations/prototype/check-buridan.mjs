@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {buildChecked,checkInstalled} from "./verify-installed.mjs";
 import {compileController} from "./core.mjs";
 import {request,enumerate,manufactureBindings,manufactureWorld} from "./buridan.mjs";
 const ip=request("inspect","paint",1601n),pi=request("paint","inspect",1601n);
@@ -36,3 +38,37 @@ const blind=revise();
 blind.modules.inspection.read.cases[1].outcomes=[{mass:"10",label:"ok",patch:{}}];
 if(compileController(request("inspect","paint",1601n,manufactureBindings,blind)).status!=="unrealizable-within-source")
  throw Error("changed kernel did not change what the specification can achieve");
+
+const specification=JSON.parse(readFileSync(new URL("./manufacture-specification.json",import.meta.url),"utf8"));
+// Same authored source interpreter and target addresses. Only the existing
+// target runtime's batch framing separates its event stream from the image.
+const framed=(step,event)=>JSON.stringify([event]);
+const deliver=raw=>({raw,report:raw,delay:0});
+const operations=ip.target.ports.map(p=>p.op);
+const positions=["initial","mission",...operations.flatMap(op=>["world:"+op,"target:"+op])];
+const described={
+ worldDescription:manufactureWorld,specification,initial:ip.initial,
+ semantics:ip.semantics,interpretation:ip.interpretation,
+ target:{...ip.target,delivered:Object.fromEntries(operations.map(op=>[op,(op==="inspect"?["bad","ok"]:["ack"]).map(deliver)]))},
+ premises:Object.fromEntries(positions.map(position=>[position,"manufacturing:"+position]))
+};
+const checked=buildChecked(described);
+if(checked.status!=="emitted"||checkInstalled(described,checked).status!=="verified-relative-to-premises"||
+   checked.claimed[0]!=="1843"||enumerate(checked.image,null,framed).successes!==1843)
+ throw Error("world and specification did not meet on the checked path");
+const renamed=revise();
+for(const segment of renamed.modules.inspection.read.cases)for(const outcome of segment.outcomes)
+ outcome.label=outcome.label==="bad"?"ok":"bad";
+const changed={...described,worldDescription:renamed};
+const after=buildChecked(changed);
+const revisedFraming=(step,event)=>framed(step,step===0?(event==="bad"?"ok":"bad"):event);
+const oldScore=enumerate(checked.image,null,revisedFraming).successes;
+const rebound=checkInstalled(changed,{...checked,receipt:after.receipt});
+if(after.status!=="emitted"||checkInstalled(changed,after).status!=="verified-relative-to-premises"||
+   enumerate(after.image,null,revisedFraming).successes!==1843||
+   oldScore!==57||checkInstalled(changed,checked).status!=="stale-premises"||
+   rebound.status!=="threshold-failed"||rebound.value[0]!==String(oldScore))
+ throw Error("the certificate ignored the world actually used");
+if(buildChecked({...described,worldDescription:incomplete}).status!=="unresolved")
+ throw Error("checked path turned a world hole into a result");
+console.log(JSON.stringify({jointSource:checked.claimed[0],renamedReport:{old:oldScore,new:Number(after.claimed[0])}}));
