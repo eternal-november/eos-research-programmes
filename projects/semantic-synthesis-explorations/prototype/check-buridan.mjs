@@ -405,6 +405,62 @@ if(process.argv.includes("--bounded-table")){
     independentlyReplayed:true,originalConstraints:measured.metrics.constraints,...candidate.metrics}}));
 }
 
+
+if(process.argv.includes("--authored-reports")){
+ const {act,sq}=await import("./core.mjs");
+ const {solveSMTTable}=await import("./solve-smt2.mjs");
+ const disposition={op:"choose",names:["ship","reject"]};
+ const initial={...described,specification:{...described.specification,floors:["1300"],
+   procedure:sq(act("inspect"),act("paint"),act("ship"),act("notify"))}};
+ const old=buildChecked(initial);
+ if(old.status!=="emitted"||old.claimed[0]!=="1330"||
+    checkInstalled(initial,old).status!=="verified-relative-to-premises"||enumerate(old.image,null,framed).successes!==1330)
+   throw Error("matched old controller was not a passing alternative");
+ const receive={op:"receive",command:"inspect",cases:[
+   {report:["bad"],then:sq(act("paint"),act("reject"))},
+   {report:["ok"],then:sq(act("paint"),disposition)}
+ ]};
+ const author={...initial,specification:{...initial.specification,procedure:sq(receive,act("notify"))}};
+ const selected=buildChecked(author);
+ if(selected.status!=="emitted"||selected.claimed[0]!=="1843"||
+    checkInstalled(author,selected).status!=="verified-relative-to-premises"||
+    enumerate(selected.image,null,framed).successes!==1843||
+    checkInstalled(author,{...old,receipt:selected.receipt}).status!=="invalid-image"||
+    validateEmitted(author,selected.image).status!=="outside-validator-profile")
+   throw Error("authored disposition disappeared into the score objective");
+ const missing=structuredClone(author);missing.specification.procedure.terms[0].cases.pop();
+ const withheld=buildChecked(missing);
+ if(withheld.status!=="unresolved"||
+    !withheld.holes.some(h=>h.requires.sort==="authored continuation"&&h.requires.report===framed(0,"ok")))
+   throw Error("a missing case was treated as a synthesized choice");
+ const withDefault=structuredClone(missing);
+ withDefault.specification.procedure.terms[0].otherwise=sq(act("paint"),disposition);
+ if(buildChecked(withDefault).status!=="emitted")throw Error("explicit authored default was ignored");
+ const duplicate=structuredClone(author);
+ duplicate.specification.procedure.terms[0].cases.push(duplicate.specification.procedure.terms[0].cases[0]);
+ if(buildChecked(duplicate).status!=="invalid-specification")throw Error("overlapping authored cases silently resolved");
+ const late=structuredClone(author);
+ for(const rule of late.target.delivered.inspect)rule.delay=2;
+ if(!buildChecked(late).holes?.some(h=>h.requires.sort==="authored continuation"&&h.requires.report==="[]"))
+   throw Error("authored procedure gained access to a report not yet delivered");
+
+ const sureAuthor={...sureCoupled,target:{...sureCoupled.target,maxRows:6,rowSemantics:"admitted-delivery"},
+   specification:{...sureCoupled.specification,procedure:sq({op:"receive",command:"paint",cases:[
+     {report:["marked"],then:act("reject")},{report:["clear"],then:act("ship")}
+   ],otherwise:disposition},act("notify"))}};
+ const table=buildChecked(sureAuthor,{solveTable:solveSMTTable,quotientContexts:true});
+ if(table.status!=="emitted"||checkInstalled(sureAuthor,table).status!=="verified-relative-to-premises"||
+    !directSure(false,table.image)||directSure(true,table.image))
+   throw Error("the other synthesis path did not consume the authored continuations");
+ const incomplete=structuredClone(sureAuthor);
+ delete incomplete.specification.procedure.terms[0].otherwise;
+ const blocked=buildChecked(incomplete,{solveTable:solveSMTTable});
+ if(blocked.status!=="unresolved"||
+    !blocked.holes.some(h=>h.requires.sort==="authored continuation"&&h.requires.report===framed(0,"blank")))
+   throw Error("the table path silently discharged a missing branch");
+ console.log(JSON.stringify({authoredReports:{oldAggregate:old.claimed[0],newAggregate:selected.claimed[0],
+   oldReceiptSubstitution:"invalid-image",lateObservation:"unresolved",supportReplay:table.image.rows.length}}));
+}
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
  const vector=validateEmitted(lowerBoth,bothImage.image,options);

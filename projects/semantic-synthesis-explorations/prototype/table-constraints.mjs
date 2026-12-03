@@ -1,5 +1,5 @@
 import {acceptsTerminal} from "./core.mjs";
-import {finiteAtom} from "./event-pullback.mjs";
+import {finiteAtom,eventContinuation} from "./event-pullback.mjs";
 import {takeEdge,checkEdgeRules} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
 import {MissingDelivery} from "./target.mjs";
@@ -61,10 +61,12 @@ function compileContexts(input,reasoning,commands){
      const op=ops.get(branch.name);
      if(!op)throw new OutsideTableProfile("undeclared command");
      if(selected.has(op)){
-       if(selected.get(op)!==branch.next)throw new OutsideTableProfile("ambiguous source residual");
+       const previous=selected.get(op);
+       if(previous!==branch&&(previous.next!==branch.next||previous.routes||branch.routes))
+         throw new OutsideTableProfile("ambiguous source residual");
        continue;
      }
-     selected.set(op,branch.next);
+     selected.set(op,branch);
      let moves;
      try{moves=world.ops[branch.name](takeEdge(state).state);}
      catch(e){
@@ -86,11 +88,15 @@ function compileContexts(input,reasoning,commands){
        if(branch.cutGuard&&!branch.cutGuard.holds(step.state.x)){blocked=true;break;}
        const check=checkEdgeRules(branch.obligations,step.evidence,state,step.state,remaining);
        if(check.status){remember(blockedBounds,check);blocked=true;break;}
-       edges.push([report,step.state,check.remaining]);
+       const continuation=eventContinuation(branch,report);
+       if(continuation.status){
+         remember(holes,{requires:continuation.obligation});blocked=true;break;
+       }
+       edges.push([report,step.state,check.remaining,continuation.next]);
      }
-     if(!blocked)options.set(op,edges.map(([report,z,budget])=>{
+     if(!blocked)options.set(op,edges.map(([report,z,budget,next])=>{
        if(!labels.has(report))labels.set(report,labels.size);
-       return [labels.get(report),put(branch.next,z,budget)];
+       return [labels.get(report),put(next,z,budget)];
      }));
    }
  }
