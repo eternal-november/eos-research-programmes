@@ -1,3 +1,4 @@
+import {buildValidated,validateEmitted} from "./validated-build.mjs";
 import {readFileSync} from "node:fs";
 import {buildChecked,checkInstalled} from "./verify-installed.mjs";
 import {compileController} from "./core.mjs";
@@ -72,3 +73,23 @@ if(after.status!=="emitted"||checkInstalled(changed,after).status!=="verified-re
 if(buildChecked({...described,worldDescription:incomplete}).status!=="unresolved")
  throw Error("checked path turned a world hole into a result");
 console.log(JSON.stringify({jointSource:checked.claimed[0],renamedReport:{old:oldScore,new:Number(after.claimed[0])}}));
+
+if(process.argv.includes("--validated")){
+ const options={lean:process.env.LEAN??"lean"};
+ const actual=buildValidated(described,options);
+ if(actual.status!=="validated")throw Error(JSON.stringify(actual));
+ if(actual.value!=="1843"||enumerate(actual.image,null,framed).successes!==1843)
+   throw Error("validated image failed original execution oracle");
+ const preserved=structuredClone(manufactureWorld);
+ const outcomes=preserved.modules.robot.paint.cases[0].outcomes;
+ const split=outcomes.shift();
+ outcomes.push({...split,mass:"9"},{...split,mass:"10"});
+ if(validateEmitted({...described,worldDescription:preserved},actual.image,options).value!=="1843")
+   throw Error("mass-preserving split changed the validated score");
+ const premature=structuredClone(actual.image);premature.rows[premature.start]={done:true};
+ for(const [input,picture] of [[changed,actual.image],[described,premature]])
+   if(validateEmitted(input,picture,options).status!=="validator-rejected")throw Error("validator accepted a live mutation");
+ if(buildValidated(described,{lean:"/nonexistent/semantic-synthesis-validator"}).status!=="validator-unavailable")
+   throw Error("build silently bypassed the independent validator");
+ console.log(JSON.stringify({independentlyValidated:true,score:actual.value}));
+}
