@@ -3,6 +3,7 @@ import {generate,prepareTarget} from "./core.mjs";
 import {composeTarget,compileForTarget} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
 import {elaborateWorldTables} from "./world-tables.mjs";
+import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
@@ -18,9 +19,12 @@ function manifest(raw) {
  }
  const typed=elaborateSpecification(raw);
  if(typed.status!=="checked")return typed;
- const input=typed.input;
- const reasoning=generate(input.world,input.source);
- const commands=[...new Set(reasoning.effects.map(e=>e.name))];
+ const commands=[...new Set(generate(typed.input.world,typed.input.source).effects.map(e=>e.name))];
+ const clauses=Object.hasOwn(raw.specification??{},"during")?raw.specification.during:[];
+ const checked=elaborateEdgeRules(clauses,typed.input.world,new Set(commands));
+ if(checked.status!=="checked")return checked;
+ const input={...typed.input,edgeRules:checked.rules};
+ const reasoning=generate(input.world,input.source,input.edgeRules);
  const evidence=input.premises??{};
  const positions=["initial","mission",...commands.map(op=>"world:"+op),...commands.map(op=>"target:"+op)];
  const missing=positions.filter(key=>typeof evidence[key]!=="string"||!evidence[key].length);
@@ -31,7 +35,8 @@ function manifest(raw) {
    floors:input.doctrine.floors.map(x=>x.toString()),
    deps:Object.fromEntries(positions.map(key=>[key,evidence[key]])),
    ...(typed.assertion?{assertion:typed.assertion}:{}),
-   ...(suppliedWorld?{worldDescription:suppliedWorld}:{})
+   ...(suppliedWorld?{worldDescription:suppliedWorld}:{}),
+   ...(checked.rules.length?{transitionObligations:checked.rules}:{})
  },commands,input};
 }
 function buildChecked(input){
@@ -54,6 +59,7 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
  const pure=(z)=>Number.isInteger(z.g)&&z.g>=0&&z.g<n&&typeof z.w==="bigint"&&z.w>=0n;
  const zero=()=>Array(n).fill(0n), image=candidate.image;
  if(!Array.isArray(image?.rows)||!Number.isInteger(image.start)||!Z.length||Z.some(z=>!pure(z)||z.w===0n))return {status:"invalid-evidence"};
+ let unsatisfied=null;
  function verify(e,B,pc,depth){
    const row=image.rows[pc];
    if(!row)return null;
@@ -73,13 +79,15 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
    if(e.kind!=="event"||row.done||row.port!==ports.resolved[e.name]||!row.exits)return null;
    const cases=new Map();
    for(const {state:z,entry} of B){
-     const p=W.ops[e.name](z);
+     const p=W.ops[e.name](takeEdge(z).state);
      if(!Array.isArray(p)||!p.length||p.some(([label,s])=>typeof label!=="string"||!pure(s)||s.g!==z.g))return null;
      if(input.semantics==="weighted"?p.reduce((v,[,s])=>v+s.w,0n)!==z.w:
         input.semantics!=="support"||p.some(([,s])=>s.w!==z.w))return null;
      for(const [label,s] of p){if(s.w===0n)continue;
+       const edge=takeEdge(s), failure=checkEdgeRules(e.obligations,edge.evidence);
+       if(failure){unsatisfied=failure;return null;}
        if(!cases.has(label))cases.set(label,[]);
-       cases.get(label).push({state:s,entry});
+       cases.get(label).push({state:edge.state,entry});
      }
    }
    if(cases.size!==Object.keys(row.exits).length)return null;
@@ -94,7 +102,7 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
  }
  let proof;
  try{proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry})),image.start,0);}catch(e){return e instanceof MissingStateValue?e.result():{status:"invalid-evidence"};}
- if(proof===null)return {status:"invalid-image"};
+ if(proof===null)return unsatisfied?{status:"uncertified",blocked:[unsatisfied]}:{status:"invalid-image"};
  const values=proof.value;
  if(values.some((x,i)=>x<doc.floors[i]))return {status:"threshold-failed",value:values.map(String)};
  if(JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};

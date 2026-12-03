@@ -1,5 +1,6 @@
+import {checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 const terminal=Object.freeze({kind:"terminal"});
-function generate(world,source) {
+function generate(world,source,edgeRules=[]) {
  const effects=[];
  function lower(s,next) {
    if(s.op==="seq")return s.terms.reduceRight((k,x)=>lower(x,k),next);
@@ -7,8 +8,10 @@ function generate(world,source) {
    if(s.op==="act"||s.op==="choose"){
       const terms=(s.op==="act"?[s.name]:s.names).map(name=>{
          if(!Object.hasOwn(world.ops,name))throw Error("unknown port "+name);
-         effects.push({name, kind:s.op, law:"event-indexed pullback"});
-         return {kind:"event",name,next};
+         const obligations=edgeRules.filter(r=>r.operation===name);
+         const checked=obligations.length?{obligations}:{};
+         effects.push({name, kind:s.op, law:"event-indexed pullback",...checked});
+         return {kind:"event",name,next,...checked};
       });
       return {kind:"alternatives",terms};
    }
@@ -30,6 +33,7 @@ function solve(world,ir,initial,doctrine,semantics) {
  const n=doctrine.floors.length,zero=()=>Array(n).fill(0n);
  const add=(a,b)=>a.map((x,i)=>x+b[i]);
  const dom=(a,b)=>a.every((x,i)=>x>=b[i]);
+ const blocked=new Map();
  const valid=(z)=>Number.isInteger(z.g)&&z.g>=0&&z.g<n&&typeof z.w==="bigint"&&z.w>=0n;
  if(!initial.length||initial.some(z=>!valid(z)||z.w===0n))throw Error("invalid initial population");
  if(semantics!=="weighted"&&semantics!=="support")throw Error("unknown transition semantics");
@@ -52,7 +56,7 @@ function solve(world,ir,initial,doctrine,semantics) {
   if(e.kind!=="event")throw Error("unknown IR");
   const map=new Map();
   for(const z of B){
-    const rows=world.ops[e.name](z);
+    const rows=world.ops[e.name](takeEdge(z).state);
     if(rows===null||rows===undefined)return [];
     if(!Array.isArray(rows)||rows.length===0)throw Error("enabled primitive has no declared outcomes");
     if(rows.some(([o,q])=>typeof o!=="string"||!valid(q)||q.g!==z.g))throw Error("invalid observation outcome");
@@ -60,8 +64,10 @@ function solve(world,ir,initial,doctrine,semantics) {
     if(semantics==="support"&&rows.some(([,q])=>q.w!==z.w))throw Error("support outcome changes witness weight");
     for(const [o,q] of rows){
       if(q.w===0n)continue;
+      const edge=takeEdge(q), failure=checkEdgeRules(e.obligations,edge.evidence);
+      if(failure){blocked.set(JSON.stringify(failure.obligation),failure);return [];}
       if(!map.has(o))map.set(o,[]);
-      map.get(o).push(q);
+      map.get(o).push(edge.state);
     }
   }
   let choices=[{value:zero(),obs:{}}];
@@ -76,7 +82,7 @@ function solve(world,ir,initial,doctrine,semantics) {
   return choices.map(a=>({value:a.value,tree:{a:e.name,obs:a.obs}}));
  }
  const front=visit(ir.root,initial);
- return {front, plan:front.find(x=>dom(x.value,doctrine.floors))??null};
+ return {front, plan:front.find(x=>dom(x.value,doctrine.floors))??null,blocked:[...blocked.values()]};
 }
 function emit(plan,binding){
  if(binding.status!=="checked")throw Error("unbound target");
@@ -127,12 +133,13 @@ function prepareTarget(target,required){
  return {status:"checked",resolved};
 }
 
-function compileController({world,source,initial,doctrine,target,semantics,interpretation}){
- const reasoning=generate(world,source);
+function compileController({world,source,initial,doctrine,target,semantics,interpretation,edgeRules}){
+ const reasoning=generate(world,source,edgeRules);
  const binding=prepareTarget(target,[...new Set(reasoning.effects.map(x=>x.name))]);
  if(binding.status!=="checked")return binding;
  const choices=solve(world,reasoning,initial,doctrine,semantics);
- if(!choices.plan)return {status:interpretation==="exact"?"unrealizable-within-source":"uncertified",reasoning,candidates:choices.front.length};
+ if(!choices.plan)return {status:interpretation==="exact"&&!choices.blocked.length?"unrealizable-within-source":"uncertified",reasoning,candidates:choices.front.length,
+   ...(choices.blocked.length?{blocked:choices.blocked}:{})};
  return {status:"emitted",reasoning,plan:choices.plan,program:emit(choices.plan.tree,binding),candidates:choices.front.length};
 }
 const sq=(...terms)=>({op:"seq",terms});
