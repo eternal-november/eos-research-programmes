@@ -63,10 +63,18 @@ if(process.argv.includes("--bounded-table")){
  assert.equal(variedTable.status,"emitted",JSON.stringify(variedTable));
  assert.equal(checkInstalled(variedBounded,variedTable).status,"verified-relative-to-premises");
  variants.push({candidate:variedTable,label:"row constraints with variable delivery",limit:11,variableDelay:true});
+ // Do not prescribe the first transaction: quotient the whole derived
+ // problem, including the choices that were previously left to the author.
+ const openSource={...authored(11,required),target:{...variedTarget,maxRows:7,rowSemantics:"admitted-delivery"}};
+ const quotient=buildChecked(openSource,{solveTable:solveSMTTable,quotientContexts:true});
+ assert.equal(quotient.status,"emitted",JSON.stringify(quotient));
+ assert.ok(quotient.metrics.contexts<quotient.metrics.originalContexts);
+ assert.equal(checkInstalled(openSource,quotient).status,"verified-relative-to-premises");
+ variants.push({candidate:quotient,label:"quotiented open source",limit:11,variableDelay:true,metrics:quotient.metrics});
 }
 const root=mkdtempSync(join(tmpdir(),"response-audit-"));
 try {
- for(const [index,{candidate,label,limit,variableDelay}] of variants.entries()){
+ for(const [index,{candidate,label,limit,variableDelay,metrics}] of variants.entries()){
    const checks=[];
    for(const disconnect of ["none","before","after"]){
      // Re-execute a real database from its initial state for each branch
@@ -115,6 +123,6 @@ try {
      assert.ok(checks.some(c=>c.mixed));
      assert.ok(checks.some(c=>c.auditAbsentWhenPending)&&checks.some(c=>c.auditRecordedWhenPending));
    } else assert.deepEqual(checks.map(x=>x.max),[5,10,5]);
-   console.log(JSON.stringify({reasoning:label,rows:candidate.image.rows.length,checks}));
+   console.log(JSON.stringify({reasoning:label,rows:candidate.image.rows.length,checks,...(metrics?{metrics}:{})}));
  }
 }finally{rmSync(root,{recursive:true,force:true});}

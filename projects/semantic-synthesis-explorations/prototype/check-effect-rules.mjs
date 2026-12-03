@@ -189,7 +189,13 @@ if(process.argv.includes("--bounded-table")){
     checkInstalled({...lazy,target:{...lazy.target,maxRows:6}},matched).status!=="verified-relative-to-premises")
    throw Error("the matched exact-suffix comparison did not meet the same bound");
  const q0=received.length;
- const candidate=buildChecked(envelope,api);
+ const original=buildChecked(envelope,api);
+ if(original.status!=="emitted"||checkInstalled(envelope,original).status!=="verified-relative-to-premises")
+   throw Error("the full context graph did not validate on the same problem");
+ const candidate=buildChecked(envelope,{...api,quotientContexts:true});
+ if(candidate.metrics?.originalContexts!==original.metrics.contexts||
+    !(candidate.metrics.contexts<original.metrics.contexts&&candidate.metrics.constraints<original.metrics.constraints))
+   throw Error("the support quotient did not reduce the original obligation graph");
  if(candidate.status!=="emitted"||candidate.interpretation!=="outer"||
     candidate.guarantee!=="all-admitted-executions"||candidate.image.rows.length>6)
    throw Error("missing bound-qualified outer table: "+JSON.stringify(candidate));
@@ -199,22 +205,22 @@ if(process.argv.includes("--bounded-table")){
    throw Error("installed check trusted the solver's prior evidence request");
  let runs=0;
  for(const h of [0,1])for(const a of parameters(h===0))for(const b of parameters(h===1))for(const noise of [-.11,.11]){
-   if(!runODE(candidate.image,load,[a,b],noise,decode,{normal:3,service:3.15}).ok)
+   if(![candidate,original].every(artifact=>runODE(artifact.image,load,[a,b],noise,decode,{normal:3,service:3.15}).ok))
      throw Error("compact conservative controller disagreed with the independent battery model");
    runs++;
  }
  for(const [config,reason] of [[denied,"missing-evidence"],[stale,"mismatched-evidence"]]){
-   const changed=bounded(config), proposed=buildChecked(changed,api), fixed=checkInstalled(changed,candidate);
+   const changed=bounded(config), proposed=buildChecked(changed,{...api,quotientContexts:true}), fixed=checkInstalled(changed,candidate);
    if(proposed.status!=="uncertified"||fixed.status!=="uncertified"||
       !proposed.blocked.some(x=>x.status===reason)||!fixed.blocked.some(x=>x.status===reason))
      throw Error("unsupported provider crossed the bounded-table acceptance path: "+JSON.stringify({proposed,fixed}));
  }
- const noSolution=buildChecked({...envelope,target:{...envelope.target,maxRows:1}},api);
+ const noSolution=buildChecked({...envelope,target:{...envelope.target,maxRows:1}},{...api,quotientContexts:true});
  if(noSolution.status!=="uncertified")
    throw Error("a negative solver answer over an outer model became an impossibility");
  if(JSON.stringify(candidate.image).includes(minimumVoltage))
    throw Error("the installed controller could read analysis-only evidence");
  console.log(JSON.stringify({conservativeTable:{rows:candidate.image.rows.length,
-   exactSuffixRows:matched.image.rows.length,runs,...candidate.metrics,
+   exactSuffixRows:matched.image.rows.length,runs,originalConstraints:original.metrics.constraints,...candidate.metrics,
    analyzerWithdrawal:"uncertified",wrongRevision:"uncertified",tooFewRows:noSolution.status}}));
 }
