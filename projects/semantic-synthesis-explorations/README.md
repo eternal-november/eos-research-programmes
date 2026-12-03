@@ -8,6 +8,10 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 [One compiler from source to execution](prototype/README.md) connects partial bindings, generated reasoning, synthesis and target event dispatch. Run the development checks and a frozen C-BURIDAN transfer from the same directory. This is a finite implementation, not contract acceptance.
 
+## Background
+
+[Controller synthesis under constrained interaction](background/controller-synthesis-under-constrained-interaction.md) explains the categorical synthesis judgment, the roles of observations and authority, and what must be preserved to reuse synthesis across substrates.
+
 ## Results
 
 - [What can a component forget about a shared controller?](research/Shared_Policy_Boundaries.tex) For finite serial stochastic modules and a single expected terminal score, a joint boundary summary can discard private policy names, but it must retain shared bindings. Includes a proof, counterexamples to coarser summaries, and an exact linear representation for bounded-width scopes with an obstruction at unbounded width.
