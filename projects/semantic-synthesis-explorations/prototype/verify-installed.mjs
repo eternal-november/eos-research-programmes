@@ -5,11 +5,15 @@ import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
 import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
+import {compileContexts,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
 function manifest(raw) {
  let suppliedWorld, wiring;
+ if(Object.hasOwn(raw.target??{},"rowSemantics")&&raw.target.rowSemantics!==undefined&&
+    (raw.target.rowSemantics!=="admitted-delivery"||raw.semantics!=="support"||raw.interpretation!=="exact"))
+   return {status:"invalid-target",reason:"admitted-delivery rows require an exact support interpretation"};
  if(Object.hasOwn(raw,"worldDescription")){
    if(Object.hasOwn(raw,"world"))return {status:"invalid-world",reason:"world supplied twice"};
    suppliedWorld=structuredClone(raw.worldDescription);
@@ -43,7 +47,8 @@ function manifest(raw) {
    ...(checked.rules.length?{transitionObligations:checked.rules}:{})
  },commands,input};
 }
-function buildChecked(input){
+function buildChecked(input,{solveTable}={}){
+ if(input.target?.rowSemantics==="admitted-delivery")return buildTable(input,solveTable);
  const meta=manifest(input);
  if(meta.status!=="checked")return meta;
  let built;
@@ -69,6 +74,21 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
  if(!Array.isArray(image?.rows)||!Number.isInteger(image.start)||!Z.length||Z.some(z=>!pure(z)||z.w===0n))return {status:"invalid-evidence"};
  if(Object.hasOwn(ports,"maxRows")&&image.rows.length>ports.maxRows)
    return {status:"target-storage-exceeded",rows:image.rows.length,maxRows:ports.maxRows};
+ if(input.target.rowSemantics==="admitted-delivery"){
+   if(!Object.hasOwn(ports,"maxRows")||!Object.hasOwn(image.rows,image.start))return {status:"invalid-image"};
+   const commandSet=new Set(Object.values(ports.resolved));
+   function eventVector(label){
+     try {
+       const v=JSON.parse(label);
+       return Array.isArray(v)&&v.every(x=>typeof x==="string")&&JSON.stringify(v)===label;
+     } catch {return false;}
+   }
+   if(!Array.from(image.rows).every(row=>row&&(
+      row.done===true?!Object.hasOwn(row,"port")&&!Object.hasOwn(row,"exits"):
+      commandSet.has(row.port)&&row.exits&&typeof row.exits==="object"&&!Array.isArray(row.exits)&&
+      Object.entries(row.exits).every(([event,q])=>eventVector(event)&&Number.isInteger(q)&&Object.hasOwn(image.rows,q)))))
+      return {status:"invalid-image"};
+ }
  let unsatisfied=null;
  function verify(e,B,pc,depth){
    const row=image.rows[pc];
@@ -108,7 +128,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={
        cases.get(label).push({state:edge.state,entry,remaining:next.remaining});
      }
    }
-   if(cases.size!==Object.keys(row.exits).length)return null;
+   if(input.target.rowSemantics!=="admitted-delivery"&&cases.size!==Object.keys(row.exits).length)return null;
    let value=zero();const calls=[];
    for(const [label,states] of cases){
      if(!Object.hasOwn(row.exits,label)||!Number.isInteger(row.exits[label]))return null;
@@ -204,5 +224,43 @@ function checkContinuation(raw,prior,log,specification,revision,candidate){
  const resumed=resumePremises(raw,prior,log,specification,revision);
  if(resumed.status!=="checked")return resumed;
  return checkBoundImage(resumed.meta,candidate,{entryPopulation:resumed.observed});
+}
+function buildTable(raw,solveConstraints){
+ const meta=manifest(raw);
+ if(meta.status!=="checked")return meta;
+ const {input}=meta;
+ if(input.semantics!=="support"||input.interpretation!=="exact"||input.target.rowSemantics!=="admitted-delivery")
+   return {status:"outside-table-profile"};
+ const ports=prepareTarget(input.target,meta.commands);
+ if(ports.status!=="checked")return ports;
+ if(typeof solveConstraints!=="function")return {
+   status:"unresolved",holes:[{requires:{sort:"finite table constraint solver"}}]
+ };
+ const K=ports.maxRows;
+ if(!Number.isSafeInteger(K)||K<1||K>32)return {status:"outside-table-profile",reason:"table bound must be within 1..32"};
+ const composed=composeTarget(input);
+ if(composed.status!=="checked")return composed;
+ try {
+   const graph=compileContexts(composed.input,meta.reasoning,meta.commands);
+   const query=boundedTableQuery(graph,K);
+   let answer;
+   try {answer=solveConstraints(query);} catch {return {status:"no-solver-answer",reason:"solver did not complete"};}
+   const metrics={contexts:graph.contexts.length,constraints:query.constraints};
+   if(answer?.status!=="sat")return {
+     status:answer?.status==="unsat"?(graph.incomplete?"unresolved":"no-table-proposed"):"no-solver-answer",metrics
+   };
+   if(!answer.values||typeof answer.values!=="object")return {status:"uncertified",reason:"missing solver assignment"};
+   let image;
+   try {image=decodeTable(graph,K,ports,answer.values);}
+   catch(e){if(e instanceof OutsideTableProfile)return {status:"uncertified",reason:e.message};throw e;}
+   const candidate={image,receipt:meta.received,claimed:input.doctrine.floors.map(()=>"0")};
+   const check=checkBoundImage(meta,candidate);
+   if(check.status!=="verified-relative-to-premises")return {status:"uncertified",check};
+   return {status:"emitted",...candidate,metrics};
+ } catch(e){
+   if(e instanceof OutsideTableProfile)return {status:"outside-table-profile",reason:e.message};
+   if(e instanceof MissingStateValue||e instanceof TableError)return e.result();
+   throw e;
+ }
 }
 export {buildChecked,checkInstalled,buildContinuation,checkContinuation};

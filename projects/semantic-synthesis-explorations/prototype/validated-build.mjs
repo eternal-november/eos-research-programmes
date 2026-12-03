@@ -6,6 +6,8 @@ const validator=fileURLToPath(new URL("./Validator.lean",import.meta.url));
 
 function serialized(input,image){
  const {worldDescription,specification,initial,semantics,interpretation,target}=input;
+ if(target?.rowSemantics==="admitted-delivery")
+   throw Error("the independent validator currently checks exact branch domains only");
  if(!worldDescription||!specification||!target||!Array.isArray(initial)||
     Object.hasOwn(input,"world")||Object.hasOwn(input,"source")||Object.hasOwn(input,"doctrine")||Object.hasOwn(input,"worldProviders"))
   throw Error("the independent validator needs original finite world and specification data");

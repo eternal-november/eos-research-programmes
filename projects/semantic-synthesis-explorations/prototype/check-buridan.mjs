@@ -366,6 +366,23 @@ if(sure.status!=="emitted"||sure.claimed[0]!=="0"||checkInstalled(sureCoupled,su
 console.log(JSON.stringify({sureSupport:{shared:!directSure(true,sure.image)&&directSure(false,sure.image),
  separated:unsure.status,enclosureOnly:onlyOuter.status}}));
 
+if(process.argv.includes("--bounded-table")){
+ const {solveSMTTable}=await import("./solve-smt2.mjs");
+ const finiteRows=input=>({...input,target:{...input.target,maxRows:6,rowSemantics:"admitted-delivery"}});
+ const shared=finiteRows(sureCoupled), split=finiteRows(sureSeparated);
+ const candidate=buildChecked(shared,{solveTable:solveSMTTable});
+ const missed=buildChecked(split,{solveTable:solveSMTTable});
+ if(candidate.status!=="emitted"||checkInstalled(shared,candidate).status!=="verified-relative-to-premises"||
+    !directSure(false,candidate.image)||directSure(true,candidate.image)||missed.status!=="no-table-proposed")
+   throw Error("generated table constraints do not preserve the authored shared-draw law");
+ if(validateEmitted(shared,candidate.image).status!=="outside-validator-profile")
+   throw Error("unsupported target semantics entered the exact-branch Lean route");
+ if(checkInstalled(split,candidate).status!=="stale-premises")
+   throw Error("different world law silently accepted an old receipt");
+ console.log(JSON.stringify({boundedTable:{shared:candidate.image.rows.length,split:missed.status,
+    independentlyReplayed:true,...candidate.metrics}}));
+}
+
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
  const vector=validateEmitted(lowerBoth,bothImage.image,options);
