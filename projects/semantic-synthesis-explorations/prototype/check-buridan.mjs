@@ -100,8 +100,7 @@ if(completed.status!=="emitted"||JSON.stringify(completed.image)!==JSON.stringif
 const unanchored=structuredClone(implicit);delete unanchored.bind.robot.blemish;
 const conflicting=structuredClone(implicit);conflicting.bind.inspection.indexed="flaw";
 if(buildChecked({...described,worldDescription:unanchored}).status!=="unresolved"||
-   buildChecked({...described,worldDescription:conflicting}).status!=="invalid-world"||
-   validateEmitted(partialInput,completed.image).status!=="outside-validator-profile")
+   buildChecked({...described,worldDescription:conflicting}).status!=="invalid-world")
  throw Error("partial wiring, inconsistent wiring, and independent certification were conflated");
 
 const renamed=revise();
@@ -226,6 +225,20 @@ if(process.argv.includes("--validated")){
  const premature=structuredClone(actual.image);premature.rows[premature.start]={done:true};
  for(const [input,picture] of [[changed,actual.image],[described,premature]])
    if(validateEmitted(input,picture,options).status!=="validator-rejected")throw Error("validator accepted a live mutation");
+ // Check the original partial world, not the JS elaborator's completed copy.
+ const partial=buildValidated(partialInput,options);
+ if(partial.status!=="validated"||partial.value!=="1843"||
+   JSON.stringify(partial.image)!==JSON.stringify(actual.image)||
+   enumerate(partial.image,null,framed).successes!==1843)
+   throw Error("original partial source did not cross the independent acceptance boundary");
+ const omitted=structuredClone(implicit);delete omitted.sameCells;
+ const redirected=structuredClone(implicit);redirected.sameCells[0][1]=["robot","painted"];
+ for(const [worldDescription,reason] of [[omitted,"indexed"],[unanchored,"unresolved same-cell"],
+   [conflicting,"conflicting same-cell"],[redirected,"threshold"]]){
+   const result=validateEmitted({...described,worldDescription},partial.image,options);
+   if(result.status!=="validator-rejected"||!result.reason.includes(reason))
+     throw Error("incorrect validation of changed original wiring: "+JSON.stringify(result));
+ }
  const typedMismatch=structuredClone(described);
  typedMismatch.worldDescription.sorts.quantity=[0,1];
  typedMismatch.worldDescription.cells.audit="quantity";
