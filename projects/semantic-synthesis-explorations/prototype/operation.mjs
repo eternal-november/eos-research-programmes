@@ -42,4 +42,50 @@ function exportInvocation(input,artifact){
     const rows=table.get(entryKey(z));return rows?structuredClone(rows):null;
  },program:()=>structuredClone(sealed.image),receipt:structuredClone(sealed.receipt)};
 }
-export {exportInvocation};
+
+// Export a checked, settled support call as a local component. The caller
+// supplies an interface, not a table of answers. Entry order is reconstructed
+// because the lower proof deliberately qualified ordered JS field access.
+function exportInvocationComponent(input,artifact,{revision,entrySorts,returnSorts,countSlot}){
+ const outside=requires=>({status:"unresolved",requires});
+ const call=exportInvocation(input,artifact);
+ if(call.status!=="exported")return call;
+ const argKeys=Object.keys(input.initial[0]), entryKeys=Object.keys(input.initial[0].x);
+ const supportedSort=t=>["bool","text","int"].includes(t);
+ if(typeof revision!=="string"||!revision||typeof countSlot!=="string"||!countSlot||
+    !record(entrySorts)||!record(returnSorts)||Object.hasOwn(entrySorts,countSlot)||Object.hasOwn(returnSorts,countSlot)||
+    Object.keys(entrySorts).length!==entryKeys.length||
+    entryKeys.some(k=>!Object.hasOwn(entrySorts,k)||!supportedSort(entrySorts[k]))||
+    Object.values(returnSorts).some(t=>!supportedSort(t))||
+    argKeys.length!==3||
+    input.initial.some(z=>z.g!==0||z.w!==1n||
+     JSON.stringify(Object.keys(z))!==JSON.stringify(argKeys)||
+     JSON.stringify(Object.keys(z.x))!==JSON.stringify(entryKeys)))
+   return outside("one fixed, fully declared support-call entry interface");
+ const matches=(v,t)=>t==="bool"?typeof v==="boolean":t==="text"?typeof v==="string":
+  Number.isSafeInteger(v)&&!Object.is(v,-0);
+ const returnKeys=Object.keys(returnSorts);
+ for(const entry of input.initial){
+   const rows=call.invoke(entry);
+   if(entryKeys.some(k=>!matches(entry.x[k],entrySorts[k]))||!rows||
+      rows.some(([,z])=>returnKeys.some(k=>!Object.hasOwn(z.x,k)||!matches(z.x[k],returnSorts[k]))||
+       !Number.isSafeInteger(z.elapsed)||z.elapsed<0))
+    return outside("checked entry or return outside declared call interface");
+ }
+ const measure="modeled-command-cost", contract="logical-command-cost/v1", localOperation="invoke";
+ return {status:"exported",operation:localOperation,receipt:call.receipt,provider:{
+   revision,semantics:"support",read:{...entrySorts},write:{...returnSorts,[countSlot]:"int"},
+   effects:{[measure]:{revision,contract,before:entryKeys.map(k=>[k]),after:[[countSlot]]}},
+   run(data){
+     const x=Object.fromEntries(entryKeys.map(k=>[k,data[k]]));
+     const entry=Object.fromEntries(argKeys.map(k=>[k,({x,g:0,w:1n})[k]]));
+     const rows=call.invoke(entry);
+     return rows?.map(([label,z])=>({label,
+      patch:Object.fromEntries([...returnKeys.map(k=>[k,z.x[k]]),[countSlot,z.elapsed]]),
+      edgeEvidence:{[measure]:{operation:localOperation,measure,contract,revision,
+       at:[...entryKeys.map(k=>data[k]),z.elapsed],lo:z.elapsed,hi:z.elapsed}}}))??null;
+   }
+ }};
+}
+
+export {exportInvocation,exportInvocationComponent};

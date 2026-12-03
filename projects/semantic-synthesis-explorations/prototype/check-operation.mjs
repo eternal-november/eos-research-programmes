@@ -6,7 +6,7 @@ import {openSQLite} from "./sqlite-driver.mjs";
 import {advance} from "./core.mjs";
 import {buildChecked,checkInstalled} from "./verify-installed.mjs";
 import {reservationWorld} from "./reservation-world.mjs";
-import {exportInvocation} from "./operation.mjs";
+import {exportInvocation,exportInvocationComponent} from "./operation.mjs";
 const original=reservationWorld(), built=buildChecked(original), expansion=exportInvocation(original,built);
 if(expansion.status!=="exported")throw Error("could not export");
 const choices=["send","priority"];
@@ -16,7 +16,12 @@ const price=(operation,n,at)=>({[measureCost]:{operation,measure:measureCost,con
 const costScope=keys=>({[measureCost]:{contract:measureLaw,revision:pricing,before:[],after:keys}});
 const stateFields={used:"int",mark:"int",open:"bool",bad:"bool",completed:"bool",mode:"text",ordinaryDone:"int"};
 const usable=x=>x.used===1&&x.mark===1&&!x.open&&!x.bad;
-const finish=(name,z)=>usable(z.x)?[["ok",{...z,edgeEvidence:price(name,name==="send"?3:1,[name]),x:{...z.x,completed:true,mode:name,ordinaryDone:z.elapsed+3}}]]:null;
+const dispatchPatch=(name,x,elapsed)=>usable(x)?{completed:true,mode:name,ordinaryDone:elapsed+3}:null;
+const dispatchCost=name=>name==="send"?3:1;
+const finish=(name,z)=>{
+ const patch=dispatchPatch(name,z.x,z.elapsed);
+ return patch?[["ok",{...z,edgeEvidence:price(name,dispatchCost(name),[name]),x:{...z.x,...patch}}]]:null;
+};
 function requestClient(collapse,spec=specification,fields=stateFields){
  const commands=["fulfil",...choices], events=collapse?["done"]:["done:4","done:5","done:9"];
  const delivered=(names)=>names.map(raw=>({raw,report:raw,delay:0}));
@@ -58,6 +63,58 @@ if(expansion.invoke({...initial,w:2n})!==null||
    expansion.invoke({...initial,pending:[{report:"queued",delay:1}]})!==null)throw Error("outside qualified call witness");
 const seen=expansion.invoke(initial);
 seen[0][1].x.bad=true;
+
+// Present the caller using the same registered local-world interface as the
+// battery path. Only the settled projection and checked command count cross
+// the call boundary; the source never receives the reservation's internals.
+const entryPorts={used:"int",mark:"int",bad:"bool",open:"bool",fault:"bool"};
+const returned={used:"int",mark:"int",bad:"bool",open:"bool",fault:"bool"};
+const callRevision="sqlite-reservation-call/v1";
+const callProvider=exportInvocationComponent(original,built,{revision:callRevision,
+ entrySorts:entryPorts,returnSorts:returned,countSlot:"callSteps"});
+if(callProvider.status!=="exported")throw Error("verified reservation did not elaborate as a component");
+const portsTo=(sorts,mapping)=>Object.fromEntries(Object.entries(sorts).map(([k,v])=>[k,mapping[v]??v]));
+const sorts={flag:[false,true],num:Array.from({length:13},(_,i)=>i),mode:["send","priority"]};
+const mapping={bool:"flag",int:"num",text:"mode"};
+const dispatchReads={used:"int",mark:"int",bad:"bool",open:"bool",callSteps:"int"};
+const dispatchWrites={completed:"bool",mode:"text",ordinaryDone:"int"};
+const rawDispatch={},registry=new Map([["reservation",callProvider.provider]]);
+for(const name of choices){
+ const id="dispatch:"+name;
+ rawDispatch[name]={read:portsTo(dispatchReads,mapping),write:portsTo(dispatchWrites,mapping),
+  provider:{id,revision:pricing}};
+ registry.set(id,{read:dispatchReads,write:dispatchWrites,revision:pricing,semantics:"support",
+  effects:{[measureCost]:{contract:measureLaw,revision:pricing,before:[],after:[["mode"]]}},
+  run(data){
+   const patch=dispatchPatch(name,data,data.callSteps);
+   return patch?[{label:"ok",patch,edgeEvidence:price(name,dispatchCost(name),[name])}]:null;
+  }});
+}
+const {world:_unused,...outer}=input;
+const encoded={...outer,worldProviders:registry,worldDescription:{semantics:"support",sorts,
+ cells:portsTo({...entryPorts,callSteps:"int",...dispatchWrites},mapping),
+ modules:{reservation:{invoke:{
+  read:portsTo(entryPorts,mapping),write:portsTo({...returned,callSteps:"int"},mapping),
+  provider:{id:"reservation",revision:callRevision}
+ }},dispatch:rawDispatch},
+ bind:{reservation:Object.fromEntries(Object.keys({...entryPorts,callSteps:"int"}).map(k=>[k,k])),
+  dispatch:Object.fromEntries(Object.keys({...dispatchReads,...dispatchWrites}).map(k=>[k,k]))},
+ sync:{fulfil:{with:[["reservation",callProvider.operation]],report:"reservation"},
+  ...Object.fromEntries(choices.map(name=>[name,{with:[["dispatch",name]],report:"dispatch"}]))}
+}};
+for(const [problem,expected] of [[encoded,good],[{...encoded,specification:wider},widened]]){
+ const candidate=buildChecked(problem);
+ if(candidate.status!=="emitted"||checkInstalled(problem,candidate).status!=="verified-relative-to-premises"||
+    JSON.stringify(candidate.image)!==JSON.stringify(expected.image))
+  throw Error("composed checked call changed the independently replayed outer controller");
+}
+const outOfScope={...encoded,initial:[{...initial,x:{...initial.x,used:1}}]};
+const wrongRevision=structuredClone(encoded.worldDescription);
+wrongRevision.modules.reservation.invoke.provider.revision+=":different";
+if(buildChecked(outOfScope).status==="emitted"||
+   buildChecked({...encoded,worldDescription:wrongRevision}).status!=="unresolved")
+ throw Error("the declared call expanded beyond its checked entry or provider revision");
+
 const disturbed=reservationWorld({transactional:false});
 for(const op of ["reserve","record"])original.world.ops[op]=disturbed.world.ops[op];
 const retained=expansion.invoke(initial);
