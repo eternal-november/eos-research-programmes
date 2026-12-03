@@ -8,7 +8,7 @@ const ip=request("inspect","paint",1601n),pi=request("paint","inspect",1601n);
 const x=compileController(ip), y=compileController(pi),bestSwapped=compileController({...pi,doctrine:{...pi.doctrine,floors:[0n]}});
 if(x.status!=="emitted"||y.status!=="unrealizable-within-source"||bestSwapped.status!=="emitted")throw Error("wrong source assessment");
 const first=enumerate(x.program),second=enumerate(bestSwapped.program);
-const strategies=order=>Object.fromEntries(["s","r"].flatMap(bad=>["s","r"].map(ok=>[bad+ok,enumerate(null,{order,rule:{bad,ok}}).successes])));
+const strategies=(order,initialBlemish)=>Object.fromEntries(["s","r"].flatMap(bad=>["s","r"].map(ok=>[bad+ok,enumerate(null,{order,rule:{bad,ok}},null,null,initialBlemish).successes])));
 const direct={inspectFirst:strategies(["i","p"]),paintFirst:strategies(["p","i"])};
 if(x.plan.value[0]!==BigInt(first.successes)||Math.max(...Object.values(direct.inspectFirst))!==first.successes||first.successes!==1843)throw Error("published repro");
 if(bestSwapped.plan.value[0]!==BigInt(second.successes)||Math.max(...Object.values(direct.paintFirst))!==second.successes||second.successes!==1330)throw Error("swapped repro");
@@ -158,8 +158,49 @@ if(lateImage.status!=="emitted"||lateImage.claimed[0]!=="1330"||
    delayedReplay.successes!==1330)
  throw Error("checked path or independent runtime mishandled command-cut delivery");
 
+
+// The hidden group changes the modeled relation between physical flaw and
+// initial blemish. The sensor law, command model and source order stay fixed.
+const groups=described.initial.flatMap(atom=>[
+ {...atom,w:9n*atom.w},{...atom,g:1,x:{...atom.x,blemish:!atom.x.blemish}}
+]);
+const withGroups=(initial,floors)=>({...described,initial,
+ specification:{...described.specification,floors}});
+const separate=withGroups(groups,["14409","1601"]);
+const lowerBoth=withGroups(groups,["11700","1300"]);
+const population=group=>groups.filter(x=>x.g===group).map(x=>({...x,g:0}));
+const normalGroup=buildChecked(withGroups(population(0),["14409"]));
+const reverseGroup=buildChecked(withGroups(population(1),["1601"]));
+const pooled=withGroups(groups.map(x=>({...x,g:0})),["16010"]);
+const pooledImage=buildChecked(pooled), bothImage=buildChecked(lowerBoth);
+const replayGroup=(image,g)=>enumerate(image,null,framed,null,g===0?undefined:flaw=>!flaw).successes;
+const independentGroupValues=image=>[9*replayGroup(image,0),replayGroup(image,1)].map(String);
+const independentReverse=strategies(["i","p"],flaw=>!flaw);
+if(Object.keys(independentReverse).some(k=>direct.inspectFirst[k]>=1601&&independentReverse[k]>=1601))
+ throw Error("independent fixed-policy search found a shared high-score controller");
+if([normalGroup,reverseGroup,pooledImage,bothImage].some(r=>r.status!=="emitted")||
+   buildChecked(separate).status!=="unrealizable-within-source")
+ throw Error("the same controller was allowed to choose by hidden scenario");
+const actionsOf=image=>Object.fromEntries(Object.entries(image.rows[image.start].exits)
+ .map(([report,next])=>[JSON.parse(report)[0],image.rows[image.rows[next].exits['["ack"]']].port]));
+if(JSON.stringify(actionsOf(normalGroup.image))===JSON.stringify(actionsOf(reverseGroup.image))||
+   replayGroup(normalGroup.image,0)!==1843||replayGroup(reverseGroup.image,1)!==1767||
+   replayGroup(pooledImage.image,1)>=1601||
+   String(independentGroupValues(pooledImage.image).map(Number).reduce((a,b)=>a+b,0))!==pooledImage.claimed[0]||
+   independentGroupValues(bothImage.image).join()!==bothImage.claimed.join()||
+   bothImage.claimed.join()!=="11970,1330")
+ throw Error("native replay did not distinguish pooled and conditional scores");
+
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};
+ const vector=validateEmitted(lowerBoth,bothImage.image,options);
+ const wrongGuarantee=validateEmitted(separate,pooledImage.image,options);
+ const missingGroup=validateEmitted(withGroups(population(0),["0","0"]),normalGroup.image,options);
+ if(vector.status!=="validated"||vector.values?.join()!=="11970,1330"||
+    wrongGuarantee.status!=="validator-rejected"||!wrongGuarantee.reason.includes("threshold")||
+    missingGroup.status!=="validator-rejected"||!missingGroup.reason.includes("invalidKernel"))
+   throw Error("independent validator pooled groups or certified an absent scenario");
+
  const lateAccepted=validateEmitted(lowerFloor,lateImage.image,options);
  const lateRejected=validateEmitted(delayed,lateImage.image,options);
  const oldImageRejected=validateEmitted(lowerFloor,checked.image,options);

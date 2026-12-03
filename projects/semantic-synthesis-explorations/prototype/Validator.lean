@@ -123,9 +123,10 @@ structure Contract where
   source : List Clause
   accept : State → Bool
   score : State → Int
-  floor : Int
+  floors : List Int
 
 structure Atom where
+  group : Nat
   state : State
   mass : Nat
   pending : List ScheduledReport
@@ -176,16 +177,30 @@ def CompleteAt (world : World) (target : Target) (image : Image)
         row.exits.filter (fun x => x.1 == p.2.delivered) = [(p.2.delivered,p.2.next)] ∧
         atom.mass * p.1.mass % k.denominator = 0 ∧
         CompleteAt world target image spec rest p.2.next
-          {state := p.1.state, mass := atom.mass * p.1.mass / k.denominator,
+          {group := atom.group, state := p.1.state, mass := atom.mass * p.1.mass / k.denominator,
             pending := p.2.pending} p.2.tails) ∧
       traces = branches.flatMap (fun p => prependAction command p.2)
 
+-- Scenario groups are bookkeeping on initial populations. Neither the
+-- installed program nor the world kernel can read the group number.
+def groupsAdmitted (spec : Contract) (initial : List Atom) : Bool :=
+  !spec.floors.isEmpty &&
+  initial.all (fun a => a.group < spec.floors.length) &&
+  (List.range spec.floors.length).all (fun g => initial.any (fun a => a.group == g))
+
+def groupValues (spec : Contract) (branches : List (Atom × List Trace)) : List Int :=
+  (List.range spec.floors.length).map fun g =>
+    massValue spec ((branches.filter fun b => b.1.group == g).flatMap Prod.snd)
+
+def floorsMet (values floors : List Int) : Bool :=
+  values.length == floors.length && (values.zip floors).all (fun (v,f) => v ≥ f)
+
 def Validated (world : World) (target : Target) (image : Image)
-    (spec : Contract) (initial : List Atom) (value : Int) : Prop :=
-  initial ≠ [] ∧ (∀ a ∈ initial, a.mass > 0) ∧
+    (spec : Contract) (initial : List Atom) (value : List Int) : Prop :=
+  initial ≠ [] ∧ (∀ a ∈ initial, a.mass > 0) ∧ groupsAdmitted spec initial = true ∧
   ∃ branches : List (Atom × List Trace), branches.map Prod.fst = initial ∧
     (∀ p ∈ branches, CompleteAt world target image spec spec.source image.start p.1 p.2) ∧
-    value = massValue spec (branches.flatMap Prod.snd) ∧ value ≥ spec.floor
+    value = groupValues spec branches ∧ floorsMet value spec.floors = true
 
 private def collect {α β ε : Type} {R : α → β → Prop} (xs : List α)
     (run : (x : α) → Except ε {y : β // R x y}) :
@@ -253,7 +268,7 @@ def observe (world : World) (target : Target) (image : Image) (spec : Contract)
                 else throw .badBranch
               | _ => throw .badBranch
             let tails ← observe world target image spec rest exit.val
-              {state := o.state, mass := numer / k.val.denominator, pending := packet.val.2}
+              {group := atom.group, state := o.state, mass := numer / k.val.denominator, pending := packet.val.2}
             pure (⟨{delivered:=label,pending:=packet.val.2,next:=exit.val,tails:=tails.val},
               ⟨packet.property,exit.property,hdiv,tails.property⟩⟩ :
                 {r : Subrun //
@@ -261,7 +276,7 @@ def observe (world : World) (target : Target) (image : Image) (spec : Contract)
                     row.val.exits.filter (fun x => x.1 == r.delivered) = [(r.delivered,r.next)] ∧
                     numer % k.val.denominator = 0 ∧
                     CompleteAt world target image spec rest r.next
-                      {state := o.state, mass := numer / k.val.denominator, pending := r.pending} r.tails})
+                      {group := atom.group, state := o.state, mass := numer / k.val.denominator, pending := r.pending} r.tails})
           else throw .invalidKernel
         pure ⟨branches.val.flatMap (fun p => prependAction cmd.val p.2), by
           exact ⟨row.val,address.val,cmd.val,k.val,branches.val,row.property,
@@ -272,27 +287,29 @@ def observe (world : World) (target : Target) (image : Image) (spec : Contract)
 
 def validateCertified (world : World) (target : Target) (image : Image)
     (spec : Contract) (initial : List Atom) :
-    Except Failure {v : Int // Validated world target image spec initial v} := do
-  if hnonempty : initial ≠ [] then
-    if hpositive : (initial.all fun a => 0 < a.mass) = true then
-      let branches ← collect initial (observe world target image spec spec.source image.start)
-      let value := massValue spec (branches.val.flatMap Prod.snd)
-      if hfloor : value ≥ spec.floor then
-        pure ⟨value,by
-          refine ⟨hnonempty, ?_, branches.val, branches.property.1, branches.property.2, rfl, hfloor⟩
-          intro a ha
-          have h := (List.all_eq_true.mp hpositive) a ha
-          exact of_decide_eq_true h⟩
-      else throw .threshold
+    Except Failure {v : List Int // Validated world target image spec initial v} := do
+  if hgroups : groupsAdmitted spec initial = true then
+    if hnonempty : initial ≠ [] then
+      if hpositive : (initial.all fun a => 0 < a.mass) = true then
+        let branches ← collect initial (observe world target image spec spec.source image.start)
+        let value := groupValues spec branches.val
+        if hfloor : floorsMet value spec.floors = true then
+          pure ⟨value,by
+            refine ⟨hnonempty, ?_, hgroups, branches.val, branches.property.1, branches.property.2, rfl, hfloor⟩
+            intro a ha
+            have h := (List.all_eq_true.mp hpositive) a ha
+            exact of_decide_eq_true h⟩
+        else throw .threshold
+      else throw .invalidKernel
     else throw .invalidKernel
   else throw .invalidKernel
 
 def validate (world : World) (target : Target) (image : Image)
-    (spec : Contract) (initial : List Atom) : Except Failure Int :=
+    (spec : Contract) (initial : List Atom) : Except Failure (List Int) :=
   (validateCertified world target image spec initial).map Subtype.val
 
 theorem accepted_image_realizes (world : World) (target : Target) (image : Image)
-    (spec : Contract) (initial : List Atom) (v : Int)
+    (spec : Contract) (initial : List Atom) (v : List Int)
     (h : validate world target image spec initial = .ok v) :
     Validated world target image spec initial v := by
   unfold validate at h
@@ -899,8 +916,8 @@ def SourceDenotes (fields : CellDomains) (j : Json) (spec : Contract) : Prop :=
   (∃ accept, jitem j "accept" = .ok accept ∧ PDenotes fields accept spec.accept) ∧
   (∃ p, jitem j "procedure" = .ok p ∧ ProcedureDenotes p spec.source) ∧
   (∃ score, jitem j "score" = .ok score ∧ ScoreDenotes fields score spec.score) ∧
-  ∃ f, (jitem j "floors").bind jarray = .ok [Json.str f] ∧
-    f.toInt? = some spec.floor ∧ toString spec.floor = f
+  ∃ fs : List (Json × Int), (jitem j "floors").bind jarray = .ok (fs.map Prod.fst) ∧
+    spec.floors = fs.map Prod.snd ∧ ∀ p ∈ fs, p.1 = Json.str (toString p.2)
 
 def parseSource (j : Json) : Decode {cs // ProcedureDenotes j cs} := do
   match ho : jtext j "op" with
@@ -987,21 +1004,25 @@ def parseSpec (fields : CellDomains) (j : Json) : Decode {s // SourceDenotes fie
     let source ← parseSource p.val
     let scoreSyntax ← parsed (jitem j "score")
     let score ← parseScore fields scoreSyntax.val
-    match hfloor : (jitem j "floors").bind jarray with
-    | .ok [Json.str f] =>
-      match hf : f.toInt? with
-      | some floor =>
-        if canonical : toString floor = f then
-          pure ⟨{source:=source.val,accept:=accept.val,score:=score.val,floor}, by
-            exact ⟨ht,⟨rawAccept.val,rawAccept.property,accept.property⟩,⟨p.val,p.property,source.property⟩,
-              ⟨scoreSyntax.val,scoreSyntax.property,score.property⟩,⟨f,hfloor,hf,canonical⟩⟩⟩
-        else throw "noncanonical floor"
-      | none => throw "bad floor"
-    | _ => throw "one floor required"
+    let fs ← parsed ((jitem j "floors").bind jarray)
+    let parsedFloors ← collect (R := fun j f => j = Json.str (toString f)) fs.val fun j => do
+      match j with
+      | .str raw =>
+        match raw.toInt? with
+        | some floor =>
+          if h : toString floor = raw then pure ⟨floor,congrArg Json.str h.symm⟩
+          else throw "noncanonical floor"
+        | none => throw "bad floor"
+      | _ => throw "expected decimal floor"
+    pure ⟨{source:=source.val,accept:=accept.val,score:=score.val,floors:=parsedFloors.val.map Prod.snd}, by
+      refine ⟨ht,⟨rawAccept.val,rawAccept.property,accept.property⟩,⟨p.val,p.property,source.property⟩,
+        ⟨scoreSyntax.val,scoreSyntax.property,score.property⟩,parsedFloors.val,?_,rfl,parsedFloors.property.2⟩
+      rw [parsedFloors.property.1]
+      exact fs.property⟩
   else throw "unsupported specification clause"
 
 def AtomDenotes (names : CellDomains) (j : Json) (a : Atom) : Prop :=
-  (jitem j "g").bind Json.getNat? = .ok 0 ∧
+  (jitem j "g").bind Json.getNat? = .ok a.group ∧
   (∃ source, jitem j "x" = .ok source ∧ RawStateDenotes source a.state) ∧
   sameNames (a.state.map Prod.fst) (names.map Prod.fst) = true ∧ within names a.state = true ∧
   a.pending = [] ∧ ∃ w, jitem j "w" = .ok w ∧ WeightDenotes w a.mass
@@ -1014,19 +1035,19 @@ def decodeInitial (names : CellDomains) (j : Json) : Decode {xs // InitialDenote
   let population ← parsed (jarray j)
   let pairs ← collect (R := AtomDenotes names) population.val fun atom => do
     match hg : (jitem atom "g").bind Json.getNat? with
-    | .ok 0 =>
+    | .ok g =>
       let source ← parsed (jitem atom "x")
       let state ← stateOf source.val
       if total : sameNames (state.val.map Prod.fst) (names.map Prod.fst) = true ∧ within names state.val = true then
         let w ← parsed (jitem atom "w")
         let mass ← checkedWeight w.val
-        pure ⟨{state:=state.val,mass:=mass.val,pending:=[]},hg,⟨source.val,source.property,state.property⟩,
+        pure ⟨{group:=g,state:=state.val,mass:=mass.val,pending:=[]},hg,⟨source.val,source.property,state.property⟩,
           total.1,total.2,rfl,⟨w.val,w.property,mass.property⟩⟩
       else throw "incomplete initial state"
-    | _ => throw "one initial population"
+    | _ => throw "missing or invalid initial group"
   pure ⟨pairs.val.map Prod.snd,pairs.val,by rw [pairs.property.1]; exact population.property,rfl,pairs.property.2⟩
 
-def RawSourceRealizes (bundle : Json) (value : Int) : Prop :=
+def RawSourceRealizes (bundle : Json) (value : List Int) : Prop :=
   ∃ world names source spec target image initial,
     (∃ rawWorld, jitem bundle "worldDescription" = .ok rawWorld ∧ WorldDenotes rawWorld (world,names)) ∧
     jitem bundle "specification" = .ok source ∧ SourceDenotes names source spec ∧
@@ -1054,9 +1075,9 @@ def certifyJson (bundle : Json) : Decode {v // RawSourceRealizes bundle v} := do
     ⟨rawWorld.val,rawWorld.property,material.property⟩,source.property,spec.property,⟨rawTarget.val,rawTarget.property,target.property⟩,
     ⟨rawImage.val,rawImage.property,image.property⟩,⟨rawInitial.val,rawInitial.property,initial.property⟩,validated.property⟩⟩
 
-def checkJson (bundle : Json) : Decode Int := (certifyJson bundle).map Subtype.val
+def checkJson (bundle : Json) : Decode (List Int) := (certifyJson bundle).map Subtype.val
 
-theorem accepted_json_realizes_authored_source (bundle : Json) (value : Int)
+theorem accepted_json_realizes_authored_source (bundle : Json) (value : List Int)
     (h : checkJson bundle = .ok value) : RawSourceRealizes bundle value := by
   unfold checkJson at h
   generalize certifyJson bundle = proof at h
@@ -1072,7 +1093,7 @@ def main : IO UInt32 := do
   let input ← (← IO.getStdin).readToEnd
   match (Lean.Json.parse input).bind SemanticSynthesis.Validator.checkJson with
   | .ok score =>
-    (← IO.getStdout).putStrLn ("validated " ++ toString score)
+    (← IO.getStdout).putStrLn ("validated " ++ String.intercalate " " (score.map toString))
     pure 0
   | .error reason =>
     (← IO.getStderr).putStrLn ("rejected " ++ reason)

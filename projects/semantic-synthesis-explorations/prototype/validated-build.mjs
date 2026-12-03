@@ -26,11 +26,13 @@ function validateEmitted(input,image,{lean="lean"}={}){
      return {status:"validator-rejected",reason:reason.slice("rejected ".length)};
    return {status:"validator-unavailable",reason:reason||run.stdout.trim()||"unexpected exit"};
  }
- const response=/^validated (0|-?[1-9][0-9]*)$/.exec(run.stdout.trim());
+ const response=/^validated ((?:0|-?[1-9][0-9]*)(?: (?:0|-?[1-9][0-9]*))*)$/.exec(run.stdout.trim());
  if(!response||run.stderr.trim())return {status:"validator-unavailable",reason:"unexpected validator output"};
- const score=response[1];
+ const scores=response[1].split(" ");
+ if(scores.length!==input.specification.floors?.length)
+   return {status:"validator-unavailable",reason:"wrong number of validator scores"};
  // Return the exact image serialized for checking, not a mutable alias.
- return {status:"validated",value:score,image:JSON.parse(request).image};
+ return {status:"validated",...(scores.length===1?{value:scores[0]}:{values:scores}),image:JSON.parse(request).image};
 }
 
 function buildValidated(input,options){
