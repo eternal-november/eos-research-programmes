@@ -34,6 +34,14 @@ The [runtime guard](installed-stream.mjs) checks admissible delivery at the reac
 
 In [the native compact SQLite check](check-table.mjs), the first commit can report uncertainty and the retry cannot. The two commits reuse the same instruction. An injected second uncertain result would pass a bare row lookup, but the guarded stream refuses it and emits no further command. The actual direct SQLite replay still succeeds. The portable file test also builds, checks and streams a compact controller for the existing manufacturing support model.
 
+## Checking a proposed controller without rerunning search
+
+`node portable.mjs accept JOB PROPOSAL > IMAGE` accepts an external data-only proposal in the same `{start, rows}` image representation used by this target. The proposal does not supply a score, premise receipt, policy code, or extra device capabilities. [The original-model checker](verify-installed.mjs) checks authored commands, delivered observations, effects and results, derives the score and binds the exact job. It does not substitute a controller synthesized elsewhere. An accepted image uses the ordinary `check` and `run` paths. The JavaScript API `checkProposedImage(input, proposal)` also supports the registered effect-analysis providers available to ordinary checking.
+
+A missing branch after an admitted report produces a typed continuation demand at the reached instruction, with its observed prefix and the authored continuation's surface choices. These are not certified controls or a guarantee that filling the branch will succeed. Unavailable effect evidence stays uncertified. This is a checker/proposer interface, not an LLM integration, a completeness claim about search, or authorization to treat a modeled transition as physical truth.
+
+`node check-proposed-image.mjs` exercises checked values, continuation demands, effect evidence, stale premises, and accepting and running the same proposed image through the portable interface.
+
 ## Checked transport at a fragment boundary
 
 [`synthesizeFragmentTransport`](fragment-transport.mjs) compares two presented finite fragments at a declared return boundary. It builds a reference image and enumerates native candidates from the authored native source and target, retaining distinct witnesses even when their standalone scores tie. It rechecks original inputs and images for both sides, derives ordered delivered observations and terminal laws per entry, and chooses one native image across all declared entry pairs. The existing [settled operation export](operation.mjs) also consumes this [verified fragment-law producer](fragment-law.mjs), with its narrower return view.
