@@ -95,7 +95,7 @@ if(process.argv.includes("--validated")){
  for(const a of typedMismatch.initial)a.x.audit=true;
  typedMismatch.specification.score[1].push(["field","audit","bool"]);
  const wrongDomain=validateEmitted(typedMismatch,actual.image,options);
- if(wrongDomain.status!=="validator-rejected"||!wrongDomain.reason.includes("non-Boolean cell domain"))
+ if(wrongDomain.status!=="validator-rejected"||!wrongDomain.reason.includes("undeclared Boolean field"))
    throw Error("independent parser hid a conflicting sort on a cell used only by the specification");
  const reordered=structuredClone(described);
  [reordered.specification.procedure.terms[0],reordered.specification.procedure.terms[1]]=
@@ -122,6 +122,36 @@ if(process.argv.includes("--validated")){
    if(decision.status!=="validator-rejected"||!decision.reason.includes("threshold"))
      throw Error("validator ignored a live world or initial-population change");
  }
+
+ const general=structuredClone(described);
+ const world=general.worldDescription;
+ world.sorts.surface=["clear","marked","unassessed"];
+ world.sorts.notification=[0,1,2];
+ world.cells.blemish="surface";
+ world.cells.notified="notification";
+ world.modules.robot.paint.write.blemish="surface";
+ for(const row of world.modules.robot.paint.cases.flatMap(k=>k.outcomes))
+   if(Object.hasOwn(row.patch,"blemish"))row.patch.blemish="clear";
+ world.modules.inspection.read.read.indexed="surface";
+ for(const row of world.modules.inspection.read.cases)row.when.indexed=row.when.indexed?"marked":"clear";
+ world.modules.inspection.read.cases.push({when:{indexed:"unassessed"},outcomes:[{mass:"10",patch:{},label:"bad"}]});
+ const notify=world.modules.dispatch.notify;
+ notify.write.notification="notification";
+ for(const row of notify.cases.flatMap(k=>k.outcomes))if(Object.hasOwn(row.patch,"notification"))row.patch.notification=1;
+ for(const a of general.initial){a.x.blemish=a.x.blemish?"marked":"clear";a.x.notified=0;}
+ const observed=["le",1,["field","notified","int"]];
+ general.specification.accept=["eq",["field","processed","bool"],observed];
+ general.specification.score[1][3]=observed;
+ const generalized=buildValidated(general,options);
+ if(generalized.status!=="validated"||generalized.value!=="1843"||enumerate(generalized.image,null,framed).successes!==1843)
+   throw Error("declared scalar domains or nested typed assertions failed to transfer");
+ const outside=structuredClone(general);outside.initial[0].x.notified=7;
+ if(validateEmitted(outside,generalized.image,options).status!=="validator-rejected")
+   throw Error("initial atom outside the declared finite domain passed");
+ const violated=structuredClone(general);violated.specification.accept=["not",general.specification.accept];
+ const negative=validateEmitted(violated,generalized.image,options);
+ if(negative.status!=="validator-rejected"||!negative.reason.includes("notAccepted"))
+   throw Error("a new source predicate did not constrain the fixed image");
  if(buildValidated(described,{lean:"/nonexistent/semantic-synthesis-validator"}).status!=="validator-unavailable")
    throw Error("build silently bypassed the independent validator");
  console.log(JSON.stringify({independentlyValidated:true,score:actual.value}));
