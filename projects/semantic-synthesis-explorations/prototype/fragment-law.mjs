@@ -6,6 +6,7 @@ import {checkInstalled} from "./verify-installed.mjs";
 // A model-certified terminal cut is not automatically a settled call.
 function deriveInstalledFragment(input,artifact){
  const semantics=input?.semantics;
+ if(Object.hasOwn(input?.worldDescription??{},"parameterContext"))return {status:"unresolved",requires:"open-call law qualified by persistent model context"};
  if(Object.hasOwn(input?.target??{},"eventProtocol"))return {status:"unresolved",requires:"fragment law preserving offer authority"};
  if(!["support","weighted"].includes(semantics))
    return {status:"unresolved",requires:"finite fragment interpretation"};

@@ -66,6 +66,14 @@ The installed stream emits `{status:"offer", address, events, step}`, not a choi
 
 `node check-offer-target.mjs` checks the interface, including autonomous report branches, silent noncompletion, intermediate invariants, and refusal to install an image that omits an admitted report.
 
+## Partial world laws with an admitted model context
+
+The [finite parameter elaborator](world-parameters.mjs) allows deterministic law arguments to refer to a declared world parameter instead of giving a literal. The context declares finite sorts and either an explicit joint list of admitted bindings or `"all"`. A binding is used throughout the run. It is not sampled, reselected at each command, or exposed to the controller. This profile explicitly requires the same supplied initial population in each completion of the model description; that is a model premise, not an inference about a device.
+
+The compiler derives one controller across the admitted completions and checks the authored guarantee in every completion and original scenario. It can branch on actual delivered observations, not on a completion number. The checker re-elaborates the original context and separates scenario floors instead of averaging them. A report mapping that hides the necessary distinction can make a shared policy unavailable even when each completed world alone has a valid policy. Receipts bind the joint admissible list and initial population; a revised context requires checking again.
+
+`node check-world-parameters.mjs` checks the elaboration, common controller, runtime observations, rebinding refusal, and portable weighted build/check path. The finite profile covers declared deterministic-law arguments with a common command interface, not arbitrary missing dynamics, automatic identification, or proof reuse after a revision. See also [Multi-Environment Markov Decision Processes](https://arxiv.org/abs/1405.4733) for the underlying fixed-but-unknown environment distinction.
+
 ## Supplied world composition
 
 [World assembly](world.mjs) binds local reading and writing ports to explicit shared cells and interprets declared synchronous commands. Every participant reads the same pre-state; only declared local writes are applied. Conflicting writers and missing bindings stay unresolved. A command with multiple participants must declare its coupling; it is not inferred from their separate marginals. Support products and probability products use distinct interpretations. The synchronization presentation borrows from [JANI](https://www.stormchecker.org/files/BDHHJT17.pdf); this prototype is not a JANI importer.

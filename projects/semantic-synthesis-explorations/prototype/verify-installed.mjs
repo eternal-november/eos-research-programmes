@@ -9,6 +9,7 @@ import {elaborateResponses} from "./response-monitor.mjs";
 import {eventContinuation} from "./event-pullback.mjs";
 import {deriveWorldView} from "./world-view.mjs";
 import {prepareOfferInteraction,UnjustifiedInteraction} from "./offer-target.mjs";
+import {elaborateWorldFamily,indexWorldFamily} from "./world-parameters.mjs";
 import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
 function inputIsClosedOfferWorld(raw){
@@ -21,7 +22,7 @@ function inputIsClosedOfferWorld(raw){
 function manifest(raw) {
  if(Object.hasOwn(raw.specification??{},"conditionalFloors"))
    return {status:"unresolved",holes:[{requires:{sort:"checked weighted prefix for conditional floors"}}]};
- let suppliedWorld, wiring;
+ let suppliedWorld,wiring,family,familyReceipt;
  if(Object.hasOwn(raw.target??{},"rowSemantics")&&raw.target.rowSemantics!==undefined&&
     (raw.target.rowSemantics!=="admitted-delivery"||raw.semantics!=="support"||!["exact","outer"].includes(raw.interpretation)))
    return {status:"invalid-target",reason:"admitted-delivery rows require a support interpretation"};
@@ -29,13 +30,27 @@ function manifest(raw) {
    if(Object.hasOwn(raw,"world"))return {status:"invalid-world",reason:"world supplied twice"};
    suppliedWorld=structuredClone(raw.worldDescription);
    if(raw.semantics!==suppliedWorld?.semantics)return {status:"invalid-world",reason:"different world interpretation"};
-   const lowered=elaborateWorldTables(suppliedWorld,raw.worldProviders);
+   const expanded=elaborateWorldFamily(suppliedWorld,raw.worldProviders);
+   if(!["ordinary","elaborated-family"].includes(expanded.status))return expanded;
+   if(expanded.status==="elaborated-family")family=expanded;
+   const lowered=family?family.worlds[0]:elaborateWorldTables(suppliedWorld,raw.worldProviders);
    if(lowered.status!=="checked")return lowered;
    wiring=lowered.wiring;
    raw={...raw,world:lowered.world};
  }
  let typed=elaborateSpecification(raw);
  if(typed.status!=="checked")return typed;
+ if(family){
+   if(!typed.assertion||Object.hasOwn(raw.target??{},"eventProtocol"))
+     return {status:"unresolved",holes:[{requires:{sort:"authored specification and common command interface for world family"}}]};
+   const floors=typed.input.doctrine.floors, groups=floors.length;
+   const indexed=indexWorldFamily(family,typed.input.initial,groups);
+   if(indexed.status!=="indexed")return indexed;
+   familyReceipt={bindings:family.bindings,groupsPerBinding:groups,
+     authoredFloors:floors.map(String),initial:typed.input.initial.map(z=>({x:structuredClone(z.x),g:z.g,w:String(z.w)}))};
+   typed={...typed,input:{...typed.input,initial:indexed.initial,world:indexed.world,
+      doctrine:{...typed.input.doctrine,floors:family.bindings.flatMap(()=>floors)}}};
+ }
  let nativeEvents;
  if(Object.hasOwn(raw.target??{},"eventProtocol")){
    if(!inputIsClosedOfferWorld(raw)||!typed.assertion||Object.hasOwn(raw.specification??{},"during")||
@@ -67,6 +82,7 @@ function manifest(raw) {
    deps:Object.fromEntries(positions.map(key=>[key,evidence[key]])),
    ...(typed.assertion?{assertion:typed.assertion}:{}),
    ...(suppliedWorld?{worldDescription:suppliedWorld}:{}),
+   ...(familyReceipt?{worldFamily:familyReceipt}:{}),
    ...(wiring?.length?{wiringCompletion:wiring}:{}),
    ...(checked.rules.length?{transitionObligations:checked.rules}:{}),
    ...(responses.rules.length?{responseObligations:responses.rules}:{})
@@ -74,6 +90,7 @@ function manifest(raw) {
 }
 function synthesisWorldView(meta,raw,options){
  if(options===undefined)return {status:"checked",input:meta.input};
+ if(meta.received.worldFamily)return {status:"unresolved",holes:[{requires:{sort:"a world view qualified across every completion"}}]};
  if(Object.hasOwn(raw.target??{},"eventProtocol"))return {status:"unresolved",holes:[{requires:{sort:"world view preserving microstep offer obligations"}}]};
  if(!Object.hasOwn(raw,"worldDescription")||raw.interpretation!=="exact"||!meta.received.assertion||
     meta.input.edgeRules.length||!Array.isArray(options?.retain))
@@ -289,7 +306,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
 // Only the new specification may vary. World and target are shared premises.
 
 function resumePremises(raw, prior, log, specification, revision){
- if(Object.hasOwn(raw.target??{},"eventProtocol")||!Array.isArray(log)||typeof revision!=="string"||!revision||
+ if(Object.hasOwn(raw.worldDescription??{},"parameterContext")||Object.hasOwn(raw.target??{},"eventProtocol")||!Array.isArray(log)||typeof revision!=="string"||!revision||
     !["support","weighted"].includes(raw.semantics)||raw.interpretation!=="exact")
    return {status:"outside-continuation-profile"};
  const weighted=raw.semantics==="weighted";
