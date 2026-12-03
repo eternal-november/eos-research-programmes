@@ -1,6 +1,7 @@
 import {assemble} from "./world.mjs";
-import {batteryFixture,parameters,runODE,minimumVoltage} from "./battery.mjs";
+import {batteryFixture,batteryPresentation,parameters,runODE,minimumVoltage} from "./battery.mjs";
 import {buildChecked,checkInstalled} from "./verify-installed.mjs";
+import {buildValidated} from "./validated-build.mjs";
 const load=1.9;
 const {source,doctrine,...plant}=batteryFixture(load,{checkLegacyFloor:false});
 const commands=plant.target.ports.map(p=>p.op);
@@ -87,3 +88,36 @@ if(alias.status!=="checked"||row?.operation!=="outer"||row.at[0]!==7)
 const duplicate=assembled([["A","local"],["B","local"]]);
 if(duplicate.status!=="unresolved"||!duplicate.holes.some(h=>h.sort==="unique effect-bound producer"))
  throw Error("independent producers were treated as a joint bound");
+
+ 
+// Feed a JSON world to the same build entry as the manufacturing tables.
+// The packs use registered laws; the duty component uses finite rows.
+const presented=batteryPresentation(load,{checkLegacyFloor:false});
+const {world:_installed,...sameSource}=standard;
+const portable={...sameSource,worldDescription:JSON.parse(JSON.stringify(presented.worldDescription)),
+ worldProviders:presented.worldProviders};
+const linked=buildChecked(portable);
+if(linked.status!=="emitted"||checkInstalled(portable,linked).status!=="verified-relative-to-premises"||
+ JSON.stringify(linked.image)!==JSON.stringify(built.image))
+ throw Error("mixed presented world did not produce the independently replayed controller");
+const missingProviders=new Map(presented.worldProviders);
+missingProviders.delete("thevenin:B:strongB");
+const missingPrimitive=buildChecked({...portable,worldProviders:missingProviders});
+const revisedWorld=structuredClone(portable.worldDescription);
+revisedWorld.modules.B.strongB.provider.revision+=":different";
+const changedPrimitive=buildChecked({...portable,worldDescription:revisedWorld});
+for(const outcome of [missingPrimitive,changedPrimitive])
+ if(outcome.status!=="unresolved"||!outcome.holes.some(h=>h.sort==="primitive implementation"&&h.module==="B"&&h.op==="strongB"))
+  throw Error("missing provider or changed revision did not leave a typed world obligation");
+
+const linkedLower={...portable,specification:lower.specification};
+const linkedEasy=buildChecked(linkedLower);
+if(linkedEasy.status!=="emitted"||checkInstalled(linkedLower,linkedEasy).status!=="verified-relative-to-premises"||
+   JSON.stringify(linkedEasy.image)!==JSON.stringify(easy.image)||JSON.stringify(linkedEasy.image)===JSON.stringify(linked.image))
+ throw Error("registered provider path ignored a changed source requirement");
+const mismatchedProviders=new Map(presented.worldProviders);
+const wrongSignature=mismatchedProviders.get("thevenin:B:strongB");
+mismatchedProviders.set("thevenin:B:strongB",{...wrongSignature,read:{...wrongSignature.read,q:"closed-real-interval"}});
+if(buildChecked({...portable,worldProviders:mismatchedProviders}).status!=="invalid-world"||
+   buildValidated(portable).status!=="outside-validator-profile")
+ throw Error("provider declaration crossed an unsupported interface");

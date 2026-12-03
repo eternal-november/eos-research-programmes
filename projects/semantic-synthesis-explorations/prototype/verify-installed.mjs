@@ -2,7 +2,7 @@
 import {generate,prepareTarget,UnsupportedObjective,checkObjective,terminalContribution} from "./core.mjs";
 import {composeTarget,compileForTarget} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
-import {elaborateWorldTables} from "./world-tables.mjs";
+import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 
 // This records the supplied model premises. It neither certifies that the
@@ -13,7 +13,7 @@ function manifest(raw) {
    if(Object.hasOwn(raw,"world"))return {status:"invalid-world",reason:"world supplied twice"};
    suppliedWorld=structuredClone(raw.worldDescription);
    if(raw.semantics!==suppliedWorld?.semantics)return {status:"invalid-world",reason:"different world interpretation"};
-   const lowered=elaborateWorldTables(suppliedWorld);
+   const lowered=elaborateWorldTables(suppliedWorld,raw.worldProviders);
    if(lowered.status!=="checked")return lowered;
    raw={...raw,world:lowered.world};
  }
@@ -44,7 +44,7 @@ function buildChecked(input){
  const meta=manifest(input);
  if(meta.status!=="checked")return meta;
  let built;
- try{built=compileForTarget(meta.input);}catch(e){if(e instanceof MissingStateValue)return e.result();throw e;}
+ try{built=compileForTarget(meta.input);}catch(e){if(e instanceof MissingStateValue||e instanceof TableError)return e.result();throw e;}
  if(built.status!=="emitted")return built;
  return {status:"emitted",image:built.program,reasoning:built.reasoning,receipt:meta.received,claimed:built.plan.value.map(String)};
 }
