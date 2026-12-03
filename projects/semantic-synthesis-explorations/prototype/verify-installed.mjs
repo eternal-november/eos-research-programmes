@@ -78,16 +78,16 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
    }
    if(e.kind!=="event"||row.done||row.port!==ports.resolved[e.name]||!row.exits)return null;
    const cases=new Map();
-   for(const {state:z,entry} of B){
+   for(const {state:z,entry,remaining} of B){
      const p=W.ops[e.name](takeEdge(z).state);
      if(!Array.isArray(p)||!p.length||p.some(([label,s])=>typeof label!=="string"||!pure(s)||s.g!==z.g))return null;
      if(input.semantics==="weighted"?p.reduce((v,[,s])=>v+s.w,0n)!==z.w:
         input.semantics!=="support"||p.some(([,s])=>s.w!==z.w))return null;
      for(const [label,s] of p){if(s.w===0n)continue;
-       const edge=takeEdge(s), failure=checkEdgeRules(e.obligations,edge.evidence,z,edge.state);
-       if(failure){unsatisfied=failure;return null;}
+       const edge=takeEdge(s), next=checkEdgeRules(e.obligations,edge.evidence,z,edge.state,remaining);
+       if(next.status){unsatisfied=next;return null;}
        if(!cases.has(label))cases.set(label,[]);
-       cases.get(label).push({state:edge.state,entry});
+       cases.get(label).push({state:edge.state,entry,remaining:next.remaining});
      }
    }
    if(cases.size!==Object.keys(row.exits).length)return null;
@@ -101,7 +101,7 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
    return {value,calls};
  }
  let proof;
- try{proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry})),image.start,0);}catch(e){return e instanceof MissingStateValue?e.result():{status:"invalid-evidence"};}
+ try{proof=verify(meta.reasoning.root,Z.map((state,entry)=>({state,entry,remaining:meta.reasoning.budgets??[]})),image.start,0);}catch(e){return e instanceof MissingStateValue?e.result():{status:"invalid-evidence"};}
  if(proof===null)return unsatisfied?{status:"uncertified",blocked:[unsatisfied]}:{status:"invalid-image"};
  const values=proof.value;
  if(values.some((x,i)=>x<doc.floors[i]))return {status:"threshold-failed",value:values.map(String)};
