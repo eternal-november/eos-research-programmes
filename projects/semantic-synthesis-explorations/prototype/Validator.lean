@@ -236,21 +236,44 @@ def jitem (j : Json) (key : String) : Decode Json := j.getObjVal? key
 def jtext (j : Json) (key : String) : Decode String := (jitem j key).bind Json.getStr?
 def jarray (j : Json) : Decode (List Json) := j.getArr?.map Array.toList
 def jentries (j : Json) : Decode (List (String × Json)) := j.getObj?.map fun v => v.toList
-def positive (n : Nat) : Bool := n > 0
 def need (p : Bool) (why : String) : Decode Unit := if p then pure () else throw why
 def byName (xs : List (String × α)) (k : String) : Option α :=
   xs.findSome? fun (name, v) => if name == k then some v else none
-def parseWeight (j : Json) : Decode Nat := do
-  let source ← j.getStr?
-  let some w := source.toNat? | throw "nondecimal mass"
-  need (toString w == source) "noncanonical mass"
-  pure w
-def stateOf (j : Json) : Decode State := do
-  (← jentries j).mapM fun (name, v) => return (name, ← v.getBool?)
-def setFields (s patch : State) : State :=
-  s.map fun (k, v) => (k, (byName patch k).getD v)
+private def parsed {α : Type} (x : Decode α) : Decode {a // x = .ok a} :=
+  match x with
+  | .error msg => .error msg
+  | .ok a => .ok ⟨a,rfl⟩
+
+def RawStateDenotes (j : Json) (s : State) : Prop :=
+  ∃ rows : List ((String × Json) × (String × Bool)),
+   jentries j = .ok (rows.map Prod.fst) ∧ s = rows.map Prod.snd ∧
+   ∀ r ∈ rows, r.1.1 = r.2.1 ∧ r.1.2.getBool? = .ok r.2.2
+
+def stateOf (j : Json) : Decode {s // RawStateDenotes j s} := do
+  let entries ← parsed (jentries j)
+  let fields ← collect (R := fun (p : String × Json) (q : String × Bool) =>
+    p.1 = q.1 ∧ p.2.getBool? = .ok q.2) entries.val fun (name,v) => do
+    let b ← parsed v.getBool?
+    pure ⟨(name,b.val),rfl,b.property⟩
+  pure ⟨fields.val.map Prod.snd,⟨fields.val,by rw [fields.property.1]; exact entries.property,rfl,fields.property.2⟩⟩
+
 def sameNames (a b : List String) : Bool := a.length == b.length && a.all b.contains
 def distinctNames (a : List String) : Bool := a.eraseDups.length == a.length
+
+def WeightDenotes (j : Json) (n : Nat) : Prop :=
+  j.getStr? = .ok (toString n) ∧ (toString n).toNat? = some n
+
+def checkedWeight (j : Json) : Decode {n // WeightDenotes j n} := do
+  let word ← parsed j.getStr?
+  match natural : word.val.toNat? with
+  | some n =>
+    if canonical : toString n = word.val then
+      pure ⟨n, by simp only [WeightDenotes,canonical]; exact ⟨word.property,natural⟩⟩
+    else throw "noncanonical mass"
+  | none => throw "nondecimal mass"
+
+def setFields (s patch : State) : State :=
+  s.map fun (k, v) => (k, (byName patch k).getD v)
 
 structure ComponentStep where
   scale : Nat
@@ -260,6 +283,8 @@ structure ComponentStep where
   cases : List (State × Option (List Outcome))
   deriving Repr
 
+-- Denotation of a checked table: select an argument by the declared read
+-- connections, choose its row, and patch only the wired local writes.
 def oneStep (op : ComponentStep) (s : State) : Option Kernel := do
   let input ← op.boundReads.mapM fun (field, cell) =>
     (byName s cell).map fun b => (field, b)
@@ -267,75 +292,217 @@ def oneStep (op : ComponentStep) (s : State) : Option Kernel := do
   pure { denominator := op.scale, outcomes := rows.map fun result =>
     { result with state := setFields s result.state } }
 
-def checkBooleanDomain (sorts kind : Json) : Decode Unit := do
-  let sortName ← kind.getStr?
-  let domain ← (jitem sorts sortName).bind jarray
-  need ((domain == [Json.bool false,Json.bool true])||(domain == [Json.bool true,Json.bool false])) "non-Boolean cell domain"
+def BooleanDomain (sorts kind : Json) : Prop :=
+  ∃ name, kind.getStr? = .ok name ∧
+    ((jitem sorts name).bind jarray = .ok [Json.bool false,Json.bool true] ∨
+     (jitem sorts name).bind jarray = .ok [Json.bool true,Json.bool false])
 
-def parseOp (sorts : Json) (cells : List (String × Json))
-    (modules wiring syn : Json) : Decode ComponentStep := do
-  let [one] ← (jitem syn "with").bind jarray | throw "singleton command required"
-  let [c,t] ← jarray one | throw "component reference"
-  let component ← c.getStr?
-  let command ← t.getStr?
-  let componentDef ← jitem modules component
-  let entry ← jitem componentDef command
-  let bind ← jitem wiring component
-  let provider ← jitem syn "report"
-  need (provider == Json.null || provider == Json.str component) "report must come from the command component"
-  let slot := fun key => (jitem entry key).bind jentries
-  let reads ← slot "read"
-  let writes ← slot "write"
-  let bindSlots := fun (slots : List (String × Json)) => slots.mapM fun (name, kind) => do
-    checkBooleanDomain sorts kind
-    let bound ← jtext bind name
-    need (byName cells bound == some kind) "ill-sorted binding"
-    pure (name,bound)
-  let boundReads ← bindSlots reads
-  let boundWrites ← bindSlots writes
-  need (distinctNames (boundWrites.map Prod.snd)) "conflicting writes"
-  let scale ← (jitem entry "scale").bind parseWeight
-  need (positive scale) "zero scale"
-  let cases ← (← (jitem entry "cases").bind jarray).mapM fun clause => do
-    let args ← (jitem clause "when").bind stateOf
-    need (sameNames (args.map Prod.fst) (reads.map Prod.fst)) "malformed argument row"
-    let flag ← match jitem clause "disabled" with
-      | .ok f => f.getBool?
-      | .error _ => pure false
-    if flag then
-      need ((jitem clause "outcomes").isOk == false) "disabled case has outcomes"
-      pure (args,none)
-    else
-      let rows ← (← (jitem clause "outcomes").bind jarray).mapM fun data => do
-        let prototype ← (jitem data "patch").bind stateOf
-        let mass ← (jitem data "mass").bind parseWeight
-        let raw ← jtext data "label"
-        let patch ← prototype.mapM fun (localName, value) => do
-          let some cell := byName boundWrites localName | throw "write outside interface"
-          pure (cell,value)
-        pure ({state:=patch, report:=if provider == Json.null then "ack" else raw,mass}:Outcome)
-      need ((rows.foldl (fun a r => a+r.mass) 0) == scale) "unbalanced table"
-      pure (args,some rows)
-  need (cases.length == 2 ^ reads.length && (cases.map Prod.fst).eraseDups.length == cases.length)
-    "incomplete or duplicate cases"
-  pure {scale,boundReads,boundWrites,reads:=reads.map Prod.fst,cases}
+def checkBooleanDomain (sorts kind : Json) : Decode (Subtype (fun (_ : Unit) => BooleanDomain sorts kind)) := do
+  let name ← parsed kind.getStr?
+  match h : (jitem sorts name.val).bind jarray with
+  | .ok [Json.bool false,Json.bool true] => pure ⟨(),name.val,name.property,Or.inl h⟩
+  | .ok [Json.bool true,Json.bool false] => pure ⟨(),name.val,name.property,Or.inr h⟩
+  | _ => throw "non-Boolean cell domain"
 
-def parseWorld (j : Json) : Decode (World × List String) := do
-  need ((← jtext j "semantics") == "weighted") "weighted world required"
-  let sorts ← jitem j "sorts"
-  let cells ← (jitem j "cells").bind jentries
-  for (_, kind) in cells do
-    checkBooleanDomain sorts kind
-  let modules ← jitem j "modules"
-  let wiring ← jitem j "bind"
-  let commands ← (← (jitem j "sync").bind jentries).mapM fun (name, syn) => do
-    return (name, ← parseOp sorts cells modules wiring syn)
-  pure ((fun s name => (byName commands name).bind fun defn => oneStep defn s),cells.map Prod.fst)
+def BindingDenotes (sorts : Json) (cells : List (String × Json)) (bind : Json)
+    (raw : String × Json) (decoded : String × String) : Prop :=
+  raw.1 = decoded.1 ∧ BooleanDomain sorts raw.2 ∧
+  jtext bind raw.1 = .ok decoded.2 ∧
+  ∃ declared, byName cells decoded.2 = some declared ∧ declared.getStr?.toOption = raw.2.getStr?.toOption
 
-private def parsed {α : Type} (x : Decode α) : Decode {a // x = .ok a} :=
-  match x with
-  | .error msg => .error msg
-  | .ok a => .ok ⟨a,rfl⟩
+def InterfaceDenotes (sorts : Json) (cells : List (String × Json)) (bind op : Json)
+    (role : String) (decoded : List (String × String)) : Prop :=
+  ∃ rows : List ((String × Json) × (String × String)),
+    (jitem op role).bind jentries = .ok (rows.map Prod.fst) ∧ decoded = rows.map Prod.snd ∧
+    ∀ p ∈ rows, BindingDenotes sorts cells bind p.1 p.2
+
+def parseInterface (sorts : Json) (cells : List (String × Json)) (bind op : Json)
+    (role : String) : Decode {links // InterfaceDenotes sorts cells bind op role links} := do
+  let slots ← parsed ((jitem op role).bind jentries)
+  let checked ← collect (R := BindingDenotes sorts cells bind) slots.val fun (name, kind) => do
+    let domain ← checkBooleanDomain sorts kind
+    let link ← parsed (jtext bind name)
+    match binding : byName cells link.val with
+    | some actual =>
+      if same : actual.getStr?.toOption = kind.getStr?.toOption then
+        pure ⟨(name,link.val),rfl,domain.property,link.property,actual,binding,same⟩
+      else throw "ill-sorted binding"
+    | none => throw "undeclared cell binding"
+  pure ⟨checked.val.map Prod.snd,checked.val,by rw [checked.property.1]; exact slots.property,
+    rfl,checked.property.2⟩
+
+def PatchDenotes (wiring : List (String × String)) (j : Json) (patch : State) : Prop :=
+  ∃ src : State, RawStateDenotes j src ∧
+    src.mapM (fun p => (byName wiring p.1).map fun cell => (cell,p.2)) = some patch
+
+def parsePatch (wiring : List (String × String)) (j : Json) :
+    Decode {q // PatchDenotes wiring j q} := do
+  let src ← stateOf j
+  match h : src.val.mapM (fun p => (byName wiring p.1).map fun cell => (cell,p.2)) with
+  | some resolved => pure ⟨resolved,src.val,src.property,h⟩
+  | none => throw "write outside interface"
+
+def OutcomeDenotes (wiring : List (String × String)) (provider : Json)
+    (j : Json) (row : Outcome) : Prop :=
+  (∃ patch, jitem j "patch" = .ok patch ∧ PatchDenotes wiring patch row.state) ∧
+  (∃ mass, jitem j "mass" = .ok mass ∧ WeightDenotes mass row.mass) ∧
+  ∃ label, jtext j "label" = .ok label ∧ row.report = (if provider == Json.null then "ack" else label)
+
+def parseOutcome (wiring : List (String × String)) (provider j : Json) :
+    Decode {row // OutcomeDenotes wiring provider j row} := do
+  let patchSyntax ← parsed (jitem j "patch")
+  let patch ← parsePatch wiring patchSyntax.val
+  let massSyntax ← parsed (jitem j "mass")
+  let mass ← checkedWeight massSyntax.val
+  let label ← parsed (jtext j "label")
+  pure ⟨{state:=patch.val,report:=if provider == Json.null then "ack" else label.val,mass:=mass.val},
+    ⟨patchSyntax.val,patchSyntax.property,patch.property⟩,
+    ⟨massSyntax.val,massSyntax.property,mass.property⟩,⟨label.val,label.property,rfl⟩⟩
+
+def CaseDenotes (r : List String) (w : List (String × String)) (p : Json) (scale : Nat)
+    (j : Json) (entry : State × Option (List Outcome)) : Prop :=
+  (∃ args, jitem j "when" = .ok args ∧ RawStateDenotes args entry.1) ∧
+  sameNames (entry.1.map Prod.fst) r = true ∧
+  (((jitem j "disabled").bind Json.getBool? = .ok true ∧
+    (jitem j "outcomes").isOk = false ∧ entry.2 = none) ∨
+   (((jitem j "disabled").isOk = false ∨ (jitem j "disabled").bind Json.getBool? = .ok false) ∧
+    ∃ rows : List (Json × Outcome),
+     (jitem j "outcomes").bind jarray = .ok (rows.map Prod.fst) ∧
+     entry.2 = some (rows.map Prod.snd) ∧ ((rows.map Prod.snd).foldl (fun a o => a+o.mass) 0) = scale ∧
+     ∀ p' ∈ rows, OutcomeDenotes w p p'.1 p'.2))
+
+def parseLiveCase (r : List String) (w : List (String × String)) (p : Json) (scale : Nat)
+    (j : Json) (args : State)
+    (hargs : ∃ a, jitem j "when" = .ok a ∧ RawStateDenotes a args)
+    (okNames : sameNames (args.map Prod.fst) r = true)
+    (live : (jitem j "disabled").isOk = false ∨ (jitem j "disabled").bind Json.getBool? = .ok false) :
+    Decode {row // CaseDenotes r w p scale j row} := do
+  let data ← parsed ((jitem j "outcomes").bind jarray)
+  let rows ← collect (R := OutcomeDenotes w p) data.val (parseOutcome w p)
+  let outs := rows.val.map Prod.snd
+  if norm : (outs.foldl (fun a o => a+o.mass) 0) = scale then
+    pure ⟨(args,some outs),hargs,okNames,
+      Or.inr ⟨live,rows.val,by rw [rows.property.1]; exact data.property,rfl,norm,rows.property.2⟩⟩
+  else throw "unbalanced table"
+
+def parseCase (r : List String) (w : List (String × String)) (p : Json) (scale : Nat)
+    (j : Json) : Decode {row // CaseDenotes r w p scale j row} := do
+  let argsJson ← parsed (jitem j "when")
+  let args ← stateOf argsJson.val
+  let hargs : ∃ a, jitem j "when" = .ok a ∧ RawStateDenotes a args.val :=
+    ⟨argsJson.val,argsJson.property,args.property⟩
+  if okNames : sameNames (args.val.map Prod.fst) r = true then
+    match rawFlag : jitem j "disabled" with
+    | .error _ => parseLiveCase r w p scale j args.val hargs okNames (Or.inl (by rw [rawFlag]; rfl))
+    | .ok value =>
+      match parsedFlag : value.getBool? with
+      | .ok true =>
+        if noOutcomes : (jitem j "outcomes").isOk = false then
+          pure ⟨(args.val,none),hargs,okNames,
+            Or.inl ⟨by simpa [rawFlag,Except.bind] using parsedFlag,noOutcomes,rfl⟩⟩
+        else throw "disabled case has outcomes"
+      | .ok false =>
+        have hl : (jitem j "disabled").bind Json.getBool? = .ok false := by
+          simpa [rawFlag,Except.bind] using parsedFlag
+        parseLiveCase r w p scale j args.val hargs okNames (Or.inr hl)
+      | .error _ => throw "invalid disabled flag"
+  else throw "malformed argument row"
+
+def OpDenotes (sorts : Json) (cells : List (String × Json))
+    (modules wiring syn : Json) (out : ComponentStep) : Prop :=
+  ∃ (component localCmd : String) (bind entry provider scaleJson : Json) (cases : List (Json × (State × Option (List Outcome)))),
+    ∃ wire,
+    (jitem syn "with").bind jarray = .ok [wire] ∧
+    jarray wire = .ok [Json.str component,Json.str localCmd] ∧
+    (jitem modules component).bind (fun j => jitem j localCmd) = .ok entry ∧
+    jitem wiring component = .ok bind ∧
+    jitem syn "report" = .ok provider ∧ (provider = Json.null ∨ provider = Json.str component) ∧
+    InterfaceDenotes sorts cells bind entry "read" out.boundReads ∧
+    InterfaceDenotes sorts cells bind entry "write" out.boundWrites ∧
+    out.reads = out.boundReads.map Prod.fst ∧
+    distinctNames (out.boundWrites.map Prod.snd) = true ∧
+    jitem entry "scale" = .ok scaleJson ∧ WeightDenotes scaleJson out.scale ∧ out.scale > 0 ∧
+    (jitem entry "cases").bind jarray = .ok (cases.map Prod.fst) ∧ out.cases = cases.map Prod.snd ∧
+    out.cases.length = 2 ^ out.reads.length ∧ (out.cases.map Prod.fst).eraseDups.length = out.cases.length ∧
+    ∀ r ∈ cases, CaseDenotes out.reads out.boundWrites provider out.scale r.1 r.2
+
+def parseOp (sorts : Json) (cells : List (String × Json)) (modules wiring syn : Json) :
+    Decode {step // OpDenotes sorts cells modules wiring syn step} := do
+  match hw : (jitem syn "with").bind jarray with
+  | .ok [wire] =>
+    match hd : jarray wire with
+    | .ok [Json.str component,Json.str localCmd] =>
+      let entry ← parsed ((jitem modules component).bind (fun j => jitem j localCmd))
+      let bind ← parsed (jitem wiring component)
+      let provider ← parsed (jitem syn "report")
+      let reportKind ← match hp : provider.val with
+        | Json.null => pure (⟨(),Or.inl hp⟩ : {u : Unit // provider.val = Json.null ∨ provider.val = Json.str component})
+        | Json.str label =>
+          if same : label = component then
+            pure (⟨(),Or.inr (by simpa [same] using hp)⟩ :
+              {u : Unit // provider.val = Json.null ∨ provider.val = Json.str component})
+          else throw "report must come from the command component"
+        | _ => throw "invalid report provider"
+      let r ← parseInterface sorts cells bind.val entry.val "read"
+      let w ← parseInterface sorts cells bind.val entry.val "write"
+      if writable : distinctNames (w.val.map Prod.snd) = true then
+        let n ← parsed (jitem entry.val "scale")
+        let scale ← checkedWeight n.val
+        if positive : scale.val > 0 then
+          let cases ← parsed ((jitem entry.val "cases").bind jarray)
+          let reads := r.val.map Prod.fst
+          let pairs ← collect (R := CaseDenotes reads w.val provider.val scale.val) cases.val
+            (parseCase reads w.val provider.val scale.val)
+          let loaded := pairs.val.map Prod.snd
+          if total : loaded.length = 2 ^ reads.length ∧ (loaded.map Prod.fst).eraseDups.length = loaded.length then
+            pure ⟨{scale:=scale.val,boundReads:=r.val,boundWrites:=w.val,reads,cases:=loaded}, by
+              refine ⟨component,localCmd,bind.val,entry.val,provider.val,n.val,pairs.val,wire,
+                hw,hd,entry.property,bind.property,provider.property,reportKind.property,r.property,w.property,rfl,
+                writable,n.property,scale.property,positive,?_,rfl,total.1,total.2,pairs.property.2⟩
+              rw [pairs.property.1]; exact cases.property⟩
+          else throw "incomplete or duplicate cases"
+        else throw "zero scale"
+      else throw "conflicting writes"
+    | _ => throw "component reference"
+  | _ => throw "singleton command required"
+
+def WorldDenotes (j : Json) (value : World × List String) : Prop :=
+  ∃ (sorts modules wiring : Json) (cells : List (String × Json))
+    (commands : List ((String × Json) × (String × ComponentStep))),
+    jtext j "semantics" = .ok "weighted" ∧ jitem j "sorts" = .ok sorts ∧
+    jitem j "modules" = .ok modules ∧ jitem j "bind" = .ok wiring ∧
+    (jitem j "cells").bind jentries = .ok cells ∧ value.2 = cells.map Prod.fst ∧
+    (∀ v ∈ cells, BooleanDomain sorts v.2) ∧
+    (jitem j "sync").bind jentries = .ok (commands.map Prod.fst) ∧
+    (∀ pair ∈ commands, pair.1.1 = pair.2.1 ∧ OpDenotes sorts cells modules wiring pair.1.2 pair.2.2) ∧
+    ∀ state command, value.1 state command = ((byName (commands.map Prod.snd) command).bind fun step => oneStep step state)
+
+def parseWorld (j : Json) : Decode {w // WorldDenotes j w} := do
+  match hm : jtext j "semantics" with
+  | .ok "weighted" =>
+    let sorts ← parsed (jitem j "sorts")
+    let cells ← parsed ((jitem j "cells").bind jentries)
+    let domains ← collect (R := fun (entry : String × Json) (_ : Unit) => BooleanDomain sorts.val entry.2)
+      cells.val fun (_, kind) => checkBooleanDomain sorts.val kind
+    let modules ← parsed (jitem j "modules")
+    let wiring ← parsed (jitem j "bind")
+    let operations ← parsed ((jitem j "sync").bind jentries)
+    let commands ← collect
+      (R := fun (p : String × Json) (q : String × ComponentStep) =>
+        p.1 = q.1 ∧ OpDenotes sorts.val cells.val modules.val wiring.val p.2 q.2)
+      operations.val fun (name,syn) => do
+        let op ← parseOp sorts.val cells.val modules.val wiring.val syn
+        pure ⟨(name,op.val),rfl,op.property⟩
+    pure ⟨((fun s name => (byName (commands.val.map Prod.snd) name).bind fun defn => oneStep defn s),cells.val.map Prod.fst), by
+      refine ⟨sorts.val,modules.val,wiring.val,cells.val,commands.val,hm,sorts.property,modules.property,wiring.property,
+        cells.property,rfl,?_,?_,commands.property.2,fun _ _ => rfl⟩
+      · intro v hv
+        have belongs : v ∈ domains.val.map Prod.fst := by rwa [domains.property.1]
+        obtain ⟨pair,hpair,heq⟩ := List.mem_map.mp belongs
+        rw [← heq]
+        exact domains.property.2 pair hpair
+      · rw [commands.property.1]; exact operations.property⟩
+  | _ => throw "weighted world required"
 
 def ExitDenotes (raw : String × Json) (decoded : Report × Nat) : Prop :=
   raw.1 = decoded.1 ∧ raw.2.getNat? = .ok decoded.2
@@ -550,37 +717,58 @@ def parseSpec (fields : List String) (j : Json) : Decode {s // SourceDenotes fie
     | _ => throw "only true terminal acceptance in this profile"
   else throw "unsupported specification clause"
 
-def decodeInitial (names : List String) (j : Json) : Decode (List Atom) := do
-  (← jarray j).mapM fun a => do
-    need ((← (jitem a "g").bind Json.getNat?) == 0) "one initial population"
-    let state ← (jitem a "x").bind stateOf
-    need (sameNames (state.map Prod.fst) names) "incomplete initial state"
-    pure {state, mass := ← (jitem a "w").bind parseWeight}
+def AtomDenotes (names : List String) (j : Json) (a : Atom) : Prop :=
+  (jitem j "g").bind Json.getNat? = .ok 0 ∧
+  (∃ source, jitem j "x" = .ok source ∧ RawStateDenotes source a.state) ∧
+  sameNames (a.state.map Prod.fst) names = true ∧
+  ∃ w, jitem j "w" = .ok w ∧ WeightDenotes w a.mass
+
+def InitialDenotes (names : List String) (j : Json) (atoms : List Atom) : Prop :=
+  ∃ rows : List (Json × Atom), jarray j = .ok (rows.map Prod.fst) ∧
+    atoms = rows.map Prod.snd ∧ ∀ p ∈ rows, AtomDenotes names p.1 p.2
+
+def decodeInitial (names : List String) (j : Json) : Decode {xs // InitialDenotes names j xs} := do
+  let population ← parsed (jarray j)
+  let pairs ← collect (R := AtomDenotes names) population.val fun atom => do
+    match hg : (jitem atom "g").bind Json.getNat? with
+    | .ok 0 =>
+      let source ← parsed (jitem atom "x")
+      let state ← stateOf source.val
+      if total : sameNames (state.val.map Prod.fst) names = true then
+        let w ← parsed (jitem atom "w")
+        let mass ← checkedWeight w.val
+        pure ⟨{state:=state.val,mass:=mass.val},hg,⟨source.val,source.property,state.property⟩,
+          total,⟨w.val,w.property,mass.property⟩⟩
+      else throw "incomplete initial state"
+    | _ => throw "one initial population"
+  pure ⟨pairs.val.map Prod.snd,pairs.val,by rw [pairs.property.1]; exact population.property,rfl,pairs.property.2⟩
 
 def RawSourceRealizes (bundle : Json) (value : Int) : Prop :=
   ∃ world names source spec target image initial,
-    (jitem bundle "worldDescription").bind parseWorld = .ok (world,names) ∧
+    (∃ rawWorld, jitem bundle "worldDescription" = .ok rawWorld ∧ WorldDenotes rawWorld (world,names)) ∧
     jitem bundle "specification" = .ok source ∧ SourceDenotes names source spec ∧
     (∃ rawTarget, jitem bundle "target" = .ok rawTarget ∧ TargetDenotes rawTarget target) ∧
     (∃ rawImage, jitem bundle "image" = .ok rawImage ∧ ImageDenotes rawImage image) ∧
-    (jitem bundle "initial").bind (decodeInitial names) = .ok initial ∧
+    (∃ rawInitial, jitem bundle "initial" = .ok rawInitial ∧ InitialDenotes names rawInitial initial) ∧
     Validated world target image spec initial value
 
 def certifyJson (bundle : Json) : Decode {v // RawSourceRealizes bundle v} := do
   need ((← jtext bundle "semantics") == "weighted" && (← jtext bundle "interpretation") == "exact") "exact weighted profile required"
-  let material ← parsed ((jitem bundle "worldDescription").bind parseWorld)
+  let rawWorld ← parsed (jitem bundle "worldDescription")
+  let material ← parseWorld rawWorld.val
   let source ← parsed (jitem bundle "specification")
   let spec ← parseSpec material.val.2 source.val
   let rawTarget ← parsed (jitem bundle "target")
   let target ← parseTarget rawTarget.val
   let rawImage ← parsed (jitem bundle "image")
   let image ← parseImage rawImage.val
-  let initial ← parsed ((jitem bundle "initial").bind (decodeInitial material.val.2))
+  let rawInitial ← parsed (jitem bundle "initial")
+  let initial ← decodeInitial material.val.2 rawInitial.val
   let validated ← (validateCertified material.val.1 target.val image.val spec.val initial.val)
     |>.mapError (fun failure => reprStr failure)
   pure ⟨validated.val, ⟨material.val.1,material.val.2,source.val,spec.val,target.val,image.val,initial.val,
-    material.property,source.property,spec.property,⟨rawTarget.val,rawTarget.property,target.property⟩,
-    ⟨rawImage.val,rawImage.property,image.property⟩,initial.property,validated.property⟩⟩
+    ⟨rawWorld.val,rawWorld.property,material.property⟩,source.property,spec.property,⟨rawTarget.val,rawTarget.property,target.property⟩,
+    ⟨rawImage.val,rawImage.property,image.property⟩,⟨rawInitial.val,rawInitial.property,initial.property⟩,validated.property⟩⟩
 
 def checkJson (bundle : Json) : Decode Int := (certifyJson bundle).map Subtype.val
 

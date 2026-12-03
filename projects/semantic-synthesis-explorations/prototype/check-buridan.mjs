@@ -113,6 +113,15 @@ if(process.argv.includes("--validated")){
    if(decision.status!=="validator-rejected"||!decision.reason.includes("threshold"))
      throw Error("validator ignored the declared target meaning");
  }
+ const wired=structuredClone(described);
+ wired.worldDescription.bind.inspection.indexed="painted";
+ const reweighted=structuredClone(described);
+ reweighted.initial[1].w=1000n;
+ for(const revised of [wired,reweighted]){
+   const decision=validateEmitted(revised,actual.image,options);
+   if(decision.status!=="validator-rejected"||!decision.reason.includes("threshold"))
+     throw Error("validator ignored a live world or initial-population change");
+ }
  if(buildValidated(described,{lean:"/nonexistent/semantic-synthesis-validator"}).status!=="validator-unavailable")
    throw Error("build silently bypassed the independent validator");
  console.log(JSON.stringify({independentlyValidated:true,score:actual.value}));
