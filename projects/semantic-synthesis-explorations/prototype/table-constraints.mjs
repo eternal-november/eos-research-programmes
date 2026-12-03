@@ -21,7 +21,7 @@ function key(x){
  throw new OutsideTableProfile("controller constraints need finite plain state data");
 }
 
-function compileContexts(input,reasoning,commands){
+function compileContexts(input,reasoning,commands,prefix,addresses){
  const {initial,world,doctrine}=input;
  const groups=doctrine.floors.length;
  const names=[null,...commands], ops=new Map(commands.map((v,i)=>[v,i+1]));
@@ -29,20 +29,21 @@ function compileContexts(input,reasoning,commands){
  const holes=new Map(), blockedBounds=new Map();
  function remember(map, item){map.set(JSON.stringify(item),item);}
 
- function put(e,state,remaining){
+ function put(e,state,remaining,point){
+   if(point?.cut)point=null;
    if(!intern.has(e))intern.set(e,new Map());
-   const byState=intern.get(e), k=key([state,remaining]);
+   const byState=intern.get(e), k=key([state,remaining,point?.id??null]);
    if(!byState.has(k)){
      if(contexts.length>=5000)throw new OutsideTableProfile("forward context limit");
      byState.set(k,contexts.length);
-     contexts.push({e,state,remaining,options:new Map()});
+     contexts.push({e,state,remaining,point,options:new Map()});
    }
    return byState.get(k);
  }
  const valid=z=>finiteAtom(z,groups)&&z.w>0n;
  if(!initial.length||!initial.every(valid))throw new OutsideTableProfile("invalid initial support");
  for(const z of initial){
-   const id=put(reasoning.root,z,reasoning.budgets??[]);
+   const id=put(reasoning.root,z,reasoning.budgets??[],prefix);
    entries.push(id);
  }
  function candidates(e){
@@ -50,14 +51,15 @@ function compileContexts(input,reasoning,commands){
    return [e];
  }
  for(const ctx of contexts){
-   const {e,state,remaining,options}=ctx;
+   const {e,state,remaining,point,options}=ctx;
    if(reasoning.initialGuard&&!reasoning.initialGuard.holds(state.x))continue;
    const selected=new Map();
    for(const branch of candidates(e)){
      if(branch.kind==="terminal"){
-       if(acceptsTerminal(doctrine,state)&&doctrine.score(state.x)===0n)options.set(0,[]);
+       if((!point||point.row.done===true)&&acceptsTerminal(doctrine,state)&&doctrine.score(state.x)===0n)options.set(0,[]);
        continue;
      }
+     if(point&&(point.row.done===true||addresses[branch.name]!==point.row.port))continue;
      const op=ops.get(branch.name);
      if(!op)throw new OutsideTableProfile("undeclared command");
      if(selected.has(op)){
@@ -84,6 +86,7 @@ function compileContexts(input,reasoning,commands){
      for(const [report,z] of moves){
        if(typeof report!=="string"||!valid(z)||z.w!==state.w||z.g!==state.g)
          throw new OutsideTableProfile("ill-formed support outcome");
+       if(point&&!point.next.has(report)){blocked=true;break;}
        const step=takeEdge(z);
        if(branch.cutGuard&&!branch.cutGuard.holds(step.state.x)){blocked=true;break;}
        const check=checkEdgeRules(branch.obligations,step.evidence,state,step.state,remaining);
@@ -96,11 +99,11 @@ function compileContexts(input,reasoning,commands){
      }
      if(!blocked)options.set(op,edges.map(([report,z,budget,next])=>{
        if(!labels.has(report))labels.set(report,labels.size);
-       return [labels.get(report),put(next,z,budget)];
+       return [labels.get(report),put(next,z,budget,point?.next.get(report))];
      }));
    }
  }
- return {contexts,entries,names,labels,holes:[...holes.values()],blockedBounds:[...blockedBounds.values()]};
+ return {contexts,entries,names,labels,prefix:!!prefix,holes:[...holes.values()],blockedBounds:[...blockedBounds.values()]};
 }
 
 // Refine by the labeled successor sets of the elaborated support
@@ -141,9 +144,10 @@ function coarsenSupportGraph(graph){
  }
 }
 
-function boundedTableQuery(graph,K){
+function boundedTableQuery(graph,K,retained=new Map()){
  const decl=[], checks=[], wanted=[];
  const act=p=>"a_"+p, next=(p,label)=>"d_"+p+"_"+label;
+ const orderedLabels=[...graph.labels.keys()];
  const reach=(i,p)=>"(r_"+i+" "+p+")";
  const eq=(a,b)=>"(= "+a+" "+b+")";
  const implication=(a,b)=>"(=> "+a+" "+b+")";
@@ -158,12 +162,28 @@ function boundedTableQuery(graph,K){
    range(act(p),graph.names.length,true);
    for(const l of graph.labels.values())range(next(p,l),K,true);
  }
+ // Pin command and branch destinations globally to one stored row.
+ for(const [p,{action,row}] of retained){
+   checks.push(eq(act(p),action));
+   if(row.done!==true)
+     for(const [report,l] of graph.labels)
+       if(Object.hasOwn(row.exits,report))checks.push(eq(next(p,l),row.exits[report]));
+ }
  for(let i=0;i<graph.contexts.length;i++)decl.push("(declare-fun r_"+i+" (Int) Bool)");
  for(const entry of graph.entries)checks.push(reach(entry,0));
- graph.contexts.forEach(({options},i)=>{
+ graph.contexts.forEach(({options,point},i)=>{
    for(let p=0;p<K;p++){
+     if(graph.prefix&&(point?p!==point.pc:retained.has(p))){
+       checks.push("(not "+reach(i,p)+")");
+       continue;
+     }
      checks.push(implication(reach(i,p),or([...options.keys()].map(op=>eq(act(p),op)))));
      for(const [op,edges] of options){
+       const pin=retained.get(p);
+       if(pin&&pin.action===op&&pin.row.done!==true&&edges.some(([l])=>!Object.hasOwn(pin.row.exits,orderedLabels[l]))) {
+         checks.push("(not "+reach(i,p)+")");
+         continue;
+       }
        if(edges.length)checks.push(implication(and([reach(i,p),eq(act(p),op)]),
           and(edges.map(([label,j])=>reach(j,next(p,label))))));
      }
@@ -173,22 +193,38 @@ function boundedTableQuery(graph,K){
    wanted, constraints:checks.length};
 }
 
-function decodeTable(graph,K,binding,values){
+function decodeTable(graph,K,binding,values,retained=new Map()){
  const rows=Array(K).fill(null), seen=new Set(), pending=graph.entries.map(i=>[i,0]);
  const labels=[...graph.labels.keys()];
  for(const [i,p] of pending){
    const bit=i+":"+p;if(seen.has(bit))continue;
    seen.add(bit);
-   const a=values["a_"+p], options=graph.contexts[i].options;
+   const a=values["a_"+p], {options,point}=graph.contexts[i];
+   if(graph.prefix&&(point?p!==point.pc:retained.has(p)))
+     throw new OutsideTableProfile("solver crossed a retained prefix allocation");
    if(!options.has(a))throw new OutsideTableProfile("solver action does not meet local obligations");
+   const pin=retained.get(p);
+   if(pin&&pin.action!==a)throw new OutsideTableProfile("solver changed a retained command");
    if(a===0){rows[p]={done:true};continue;}
    rows[p]??={port:binding.resolved[graph.names[a]],exits:Object.create(null)};
    for(const [l,j] of options.get(a)){
      const q=values["d_"+p+"_"+l];
      if(!Number.isInteger(q)||q<0||q>=K)throw new OutsideTableProfile("solver returned an invalid target row");
+     if(pin&&(!Object.hasOwn(pin.row.exits,labels[l])||pin.row.exits[labels[l]]!==q))
+       throw new OutsideTableProfile("solver changed a retained report branch");
      rows[p].exits[labels[l]]=q;
      pending.push([j,q]);
    }
+ }
+ if(retained.size){
+   // Existing row addresses are executable identity. Do not compact.
+   let highest=-1;
+   for(const [p,{row}] of retained){
+     rows[p]=structuredClone(row);
+     if(row.done!==true)for(const q of Object.values(row.exits))highest=Math.max(highest,q);
+   }
+   for(let p=0;p<rows.length;p++)if(rows[p])highest=Math.max(highest,p);
+   return {start:0,rows:rows.slice(0,highest+1).map(row=>row??{done:true})};
  }
  const repr=new Map(rows.flatMap((x,p)=>x?[[p,0]]:[]));
  let n=0;for(const p of repr.keys())repr.set(p,n++);

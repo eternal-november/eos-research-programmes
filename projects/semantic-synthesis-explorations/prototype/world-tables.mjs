@@ -13,7 +13,7 @@ const natural=x=>typeof x==="string"&&/^(0|[1-9][0-9]*)$/.test(x);
 class TableError extends Error {
  result(){return {status:"invalid-world",reason:this.message};}
 }
-function elaborateWorldTables(spec,providers=new Map(),{projection}={}){
+function elaborateWorldTables(spec,providers=new Map(),{projection,captureScopes=false}={}){
  let usesProjectedOutcomes=false;
  const warrants=[];
  const need=(p,msg)=>{if(!p)throw new TableError(msg);};
@@ -197,7 +197,7 @@ function elaborateWorldTables(spec,providers=new Map(),{projection}={}){
     }}];
    }))];
   }));
-  const resolvedSync={};
+  const resolvedSync={},commandScopes=new Map();
   for(const [name,s] of Object.entries(sync)){
    need(shape(s)&&Array.isArray(s.with)&&s.with.length>0&&s.with.every(p=>Array.isArray(p)&&(p.length===2||p.length===3)&&p.every(k=>typeof k==="string"&&k.length)),"invalid synchronization "+name);
    need(s.report===null||typeof s.report==="string","invalid report provider "+name);
@@ -243,11 +243,21 @@ function elaborateWorldTables(spec,providers=new Map(),{projection}={}){
    }
    if(named&&holes.length===0)need(used.size===sources.size,"unused declared draw at "+name);
    resolvedSync[name]={...s,...(named?{sources:[...sources]}:{})};
+   if(captureScopes&&!holes.length&&s.with.every(([module,op])=>
+     !Object.hasOwn(modules[module][op],"provider")&&!Object.hasOwn(modules[module][op],"openCases"))){
+     // Resolved binding values, joint draws, shared data types, ordered
+     // synchronization and the actual primitive definitions supply the law.
+     commandScopes.set(name,{s,semantics,sorts,cells,laws,
+       primitives:s.with.map(([module,op])=>{
+         const p=ready[module][op];
+         return [modules[module][op],[...p.read,...p.write].map(port=>[port,bind[module]?.[port]])];
+       })});
+   }
   }
   if(holes.length)return {status:"unresolved",holes};
   const lowered=assemble({modules:ready,bind,sync:resolvedSync,semantics});
   if(lowered.status!=="checked")return lowered;
-  return {status:"checked",wiring:wiring.derived,usesProjectedOutcomes,warrants,world:{...lowered.world,stateFields:Object.fromEntries([...cellSort].map(([name,t])=>[name,type.get(t).base]))}};
+  return {status:"checked",wiring:wiring.derived,usesProjectedOutcomes,warrants,...(captureScopes?{commandScopes}:{}),world:{...lowered.world,stateFields:Object.fromEntries([...cellSort].map(([name,t])=>[name,type.get(t).base]))}};
  }catch(e){if(e instanceof TableError)return {status:"invalid-world",reason:e.message};throw e;}
 }
 export {elaborateWorldTables,TableError};

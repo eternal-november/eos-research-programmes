@@ -10,6 +10,8 @@ import {eventContinuation} from "./event-pullback.mjs";
 import {deriveWorldView} from "./world-view.mjs";
 import {prepareOfferInteraction,UnjustifiedInteraction} from "./offer-target.mjs";
 import {elaborateWorldFamily,indexWorldFamily} from "./world-parameters.mjs";
+import {deriveRetainedPrefix,checkOpenPrefix} from "./retained-prefix.mjs";
+import {makeAnchorRows} from "./command-law-slices.mjs";
 import {deriveProjectionDemand} from "./projection-demand.mjs";
 import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
@@ -20,10 +22,10 @@ function inputIsClosedOfferWorld(raw){
 }
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
-function manifest(raw) {
+function manifest(raw,{rows,phase}={}) {
  if(Object.hasOwn(raw.specification??{},"conditionalFloors"))
    return {status:"unresolved",holes:[{requires:{sort:"checked weighted prefix for conditional floors"}}]};
- let suppliedWorld,wiring,family,familyReceipt,usesProjectedOutcomes,projection;
+ let suppliedWorld,wiring,family,familyReceipt,usesProjectedOutcomes,projection,commandScopes;
  if(Object.hasOwn(raw.target??{},"rowSemantics")&&raw.target.rowSemantics!==undefined&&
     (raw.target.rowSemantics!=="admitted-delivery"||raw.semantics!=="support"||!["exact","outer"].includes(raw.interpretation)))
    return {status:"invalid-target",reason:"admitted-delivery rows require a support interpretation"};
@@ -34,9 +36,10 @@ function manifest(raw) {
    const expanded=elaborateWorldFamily(suppliedWorld,raw.worldProviders);
    if(!["ordinary","elaborated-family"].includes(expanded.status))return expanded;
    if(expanded.status==="elaborated-family")family=expanded;
-   const lowered=family?family.worlds[0]:elaborateWorldTables(suppliedWorld,raw.worldProviders);
+   const lowered=family?family.worlds[0]:elaborateWorldTables(suppliedWorld,raw.worldProviders,{captureScopes:!!rows});
    if(lowered.status!=="checked")return lowered;
    wiring=lowered.wiring;usesProjectedOutcomes=lowered.usesProjectedOutcomes;
+   commandScopes=lowered.commandScopes;
    raw={...raw,world:lowered.world};
  }
  let typed=elaborateSpecification(raw);
@@ -80,7 +83,9 @@ function manifest(raw) {
  if(checked.status!=="checked")return checked;
  const responses=elaborateResponses(raw.specification,commands,typed.input.target);
  if(responses.status!=="checked")return responses;
- const input={...typed.input,edgeRules:checked.rules,responseRules:responses.rules};
+ let input={...typed.input,edgeRules:checked.rules,responseRules:responses.rules};
+ if(rows&&typed.assertion&&inputIsClosedOfferWorld(raw)&&!family&&!nativeEvents&&!projection)
+   input=rows.use(input,commandScopes,phase);
  const generated=generate(input.world,input.source,input.edgeRules,input.cutGuard);
  const reasoning=responses.rules.length?{...generated,traceObligations:responses.rules}:generated;
  const evidence=input.premises??{};
@@ -416,8 +421,9 @@ function checkContinuation(raw,prior,log,specification,revision,candidate){
  if(resumed.status!=="checked")return resumed;
  return checkBoundImage(resumed.meta,candidate,{entryPopulation:resumed.observed});
 }
-function buildTable(raw,solveConstraints,quotientContexts,worldView){
- const meta=manifest(raw);
+function buildTable(raw,solveConstraints,quotientContexts,worldView,retention){
+ const {anchorRows,prefix,rowsToRetain,commandNames}=retention??{};
+ const meta=manifest(raw,{rows:anchorRows,phase:"revision"});
  if(meta.status!=="checked")return meta;
  const {input}=meta;
  if(input.semantics!=="support"||!["exact","outer"].includes(input.interpretation)||input.target.rowSemantics!=="admitted-delivery")
@@ -434,9 +440,21 @@ function buildTable(raw,solveConstraints,quotientContexts,worldView){
    if(selected.status!=="checked")return selected;
    const composed=composeTarget(selected.input);
    if(composed.status!=="checked")return composed;
-   const graph=compileContexts(composed.input,meta.reasoning,meta.commands);
+   const graph=compileContexts(composed.input,meta.reasoning,meta.commands,prefix,ports.resolved);
    const reasoningGraph=quotientContexts?coarsenSupportGraph(graph):graph;
-   const query=boundedTableQuery(reasoningGraph,K);
+   const retained=new Map();
+   const byAddress=new Map(reasoningGraph.names.slice(1).map((name,i)=>[ports.resolved[name],i+1]));
+   if(rowsToRetain){
+     for(const [p,row] of rowsToRetain){
+       const action=row.done===true?0:byAddress.get(row.port);
+       if(!Number.isSafeInteger(p)||p<0||p>=K||action===undefined||
+          row.done!==true&&ports.resolved[commandNames.get(row.port)]!==row.port||
+          row.done!==true&&Object.values(row.exits).some(q=>!Number.isSafeInteger(q)||q<0||q>=K))
+         return {status:"retained-row-outside-current-target",row:p};
+       retained.set(p,{row,action});
+     }
+   }
+   const query=boundedTableQuery(reasoningGraph,K,retained);
    let answer;
    try {answer=solveConstraints(query);} catch {return {status:"no-solver-answer",reason:"solver did not complete"};}
    const metrics={contexts:reasoningGraph.contexts.length,constraints:query.constraints,
@@ -450,10 +468,10 @@ function buildTable(raw,solveConstraints,quotientContexts,worldView){
    }
    if(!answer.values||typeof answer.values!=="object")return {status:"uncertified",reason:"missing solver assignment"};
    let image;
-   try {image=decodeTable(graph,K,ports,answer.values);}
+   try {image=decodeTable(graph,K,ports,answer.values,retained);}
    catch(e){if(e instanceof OutsideTableProfile)return {status:"uncertified",reason:e.message};throw e;}
    const candidate={image,receipt:meta.received,claimed:input.doctrine.floors.map(()=>"0")};
-   const check=checkBoundImage(meta,candidate);
+   const check=anchorRows?checkInstalled(raw,candidate):checkBoundImage(meta,candidate);
    if(check.status!=="verified-relative-to-premises")return {status:"uncertified",check};
    return {status:"emitted",...candidate,metrics,...(graph.holes.length?{deferred:graph.holes}:{}),
      guarantee:"all-admitted-executions",interpretation:input.interpretation,
@@ -463,6 +481,35 @@ function buildTable(raw,solveConstraints,quotientContexts,worldView){
    if(e instanceof MissingStateValue||e instanceof TableError)return e.result();
    throw e;
  }
+}
+// Partial compilation through a frontier of delivered histories.
+function buildRetainedPrefix(previous,revised,prior,frontier,solveConstraints){
+ let art,cuts;
+ try{
+   art=structuredClone({image:prior.image,receipt:prior.receipt,claimed:prior.claimed});
+   cuts=structuredClone(frontier);
+ }catch{return {status:"invalid-retained-table"};}
+ if(previous?.target?.rowSemantics!=="admitted-delivery"||revised?.target?.rowSemantics!=="admitted-delivery"||art.image?.start!==0)
+   return {status:"outside-prefix-profile"};
+ const anchorRows=makeAnchorRows();
+ const anchor=manifest(previous,{rows:anchorRows,phase:"anchor"});
+ if(anchor.status!=="checked")return {status:"invalid-retained-table",verification:anchor};
+ const old=checkBoundImage(anchor,art,{captureDelivery:true});
+ if(old.status!=="verified-relative-to-premises")return {status:"invalid-retained-table",verification:old};
+ const cut=deriveRetainedPrefix(old.delivery,art.image,cuts);
+ if(cut.status!=="derived")return cut;
+ const ports=prepareTarget(anchor.input.target,anchor.commands);
+ if(ports.status!=="checked")return ports;
+ const commandNames=new Map(Object.entries(ports.resolved).map(([command,address])=>[address,command]));
+ const result=buildTable(revised,solveConstraints,false,undefined,{
+   rowsToRetain:cut.fixed,prefix:cut.root,anchorRows,commandNames});
+ if(result.status!=="emitted")
+   return result.status==="no-table-proposed"?{...result,status:"no-table-with-retained-prefix"}:result;
+ const check=checkInstalled(revised,result,{captureDelivery:true});
+ if(check.status!=="verified-relative-to-premises")return {status:"uncertified",check};
+ const transported=checkOpenPrefix(check.delivery,cut.root,cut.fixed);
+ if(transported.status!=="checked")return transported;
+ return {...result,retained:{rows:[...cut.fixed.keys()],reachedCuts:transported.cuts,reusedCommandRows:anchorRows.reuse()}};
 }
 // A proposer submits only target data. It neither supplies its own premise
 // receipt nor gets to assert a score or invoke a native command while checked.
@@ -578,4 +625,4 @@ function enumerateCheckedCandidates(raw){
    throw e;
  }
 }
-export {buildChecked,checkInstalled,buildContinuation,checkContinuation,checkProposedImage,checkWorldRestriction,enumerateCheckedCandidates};
+export {buildChecked,buildRetainedPrefix,checkInstalled,buildContinuation,checkContinuation,checkProposedImage,checkWorldRestriction,enumerateCheckedCandidates};

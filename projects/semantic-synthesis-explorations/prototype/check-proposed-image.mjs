@@ -89,3 +89,56 @@ function input({semantics="support",mode="effect",answer=true,label="P"}={}){
  }finally{rmSync(dir,{recursive:true,force:true});}
 }
 process.stdout.write("controller proposal interface contracts passed\n");
+
+if(process.argv.includes("--retained-prefix")){
+ const {buildRetainedPrefix,buildChecked}=await import("./verify-installed.mjs");
+ const {solveSMTTable}=await import("./solve-smt2.mjs");
+ const old=input({mode:"table"}).raw;
+ old.target={...old.target,rowSemantics:"admitted-delivery",maxRows:3};
+ const prior=checkProposedImage(old,path("P"));
+ assert.equal(prior.status,"emitted");
+ const revised=structuredClone(old);
+ revised.worldDescription.modules.M.q.cases[0].outcomes[0].label="q2";
+ revised.target.delivered.q.push({raw:"q2",report:"Q2",delay:0});
+ revised.premises["world:q"]="q2";
+ assert.equal(checkProposedImage(revised,prior.image).status,"proposal-incomplete");
+ const repaired=buildRetainedPrefix(old,revised,prior,[[["P"]]],solveSMTTable);
+ assert.equal(repaired.status,"emitted",JSON.stringify(repaired));
+ assert.deepEqual(repaired.retained,{rows:[0],reachedCuts:[[["P"]]],reusedCommandRows:{p:1}});
+ assert.deepEqual(repaired.image.rows[0],prior.image.rows[0]);
+ assert.notDeepEqual(repaired.image.rows[1],prior.image.rows[1]);
+ const stream=installStream(revised,repaired);
+ assert.equal(stream.current().address,"p:1");
+ assert.equal(stream.receive(["P"]).address,"p:2");
+ assert.equal(stream.receive(["Q2"]).status,"done");
+ assert.equal(buildRetainedPrefix(old,revised,prior,[[["P"],["Q"]]],solveSMTTable).status,"no-table-with-retained-prefix");
+ const newEntry=structuredClone(old);
+ newEntry.worldDescription.modules.M.p.cases[0].outcomes[0].patch.x=0;
+ newEntry.premises["world:p"]="p:revised";
+ const entryRepair=buildRetainedPrefix(old,newEntry,prior,[[["P"]]],solveSMTTable);
+ assert.equal(entryRepair.status,"emitted");
+ assert.deepEqual(entryRepair.retained.reusedCommandRows,{});
+ // The later command is still the same law, but its old row was
+ // conditional on a different entry state.
+ assert.deepEqual(entryRepair.image.rows[0],prior.image.rows[0]);
+ const shift=structuredClone(revised);
+ shift.target.delivered.p[0].report="P2";
+ assert.equal(buildRetainedPrefix(old,shift,prior,[[["P"]]],solveSMTTable).status,"no-table-with-retained-prefix");
+ assert.equal(buildChecked(shift,{solveTable:solveSMTTable}).status,"emitted");
+ const forged=()=>({status:"sat",values:{a_0:2}});
+ assert.equal(buildRetainedPrefix(old,revised,prior,[[["P"]]],forged).status,"uncertified");
+ process.stdout.write("retained instruction interface checks passed\n");
+}
+
+if(process.argv.includes("--retained-prefix")){
+ const {deriveRetainedPrefix}=await import("./retained-prefix.mjs");
+ // Conformance for a compact, checked delivery shape in which a native
+ // instruction is used on both sides of an observation boundary.
+ const delivery={pc:0,next:{'["P"]':{pc:0,next:{'["Q"]':{pc:1,done:true}}}}};
+ const image={start:0,rows:[{port:"p:1",exits:{'["P"]':0,'["Q"]':1}},{done:true}]};
+ const rejected=deriveRetainedPrefix(delivery,image,[[["P"]]]);
+ assert.equal(rejected.status,"shared-row-crosses-sketch-cut");
+ assert.deepEqual(rejected.openHistory,[["P"]]);
+ assert.equal(deriveRetainedPrefix(delivery,image,[[["unseen"]]]).status,"invalid-sketch-frontier");
+ assert.equal(deriveRetainedPrefix(delivery,image,[[["P"]],[["P"],["Q"]]]).status,"invalid-sketch-frontier");
+}
