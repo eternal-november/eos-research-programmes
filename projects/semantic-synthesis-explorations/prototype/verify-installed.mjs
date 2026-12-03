@@ -1,11 +1,12 @@
 
-import {advance,generate,prepareTarget,UnsupportedObjective,checkObjective,acceptsTerminal,terminalContribution} from "./core.mjs";
+import {advance,generate,prepareTarget,SourceProcedureError,UnsupportedObjective,checkObjective,acceptsTerminal,terminalContribution} from "./core.mjs";
 import {composeTarget,compileForTarget,compileComposed} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue,conditionScore} from "./specification.mjs";
 import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
 import {elaborateResponses} from "./response-monitor.mjs";
+import {eventContinuation} from "./event-pullback.mjs";
 import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
 // This records the supplied model premises. It neither certifies that the
@@ -29,7 +30,9 @@ function manifest(raw) {
  const typed=elaborateSpecification(raw);
  if(typed.status!=="checked")return typed;
  try{checkObjective(typed.input.semantics,typed.input.doctrine,typed.assertion);}catch(e){if(e instanceof UnsupportedObjective)return e.result();throw e;}
- const commands=[...new Set(generate(typed.input.world,typed.input.source).effects.map(e=>e.name))];
+ let commands;
+ try {commands=[...new Set(generate(typed.input.world,typed.input.source).effects.map(e=>e.name))];}
+ catch(e){if(e instanceof SourceProcedureError)return e.result();throw e;}
  const clauses=Object.hasOwn(raw.specification??{},"during")?raw.specification.during:[];
  const checked=elaborateEdgeRules(clauses,typed.input.world,new Set(commands));
  if(checked.status!=="checked")return checked;
@@ -180,6 +183,16 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
        cases.get(label).push({state:edge.state,entry,remaining:next.remaining});
      }
    }
+   const procedures=new Map();
+   for(const label of cases.keys()){
+     const remainder=eventContinuation(e,label);
+     if(remainder.status){
+       unsatisfied=remainder;
+       remember(extend(trace,e,row,label),"unjustified",remainder.status,{obligation:remainder.obligation});
+       return null;
+     }
+     procedures.set(label,remainder.next);
+   }
    const validExit=label=>Object.hasOwn(row.exits,label)&&Number.isInteger(row.exits[label]);
    if(input.target.rowSemantics!=="admitted-delivery"&&cases.size!==Object.keys(row.exits).length){
      if(diagnose){
@@ -194,7 +207,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
        remember(extend(trace,e,row,label),"admitted-execution","missing-delivered-branch");
        return null;
      }
-     const branch=verify(e.next,states,row.exits[label],depth+1,extend(trace,e,row,label));
+     const branch=verify(procedures.get(label),states,row.exits[label],depth+1,extend(trace,e,row,label));
      if(branch===null)return null;
      value=value.map((v,i)=>v+branch.value[i]);
      for(const call of branch.calls)calls.push(call);
@@ -211,7 +224,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation,di
  }catch(e){return e instanceof MissingStateValue||e instanceof UnsupportedObjective?e.result():{status:"invalid-evidence"};}
  if(proof===null){
    const detail=diagnostic?{diagnostic}:{};
-   if(unsatisfied?.status==="open-world-case")return {status:"unresolved",holes:[{requires:unsatisfied.obligation}],...detail};
+   if(unsatisfied?.status==="open-world-case"||unsatisfied?.status==="open-authored-branch")return {status:"unresolved",holes:[{requires:unsatisfied.obligation}],...detail};
    if(unsatisfied?.status==="cut-violated")return {...unsatisfied,...detail};
    return unsatisfied?{status:"uncertified",blocked:[unsatisfied],...detail}:{status:"invalid-image",...detail};
  }

@@ -4,8 +4,12 @@ import {buildChecked} from "./verify-installed.mjs";
 
 const validator=fileURLToPath(new URL("./Validator.lean",import.meta.url));
 
+function hasReceive(source){
+ return source?.op==="receive"||source?.op==="seq"&&Array.isArray(source.terms)&&source.terms.some(hasReceive);
+}
 function serialized(input,image){
  const {worldDescription,specification,initial,semantics,interpretation,target}=input;
+ if(hasReceive(specification?.procedure))throw Error("the independent validator does not check authored report cases");
  if(Object.hasOwn(worldDescription??{},"deterministicLaws")||
     Object.values(worldDescription?.modules??{}).some(commands=>Object.values(commands??{}).some(op=>Object.hasOwn(op??{},"law"))))
    throw Error("the independent validator currently requires original enumerated world tables");

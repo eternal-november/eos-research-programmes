@@ -45,4 +45,12 @@ function deriveEventPullback(world,event,semantics,groups){
  };
 }
 
-export {deriveEventPullback,finiteAtom};
+// The event key is the actual delivered observation, after target framing.
+// A missing authored branch is an open source obligation, not a stop.
+function eventContinuation(event,report){
+ if(!event.routes)return {next:event.next};
+ if(Object.hasOwn(event.routes,report))return {next:event.routes[report]};
+ if(Object.hasOwn(event,"otherwise"))return {next:event.otherwise};
+ return {status:"open-authored-branch",obligation:{sort:"authored continuation",operation:event.name,report}};
+}
+export {deriveEventPullback,finiteAtom,eventContinuation};

@@ -1,6 +1,9 @@
 import {initialBudget} from "./edge-rules.mjs";
-import {deriveEventPullback,finiteAtom} from "./event-pullback.mjs";
+import {deriveEventPullback,finiteAtom,eventContinuation} from "./event-pullback.mjs";
 const terminal=Object.freeze({kind:"terminal"});
+class SourceProcedureError extends Error {
+ result(){return {status:"invalid-specification",reason:this.message};}
+}
 class UnsupportedObjective extends Error {
  result(){return {status:"unresolved",holes:[{requires:{sort:"quantitative interpretation",interpretation:"support",objective:"terminal score"}}]};}
 }
@@ -21,17 +24,39 @@ function terminalContribution(semantics,doc,state){
 }
 function generate(world,source,edgeRules=[],cutGuard) {
  const effects=[];
+ const need=(ok,reason)=>{if(!ok)throw new SourceProcedureError(reason);};
+ const record=(s,keys)=>s&&typeof s==="object"&&!Array.isArray(s)&&
+   Object.keys(s).length===keys.length&&keys.every(k=>Object.hasOwn(s,k));
+ function event(name,next,kind,extra={},description={}){
+   if(!Object.hasOwn(world.ops,name))throw Error("unknown port "+name);
+   const obligations=edgeRules.filter(r=>r.operation===name);
+   const checked={...(obligations.length?{obligations}:{}),...(cutGuard?{cutGuard}:{})};
+   effects.push({name,kind,law:"event-indexed pullback",...description,...checked});
+   return {kind:"event",name,next,...extra,...checked};
+ }
  function lower(s,next) {
+   need(s&&typeof s==="object"&&!Array.isArray(s),"expected an authored procedure");
    if(s.op==="seq")return s.terms.reduceRight((k,x)=>lower(x,k),next);
    if(s.op==="stop")return terminal;
    if(s.op==="act"||s.op==="choose"){
-      const terms=(s.op==="act"?[s.name]:s.names).map(name=>{
-         if(!Object.hasOwn(world.ops,name))throw Error("unknown port "+name);
-         const obligations=edgeRules.filter(r=>r.operation===name);
-         const checked={...(obligations.length?{obligations}:{}),...(cutGuard?{cutGuard}:{})};
-         effects.push({name, kind:s.op, law:"event-indexed pullback",...checked});
-         return {kind:"event",name,next,...checked};
-      });
+      const terms=(s.op==="act"?[s.name]:s.names).map(name=>event(name,next,s.op));
+      return {kind:"alternatives",terms};
+   }
+   if(s.op==="receive"){
+      const hasDefault=Object.hasOwn(s,"otherwise");
+      need(record(s,hasDefault?["op","command","cases","otherwise"]:["op","command","cases"])&&
+        typeof s.command==="string"&&s.command.length&&Array.isArray(s.cases),"invalid receive procedure");
+      const branches=new Map();
+      for(const row of s.cases){
+        need(record(row,["report","then"])&&Array.isArray(row.report)&&
+          Array.from(row.report).every(label=>typeof label==="string"),"expected an exact delivered report vector");
+        const key=JSON.stringify(row.report);
+        need(!branches.has(key),"duplicate authored report case");
+        branches.set(key,lower(row.then,next));
+      }
+      const routes=Object.fromEntries(branches);
+      const terms=[event(s.command,next,"receive",{routes,...(hasDefault?{otherwise:lower(s.otherwise,next)}:{})},
+        {authoredReports:[...branches.keys()],authoredDefault:hasDefault})];
       return {kind:"alternatives",terms};
    }
    if(s.op==="budget"){
@@ -44,7 +69,7 @@ function generate(world,source,edgeRules=[],cutGuard) {
       if(next!==terminal)throw Error("prototype budget must be final");
       return k;
    }
-   throw Error("unknown source");
+   throw new SourceProcedureError("unknown authored procedure");
  }
  const budgets=initialBudget(edgeRules);
  return {root:lower(source,terminal), effects,...(budgets.length?{budgets}:{}),
@@ -80,7 +105,11 @@ function solve(world,ir,initial,doctrine,semantics,{preserveWitnesses=false}={})
   }
   if(e.kind!=="event")throw Error("unknown IR");
   if(!pullbacks.has(e))pullbacks.set(e,deriveEventPullback(world,e,semantics,n));
-  const applied=pullbacks.get(e)(B,(_report,ys)=>visit(e.next,ys),branches=>{
+  const applied=pullbacks.get(e)(B,(report,ys)=>{
+    const continuation=eventContinuation(e,report);
+    if(continuation.status){blocked.set(JSON.stringify(continuation.obligation),continuation);return [];}
+    return visit(continuation.next,ys);
+  },branches=>{
     let choices=[{value:zero(),obs:{}}];
     for(const [o,frontier] of branches){
       let acc=[];
@@ -177,7 +206,7 @@ function compileController({world,source,initial,doctrine,target,semantics,inter
  if(limited)reasoning.realization={kind:"instruction-row-limit",layout:"exact-suffix-sharing",maxRows:binding.maxRows};
  let choices;
  try{choices=solve(world,reasoning,initial,doctrine,semantics,{preserveWitnesses:limited});}catch(e){if(e instanceof UnsupportedObjective)return e.result();throw e;}
- const residualCases=choices.blocked.filter(b=>b.status==="open-world-case").map(b=>({requires:b.obligation}));
+ const residualCases=choices.blocked.filter(b=>b.status==="open-world-case"||b.status==="open-authored-branch").map(b=>({requires:b.obligation}));
  const pending=residualCases.length?{deferred:residualCases}:{};
  if(!choices.plan)return {status:residualCases.length?"unresolved":interpretation==="exact"&&!choices.blocked.length?"unrealizable-within-source":"uncertified",
    reasoning,candidates:choices.front.length,...(residualCases.length?{holes:residualCases}:{}),
@@ -202,4 +231,4 @@ const sq=(...terms)=>({op:"seq",terms});
 const act=name=>({op:"act",name});
 const budget=(count,names)=>({op:"budget",count,names});
 
-export {elaborateBindings,prepareTarget,compileController,generate,solve,emit,advance,sq,act,budget,UnsupportedObjective,checkObjective,acceptsTerminal,terminalContribution};
+export {elaborateBindings,prepareTarget,compileController,generate,solve,emit,advance,sq,act,budget,UnsupportedObjective,SourceProcedureError,checkObjective,acceptsTerminal,terminalContribution};

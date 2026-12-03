@@ -186,6 +186,14 @@ The caller observes how many primitive commands actually ran, not whether an uno
 
 `node check-operation.mjs` runs the emitted programs against SQLite and checks the queue files. A change to the source deadline from 10 to 12 makes the retry branch use ordinary dispatch instead of priority. The verifier rejects the old image even if its receipt is replaced with the receipt for the revised source. The checked path records the authored procedure and the assertions actually used by synthesis; legacy callback inputs still depend on supplied premise IDs and are not serialized.
 
+### Prescribing a procedure after a report
+
+A source can use `receive` to prescribe a command and select an authored continuation from the actual delivered event vector. Each case pairs an exact vector (including possibly `[]`) with a procedure. An explicitly written `otherwise` handles unlisted vectors. A reachable vector with neither is an unresolved source obligation, not permission to stop or to invent a controller branch. The chosen case then follows the rest of the authored procedure. Open choices inside a case are still synthesized.
+
+Both reasoning paths and installed-image verification use the same report-indexed residual. In [the existing manufacturing check](check-buridan.mjs), a fixed ship-only controller passes the aggregate floor at 1,330 but fails the revised source: after a bad inspection report the author requires rejection. The other report leaves the disposition open; the emitted controller still attains 1,843 in the independent replay. Delaying either report gives an empty vector at the first cut and leaves that source branch unresolved rather than revealing the raw report to the controller. The exact support variant also consumes authored cases in the bounded-table path, independently replaying the shared-draw policy and retaining a typed hole if its reachable blank report has no continuation.
+
+Run `node check-buridan.mjs --authored-reports` with the optional table solver available for the support variant. This finite source form does not change the world model or the target's report vocabulary. The independent Lean raw-source route does not yet check it.
+
 ### Response obligations use delivered events
 
 The same specification can require `responses: [{after: "commit", thenDelivered: "recorded"}]`. Every completion of that command, including one with an uncertain outcome, requires a matching delivery at a **strictly later** command cut before stopping. An already queued report counts only when it arrives. One matching delivery may discharge several earlier triggers for that clause. The rule concerns the delivered event name; the supplied world and target must give it the right meaning. It does not identify separate jobs or require a distinct receipt for each trigger.
