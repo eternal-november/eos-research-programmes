@@ -37,6 +37,14 @@ structure Kernel where
   outcomes : List Outcome
   deriving Repr, BEq
 
+inductive Mode where
+  | weighted | support
+  deriving BEq, DecidableEq, Repr
+
+def Mode.name : Mode → String
+  | .weighted => "weighted"
+  | .support => "support"
+
 abbrev World := State → Command → Option Kernel
 
 structure Instruction where
@@ -159,9 +167,29 @@ def kernelMass (k : Kernel) : Nat := k.outcomes.foldl (fun n o => n + o.mass) 0
 def massValue (spec : Contract) (traces : List Trace) : Int :=
   traces.foldl (fun n t => n + Int.ofNat t.mass * spec.score t.final) 0
 
--- Declarative observation of a fixed image. The row-wise coverage equation
--- is a multiset-of-weighted-atoms obligation, not merely a sampling claim.
-def CompleteAt (world : World) (target : Target) (image : Image)
+def kernelAdmitted (mode : Mode) (k : Kernel) : Bool :=
+  match mode with
+  | .weighted => k.denominator > 0 && kernelMass k == k.denominator
+  | .support => k.denominator == 1 && !k.outcomes.isEmpty && k.outcomes.all (fun o => o.mass == 1)
+
+def activeOutcomes (mode : Mode) (k : Kernel) : List Outcome :=
+  match mode with
+  | .weighted => k.outcomes.filter (fun o => o.mass > 0)
+  | .support => k.outcomes
+
+def branchRepresentable (mode : Mode) (k : Kernel) (input : Atom) (o : Outcome) : Bool :=
+  match mode with
+  | .weighted => input.mass * o.mass % k.denominator == 0
+  | .support => true
+
+def branchTag (mode : Mode) (k : Kernel) (input : Atom) (o : Outcome) : Nat :=
+  match mode with
+  | .weighted => input.mass * o.mass / k.denominator
+  | .support => input.mass
+
+-- Every active branch must be checked. In the support mode the tags do not
+-- distribute mass between branches; duplicating a path gives no extra score.
+def CompleteAt (mode : Mode) (world : World) (target : Target) (image : Image)
     (spec : Contract) : List Clause → Nat → Atom → List Trace → Prop
   | [], pc, atom, traces =>
     spec.invariant atom.state = true ∧
@@ -174,14 +202,14 @@ def CompleteAt (world : World) (target : Target) (image : Image)
       (branches : List (Outcome × Subrun)),
       image.rows[pc]? = some row ∧ row.command = some port ∧
       target.commandForAddress port = some command ∧ clause.permits command ∧
-      world atom.state command = some k ∧ k.denominator > 0 ∧ kernelMass k = k.denominator ∧
-      branches.map Prod.fst = k.outcomes.filter (fun o => o.mass > 0) ∧
+      world atom.state command = some k ∧ kernelAdmitted mode k = true ∧
+      branches.map Prod.fst = activeOutcomes mode k ∧
       (∀ p ∈ branches,
         deliveryAt target command p.1.report atom.pending = some (p.2.delivered,p.2.pending) ∧
         row.exits.filter (fun x => x.1 == p.2.delivered) = [(p.2.delivered,p.2.next)] ∧
-        atom.mass * p.1.mass % k.denominator = 0 ∧
-        CompleteAt world target image spec rest p.2.next
-          {group := atom.group, state := p.1.state, mass := atom.mass * p.1.mass / k.denominator,
+        branchRepresentable mode k atom p.1 = true ∧
+        CompleteAt mode world target image spec rest p.2.next
+          {group := atom.group, state := p.1.state, mass := branchTag mode k atom p.1,
             pending := p.2.pending} p.2.tails) ∧
       traces = branches.flatMap (fun p => prependAction command p.2)
 
@@ -192,9 +220,12 @@ def groupsAdmitted (spec : Contract) (initial : List Atom) : Bool :=
   initial.all (fun a => a.group < spec.floors.length) &&
   (List.range spec.floors.length).all (fun g => initial.any (fun a => a.group == g))
 
-def groupValues (spec : Contract) (branches : List (Atom × List Trace)) : List Int :=
-  (List.range spec.floors.length).map fun g =>
-    massValue spec ((branches.filter fun b => b.1.group == g).flatMap Prod.snd)
+def groupValues (mode : Mode) (spec : Contract) (branches : List (Atom × List Trace)) : List Int :=
+  match mode with
+  | .weighted =>
+    (List.range spec.floors.length).map fun g =>
+      massValue spec ((branches.filter fun b => b.1.group == g).flatMap Prod.snd)
+  | .support => List.replicate spec.floors.length 0
 
 def floorsMet (values floors : List Int) : Bool :=
   values.length == floors.length && (values.zip floors).all (fun (v,f) => v ≥ f)
@@ -209,12 +240,12 @@ def imageFitsTargetB (target : Target) (image : Image) : Bool :=
   | none => true
   | some n => image.rows.size ≤ n
 
-def Validated (world : World) (target : Target) (image : Image)
+def Validated (mode : Mode) (world : World) (target : Target) (image : Image)
     (spec : Contract) (initial : List Atom) (value : List Int) : Prop :=
   imageFitsTarget target image ∧ initial ≠ [] ∧ (∀ a ∈ initial, a.mass > 0) ∧ groupsAdmitted spec initial = true ∧
   ∃ branches : List (Atom × List Trace), branches.map Prod.fst = initial ∧
-    (∀ p ∈ branches, CompleteAt world target image spec spec.source image.start p.1 p.2) ∧
-    value = groupValues spec branches ∧ floorsMet value spec.floors = true
+    (∀ p ∈ branches, CompleteAt mode world target image spec spec.source image.start p.1 p.2) ∧
+    value = groupValues mode spec branches ∧ floorsMet value spec.floors = true
 
 private def collect {α β ε : Type} {R : α → β → Prop} (xs : List α)
     (run : (x : α) → Except ε {y : β // R x y}) :
@@ -238,9 +269,9 @@ private theorem permits_sound (c : Clause) (cmd : Command)
   | required a => exact beq_iff_eq.mp h
   | openChoice cs => exact List.contains_iff_mem.mp h
 
-def observe (world : World) (target : Target) (image : Image) (spec : Contract)
+def observe (mode : Mode) (world : World) (target : Target) (image : Image) (spec : Contract)
     (source : List Clause) (pc : Nat) (atom : Atom) :
-    Except Failure {ts : List Trace // CompleteAt world target image spec source pc atom ts} := do
+    Except Failure {ts : List Trace // CompleteAt mode world target image spec source pc atom ts} := do
   let safe ← if h : spec.invariant atom.state = true then
     pure (⟨(),h⟩ : {_u : Unit // spec.invariant atom.state = true})
     else throw .cutInvariant
@@ -268,10 +299,9 @@ def observe (world : World) (target : Target) (image : Image) (spec : Contract)
       let k ← match h : world atom.state cmd.val with
         | none => throw .missingWorld
         | some k => pure (⟨k,h⟩ : {r // world atom.state cmd.val = some r})
-      if hnorm : k.val.denominator > 0 ∧ kernelMass k.val = k.val.denominator then
-        let branches ← collect (k.val.outcomes.filter fun o => o.mass > 0) fun o => do
-          let numer := atom.mass * o.mass
-          if hdiv : numer % k.val.denominator = 0 then
+      if hnorm : kernelAdmitted mode k.val = true then
+        let branches ← collect (activeOutcomes mode k.val) fun o => do
+          if hdiv : branchRepresentable mode k.val atom o = true then
             let packet ← match h : deliveryAt target cmd.val o.report atom.pending with
               | none => throw .missingReport
               | some delivered => pure (⟨delivered,h⟩ :
@@ -284,27 +314,27 @@ def observe (world : World) (target : Target) (image : Image) (spec : Contract)
                     {next // row.val.exits.filter (fun x => x.1 == label) = [(label,next)]})
                 else throw .badBranch
               | _ => throw .badBranch
-            let tails ← observe world target image spec rest exit.val
-              {group := atom.group, state := o.state, mass := numer / k.val.denominator, pending := packet.val.2}
+            let tails ← observe mode world target image spec rest exit.val
+              {group := atom.group, state := o.state, mass := branchTag mode k.val atom o, pending := packet.val.2}
             pure (⟨{delivered:=label,pending:=packet.val.2,next:=exit.val,tails:=tails.val},
               ⟨packet.property,exit.property,hdiv,tails.property⟩⟩ :
                 {r : Subrun //
                     deliveryAt target cmd.val o.report atom.pending = some (r.delivered,r.pending) ∧
                     row.val.exits.filter (fun x => x.1 == r.delivered) = [(r.delivered,r.next)] ∧
-                    numer % k.val.denominator = 0 ∧
-                    CompleteAt world target image spec rest r.next
-                      {group := atom.group, state := o.state, mass := numer / k.val.denominator, pending := r.pending} r.tails})
+                    branchRepresentable mode k.val atom o = true ∧
+                    CompleteAt mode world target image spec rest r.next
+                      {group := atom.group, state := o.state, mass := branchTag mode k.val atom o, pending := r.pending} r.tails})
           else throw .invalidKernel
         pure ⟨branches.val.flatMap (fun p => prependAction cmd.val p.2), by
           exact ⟨safe.property,row.val,address.val,cmd.val,k.val,branches.val,row.property,
-            address.property,cmd.property,permits_sound _ _ hperm,k.property,hnorm.1,hnorm.2,
+            address.property,cmd.property,permits_sound _ _ hperm,k.property,hnorm,
             branches.property.1,branches.property.2,rfl⟩⟩
       else throw .invalidKernel
     else throw .wrongCommand
 
-def validateCertified (world : World) (target : Target) (image : Image)
+def validateCertified (mode : Mode) (world : World) (target : Target) (image : Image)
     (spec : Contract) (initial : List Atom) :
-    Except Failure {v : List Int // Validated world target image spec initial v} := do
+    Except Failure {v : List Int // Validated mode world target image spec initial v} := do
   let fits ← if ok : imageFitsTargetB target image = true then
     pure (⟨(),by
       cases h : target.maxRows with
@@ -315,8 +345,8 @@ def validateCertified (world : World) (target : Target) (image : Image)
   if hgroups : groupsAdmitted spec initial = true then
     if hnonempty : initial ≠ [] then
       if hpositive : (initial.all fun a => 0 < a.mass) = true then
-        let branches ← collect initial (observe world target image spec spec.source image.start)
-        let value := groupValues spec branches.val
+        let branches ← collect initial (observe mode world target image spec spec.source image.start)
+        let value := groupValues mode spec branches.val
         if hfloor : floorsMet value spec.floors = true then
           pure ⟨value,by
             refine ⟨fits.property, hnonempty, ?_, hgroups, branches.val, branches.property.1, branches.property.2, rfl, hfloor⟩
@@ -328,16 +358,16 @@ def validateCertified (world : World) (target : Target) (image : Image)
     else throw .invalidKernel
   else throw .invalidKernel
 
-def validate (world : World) (target : Target) (image : Image)
+def validate (mode : Mode) (world : World) (target : Target) (image : Image)
     (spec : Contract) (initial : List Atom) : Except Failure (List Int) :=
-  (validateCertified world target image spec initial).map Subtype.val
+  (validateCertified mode world target image spec initial).map Subtype.val
 
-theorem accepted_image_realizes (world : World) (target : Target) (image : Image)
+theorem accepted_image_realizes (mode : Mode) (world : World) (target : Target) (image : Image)
     (spec : Contract) (initial : List Atom) (v : List Int)
-    (h : validate world target image spec initial = .ok v) :
-    Validated world target image spec initial v := by
+    (h : validate mode world target image spec initial = .ok v) :
+    Validated mode world target image spec initial v := by
   unfold validate at h
-  generalize he : validateCertified world target image spec initial = proof at h
+  generalize he : validateCertified mode world target image spec initial = proof at h
   cases proof with
   | error e => cases h
   | ok witness =>
@@ -559,24 +589,39 @@ def parsePatch (wiring : List (String × String)) (j : Json) :
   | some resolved => pure ⟨resolved,src.val,src.property,h⟩
   | none => throw "write outside interface"
 
-def OutcomeDenotes (wiring : List (String × String)) (provider : Json)
+def FieldMassDenotes (mode : Mode) (j : Json) (field : String) (n : Nat) : Prop :=
+  match mode with
+  | .weighted => ∃ raw, jitem j field = .ok raw ∧ WeightDenotes raw n
+  | .support => (jitem j field).isOk = false ∧ n = 1
+
+def parseFieldMass (mode : Mode) (j : Json) (field : String) :
+    Decode {n // FieldMassDenotes mode j field n} := do
+  match mode with
+  | .weighted =>
+    let raw ← parsed (jitem j field)
+    let n ← checkedWeight raw.val
+    pure ⟨n.val,raw.val,raw.property,n.property⟩
+  | .support =>
+    if empty : (jitem j field).isOk = false then pure ⟨1,empty,rfl⟩
+    else throw "weights not admitted in a support table"
+
+def OutcomeDenotes (mode : Mode) (wiring : List (String × String)) (provider : Json)
     (j : Json) (row : Outcome) : Prop :=
   (∃ patch, jitem j "patch" = .ok patch ∧ PatchDenotes wiring patch row.state) ∧
-  (∃ mass, jitem j "mass" = .ok mass ∧ WeightDenotes mass row.mass) ∧
+  FieldMassDenotes mode j "mass" row.mass ∧
   ∃ label, jtext j "label" = .ok label ∧ row.report = (if provider == Json.null then "ack" else label)
 
-def parseOutcome (wiring : List (String × String)) (provider j : Json) :
-    Decode {row // OutcomeDenotes wiring provider j row} := do
+def parseOutcome (mode : Mode) (wiring : List (String × String)) (provider j : Json) :
+    Decode {row // OutcomeDenotes mode wiring provider j row} := do
   let patchSyntax ← parsed (jitem j "patch")
   let patch ← parsePatch wiring patchSyntax.val
-  let massSyntax ← parsed (jitem j "mass")
-  let mass ← checkedWeight massSyntax.val
+  let mass ← parseFieldMass mode j "mass"
   let label ← parsed (jtext j "label")
   pure ⟨{state:=patch.val,report:=if provider == Json.null then "ack" else label.val,mass:=mass.val},
     ⟨patchSyntax.val,patchSyntax.property,patch.property⟩,
-    ⟨massSyntax.val,massSyntax.property,mass.property⟩,⟨label.val,label.property,rfl⟩⟩
+    mass.property,⟨label.val,label.property,rfl⟩⟩
 
-def CaseDenotes (r : List String) (w : List (String × String)) (p : Json) (scale : Nat)
+def CaseDenotes (mode : Mode) (r : List String) (w : List (String × String)) (p : Json) (scale : Nat)
     (j : Json) (entry : State × Option (List Outcome)) : Prop :=
   (∃ args, jitem j "when" = .ok args ∧ RawStateDenotes args entry.1) ∧
   sameNames (entry.1.map Prod.fst) r = true ∧
@@ -585,32 +630,32 @@ def CaseDenotes (r : List String) (w : List (String × String)) (p : Json) (scal
    (((jitem j "disabled").isOk = false ∨ (jitem j "disabled").bind Json.getBool? = .ok false) ∧
     ∃ rows : List (Json × Outcome),
      (jitem j "outcomes").bind jarray = .ok (rows.map Prod.fst) ∧
-     entry.2 = some (rows.map Prod.snd) ∧ ((rows.map Prod.snd).foldl (fun a o => a+o.mass) 0) = scale ∧
-     ∀ p' ∈ rows, OutcomeDenotes w p p'.1 p'.2))
+     entry.2 = some (rows.map Prod.snd) ∧ kernelAdmitted mode {denominator:=scale,outcomes:=rows.map Prod.snd} = true ∧
+     ∀ p' ∈ rows, OutcomeDenotes mode w p p'.1 p'.2))
 
-def parseLiveCase (r : List String) (w : List (String × String)) (p : Json) (scale : Nat)
+def parseLiveCase (mode : Mode) (r : List String) (w : List (String × String)) (p : Json) (scale : Nat)
     (j : Json) (args : State)
     (hargs : ∃ a, jitem j "when" = .ok a ∧ RawStateDenotes a args)
     (okNames : sameNames (args.map Prod.fst) r = true)
     (live : (jitem j "disabled").isOk = false ∨ (jitem j "disabled").bind Json.getBool? = .ok false) :
-    Decode {row // CaseDenotes r w p scale j row} := do
+    Decode {row // CaseDenotes mode r w p scale j row} := do
   let data ← parsed ((jitem j "outcomes").bind jarray)
-  let rows ← collect (R := OutcomeDenotes w p) data.val (parseOutcome w p)
+  let rows ← collect (R := OutcomeDenotes mode w p) data.val (parseOutcome mode w p)
   let outs := rows.val.map Prod.snd
-  if norm : (outs.foldl (fun a o => a+o.mass) 0) = scale then
+  if norm : kernelAdmitted mode {denominator:=scale,outcomes:=outs} = true then
     pure ⟨(args,some outs),hargs,okNames,
       Or.inr ⟨live,rows.val,by rw [rows.property.1]; exact data.property,rfl,norm,rows.property.2⟩⟩
   else throw "unbalanced table"
 
-def parseCase (r : List String) (w : List (String × String)) (p : Json) (scale : Nat)
-    (j : Json) : Decode {row // CaseDenotes r w p scale j row} := do
+def parseCase (mode : Mode) (r : List String) (w : List (String × String)) (p : Json) (scale : Nat)
+    (j : Json) : Decode {row // CaseDenotes mode r w p scale j row} := do
   let argsJson ← parsed (jitem j "when")
   let args ← stateOf argsJson.val
   let hargs : ∃ a, jitem j "when" = .ok a ∧ RawStateDenotes a args.val :=
     ⟨argsJson.val,argsJson.property,args.property⟩
   if okNames : sameNames (args.val.map Prod.fst) r = true then
     match rawFlag : jitem j "disabled" with
-    | .error _ => parseLiveCase r w p scale j args.val hargs okNames (Or.inl (by rw [rawFlag]; rfl))
+    | .error _ => parseLiveCase mode r w p scale j args.val hargs okNames (Or.inl (by rw [rawFlag]; rfl))
     | .ok value =>
       match parsedFlag : value.getBool? with
       | .ok true =>
@@ -621,7 +666,7 @@ def parseCase (r : List String) (w : List (String × String)) (p : Json) (scale 
       | .ok false =>
         have hl : (jitem j "disabled").bind Json.getBool? = .ok false := by
           simpa [rawFlag,Except.bind] using parsedFlag
-        parseLiveCase r w p scale j args.val hargs okNames (Or.inr hl)
+        parseLiveCase mode r w p scale j args.val hargs okNames (Or.inr hl)
       | .error _ => throw "invalid disabled flag"
   else throw "malformed argument row"
 
@@ -661,6 +706,38 @@ def parseDraw (sorts j : Json) : Decode {law // DrawDenotes sorts j law} := do
         ?_,rfl,ok.2.1,ok.2.2.1,ok.2.2.2.1,ok.2.2.2.2,entries.property.2⟩
       rw [entries.property.1]; exact table.property⟩
   else throw "incomplete or unbalanced named draw law"
+
+def SupportDrawDenotes (sorts j : Json) (law : DrawLaw) : Prop :=
+  ∃ rows : List (Json × Scalar),
+    jtext j "sort" = .ok law.sortName ∧ DomainDenotes sorts (.str law.sortName) law.domain ∧
+    (jitem j "scale").isOk = false ∧ (jitem j "weights").isOk = false ∧
+    (jitem j "values").bind jarray = .ok (rows.map Prod.fst) ∧ law.scale = 1 ∧
+    law.rows = rows.map (fun p => (p.2,1)) ∧ rows ≠ [] ∧
+    (rows.map Prod.snd).eraseDups.length = rows.length ∧
+    rows.all (fun p => law.domain.values.contains p.2) = true ∧
+    ∀ p ∈ rows, ScalarDenotes p.1 p.2
+
+def SourceLawDenotes (mode : Mode) (sorts j : Json) (law : DrawLaw) : Prop :=
+  match mode with
+  | .weighted => DrawDenotes sorts j law
+  | .support => SupportDrawDenotes sorts j law
+
+def parseSourceLaw (mode : Mode) (sorts j : Json) : Decode {law // SourceLawDenotes mode sorts j law} := do
+  match mode with
+  | .weighted => parseDraw sorts j
+  | .support =>
+    let kind ← parsed (jtext j "sort")
+    let domain ← checkDomain sorts (.str kind.val)
+    let data ← parsed ((jitem j "values").bind jarray)
+    let rows ← collect (R := ScalarDenotes) data.val parseScalar
+    if ok : (jitem j "scale").isOk = false ∧ (jitem j "weights").isOk = false ∧
+        rows.val ≠ [] ∧ (rows.val.map Prod.snd).eraseDups.length = rows.val.length ∧
+        rows.val.all (fun p => domain.val.values.contains p.2) = true then
+      pure ⟨{sortName:=kind.val,domain:=domain.val,scale:=1,rows:=rows.val.map (fun p => (p.2,1))},by
+        refine ⟨rows.val,kind.property,domain.property,ok.1,ok.2.1,?_,rfl,rfl,
+          ok.2.2.1,ok.2.2.2.1,ok.2.2.2.2,rows.property.2⟩
+        rw [rows.property.1]; exact data.property⟩
+    else throw "invalid unweighted draw support"
 
 structure LocalWire where
   component : String
@@ -709,29 +786,29 @@ def parseSample (draws : List (String × DrawLaw)) (entry : Json)
 
 -- Omission means an incomplete law only when the author says so.
 -- Disabled rows are still explicit and retain their original meaning.
-def CaseCoverageDenotes (entry : Json) (present required : Nat) : Prop :=
+def CaseCoverageDenotes (mode : Mode) (entry : Json) (present required : Nat) : Prop :=
   match jitem entry "openCases" with
   | .error _ => present = required
-  | .ok (.bool true) => present ≤ required
+  | .ok (.bool true) => mode = .weighted ∧ present ≤ required
   | _ => False
 
-def checkCaseCoverage (entry : Json) (present required : Nat) :
-    Decode {_u : Unit // CaseCoverageDenotes entry present required} :=
+def checkCaseCoverage (mode : Mode) (entry : Json) (present required : Nat) :
+    Decode {_u : Unit // CaseCoverageDenotes mode entry present required} :=
   match h : jitem entry "openCases" with
   | .error _ =>
     if same : present = required then pure ⟨(),by simpa [CaseCoverageDenotes,h] using same⟩
     else throw "incomplete case table without explicit open cases"
   | .ok (.bool true) =>
-    if fits : present ≤ required then pure ⟨(),by simpa [CaseCoverageDenotes,h] using fits⟩
+    if fits : mode = .weighted ∧ present ≤ required then pure ⟨(),by simpa [CaseCoverageDenotes,h] using fits⟩
     else throw "too many local cases"
   | _ => throw "invalid open-case declaration"
 
-def ParticipantDenotes (sorts : Json) (cells : List (String × Json))
+def ParticipantDenotes (mode : Mode) (sorts : Json) (cells : List (String × Json))
     (domains : CellDomains) (modules wiring provider : Json) (draws : List (String × DrawLaw))
     (wire : Json) (entryOut : String × ComponentStep) : Prop :=
   let out := entryOut.2
   let scope := inputScope domains out.boundReads out.sample
-  ∃ (selected : LocalWire) (bind entry scaleJson : Json) (cases : List (Json × (State × Option (List Outcome)))),
+  ∃ (selected : LocalWire) (bind entry : Json) (cases : List (Json × (State × Option (List Outcome)))),
     LocalWireDenotes wire selected ∧ selected.component = entryOut.1 ∧
     (jitem modules entryOut.1).bind (fun j => jitem j selected.command) = .ok entry ∧
     jitem wiring entryOut.1 = .ok bind ∧
@@ -740,16 +817,16 @@ def ParticipantDenotes (sorts : Json) (cells : List (String × Json))
     SampleDenotes draws entry selected.source ((out.boundReads ++ out.boundWrites).map Prod.fst) out.sample ∧
     out.reads = scope.map Prod.fst ∧
     distinctNames (out.boundWrites.map Prod.snd) = true ∧
-    jitem entry "scale" = .ok scaleJson ∧ WeightDenotes scaleJson out.scale ∧ out.scale > 0 ∧
+    FieldMassDenotes mode entry "scale" out.scale ∧ out.scale > 0 ∧
     (jitem entry "cases").bind jarray = .ok (cases.map Prod.fst) ∧ out.cases = cases.map Prod.snd ∧
-    CaseCoverageDenotes entry out.cases.length (caseSpace scope) ∧
+    CaseCoverageDenotes mode entry out.cases.length (caseSpace scope) ∧
     (out.cases.map Prod.fst).eraseDups.length = out.cases.length ∧
     casesWithin domains scope out.cases = true ∧
-    ∀ r ∈ cases, CaseDenotes out.reads out.boundWrites provider out.scale r.1 r.2
+    ∀ r ∈ cases, CaseDenotes mode out.reads out.boundWrites provider out.scale r.1 r.2
 
-def parseParticipant (sorts : Json) (cells : List (String × Json)) (domains : CellDomains)
+def parseParticipant (mode : Mode) (sorts : Json) (cells : List (String × Json)) (domains : CellDomains)
     (modules wiring provider : Json) (draws : List (String × DrawLaw)) (wire : Json) :
-    Decode {step // ParticipantDenotes sorts cells domains modules wiring provider draws wire step} := do
+    Decode {step // ParticipantDenotes mode sorts cells domains modules wiring provider draws wire step} := do
   let selected ← parseLocalWire wire
   let component := selected.val.component
   let entry ← parsed ((jitem modules component).bind (fun j => jitem j selected.val.command))
@@ -758,21 +835,20 @@ def parseParticipant (sorts : Json) (cells : List (String × Json)) (domains : C
   let w ← parseInterface sorts cells bind.val entry.val "write"
   let sample ← parseSample draws entry.val selected.val.source ((r.val ++ w.val).map Prod.fst)
   if writable : distinctNames (w.val.map Prod.snd) = true then
-    let n ← parsed (jitem entry.val "scale")
-    let scale ← checkedWeight n.val
+    let scale ← parseFieldMass mode entry.val "scale"
     if positive : scale.val > 0 then
       let cases ← parsed ((jitem entry.val "cases").bind jarray)
       let scope := inputScope domains r.val sample.val
       let reads := scope.map Prod.fst
-      let pairs ← collect (R := CaseDenotes reads w.val provider scale.val) cases.val
-        (parseCase reads w.val provider scale.val)
+      let pairs ← collect (R := CaseDenotes mode reads w.val provider scale.val) cases.val
+        (parseCase mode reads w.val provider scale.val)
       let loaded := pairs.val.map Prod.snd
-      let coverage ← checkCaseCoverage entry.val loaded.length (caseSpace scope)
+      let coverage ← checkCaseCoverage mode entry.val loaded.length (caseSpace scope)
       if total : (loaded.map Prod.fst).eraseDups.length = loaded.length ∧
           casesWithin domains scope loaded = true then
         pure ⟨(component,{scale:=scale.val,boundReads:=r.val,boundWrites:=w.val,reads,sample:=sample.val,cases:=loaded}), by
-          refine ⟨selected.val,bind.val,entry.val,n.val,pairs.val,selected.property,rfl,entry.property,bind.property,
-            r.property,w.property,sample.property,rfl,writable,n.property,scale.property,positive,
+          refine ⟨selected.val,bind.val,entry.val,pairs.val,selected.property,rfl,entry.property,bind.property,
+            r.property,w.property,sample.property,rfl,writable,scale.property,positive,
             ?_,rfl,coverage.property,total.1,total.2,pairs.property.2⟩
           rw [pairs.property.1]; exact cases.property⟩
       else throw "incomplete or duplicate cases"
@@ -790,12 +866,12 @@ def OwnerValid (parts : List (String × ComponentStep)) : Option String → Prop
 def namedDrawMode (syn : Json) : Bool :=
   (jtext syn "joint").toOption == some "named-draw-product"
 
-def DrawModeDenotes (sorts syn : Json) (n : Nat) (draws : List (String × DrawLaw)) : Prop :=
+def DrawModeDenotes (mode : Mode) (sorts syn : Json) (n : Nat) (draws : List (String × DrawLaw)) : Prop :=
   if namedDrawMode syn then
     ∃ rows : List ((String × Json) × (String × DrawLaw)),
       (jitem syn "draws").bind jentries = .ok (rows.map Prod.fst) ∧
       draws = rows.map Prod.snd ∧ draws ≠ [] ∧
-      ∀ p ∈ rows, p.1.1 = p.2.1 ∧ DrawDenotes sorts p.1.2 p.2.2
+      ∀ p ∈ rows, p.1.1 = p.2.1 ∧ SourceLawDenotes mode sorts p.1.2 p.2.2
   else
     draws = [] ∧ (jitem syn "draws").isOk = false ∧
       (n > 1 → jtext syn "joint" = .ok "product")
@@ -808,17 +884,17 @@ def checkProduct (syn : Json) (n : Nat) :
     | _ => .error "joint product law required"
   else .ok ⟨(),fun premise => False.elim (many premise)⟩
 
-def parseDrawMode (sorts syn : Json) (n : Nat) : Decode {ds // DrawModeDenotes sorts syn n ds} := do
-  if mode : namedDrawMode syn = true then
+def parseDrawMode (mode : Mode) (sorts syn : Json) (n : Nat) : Decode {ds // DrawModeDenotes mode sorts syn n ds} := do
+  if isNamed : namedDrawMode syn = true then
     let raw ← parsed ((jitem syn "draws").bind jentries)
     let rows ← collect (R := fun (p : String × Json) (q : String × DrawLaw) =>
-        p.1 = q.1 ∧ DrawDenotes sorts p.2 q.2) raw.val fun (name,j) => do
-      let law ← parseDraw sorts j
+        p.1 = q.1 ∧ SourceLawDenotes mode sorts p.2 q.2) raw.val fun (name,j) => do
+      let law ← parseSourceLaw mode sorts j
       pure ⟨(name,law.val),rfl,law.property⟩
     let ds := rows.val.map Prod.snd
     if live : ds ≠ [] then
       pure ⟨ds,by
-        simp only [DrawModeDenotes,mode,↓reduceIte]
+        simp only [DrawModeDenotes,isNamed,↓reduceIte]
         refine ⟨rows.val,?_,rfl,live,rows.property.2⟩
         rw [rows.property.1]; exact raw.property⟩
     else throw "empty named draw law"
@@ -826,23 +902,23 @@ def parseDrawMode (sorts syn : Json) (n : Nat) : Decode {ds // DrawModeDenotes s
     let product ← checkProduct syn n
     if absent : (jitem syn "draws").isOk = false then
       pure ⟨[],by
-        simp [DrawModeDenotes,mode,absent]
+        simp [DrawModeDenotes,isNamed,absent]
         exact product.property⟩
     else throw "draws require the named joint law"
 
 def drawNamesUsed (parts : List (String × ComponentStep)) : List String :=
   (parts.filterMap fun p => p.2.sample.map SamplePort.source).eraseDups
 
-def SyncDenotes (sorts : Json) (cells : List (String × Json)) (domains : CellDomains)
+def SyncDenotes (mode : Mode) (sorts : Json) (cells : List (String × Json)) (domains : CellDomains)
     (modules wiring syn : Json) (step : SyncStep) : Prop :=
   ∃ (provider : Json) (parts : List (Json × (String × ComponentStep))),
     jitem syn "report" = .ok provider ∧ ProviderDenotes provider step.owner ∧
     (jitem syn "with").bind jarray = .ok (parts.map Prod.fst) ∧ step.participants = parts.map Prod.snd ∧
     step.participants ≠ [] ∧
-    DrawModeDenotes sorts syn step.participants.length step.draws ∧
+    DrawModeDenotes mode sorts syn step.participants.length step.draws ∧
     sameNames (step.draws.map Prod.fst) (drawNamesUsed step.participants) = true ∧
     distinctNames (simultaneousWrites step.participants) = true ∧ OwnerValid step.participants step.owner ∧
-    ∀ p ∈ parts, ParticipantDenotes sorts cells domains modules wiring provider step.draws p.1 p.2
+    ∀ p ∈ parts, ParticipantDenotes mode sorts cells domains modules wiring provider step.draws p.1 p.2
 
 def chooseOwner (p : Json) : Decode {owner // ProviderDenotes p owner} :=
   match p with
@@ -858,14 +934,14 @@ def checkOwner (parts : List (String × ComponentStep)) (o : Option String) :
     if h : (parts.filter fun p => p.1 == name).length = 1 then .ok ⟨(),h⟩
     else .error "ambiguous report provider"
 
-def parseSync (sorts : Json) (cells : List (String × Json)) (domains : CellDomains)
-    (modules wiring syn : Json) : Decode {step // SyncDenotes sorts cells domains modules wiring syn step} := do
+def parseSync (mode : Mode) (sorts : Json) (cells : List (String × Json)) (domains : CellDomains)
+    (modules wiring syn : Json) : Decode {step // SyncDenotes mode sorts cells domains modules wiring syn step} := do
   let provider ← parsed (jitem syn "report")
   let owner ← chooseOwner provider.val
   let rawParts ← parsed ((jitem syn "with").bind jarray)
-  let joint ← parseDrawMode sorts syn rawParts.val.length
-  let catalog ← collect (R := ParticipantDenotes sorts cells domains modules wiring provider.val joint.val)
-    rawParts.val (parseParticipant sorts cells domains modules wiring provider.val joint.val)
+  let joint ← parseDrawMode mode sorts syn rawParts.val.length
+  let catalog ← collect (R := ParticipantDenotes mode sorts cells domains modules wiring provider.val joint.val)
+    rawParts.val (parseParticipant mode sorts cells domains modules wiring provider.val joint.val)
   let parts := catalog.val.map Prod.snd
   have count : parts.length = rawParts.val.length := by
     simpa [parts] using congrArg List.length catalog.property.1
@@ -964,21 +1040,22 @@ def effectiveWiring (world : Json) : Decode Json := do
       | _ => throw "conflicting same-cell anchors"
     claims.foldlM (fun w (p,c) => extendPort w p c) wiring
 
-def WorldDenotes (j : Json) (value : World × CellDomains) : Prop :=
+def WorldDenotes (mode : Mode) (j : Json) (value : World × CellDomains) : Prop :=
   ∃ (sorts modules wiring : Json) (fields : List ((String × Json) × (String × Domain)))
     (commands : List ((String × Json) × (String × SyncStep))),
-    jtext j "semantics" = .ok "weighted" ∧ jitem j "sorts" = .ok sorts ∧
+    jtext j "semantics" = .ok mode.name ∧ jitem j "sorts" = .ok sorts ∧
     jitem j "modules" = .ok modules ∧ effectiveWiring j = .ok wiring ∧
     (jitem j "cells").bind jentries = .ok (fields.map Prod.fst) ∧ value.2 = fields.map Prod.snd ∧
     (∀ p ∈ fields, CellDenotes sorts p.1 p.2) ∧
     (jitem j "sync").bind jentries = .ok (commands.map Prod.fst) ∧
     (∀ pair ∈ commands, pair.1.1 = pair.2.1 ∧
-      SyncDenotes sorts (fields.map Prod.fst) value.2 modules wiring pair.1.2 pair.2.2) ∧
+      SyncDenotes mode sorts (fields.map Prod.fst) value.2 modules wiring pair.1.2 pair.2.2) ∧
     ∀ state command, value.1 state command = ((byName (commands.map Prod.snd) command).bind fun step => oneStep step state)
 
-def parseWorld (j : Json) : Decode {w // WorldDenotes j w} := do
-  match hm : jtext j "semantics" with
-  | .ok "weighted" =>
+def parseWorld (mode : Mode) (j : Json) : Decode {w // WorldDenotes mode j w} := do
+  let worldMode ← parsed (jtext j "semantics")
+  if agree : worldMode.val = mode.name then
+    have hm : jtext j "semantics" = .ok mode.name := by rw [worldMode.property,agree]
     let sorts ← parsed (jitem j "sorts")
     let cells ← parsed ((jitem j "cells").bind jentries)
     let fields ← collect (R := CellDenotes sorts.val) cells.val fun (name, kind) => do
@@ -990,9 +1067,9 @@ def parseWorld (j : Json) : Decode {w // WorldDenotes j w} := do
     let operations ← parsed ((jitem j "sync").bind jentries)
     let commands ← collect
       (R := fun (p : String × Json) (q : String × SyncStep) =>
-        p.1 = q.1 ∧ SyncDenotes sorts.val cells.val domains modules.val wiring.val p.2 q.2)
+        p.1 = q.1 ∧ SyncDenotes mode sorts.val cells.val domains modules.val wiring.val p.2 q.2)
       operations.val fun (name,syn) => do
-        let op ← parseSync sorts.val cells.val domains modules.val wiring.val syn
+        let op ← parseSync mode sorts.val cells.val domains modules.val wiring.val syn
         pure ⟨(name,op.val),rfl,op.property⟩
     pure ⟨((fun s name => (byName (commands.val.map Prod.snd) name).bind fun defn => oneStep defn s),domains), by
       refine ⟨sorts.val,modules.val,wiring.val,fields.val,commands.val,hm,sorts.property,modules.property,wiring.property,
@@ -1000,7 +1077,7 @@ def parseWorld (j : Json) : Decode {w // WorldDenotes j w} := do
       · rw [fields.property.1]; exact cells.property
       · rw [commands.property.1]; exact operations.property
       · rw [fields.property.1]; exact commands.property.2⟩
-  | _ => throw "weighted world required"
+  else throw "world semantics does not match the selected interpretation"
 
 def boolNames (domains : CellDomains) : List String :=
   (domains.filter fun p => p.2.kind == "bool").map Prod.fst
@@ -1368,31 +1445,65 @@ def decodeInitial (names : CellDomains) (j : Json) : Decode {xs // InitialDenote
     | _ => throw "missing or invalid initial group"
   pure ⟨pairs.val.map Prod.snd,pairs.val,by rw [pairs.property.1]; exact population.property,rfl,pairs.property.2⟩
 
+def flavorAdmitted (j : Json) (mode : Mode) : Bool :=
+  match mode with
+  | .weighted => (jtext j "interpretation").toOption == some "exact"
+  | .support => ["exact","outer"].contains ((jtext j "interpretation").toOption.getD "")
+
+def ModeDenotes (j : Json) (mode : Mode) : Prop :=
+  jtext j "semantics" = .ok mode.name ∧ flavorAdmitted j mode = true
+
+def selectMode (j : Json) : Decode {m // ModeDenotes j m} := do
+  let chosen ← match h : jtext j "semantics" with
+    | .ok "weighted" => pure (⟨Mode.weighted,h⟩ : {m : Mode // jtext j "semantics" = .ok m.name})
+    | .ok "support" => pure (⟨Mode.support,h⟩ : {m : Mode // jtext j "semantics" = .ok m.name})
+    | _ => throw "unsupported world semantics"
+  if ok : flavorAdmitted j chosen.val = true then pure ⟨chosen.val,chosen.property,ok⟩
+  else throw "unsupported interpretation profile"
+
+def ObjectiveDenotes (mode : Mode) (source : Json) (spec : Contract) : Prop :=
+  match mode with
+  | .weighted => True
+  | .support => (jitem source "score").bind Json.getInt? = .ok 0 ∧
+      spec.floors.all (· == 0) = true
+
+def checkObjective (mode : Mode) (source : Json) (spec : Contract) :
+    Decode {_u : Unit // ObjectiveDenotes mode source spec} :=
+  match mode with
+  | .weighted => .ok ⟨(),True.intro⟩
+  | .support =>
+    match h : (jitem source "score").bind Json.getInt? with
+    | .ok 0 =>
+      if zero : spec.floors.all (· == 0) = true then .ok ⟨(),h,zero⟩
+      else .error "support has no quantitative floors"
+    | _ => .error "support has no weighted score"
+
 def RawSourceRealizes (bundle : Json) (value : List Int) : Prop :=
-  ∃ world names source spec target image initial,
-    (∃ rawWorld, jitem bundle "worldDescription" = .ok rawWorld ∧ WorldDenotes rawWorld (world,names)) ∧
-    jitem bundle "specification" = .ok source ∧ SourceDenotes names source spec ∧
+  ∃ mode world names source spec target image initial, ModeDenotes bundle mode ∧
+    (∃ rawWorld, jitem bundle "worldDescription" = .ok rawWorld ∧ WorldDenotes mode rawWorld (world,names)) ∧
+    jitem bundle "specification" = .ok source ∧ SourceDenotes names source spec ∧ ObjectiveDenotes mode source spec ∧
     (∃ rawTarget, jitem bundle "target" = .ok rawTarget ∧ TargetDenotes rawTarget target) ∧
     (∃ rawImage, jitem bundle "image" = .ok rawImage ∧ ImageDenotes rawImage image) ∧
     (∃ rawInitial, jitem bundle "initial" = .ok rawInitial ∧ InitialDenotes names rawInitial initial) ∧
-    Validated world target image spec initial value
+    Validated mode world target image spec initial value
 
 def certifyJson (bundle : Json) : Decode {v // RawSourceRealizes bundle v} := do
-  need ((← jtext bundle "semantics") == "weighted" && (← jtext bundle "interpretation") == "exact") "exact weighted profile required"
+  let mode ← selectMode bundle
   let rawWorld ← parsed (jitem bundle "worldDescription")
-  let material ← parseWorld rawWorld.val
+  let material ← parseWorld mode.val rawWorld.val
   let source ← parsed (jitem bundle "specification")
   let spec ← parseSpec material.val.2 source.val
+  let objective ← checkObjective mode.val source.val spec.val
   let rawTarget ← parsed (jitem bundle "target")
   let target ← parseTarget rawTarget.val
   let rawImage ← parsed (jitem bundle "image")
   let image ← parseImage rawImage.val
   let rawInitial ← parsed (jitem bundle "initial")
   let initial ← decodeInitial material.val.2 rawInitial.val
-  let validated ← (validateCertified material.val.1 target.val image.val spec.val initial.val)
+  let validated ← (validateCertified mode.val material.val.1 target.val image.val spec.val initial.val)
     |>.mapError (fun failure => reprStr failure)
-  pure ⟨validated.val, ⟨material.val.1,material.val.2,source.val,spec.val,target.val,image.val,initial.val,
-    ⟨rawWorld.val,rawWorld.property,material.property⟩,source.property,spec.property,⟨rawTarget.val,rawTarget.property,target.property⟩,
+  pure ⟨validated.val, ⟨mode.val,material.val.1,material.val.2,source.val,spec.val,target.val,image.val,initial.val,mode.property,
+    ⟨rawWorld.val,rawWorld.property,material.property⟩,source.property,spec.property,objective.property,⟨rawTarget.val,rawTarget.property,target.property⟩,
     ⟨rawImage.val,rawImage.property,image.property⟩,⟨rawInitial.val,rawInitial.property,initial.property⟩,validated.property⟩⟩
 
 def checkJson (bundle : Json) : Decode (List Int) := (certifyJson bundle).map Subtype.val
