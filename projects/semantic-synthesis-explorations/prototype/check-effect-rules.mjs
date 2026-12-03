@@ -1,3 +1,4 @@
+import {assemble} from "./world.mjs";
 import {batteryFixture,parameters,runODE,minimumVoltage} from "./battery.mjs";
 import {buildChecked,checkInstalled} from "./verify-installed.mjs";
 const load=1.9;
@@ -54,3 +55,35 @@ for(const op of serve){
 const transplant=checkInstalled({...standard,world:misbound},{...easy,receipt:built.receipt});
 if(transplant.status!=="uncertified"||!transplant.blocked.some(b=>b.status==="mismatched-evidence"))
  throw Error("bound from another actual input passed the installed check");
+
+ 
+// Change the wiring part of the world while leaving the source, native
+// target, and opaque pack law unchanged. The qualification must follow it.
+const rewired=batteryFixture(load,{checkLegacyFloor:false,renameCells:{h:"pack-types",pB:"right-polarization",qB:"right-reserve"}});
+const revisedInput={...standard,world:rewired.world,initial:rewired.initial};
+const revised=buildChecked(revisedInput);
+const changedScope=rewired.world.effectEvidence.strongB[minimumVoltage].before;
+if(revised.status!=="emitted"||checkInstalled(revisedInput,revised).status!=="verified-relative-to-premises"||
+   JSON.stringify(revised.image)!==JSON.stringify(built.image)||
+   JSON.stringify(changedScope)!==JSON.stringify([["x","pack-types"],["x","right-polarization"],["x","right-reserve"]]))
+ throw Error("qualification did not follow component wiring");
+const oldScope={...rewired.world,effectEvidence:plant.world.effectEvidence};
+const staleScope=buildChecked({...revisedInput,world:oldScope});
+if(staleScope.status!=="uncertified"||!staleScope.blocked.some(b=>b.status==="mismatched-evidence"))
+ throw Error("evidence was accepted against its old wiring");
+
+// Scope ownership belongs to the component operation, not a spelling of the
+// outer command. Exercise the assembler's boundary without a second plant.
+const declared={contract:"conformance-bound",revision:"one",before:[["value"]],after:[]};
+const primitive={read:["value"],write:[],effects:{cost:declared},run({value}){
+ return [{label:"ack",patch:{},edgeEvidence:{cost:{...declared,operation:"local",measure:"cost",at:[value],lo:0,hi:0}}}];
+}};
+const modules={A:{local:primitive},B:{local:primitive}},bind={A:{value:"first"},B:{value:"second"}};
+const assembled=parts=>assemble({modules,bind,sync:{outer:{with:parts,report:"A",joint:"product"}},semantics:"support"});
+const alias=assembled([["A","local"]]);
+const row=alias.world?.ops.outer({x:{first:7,second:9},w:1n,g:0})[0]?.[1]?.edgeEvidence.cost;
+if(alias.status!=="checked"||row?.operation!=="outer"||row.at[0]!==7)
+ throw Error("outer command did not preserve its qualified local producer");
+const duplicate=assembled([["A","local"],["B","local"]]);
+if(duplicate.status!=="unresolved"||!duplicate.holes.some(h=>h.sort==="unique effect-bound producer"))
+ throw Error("independent producers were treated as a joint bound");
