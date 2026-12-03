@@ -93,6 +93,29 @@ the model. Export as a nested untimed fragment is not supported.
 Run `node check-affine-flow.mjs --sampled-controller` for algebraic
 conformance, original-model rechecking and the native stream test.
 
+## Revalidating a controller across a native law change
+
+`installNativeLawTransport(previous, revised, artifact)` offers a
+separate fresh installation path for the stochastic-authority and
+sampled-affine profiles. It rechecks the old image and compares revised
+laws at the command and entry states used by that proof. This includes
+hidden possible states and need not include every state of a used
+operation. The local comparison must keep revised execution within
+the checked scope; it is not a general component replacement license.
+
+The [stochastic comparison](native-law-transport.mjs) checks mixtures of
+whole joint lotteries. The affine comparison instead checks change in
+drift against old disturbance margin on an old whole-hold enclosure.
+The [transport proof](Native_Law_Transport.tex) explains which guarantees
+these warrants carry through the same installation boundary.
+
+The unchanged image runs with the revised hold contract where applicable,
+and the old admitted report tree remains a conservative guard. The
+reported stochastic value is a guaranteed lower bound, not a new exact
+score. Direct revised-job checking or resynthesis remains available if
+this transport test fails. No mid-run update or speed improvement is
+claimed.
+
 ## Retaining a controller prefix when the modeled environment changes
 
 `buildRetainedPrefix(previous, revised, accepted, frontier, solveSMTTable)`

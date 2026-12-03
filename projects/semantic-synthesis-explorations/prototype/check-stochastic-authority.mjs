@@ -145,3 +145,68 @@ for(const d of [5,7,9]){
  }
 }
 process.stdout.write("stochastic authority information and portable conformance passed\n");
+
+if(process.argv.includes("--native-law-transport")){
+ const {installNativeLawTransport}=await import("./installed-stream.mjs");
+ const {checkNativeLawTransport}=await import("./native-law-transport.mjs");
+ for(const d of [7,11,17]){
+   const old=input(d);old.specification.floors=["1"];
+   const anchor=checkProposedImage(old,proposal("fragile"));
+   assert.equal(anchor.status,"emitted");
+   assert.deepEqual(anchor.claimed,["1"]);
+   const revised=structuredClone(old);
+   revised.worldDescription.menus.fragile=["lo"];
+   const lo=revised.worldDescription.plant.modules.M.lo.cases[0].outcomes;
+   lo[0].mass="3";lo[1].mass=String(d-3);
+   // Same addressed command, changed outside its reached entry set.
+   const revisedLo=revised.worldDescription.plant.modules.M.lo;
+   revisedLo.read={win:"B"};
+   const changedElsewhere=structuredClone(revisedLo.cases[0]);
+   changedElsewhere.when={win:true};
+   changedElsewhere.outcomes[0].patch.bad=true;
+   revisedLo.cases[0].when={win:false};
+   revisedLo.cases.push(changedElsewhere);
+   revised.worldDescription.plant.modules.M.protected.cases[0].outcomes[0].patch.bad=true;
+   revised.premises["world:fragile"]="law:revised";
+   const direct=checkProposedImage(revised,anchor.image);
+   assert.equal(direct.status,"emitted");
+   assert.deepEqual(direct.claimed,["3"]);
+   assert.equal(checkInstalled(revised,anchor).status,"stale-premises");
+   const proof=checkNativeLawTransport(old,revised,anchor);
+   assert.equal(proof.status,"verified-native-law-transport",JSON.stringify(proof));
+   assert.deepEqual(proof.image,anchor.image);
+   assert.deepEqual(proof.lowerBound,["1"]);
+   assert.equal(proof.witnesses.length,1);
+   assert.deepEqual(proof.witnesses[0].mixture.map(([name])=>name),["lo","hi"]);
+   const stream=installNativeLawTransport(old,revised,anchor);
+   assert.equal(stream.deliveryScope,"conservative-old-support");
+   assert.equal(stream.current().address,"issue:fragile");
+   assert.equal(stream.receive(["report"]).status,"done");
+   const changedReport=structuredClone(revised);
+   changedReport.target.delivered.fragile[0].report="another-report";
+   assert.equal(checkNativeLawTransport(old,changedReport,anchor).status,"native-transport-refused");
+   lo[0].mass="0";lo[1].mass=String(d);
+   assert.equal(checkNativeLawTransport(old,revised,anchor).status,"native-transport-refused");
+ }
+ const hidden=withReading(7,1);
+ hidden.specification.floors=["0"];
+ const anchor=buildChecked(hidden);
+ assert.equal(anchor.status,"emitted");
+ const oldAtCut=installStream(hidden,anchor);
+ const chosen=oldAtCut.receive([]).address.slice("issue:".length);
+ const revised=structuredClone(hidden);
+ const primitive=revised.worldDescription.menus[chosen][0];
+ // The proof must include the hidden nonmatching bit even though the
+ // controller observed silence and issued the same command for both.
+ const unseen=chosen==="zero";
+ const hiddenRow=revised.worldDescription.plant.modules.M[primitive].cases.find(c=>c.when.bit===unseen);
+ hiddenRow.outcomes[0].mass="1";
+ hiddenRow.outcomes[1].mass="6";
+ const result=checkNativeLawTransport(hidden,revised,anchor);
+ assert.equal(result.status,"native-transport-refused");
+ assert.equal(result.state.bit,unseen);
+ // Failure of this positive-test route says nothing negative about
+ // another exact verification of the same candidate.
+ assert.equal(checkProposedImage(revised,anchor.image).status,"emitted");
+ process.stdout.write("native lottery-law transport conformance passed\n");
+}

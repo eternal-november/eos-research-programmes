@@ -147,14 +147,15 @@ function prepareAuthority(raw){
  if(meta.status!=="checked")return meta;
  return {status:"checked",game,meta,receipt:{...meta.received,authority:game.scope}};
 }
-function checkAuthorityImage(context,image,{captureDelivery=false,diagnose=false}={}){
+function checkAuthorityImage(context,image,{captureDelivery=false,captureNativeScope=false,diagnose=false}={}){
  const {game,meta}=context;
  const candidate={image,receipt:meta.received,claimed:game.doctrine.floors.map(()=>"0")};
- const safety=checkBoundImage(meta,candidate,{captureDelivery:true,diagnose});
+ const safety=checkBoundImage(meta,candidate,{captureDelivery:true,captureNativeScope,diagnose});
  if(safety.status!=="verified-relative-to-premises")return safety;
  const result=evaluateStochasticAuthority(game,candidate,safety,meta.commands);
  if(result.status!=="evaluated")return result;
- return {status:"verified-relative-to-premises",value:result.value,...(captureDelivery?{delivery:safety.delivery}:{})};
+ return {status:"verified-relative-to-premises",value:result.value,...(captureDelivery?{delivery:safety.delivery}:{}),
+   ...(captureNativeScope?{nativeScope:safety.nativeScope}:{})};
 }
 function buildAuthority(raw){
  const context=prepareAuthority(raw);
@@ -196,20 +197,20 @@ function buildChecked(input,{solveTable,quotientContexts=false,worldView}={}){
    return {status:"world-view-image-uncertified",verification:checked};
  return {...proposed,worldView:selected.proof};
 }
-function checkInstalled(raw,candidate,{captureCalls=false,captureProtocol=false,diagnose=false,captureDelivery=false}={}){
+function checkInstalled(raw,candidate,{captureCalls=false,captureProtocol=false,diagnose=false,captureDelivery=false,captureNativeScope=false}={}){
  if(isStochasticAuthority(raw)){
    if(captureCalls||captureProtocol)return {status:"unresolved",requires:"open-call law with environment choice and chance"};
    const context=prepareAuthority(raw);
    if(context.status!=="checked")return context;
    if(JSON.stringify(context.receipt)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
-   const proof=checkAuthorityImage(context,candidate.image,{captureDelivery,diagnose});
+   const proof=checkAuthorityImage(context,candidate.image,{captureDelivery,captureNativeScope,diagnose});
    if(proof.status!=="verified-relative-to-premises")return proof;
    return JSON.stringify(proof.value)===JSON.stringify(candidate.claimed)?proof:{status:"incorrect-claim",actual:proof.value};
  }
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
- return checkBoundImage(meta,candidate,{captureCalls:captureCalls||captureProtocol,captureProtocol,diagnose,captureDelivery});
+ return checkBoundImage(meta,candidate,{captureCalls:captureCalls||captureProtocol,captureProtocol,diagnose,captureDelivery,captureNativeScope});
 }
-function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=false,entryPopulation,diagnose=false,captureDelivery=false,deriveClaim=false,guardedSubset=false}={}){
+function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=false,entryPopulation,diagnose=false,captureDelivery=false,captureNativeScope=false,deriveClaim=false,guardedSubset=false}={}){
  const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
  if(JSON.stringify(meta.received)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
@@ -271,7 +272,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
          calls.push({entry,steps:depth,state:exported,...(captureProtocol?{protocol:trace}:{})});
        }
      }
-     return {value,calls,...(captureDelivery?{delivery:{pc,done:true}}:{})};
+     return {value,calls,...(captureDelivery?{delivery:{pc,done:true}}:{}),...(captureNativeScope?{nativeScope:[]}:{})};
    }
    if(e.kind==="alternatives"){
      const failures=[];
@@ -358,6 +359,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
      return null;
    }
    let value=zero();const calls=[], frontier=captureDelivery?new Map():null;
+   const nativeScope=captureNativeScope?B.map(({state})=>({command:e.name,state:structuredClone(state.x)})):null;
    for(const [label,states] of cases){
      if(!validExit(label)){
        missingExit(label);
@@ -367,9 +369,10 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
      if(branch===null)return null;
      value=value.map((v,i)=>v+branch.value[i]);
      for(const call of branch.calls)calls.push(call);
+     if(nativeScope)for(const premise of branch.nativeScope)nativeScope.push(premise);
      if(frontier)frontier.set(label,branch.delivery);
    }
-   return {value,calls,...(frontier?{delivery:{pc,next:Object.fromEntries(frontier)}}:{})};
+   return {value,calls,...(frontier?{delivery:{pc,next:Object.fromEntries(frontier)}}:{}),...(nativeScope?{nativeScope}:{})};
  }
  let proof;
  try{
@@ -396,7 +399,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
  }: {})};
  if(!deriveClaim&&JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};
  return {status:"verified-relative-to-premises",value:values.map(String),...(captureCalls?{calls:proof.calls}:{}),
-   ...(captureDelivery?{delivery:proof.delivery}:{})};
+   ...(captureDelivery?{delivery:proof.delivery}:{}),...(captureNativeScope?{nativeScope:proof.nativeScope}:{})};
 }
 // A continuation is relative to the supplied execution record. Feasibility of
 // that record is checked; this is not authentication of a device transcript.

@@ -16,6 +16,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When does a checked controller survive a change in the native law?](prototype/README.md#revalidating-a-controller-across-a-native-law-change) The same installer consumes joint lottery containment or affine disturbance inclusion at the command entries used by the old proof. The [written proof](prototype/Native_Law_Transport.tex) states the retained context, observability and guard limits.
+
 - [When does a fragment boundary justify replacement?](background/open-component-boundaries-and-revalidation.md#oc-sub-1-finite-serial-substitution-through-a-sufficient-boundary) OC-SUB-1 derives finite serial substitution for total kernels and callers factoring through a sufficient boundary, with a support variant. The [finite checker](background/check-open-component-boundary.mjs) tests kernel composition and separating counterexamples; shared choices, interference and live migration require further laws.
 
 - [How can one controller satisfy sure safety and a worst-case score?](prototype/README.md#environment-choice-and-chance-on-one-installed-controller) For stagewise full-state environment choice followed by a lottery, one original image is checked with positive support and exact lower expectations. The [written proof](prototype/Stochastic_Authority.tex) distinguishes controller observation, environment information, and persistent uncertainty.
