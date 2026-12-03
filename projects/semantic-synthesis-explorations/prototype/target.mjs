@@ -43,9 +43,13 @@ function composeTarget(input) {
 function compileForTarget(input){
  const prepared=composeTarget(input);
  if(prepared.status!=="checked")return prepared;
- try{return compileController(prepared.input);}catch(e){
+ return compileComposed(prepared.input);
+}
+// The continuation path already has a composed target and a replayed entry.
+function compileComposed(input){
+ try{return compileController(input);}catch(e){
    if(!(e instanceof MissingDelivery))throw e;
    return {status:"unresolved",holes:[{requires:{sort:"target-delivery-law",operation:e.op,raw:e.raw,cut:"command-completion"}}]};
  }
 }
-export {composeTarget,compileForTarget};
+export {composeTarget,compileForTarget,compileComposed};

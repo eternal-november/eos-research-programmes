@@ -1,6 +1,6 @@
 
-import {generate,prepareTarget,UnsupportedObjective,checkObjective,terminalContribution} from "./core.mjs";
-import {composeTarget,compileForTarget} from "./target.mjs";
+import {advance,generate,prepareTarget,UnsupportedObjective,checkObjective,terminalContribution} from "./core.mjs";
+import {composeTarget,compileForTarget,compileComposed} from "./target.mjs";
 import {elaborateSpecification,MissingStateValue} from "./specification.mjs";
 import {elaborateWorldTables,TableError} from "./world-tables.mjs";
 import {elaborateEdgeRules,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
@@ -52,13 +52,16 @@ function buildChecked(input){
  return {status:"emitted",image:built.program,reasoning:built.reasoning,receipt:meta.received,claimed:built.plan.value.map(String),
    ...(built.deferred?{deferred:built.deferred}:{})};
 }
-function checkInstalled(raw, candidate, {captureCalls=false}={}){
+function checkInstalled(raw,candidate,{captureCalls=false}={}){
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
+ return checkBoundImage(meta,candidate,{captureCalls});
+}
+function checkBoundImage(meta, candidate, {captureCalls=false,entryPopulation}={}){
  const input=meta.input;
  // Do not select a new policy if the installed image cannot be justified.
- if(JSON.stringify(meta.received)!==JSON.stringify(candidate.receipt))return {status:"stale-premises"};
+ if(JSON.stringify(meta.received)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
  const view=composeTarget(input);if(view.status!=="checked")return view;
- const W=view.input.world, Z=view.input.initial, doc=input.doctrine,n=doc.floors.length;
+ const W=view.input.world, Z=entryPopulation??view.input.initial, doc=input.doctrine,n=doc.floors.length;
  const ports=prepareTarget(input.target,meta.commands);
  if(ports.status!=="checked")return ports;
  const pure=(z)=>Number.isInteger(z.g)&&z.g>=0&&z.g<n&&typeof z.w==="bigint"&&z.w>=0n;
@@ -129,4 +132,77 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
  if(JSON.stringify(values.map(String))!==JSON.stringify(candidate.claimed))return {status:"incorrect-claim",actual:values.map(String)};
  return {status:"verified-relative-to-premises",value:values.map(String),...(captureCalls?{calls:proof.calls}:{})};
 }
-export {buildChecked,checkInstalled};
+// A continuation is relative to the supplied execution record. Feasibility of
+// that record is checked; this is not authentication of a device transcript.
+// Only the new specification may vary. World and target are shared premises.
+function resumePremises(raw, prior, log, specification, revision){
+ if(!Array.isArray(log)||typeof revision!=="string"||!revision||
+    raw.semantics!=="support"||raw.interpretation!=="exact")
+   return {status:"outside-continuation-profile"};
+ const priorMeta=manifest(raw);
+ if(priorMeta.status!=="checked")return priorMeta;
+ // This first interface does not revoke or translate earlier running
+ // obligations. Sources carrying such obligations cannot be replaced here.
+ if(priorMeta.reasoning.initialGuard||priorMeta.input.edgeRules.length)
+   return {status:"outside-continuation-profile",reason:"outstanding obligations require an explicit transfer law"};
+ const priorCheck=checkBoundImage(priorMeta,prior);
+ if(priorCheck.status!=="verified-relative-to-premises")return {status:"invalid-prior-image",verification:priorCheck.status};
+ const old=composeTarget(priorMeta.input);
+ if(old.status!=="checked")return old;
+ const {source,doctrine,specification:_old,...common}=raw;
+ const continuation={...common,specification,premises:{...raw.premises,mission:revision}};
+ const meta=manifest(continuation);
+ if(meta.status!=="checked")return meta;
+ // An address cannot change its meaning at the handoff, even if only
+ // one of the two source procedures mentions each of its names.
+ const sharedCommands=[...new Set([...priorMeta.commands,...meta.commands])];
+ const addresses=prepareTarget(priorMeta.input.target,sharedCommands);
+ if(addresses.status!=="checked")return addresses;
+ const nameAt=new Map(Object.entries(addresses.resolved).map(([name,port])=>[port,name]));
+ let observed=old.input.initial,pc=prior.image.start;
+ for(const item of log){
+   const row=prior.image.rows[pc];
+   if(!row||row.done||!item||item.port!==row.port||typeof item.report!=="string")
+     return {status:"incompatible-prefix"};
+   const turn=advance(prior.image,pc,item.report);
+   if(turn.status!=="running")return {status:"incompatible-prefix"};
+   const op=nameAt.get(item.port);
+   let later=[];
+   try {
+     for(const z of observed){
+       // The same command was checked on all states at this image node.
+       // Keep exactly the states compatible with the delivered event,
+       // including queued reports the running target has not delivered.
+       const rows=old.input.world.ops[op](takeEdge(z).state);
+       for(const [report,s] of rows)
+         if(report===item.report&&s.w!==0n)later.push(takeEdge(s).state);
+     }
+   } catch {return {status:"invalid-prefix-evidence"};}
+   if(!later.length)return {status:"incompatible-prefix"};
+   pc=turn.pc;observed=later;
+ }
+ meta.received={...meta.received,continuation:{
+   receipt:structuredClone(prior.receipt),image:structuredClone(prior.image),
+   log:log.map(({port,report})=>({port,report})),
+ }};
+ return {status:"checked",meta,observed};
+}
+function buildContinuation(raw,prior,log,specification,revision){
+ const resumed=resumePremises(raw,prior,log,specification,revision);
+ if(resumed.status!=="checked")return resumed;
+ const {meta,observed}=resumed;
+ const view=composeTarget(meta.input);
+ if(view.status!=="checked")return view;
+ let built;
+ try{built=compileComposed({...view.input,initial:observed});}
+ catch(e){if(e instanceof MissingStateValue||e instanceof TableError)return e.result();throw e;}
+ if(built.status!=="emitted")return built;
+ return {status:"emitted",image:built.program,reasoning:built.reasoning,receipt:meta.received,
+   claimed:built.plan.value.map(String),...(built.deferred?{deferred:built.deferred}:{})};
+}
+function checkContinuation(raw,prior,log,specification,revision,candidate){
+ const resumed=resumePremises(raw,prior,log,specification,revision);
+ if(resumed.status!=="checked")return resumed;
+ return checkBoundImage(resumed.meta,candidate,{entryPopulation:resumed.observed});
+}
+export {buildChecked,checkInstalled,buildContinuation,checkContinuation};
