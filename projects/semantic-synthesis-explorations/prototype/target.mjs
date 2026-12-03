@@ -19,9 +19,15 @@ function composeTarget(input) {
    }
    const byRaw=new Map();
    for(const rule of choices){
-      if(typeof rule.raw!=="string"||!(rule.report===null||typeof rule.report==="string")||!Number.isSafeInteger(rule.delay)||rule.delay<0||byRaw.has(rule.raw))
+      if(Array.isArray(rule?.delay)&&input.semantics!=="support")
+        return {status:"unresolved",holes:[{requires:{sort:"weighted target delivery law",operation:op}}]};
+      const delays=Array.isArray(rule?.delay)?rule.delay:[rule?.delay];
+      if(typeof rule?.raw!=="string"||!(rule.report===null||typeof rule.report==="string")||
+         !delays.length||delays.length!==new Set(delays).size||
+         Array.from(delays).some(delay=>!Number.isSafeInteger(delay)||delay<0)||
+         (rule.report===null&&Array.isArray(rule.delay))||byRaw.has(rule.raw))
           return {status:"unresolved",holes:[{requires:{sort:"unambiguous target-delivery-law",operation:op}}]};
-      byRaw.set(rule.raw,rule);
+      byRaw.set(rule.raw,{report:rule.report,delays:[...delays]});
    }
    views.set(op,byRaw);
  }
@@ -29,13 +35,17 @@ function composeTarget(input) {
  const ops=Object.fromEntries(required.map(op=>[op,z=>{
    const rows=world.ops[op](z);
    if(rows===null||rows===undefined)return rows;
-   return rows.map(([raw,s])=>{
+   return rows.flatMap(([raw,s])=>{
      const rule=views.get(op).get(raw);
      if(!rule)throw new MissingDelivery(op,raw);
-     const updated=z.pending.map(({delay,report})=>({delay:delay-1,report}));
-     if(rule.report!==null)updated.push(rule);
-     const delivered=updated.filter(q=>q.delay===0).map(q=>q.report);
-     return [JSON.stringify(delivered),{...s,pending:updated.filter(q=>q.delay>0)}];
+     const elapsed=z.pending.map(({delay,report})=>({delay:delay-1,report}));
+     // A list is unweighted support, freshly chosen at this cut. When two
+     // choices produce the same delivery, both latent queues are retained.
+     return rule.delays.map(delay=>{
+       const updated=rule.report===null?elapsed:[...elapsed,{report:rule.report,delay}];
+       const delivered=updated.filter(q=>q.delay===0).map(q=>q.report);
+       return [JSON.stringify(delivered),{...s,pending:updated.filter(q=>q.delay>0)}];
+     });
    });
  }]));
  return {status:"checked",input:withResponseMonitor({...input,world:{ops},initial:input.initial.map(z=>({...z,pending:[]}))})};
