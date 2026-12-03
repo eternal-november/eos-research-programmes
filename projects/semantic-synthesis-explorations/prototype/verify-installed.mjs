@@ -73,6 +73,7 @@ function manifest(raw) {
    if(projection.status!=="derived")return projection;
    const bound=elaborateWorldTables(suppliedWorld,raw.worldProviders,{projection});
    if(bound.status!=="checked")return bound;
+   projection={...projection,warrants:bound.warrants};
    typed={...typed,input:{...typed.input,world:bound.world}};
  }
  const checked=elaborateEdgeRules(clauses,typed.input.world,new Set(commands));
@@ -95,7 +96,7 @@ function manifest(raw) {
    ...(suppliedWorld?{worldDescription:suppliedWorld}:{}),
    ...(familyReceipt?{worldFamily:familyReceipt}:{}),
    ...(projection?{projection:{retained:projection.retained,operations:projection.operations,
-      warrant:"qualified provider outer joint outcome law"}}:{}),
+      warrant:"qualified outer joint outcome law",providers:projection.warrants}}:{}),
    ...(wiring?.length?{wiringCompletion:wiring}:{}),
    ...(checked.rules.length?{transitionObligations:checked.rules}:{}),
    ...(responses.rules.length?{responseObligations:responses.rules}:{})

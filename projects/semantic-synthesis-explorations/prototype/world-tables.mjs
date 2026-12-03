@@ -1,6 +1,7 @@
 import {assemble,OpenKernelCase} from "./world.mjs";
 import {resolveSameCells} from "./world-wiring.mjs";
 import {lawCases,LawError} from "./finite-law.mjs";
+import {prepareRegionalLaw,regionalConstraints,checkRegionalProjection} from "./regional-evidence.mjs";
 
 // Registered providers and exact tables both present local laws, not
 // solutions. Only finite table input domains are enumerated.
@@ -14,6 +15,7 @@ class TableError extends Error {
 }
 function elaborateWorldTables(spec,providers=new Map(),{projection}={}){
  let usesProjectedOutcomes=false;
+ const warrants=[];
  const need=(p,msg)=>{if(!p)throw new TableError(msg);};
  try{
   need(shape(spec)&&shape(spec.sorts)&&shape(spec.cells)&&shape(spec.modules)&&shape(spec.bind)&&shape(spec.sync),"world tables and wiring required");
@@ -76,7 +78,8 @@ function elaborateWorldTables(spec,providers=new Map(),{projection}={}){
     };
     if(linked){
      const request=op.provider;
-     const projected=request?.mode==="projected-support";
+     const certified=request?.mode==="proof-regional-support";
+     const projected=certified||request?.mode==="projected-support";
      need(exactKeys(request,projected?["id","revision","mode"]:["id","revision"])&&
       typeof request.id==="string"&&request.id.length&&typeof request.revision==="string"&&request.revision.length,
       "invalid provider reference at "+where);
@@ -99,6 +102,14 @@ function elaborateWorldTables(spec,providers=new Map(),{projection}={}){
        need(!Object.hasOwn(supplied,"effects")&&!Object.hasOwn(supplied,"analyze"),
          "projected outcome provider needs separate effect qualification at "+where);
        const requested=projection?write.filter(slot=>projection.retained.includes(bind[module][slot])):null;
+       let regional;
+       if(certified){
+         need(read.every(slot=>type.get(op.read[slot]).base==="closed-real-interval"),
+           "regional proof needs closed real interval arguments at "+where);
+         regional=prepareRegionalLaw(op.regionalLaw,read,checkOutcome);
+         need(regional,"invalid authored affine branch cover at "+where);
+       }
+       warrants.push({component:module,operation:name,mode:certified?"checked-affine-cover":"assumed-outer-cover"});
        return [name,{read,write,run(data){
          need(argumentsFit(data),"arguments outside provider domain at "+where);
          const query={component:module,operation:name,revision:request.revision,
@@ -106,12 +117,21 @@ function elaborateWorldTables(spec,providers=new Map(),{projection}={}){
            outputs:requested?.slice()??null,view:"joint-raw-report-and-patch"};
          const missing=()=>{
            const hole=new OpenKernelCase(module,name,data);
-           hole.requires={sort:"qualified projected outcome law",...query};
+           hole.requires={sort:certified?"checked regional outcome certificate":"qualified projected outcome law",...query};
            throw hole;
          };
          if(!requested)return missing();
+         if(certified){
+           const rows=regionalConstraints(regional,query.inputs);
+           if(!rows)return missing();
+           query.regional=rows;
+         }
          const answer=supplied.projectOutcomes(structuredClone(query));
          if(!answer||JSON.stringify(answer.query)!==JSON.stringify(query))return missing();
+         if(certified){
+           const certifiedRows=checkRegionalProjection(regional,query,answer);
+           return certifiedRows?.length?certifiedRows:missing();
+         }
          if(answer.status==="disabled")return Object.hasOwn(answer,"outcomes")?missing():null;
          if(answer.status!=="covered"||!Array.isArray(answer.outcomes)||!answer.outcomes.length)return missing();
          return Array.from(answer.outcomes,row=>{
@@ -227,7 +247,7 @@ function elaborateWorldTables(spec,providers=new Map(),{projection}={}){
   if(holes.length)return {status:"unresolved",holes};
   const lowered=assemble({modules:ready,bind,sync:resolvedSync,semantics});
   if(lowered.status!=="checked")return lowered;
-  return {status:"checked",wiring:wiring.derived,usesProjectedOutcomes,world:{...lowered.world,stateFields:Object.fromEntries([...cellSort].map(([name,t])=>[name,type.get(t).base]))}};
+  return {status:"checked",wiring:wiring.derived,usesProjectedOutcomes,warrants,world:{...lowered.world,stateFields:Object.fromEntries([...cellSort].map(([name,t])=>[name,type.get(t).base]))}};
  }catch(e){if(e instanceof TableError)return {status:"invalid-world",reason:e.message};throw e;}
 }
 export {elaborateWorldTables,TableError};
