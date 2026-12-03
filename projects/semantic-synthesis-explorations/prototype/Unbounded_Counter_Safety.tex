@@ -1,0 +1,212 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newcommand{\N}{\mathbb N}
+\title{Unbounded safety on a report-preserving counter interface}
+\author{}
+\begin{document}
+\maketitle
+
+\section{The exact interaction}
+Let \(X=M\times\N^d\), with \(M\) finite and order \(\preceq\) given by
+coordinatewise comparison within a mode and no comparisons across modes.
+There are finite initial and subsequent report alphabets, a finite nonempty
+command alphabet \(A\), and an actual target address for each command.
+Source laws give \(I_i\subseteq X\) for each initial report \(i\),
+\(R_{a,r}\subseteq X\times X\) for each command \(a\) and delivered report \(r\),
+and forbidden states \(F\subseteq X\). Each tagged relation is exactly
+Presburger-definable. The whole initial relation must be nonempty.
+
+Nature chooses an initial state jointly with its delivered report. The
+controller chooses \(a\) using only that report, then its earlier commands
+and received reports. Nature chooses a joint pair \((r,y)\) with
+\(R_{a,r}(x,y)\) and delivers \(r\) before the next choice. An action
+without any such pair at the actual state is a loss, not an infinite
+execution that vacuously passes safety. Membership in \(F\) at any cut
+is also a loss. The controller cannot terminate early. This is
+perpetual safety at the declared cuts, not a progress guarantee beyond
+command enabledness, a wall-clock condition, or a guarantee between cuts.
+
+For relational composition, keep the report label on the relation:
+the image of \(B\subseteq X\) under \(R_{a,r}\) is the possible state
+set after the \emph{actual} \(r\), not the image under a relation that
+forgets its reports. No reasoning variable is thereby added to the
+target's report alphabet.
+
+\section{Checked hypotheses}
+Write \(E_a(x)=\exists r,y\,R_{a,r}(x,y)\) and \(D_a=X\setminus E_a\).
+Require \(F\) upward closed, \(E_a\) downward closed, and
+\[
+ x\preceq x',\quad E_a(x'),\quad R_{a,r}(x,y)
+ \quad\Longrightarrow\quad
+ \exists y'\,[R_{a,r}(x',y')\land y\preceq y'].
+ \tag{1}
+\]
+In particular a larger enabled state cannot drop the only occurrence
+of a specific report merely because it still has some other outcome.
+All these hypotheses, including enabledness defined by actual source
+edges, are Presburger sentences. Failure of a premise is not a safety
+verdict. The hypotheses are sufficient; they are not a necessary
+condition for a particular controller to be safe.
+
+\section{Exact finite obstructions on arbitrary information sets}
+For a finite nonempty \(G\subseteq X\), write \(U_G(B)\) when
+\(\forall g\in G\,\exists x\in B: g\preceq x\).
+The sets \(G\) are finite \emph{obstructions}, not a restriction on the
+cardinality or definability of beliefs \(B\). Hoare comparison is
+\(G\preceq_H G'\) when \(U_G(G')\); then \(U_{G'}\subseteq U_G\).
+At a reachable report history, \(B\) is exactly the states reached by
+the recorded commands and reported outcomes. It is not obtained by
+filtering unsafe paths or revealing a hidden mode.
+
+Let \(L_0(B)\) hold iff \(B\cap F\ne\varnothing\). Define
+\(L_{k+1}(B)\) as \(L_k(B)\) or the condition that every \(a\in A\)
+has a disabling state in \(B\) or a nonempty report image that is
+\(L_k\). Declare no \(L_k\) on the empty set. The recursion is the
+finite-horizon loss induction: if the controller has picked one \(a\),
+failure of enabledness is witnessed at a compatible state. Otherwise a
+chosen possible report has exactly its joint relational image and the
+restricted policy must work for all states in that image. Conversely
+if neither alternative occurs for some \(a\), that action and the
+respective bounded continuations avoid loss at that horizon. In
+lifting a losing continuation to the previous history, a compatible
+predecessor can be selected for its starting state; one does not
+splice incompatible hidden paths in the concrete play.
+
+The following calculation keeps this recursion finite. For fixed
+\(a,r,g\), let
+\[
+ T_{a,r,g}=\{x:\exists y\, [R_{a,r}(x,y)\land g\preceq y]\}.
+\]
+If \(L_k=\bigvee_{G\in\mathcal B_k} U_G\), the failure of an action
+is exactly
+\[
+ (B\cap D_a\ne\varnothing)
+ \ \lor\
+ \bigvee_{r,G\in\mathcal B_k}
+ \ \bigwedge_{g\in G}\bigl(B\cap(D_a\cup T_{a,r,g})\ne\varnothing\bigr).
+ \tag{2}
+\]
+The union with \(D_a\) is sound because a disabling point already
+suffices to lose; conversely if there is no disabling point,
+the conjunction asks the \emph{same} report to cover all members of
+one earlier generator. Its existential compatible states can differ
+by member. The explicit disabled disjunct is needed even when
+\(\mathcal B_k=\varnothing\), and nonempty \(G\) prevents counting
+an impossible report as a losing branch. Downward enabledness makes
+\(D_a\) upward, and (1) makes \(D_a\cup T_{a,r,g}\) upward: a larger
+point is either disabled or simulates the smaller point under \(r\).
+
+By Dickson's lemma and finite disjoint union, upward subsets of \(X\)
+have finite point bases. Find them effectively: ask for a point of
+the exact Presburger set not yet covered by the tentative basis and
+add it, dropping dominated points. Each new point strictly extends
+the union of principal upsets. No infinite such sequence exists
+because an earlier point below a later one would already cover it.
+An unsatisfiable remainder proves coverage, and taking minimal
+members gives the exact point basis. In (2), replace each upward test
+by a disjunction of singleton-cover tests, take the conjunction over
+commands, and distribute with finite Boolean operations. A
+conjunction of cover tests is the cover test on the union of their
+generators. Base \(L_0\) uses the singleton minimal elements of \(F\).
+
+Finite subsets of \(X\) under \(\preceq_H\) are a well-quasi-order:
+list the members of each set as a finite word and apply Higman's
+lemma; a word embedding suffices for Hoare covering. A strict
+increasing chain of finitely generated upsets cannot persist: each
+strict extension contributes a generator not covered by any earlier
+stage, contradicting the finite-subset order. Thus exact iteration
+stabilizes after a finite number of stages. These arguments do not
+equip arbitrary subsets of \(X\) with a well-quasi-order.
+
+\section{Finite realization and independent checking}
+\begin{theorem}
+Under the checked hypotheses the exact unbounded safety question is
+decidable. Every winning instance admits an executable finite
+report-driven controller. Every losing instance admits a finite rank
+certificate. Both objects can be checked against the original
+relations without re-running fixed-point synthesis.
+\end{theorem}
+\begin{proof}
+Let \(\mathcal B_*\) generate the stabilized \(L_*\).
+Every winning \(B\) omits at least one \(g_G\) for each \(G\in\mathcal
+B_*\), in the sense that \(B\) does not meet \(\uparrow g_G\).
+The finitely many downward regions
+\[
+ K_{(g_G)}=X\setminus\bigcup_{G\in\mathcal B_*}\uparrow g_G
+\]
+contain all such \(B\), and each entire region is itself outside
+\(L_*\). When the basis is empty this construction gives \(X\).
+Every region avoids \(F\) and, by the fixed point, has a common
+enabled command whose image under each possible report is outside
+\(L_*\), hence is contained in a region in the same finite family.
+Presburger queries choose the initial region for each nonempty \(I_i\),
+each region's command, and the successor region for each actual
+possible report. Impossible reports require no branch. The runtime
+stores the region index, not counters, hidden mode, or a belief
+oracle. A nondeterministically or adaptively changing actual report
+still follows the same checked induction.
+
+A positive witness is any such region table for which one checks
+initial inclusion, exclusion of \(F\), enabledness for every
+member, and inclusion of all joint successors in the designated
+region for their actual report. An omitted branch is interpreted
+as an empty destination. None of these queries relies on the
+computed basis, nor logically on monotonicity of the source law.
+
+If some \(I_i\) covers a basis element, keep its derivation as a
+finite acyclic list of nonempty generators. A base generator has a
+member in \(F\). Every non-base node must justify every command,
+either by having a disabled member, or by exhibiting one report for
+which its members' joint successors cover an earlier generator.
+Each literal concerns the original law. Equation (2) permits
+discarding the supplied report justification when a generator member
+is actually disabled. Otherwise (1) or disabling at the dominating
+state lifts the checked witnesses to any covering belief. Check
+that \(I_i\) covers the final generator. Descending rank proves
+that every causal policy has a compatible finite losing play.
+This is not a single realized schedule that defeats all policies.
+Conversely without coverage at the initial reports, the finite
+region construction above wins at every cut.
+\end{proof}
+
+\section{Scope, algorithmic limits, and relation to prior work}
+There is no discretization or finite time unroll in the decision
+argument. The executable bounded budgets, solver availability,
+query errors, and unsupported input shapes can leave it unresolved.
+The proof checker independently reconstructs queries against the
+authored law, but trusts the exact Presburger engine's reported
+decisions. Ranked certificates are independently checked game
+proofs, not proof-assistant evidence for the engine's arithmetic.
+Byte binding protects against interpreting an artifact against a
+different source; it does not authenticate reports or prove the
+hardware respects the source law. Trace overapproximation alone
+does not ensure native enabledness; failure on an approximation
+does not prove native impossibility.
+
+Dimitrova and Finkbeiner's
+\href{https://arxiv.org/abs/1303.0790}{lossy channel games under
+incomplete information} already give decidability of visible safety and
+reachability and finite-state observation-based strategy synthesis
+for their lossy FIFO setting. Their termination argument uses a
+better-quasi-order on sets of configurations under the subword
+loss discipline. The present argument instead orders only finite
+obstructions for a one-command/one-delivered-report counter
+interface, with explicit downward enabledness and same-report
+simulation. It neither subsumes their game model nor claims a new
+general strategy-synthesis method.
+
+Abdulla, Bouajjani and D'Orso show in
+\href{https://user.it.uu.se/~parosha/publications/papers/jlc08.pdf}
+{Monotonic and Downward Closed Games}, especially Sections 3, 7 and 8,
+why generic monotonic games do not have the claimed decidability
+and why safety results do not automatically transfer to weak parity.
+Their downward-closed turn-based transition conditions are not
+identical to (1). The useful architectural result here is a checked
+route from one source presentation to a finite native executable
+or a sound obstruction, for the named class and information
+interface. Liveness, unreported autonomous steps, infinite
+alphabets, coupled controllers, and arbitrary source dynamics
+require separate mathematics.
+\end{document}

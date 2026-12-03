@@ -3,11 +3,14 @@ import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
 import {synthesizeRationalFeedback} from "./rational-feedback-synthesis.mjs";
 import {checkRationalCertificate,deriveRationalCertificate} from "./rational-feedback-verifier.mjs";
+import {synthesizeCounterSafety} from "./counter-synthesis.mjs";
+import {checkCounterImage,checkCounterObstruction,installCounterImage} from "./counter-verifier.mjs";
 import {installRationalFeedback} from "./rational-feedback-stream.mjs";
 import {installStream} from "./installed-stream.mjs";
 import {buildChecked,checkInstalled,checkProposedImage} from "./verify-installed.mjs";
 
 const format="semantic-synthesis/image/v1", rationalFormat="semantic-synthesis/rational-image/v1";
+const counterFormat="semantic-synthesis/counter-image/v1", counterLossFormat="semantic-synthesis/counter-obstruction/v1";
 const record=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x,keys)=>record(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const issue=(status,reason)=>Object.assign(new Error(reason),{status});
@@ -24,6 +27,7 @@ function read(path,status){
 function loadJob(path){
  const raw=read(path,"invalid-job");
  const spec=parse(raw,"invalid-job");
+ if(spec?.kind==="presburger-counter-safety")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),counter:true};
  if(spec?.kind==="rational-feedback")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),rational:true};
  if(!exact(spec,["worldDescription","specification","target","semantics","interpretation","initial"])||
     !record(spec.worldDescription)||!record(spec.specification)||!record(spec.target)||
@@ -131,11 +135,59 @@ async function rationalPortable(mode,job,args){
  }finally{stream.close();}
 }
 
+async function counterPortable(mode,job,args){
+ const imageArtifact=image=>({format:counterFormat,jobDigest:job.jobDigest,image});
+ const lossArtifact=obstruction=>({format:counterLossFormat,jobDigest:job.jobDigest,obstruction});
+ const checkCandidate=image=>{
+   const check=checkCounterImage(job.input,image);
+   return check.status==="verified-counter-image"?imageArtifact(image):check;
+ };
+ const checkLoss=obstruction=>{
+   const check=checkCounterObstruction(job.input,obstruction);
+   return check.status==="verified-counter-obstruction"?lossArtifact(obstruction):check;
+ };
+ if(mode==="compile"){
+   if(args.length)return {status:"unsupported-counter-solver-mode"};
+   const candidate=synthesizeCounterSafety(job.input);
+   if(candidate.status==="counter-obstruction")return checkLoss(candidate);
+   if(candidate.status==="counter-candidate")return checkCandidate(candidate.image);
+   return candidate;
+ }
+ if(mode==="accept"){
+   const candidate=parse(read(args[0],"invalid-counter-proposal"),"invalid-counter-proposal");
+   return candidate?.status==="counter-obstruction"?checkLoss(candidate):checkCandidate(candidate);
+ }
+ const artifact=parse(read(args[0],"invalid-counter-artifact"),"invalid-counter-artifact");
+ const positive=artifact?.format===counterFormat&&exact(artifact,["format","jobDigest","image"]);
+ const negative=artifact?.format===counterLossFormat&&exact(artifact,["format","jobDigest","obstruction"]);
+ if(!positive&&!negative)return {status:"invalid-counter-artifact"};
+ if(job.jobDigest!==artifact.jobDigest)return {status:"stale-job"};
+ if(mode==="check")return positive?checkCounterImage(job.input,artifact.image):
+   checkCounterObstruction(job.input,artifact.obstruction);
+ if(!positive)return {status:"counter-obstruction-not-executable"};
+ const machine=installCounterImage(job.input,artifact.image);
+ if(machine.status!=="ready")return machine;
+ const stream=createInterface({input:process.stdin,crlfDelay:Infinity});
+ try{
+   let state=machine.current();
+   for await(const line of stream){
+     let input;
+     try{input=JSON.parse(line);}catch{return {status:"invalid-counter-report"};}
+     if(!exact(input,["report"])||typeof input.report!=="string")return {status:"invalid-counter-report"};
+     state=machine.receive(input.report);
+     if(state.status!=="command")return state;
+     print(state);
+   }
+   return state.status==="command"?{status:"awaiting-report"}:state;
+ }finally{stream.close();}
+}
+
 async function main([mode,jobPath,...args]){
  const valid=jobPath&&(mode==="compile"?(args.length===0||args.length===1&&args[0]==="--table"):
    (mode==="check"||mode==="run"||mode==="accept")&&args.length===1);
  if(!valid)return {status:"usage",commands:["compile JOB [--table]","accept JOB PROPOSAL","check JOB IMAGE","run JOB IMAGE"]};
  const job=loadJob(jobPath);
+ if(job.counter)return counterPortable(mode,job,args);
  if(job.rational)return rationalPortable(mode,job,args);
  if(mode==="accept"){
    const proposal=parse(read(args[0],"invalid-proposal"),"invalid-proposal");
@@ -161,4 +213,6 @@ let result;
 try{result=await main(process.argv.slice(2));}
 catch(e){result={status:e.status??"invalid-input",reason:e.message};}
 print(result);
-if(![format,rationalFormat].includes(result.format)&&!["verified-relative-to-premises","verified-rational-image","done"].includes(result.status))process.exitCode=1;
+if(![format,rationalFormat,counterFormat,counterLossFormat].includes(result.format)&&
+   !["verified-relative-to-premises","verified-rational-image","verified-counter-image",
+      "verified-counter-obstruction","done"].includes(result.status))process.exitCode=1;
