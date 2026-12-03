@@ -1,3 +1,4 @@
+import {acceptsTerminal} from "./core.mjs";
 import {finiteAtom} from "./event-pullback.mjs";
 import {takeEdge,checkEdgeRules} from "./edge-rules.mjs";
 import {OpenKernelCase} from "./world.mjs";
@@ -52,7 +53,7 @@ function compileContexts(input,reasoning,commands){
    const selected=new Map();
    for(const branch of candidates(e)){
      if(branch.kind==="terminal"){
-       if(doctrine.done(state.x)&&doctrine.score(state.x)===0n)options.set(0,[]);
+       if(acceptsTerminal(doctrine,state)&&doctrine.score(state.x)===0n)options.set(0,[]);
        continue;
      }
      const op=ops.get(branch.name);
