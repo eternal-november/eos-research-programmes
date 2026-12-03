@@ -12,12 +12,16 @@ function installStream(input,candidate){
  const {image}=artifact;
  const proof=checkInstalled(input,artifact,{captureDelivery:true,diagnose:true});
  if(proof.status!=="verified-relative-to-premises")return proof;
+ const offers=Object.hasOwn(input.target??{},"eventProtocol")?
+   new Map(input.target.ports.map(p=>[p.address,p.events.slice()])):null;
  let frontier=proof.delivery, steps=0, failure=null;
  const halt=status=>{failure={status,steps};return current();};
  const current=()=>{
    if(failure)return {...failure};
    if(frontier.done)return {status:"done",steps};
-   return {status:"command",address:image.rows[frontier.pc].port,step:steps};
+   const address=image.rows[frontier.pc].port;
+   return offers?{status:"offer",address,events:offers.get(address).slice(),step:steps}:
+     {status:"command",address,step:steps};
  };
  function receive(delivered){
    if(failure||frontier.done)return current();

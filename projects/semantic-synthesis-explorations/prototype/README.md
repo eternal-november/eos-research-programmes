@@ -58,6 +58,14 @@ The compiler refuses to forget fields used by authored assertions. A valid proje
 
 `node check-world-view.mjs` checks the joint-law and original-source conditions. With `--bounded-table` it also checks the forward constraint path using the existing optional solver.
 
+## Observation gated offers
+
+A target with `eventProtocol.kind: "observation-gated-offers"` uses grant ports instead of command ports. The [offer interpreter](offer-target.mjs) checks a complete partition of the assembled plant events into automatic and grantable. For a selected grant it derives every allowed segment up to the next delivered observation, including automatic events regardless of the issued grant. Silent events are included in the analysis but do not notify the controller. A finite deadlock, a reachable silent cycle, or violation of an authored invariant during a silent segment prevents certification. The source names the declared offers; the existing observation-conditioned synthesis and image checker consume their derived laws.
+
+The installed stream emits `{status:"offer", address, events, step}`, not a choice of which plant event to fire. This exact finite support profile requires the supplied target to provide atomic handoff at observation cuts: old grants do not race with new grants at a cut, and the verified scope ends at handoff. It does not claim arbitrary asynchronous timing, physical enforcement, liveness without a report, maximal permissiveness, or command-mode prefix recovery under a changed interface.
+
+`node check-offer-target.mjs` checks the interface, including autonomous report branches, silent noncompletion, intermediate invariants, and refusal to install an image that omits an admitted report.
+
 ## Supplied world composition
 
 [World assembly](world.mjs) binds local reading and writing ports to explicit shared cells and interprets declared synchronous commands. Every participant reads the same pre-state; only declared local writes are applied. Conflicting writers and missing bindings stay unresolved. A command with multiple participants must declare its coupling; it is not inferred from their separate marginals. Support products and probability products use distinct interpretations. The synchronization presentation borrows from [JANI](https://www.stormchecker.org/files/BDHHJT17.pdf); this prototype is not a JANI importer.

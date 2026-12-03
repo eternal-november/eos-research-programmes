@@ -8,8 +8,14 @@ import {OpenKernelCase} from "./world.mjs";
 import {elaborateResponses} from "./response-monitor.mjs";
 import {eventContinuation} from "./event-pullback.mjs";
 import {deriveWorldView} from "./world-view.mjs";
+import {prepareOfferInteraction,UnjustifiedInteraction} from "./offer-target.mjs";
 import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
+function inputIsClosedOfferWorld(raw){
+ const w=raw.worldDescription;
+ return w&&Object.values(w.cells??{}).every(t=>Array.isArray(w.sorts?.[t]))&&
+   Object.values(w.modules??{}).every(c=>Object.values(c).every(o=>!Object.hasOwn(o,"provider")&&!Object.hasOwn(o,"openCases")));
+}
 // This records the supplied model premises. It neither certifies that the
 // premises are true of a device nor authenticates a running installation.
 function manifest(raw) {
@@ -28,8 +34,16 @@ function manifest(raw) {
    wiring=lowered.wiring;
    raw={...raw,world:lowered.world};
  }
- const typed=elaborateSpecification(raw);
+ let typed=elaborateSpecification(raw);
  if(typed.status!=="checked")return typed;
+ let nativeEvents;
+ if(Object.hasOwn(raw.target??{},"eventProtocol")){
+   if(!inputIsClosedOfferWorld(raw)||!typed.assertion||Object.hasOwn(raw.specification??{},"during")||
+      Object.hasOwn(raw.specification??{},"responses"))return {status:"unresolved",holes:[{requires:{sort:"closed authored offer-world and supported cut assertions"}}]};
+   const offer=prepareOfferInteraction(typed.input);
+   if(offer.status!=="checked")return offer;
+   nativeEvents=offer.nativeEvents;typed={...typed,input:offer.input};
+ }
  try{checkObjective(typed.input.semantics,typed.input.doctrine,typed.assertion);}catch(e){if(e instanceof UnsupportedObjective)return e.result();throw e;}
  let commands;
  try {commands=[...new Set(generate(typed.input.world,typed.input.source).effects.map(e=>e.name))];}
@@ -43,7 +57,7 @@ function manifest(raw) {
  const generated=generate(input.world,input.source,input.edgeRules,input.cutGuard);
  const reasoning=responses.rules.length?{...generated,traceObligations:responses.rules}:generated;
  const evidence=input.premises??{};
- const positions=["initial","mission",...commands.map(op=>"world:"+op),...commands.map(op=>"target:"+op)];
+ const positions=["initial","mission",...(nativeEvents??commands).map(op=>"world:"+op),...commands.map(op=>"target:"+op)];
  const missing=positions.filter(key=>typeof evidence[key]!=="string"||!evidence[key].length);
  if(missing.length)return {status:"unresolved",holes:missing.map(position=>({requires:{sort:"identified semantic premise",position}}))};
  return {status:"checked",reasoning,received:{
@@ -60,6 +74,7 @@ function manifest(raw) {
 }
 function synthesisWorldView(meta,raw,options){
  if(options===undefined)return {status:"checked",input:meta.input};
+ if(Object.hasOwn(raw.target??{},"eventProtocol"))return {status:"unresolved",holes:[{requires:{sort:"world view preserving microstep offer obligations"}}]};
  if(!Object.hasOwn(raw,"worldDescription")||raw.interpretation!=="exact"||!meta.received.assertion||
     meta.input.edgeRules.length||!Array.isArray(options?.retain))
    return {status:"unresolved",holes:[{requires:{sort:"exact authored finite world and preserved assertions for world view"}}]};
@@ -187,6 +202,11 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
          remember(trace,"unjustified","open-world-case",{nextPort:row.port,obligation:unsatisfied.obligation});
          return null;
        }
+       if(error instanceof UnjustifiedInteraction){
+         unsatisfied={status:"offer-segment-uncertified",obligation:error.requires};
+         remember(trace,"unjustified","offer-segment-uncertified",{obligation:error.requires});
+         return null;
+       }
        throw error;
      }
      if(!Array.isArray(p)||!p.length||p.some(([label,s])=>typeof label!=="string"||!pure(s)||s.g!==z.g))return null;
@@ -269,7 +289,7 @@ function checkBoundImage(meta, candidate, {captureCalls=false,captureProtocol=fa
 // Only the new specification may vary. World and target are shared premises.
 
 function resumePremises(raw, prior, log, specification, revision){
- if(!Array.isArray(log)||typeof revision!=="string"||!revision||
+ if(Object.hasOwn(raw.target??{},"eventProtocol")||!Array.isArray(log)||typeof revision!=="string"||!revision||
     !["support","weighted"].includes(raw.semantics)||raw.interpretation!=="exact")
    return {status:"outside-continuation-profile"};
  const weighted=raw.semantics==="weighted";
@@ -399,7 +419,7 @@ function buildTable(raw,solveConstraints,quotientContexts,worldView){
 // Keep structurally different witnesses even if the standalone score ties.
 // A separate target-interface obligation can distinguish those images.
 function enumerateCheckedCandidates(raw){
- if(Object.hasOwn(raw.target??{},"maxRows")||Object.hasOwn(raw.target??{},"rowSemantics"))
+ if(Object.hasOwn(raw.target??{},"eventProtocol")||Object.hasOwn(raw.target??{},"maxRows")||Object.hasOwn(raw.target??{},"rowSemantics"))
    return {status:"unresolved",holes:[{requires:{sort:"candidate enumeration for this target layout"}}]};
  try{
    const meta=manifest(raw);if(meta.status!=="checked")return meta;
