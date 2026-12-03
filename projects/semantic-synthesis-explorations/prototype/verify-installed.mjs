@@ -13,6 +13,7 @@ import {prepareOfferInteraction,UnjustifiedInteraction} from "./offer-target.mjs
 import {elaborateWorldFamily,indexWorldFamily} from "./world-parameters.mjs";
 import {deriveRetainedPrefix,checkOpenPrefix} from "./retained-prefix.mjs";
 import {makeAnchorRows} from "./command-law-slices.mjs";
+import {isStochasticAuthority,elaborateStochasticAuthority,evaluateStochasticAuthority} from "./stochastic-authority.mjs";
 import {deriveProjectionDemand} from "./projection-demand.mjs";
 import {compileContexts,coarsenSupportGraph,boundedTableQuery,decodeTable,OutsideTableProfile} from "./table-constraints.mjs";
 
@@ -139,7 +140,42 @@ function synthesisWorldView(meta,raw,options){
  return {status:"checked",proof:view.proof,
    input:{...meta.input,world:view.world,initial:meta.input.initial.map(z=>({...z,x:view.project(z.x)}))}};
 }
+function prepareAuthority(raw){
+ const game=elaborateStochasticAuthority(raw);
+ if(game.status!=="checked")return game;
+ const meta=manifest(game.lower);
+ if(meta.status!=="checked")return meta;
+ return {status:"checked",game,meta,receipt:{...meta.received,authority:game.scope}};
+}
+function checkAuthorityImage(context,image,{captureDelivery=false,diagnose=false}={}){
+ const {game,meta}=context;
+ const candidate={image,receipt:meta.received,claimed:game.doctrine.floors.map(()=>"0")};
+ const safety=checkBoundImage(meta,candidate,{captureDelivery:true,diagnose});
+ if(safety.status!=="verified-relative-to-premises")return safety;
+ const result=evaluateStochasticAuthority(game,candidate,safety,meta.commands);
+ if(result.status!=="evaluated")return result;
+ return {status:"verified-relative-to-premises",value:result.value,...(captureDelivery?{delivery:safety.delivery}:{})};
+}
+function buildAuthority(raw){
+ const context=prepareAuthority(raw);
+ if(context.status!=="checked")return context;
+ const all=enumerateCheckedCandidates(context.game.lower);
+ if(all.status!=="enumerated")return all;
+ let rejected=0, bestMissing=null;
+ for(const {image} of all.images){
+   const proof=checkAuthorityImage(context,image);
+   if(proof.status==="verified-relative-to-premises")
+     return {status:"emitted",image,receipt:context.receipt,claimed:proof.value,candidates:all.images.length,guarantee:"sure-support-and-worst-case-expectation"};
+   if(proof.status==="stochastic-authority-threshold-failed")rejected++;
+   else bestMissing=proof;
+ }
+ if(bestMissing)return {status:"uncertified-stochastic-authority",check:bestMissing};
+ if(all.blocked.length)return {status:"unresolved",blocked:all.blocked};
+ return {status:"no-verified-authority-controller",candidates:all.images.length,rejected};
+}
 function buildChecked(input,{solveTable,quotientContexts=false,worldView}={}){
+ if(isStochasticAuthority(input))return solveTable||quotientContexts||worldView?
+   {status:"unresolved",holes:[{requires:{sort:"stochastic authority in the requested layout or projection"}}]}:buildAuthority(input);
  if(input.target?.rowSemantics==="admitted-delivery")return buildTable(input,solveTable,quotientContexts,worldView);
  const meta=manifest(input);
  if(meta.status!=="checked")return meta;
@@ -161,6 +197,15 @@ function buildChecked(input,{solveTable,quotientContexts=false,worldView}={}){
  return {...proposed,worldView:selected.proof};
 }
 function checkInstalled(raw,candidate,{captureCalls=false,captureProtocol=false,diagnose=false,captureDelivery=false}={}){
+ if(isStochasticAuthority(raw)){
+   if(captureCalls||captureProtocol)return {status:"unresolved",requires:"open-call law with environment choice and chance"};
+   const context=prepareAuthority(raw);
+   if(context.status!=="checked")return context;
+   if(JSON.stringify(context.receipt)!==JSON.stringify(candidate?.receipt))return {status:"stale-premises"};
+   const proof=checkAuthorityImage(context,candidate.image,{captureDelivery,diagnose});
+   if(proof.status!=="verified-relative-to-premises")return proof;
+   return JSON.stringify(proof.value)===JSON.stringify(candidate.claimed)?proof:{status:"incorrect-claim",actual:proof.value};
+ }
  const meta=manifest(raw);if(meta.status!=="checked")return meta;
  return checkBoundImage(meta,candidate,{captureCalls:captureCalls||captureProtocol,captureProtocol,diagnose,captureDelivery});
 }
@@ -565,6 +610,15 @@ function proposalImage(supplied,ports){
  return {start:src.start,rows:result};
 }
 function checkProposedImage(raw,proposal){
+ if(isStochasticAuthority(raw)){
+   const context=prepareAuthority(raw);
+   if(context.status!=="checked")return context;
+   const base=checkProposedImage(context.game.lower,proposal);
+   if(base.status!=="emitted")return base;
+   const proof=checkAuthorityImage(context,base.image,{diagnose:true});
+   if(proof.status!=="verified-relative-to-premises")return proof;
+   return {status:"emitted",image:base.image,receipt:context.receipt,claimed:proof.value};
+ }
  const meta=manifest(raw);
  if(meta.status!=="checked")return meta;
  const ports=prepareTarget(meta.input.target,meta.commands);
@@ -623,7 +677,7 @@ function checkWorldRestriction(previous,revised,prior){
 // Keep structurally different witnesses even if the standalone score ties.
 // A separate target-interface obligation can distinguish those images.
 function enumerateCheckedCandidates(raw){
- if(Object.hasOwn(raw.target??{},"eventProtocol")||Object.hasOwn(raw.target??{},"maxRows")||Object.hasOwn(raw.target??{},"rowSemantics"))
+ if(isStochasticAuthority(raw)||Object.hasOwn(raw.target??{},"eventProtocol")||Object.hasOwn(raw.target??{},"maxRows")||Object.hasOwn(raw.target??{},"rowSemantics"))
    return {status:"unresolved",holes:[{requires:{sort:"candidate enumeration for this target layout"}}]};
  try{
    const meta=manifest(raw);if(meta.status!=="checked")return meta;

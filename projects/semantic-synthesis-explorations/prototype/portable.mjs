@@ -25,7 +25,7 @@ function loadJob(path){
     !record(spec.worldDescription)||!record(spec.specification)||!record(spec.target)||
     !(spec.worldDescription.kind==="sampled-affine-flow"?
       record(spec.worldDescription.modes)&&record(spec.target.flowInterface):
-      record(spec.worldDescription.sync)&&record(spec.target.delivered))||
+      (record(spec.worldDescription.sync)||spec.worldDescription.kind==="stochastic-authority"&&record(spec.worldDescription.menus))&&record(spec.target.delivered))||
     !Array.isArray(spec.target.ports)||
     !spec.target.ports.every(p=>record(p)&&p.kind==="command"&&typeof p.op==="string"&&p.op.length&&
       typeof p.address==="string"&&p.address.length)||
@@ -41,7 +41,7 @@ function loadJob(path){
  const jobDigest=createHash("sha256").update(raw).digest("hex");
  // Premise names bind the complete byte-level job; they are not evidence
  // of the job's accuracy and do not make an edited image acceptable.
- const names=new Set([...Object.keys(spec.worldDescription.sync??spec.worldDescription.modes??{}),...Object.keys(spec.target.delivered??{}),
+ const names=new Set([...Object.keys(spec.worldDescription.sync??spec.worldDescription.modes??spec.worldDescription.menus??{}),...Object.keys(spec.target.delivered??{}),
    ...spec.target.ports.flatMap(port=>typeof port?.op==="string"?[port.op]:[])]);
  const keys=["initial","mission",...[...names].flatMap(op=>["world:"+op,"target:"+op])];
  const premises=Object.fromEntries(keys.map(k=>[k,"job:"+jobDigest+":"+k]));
