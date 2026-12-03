@@ -1,3 +1,5 @@
+import {deferredBound} from "./edge-rules.mjs";
+
 // An omitted case in an explicitly partial law is not a disabled command.
 class OpenKernelCase extends Error {
  constructor(module,operation,args){
@@ -75,6 +77,24 @@ function assemble({modules,bind,sync,semantics}){
        if(!measures.has(measure))return [[measure,claim]];
        return local.has(measure)&&claim?.operation===op?[[measure,{...claim,operation:name}]]:[];
       })):(edgeEvidence??{});
+      if(def.analyze){
+       // Project the provider's own declared dependencies; never pass a
+       // goal, target address, controller policy or unrelated shared state.
+       const scoped=(paths,successor)=>paths.map(([slot,...rest])=>{
+        const root=successor&&Object.hasOwn(patch,slot)?patch[slot]:z.x[link[slot]];
+        return rest.reduce((v,k)=>v&&typeof v==="object"&&Object.hasOwn(v,k)?v[k]:undefined,root);
+       });
+       for(const measure of local){
+        if(Object.hasOwn(evidence,measure))continue;
+        const spec=def.effects[measure];
+        const request=structuredClone({operation:op,measure,contract:spec.contract,revision:spec.revision,
+          before:scoped(spec.before,false),after:scoped(spec.after,true)});
+        evidence[measure]=deferredBound(()=>{
+         const claim=def.analyze(structuredClone(request));
+         return claim?.operation===op?{...claim,operation:name}:null;
+        });
+       }
+      }
       return {label,n,evidence,patch:Object.fromEntries(Object.entries(patch).map(([k,v])=>[link[k],v]))};
     });
     if(semantics==="weighted"&&converted.reduce((v,o)=>v+o.n,0n)!==scale)throw Error("mass");

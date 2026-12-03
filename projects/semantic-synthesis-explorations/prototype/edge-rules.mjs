@@ -36,10 +36,22 @@ function initialBudget(rules){
  const limits=[];for(const r of rules??[])if(r.slot!==undefined)limits[r.slot]=r.limit;
  return limits;
 }
+// A query capability is local runtime metadata, not a report, proof or
+// serializable part of an installed controller. Cache only within this check.
+const queries=new WeakMap();
+function deferredBound(resolve){
+ const ticket=Object.freeze({});
+ queries.set(ticket,resolve);
+ return ticket;
+}
 function checkEdgeRules(rules,evidence,before,after,remaining=[]){
  let next=remaining;
+ const fetched=new Map();
  for(const r of rules??[]){
-   const b=evidence&&Object.hasOwn(evidence,r.measure)?evidence[r.measure]:null;
+   const answer=evidence&&Object.hasOwn(evidence,r.measure)?evidence[r.measure]:null;
+  const resolve=answer&&typeof answer==="object"?queries.get(answer):null;
+  if(resolve&&!fetched.has(answer))fetched.set(answer,resolve());
+  const b=resolve?fetched.get(answer):answer;
    if(!b||b.contract!==r.contract||!Number.isFinite(b.lo)||!Number.isFinite(b.hi)||b.lo>b.hi)
      return {status:"missing-evidence",obligation:r};
    const expected=key([...project(before,r.before),...project(after,r.after)]);
@@ -64,4 +76,4 @@ function takeEdge(state){
  const {edgeEvidence,...rest}=state;
  return {state:rest,evidence:edgeEvidence};
 }
-export {elaborateEdgeRules,initialBudget,checkEdgeRules,takeEdge};
+export {elaborateEdgeRules,initialBudget,checkEdgeRules,takeEdge,deferredBound};

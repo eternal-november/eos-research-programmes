@@ -134,3 +134,47 @@ if(sameBinding.status!=="emitted"||checkInstalled(partialBattery,sameBinding).st
    sameBinding.receipt?.wiringCompletion?.[0]?.cell!=="h"||
    JSON.stringify(sameBinding.image)!==JSON.stringify(linked.image))
  throw Error("the same-cell judgment did not preserve the shared hidden battery parameter");
+
+// The local successor and observation law is unchanged. Only evidence
+// acquisition is moved to the actual generated obligation.
+const received=[];
+const demand=batteryPresentation(load,{checkLegacyFloor:false,evidenceMode:"query",onEvidenceRequest:q=>received.push(q)});
+const lazy={...portable,worldDescription:demand.worldDescription,worldProviders:demand.worldProviders};
+const noGuards=structuredClone(lazy.specification);delete noGuards.during;
+const quiet={...lazy,specification:noGuards};
+const noQuery=buildChecked(quiet);
+if(noQuery.status!=="emitted"||checkInstalled(quiet,noQuery).status!=="verified-relative-to-premises"||received.length!==0)
+ throw Error("an absent source obligation still executed a bound query");
+const asked=buildChecked(lazy);
+const synthesisQueries=received.length;
+if(asked.status!=="emitted"||!synthesisQueries||JSON.stringify(asked.image)!==JSON.stringify(linked.image))
+ throw Error("demanded evidence did not recover the matched eager controller");
+if(checkInstalled(lazy,asked).status!=="verified-relative-to-premises"||received.length<=synthesisQueries)
+ throw Error("the installed check did not seek its own scoped evidence");
+if(received.some(q=>Object.keys(q).sort().join(",")!=="after,before,contract,measure,operation,revision"||
+    q.measure!==minimumVoltage||q.before.length!==3||q.after.length!==0))
+ throw Error("opaque provider was passed more than its declared bound request");
+const lazyLower={...lazy,specification:lower.specification};
+const reselected=buildChecked(lazyLower);
+if(reselected.status!=="emitted"||checkInstalled(lazyLower,reselected).status!=="verified-relative-to-premises"||
+   JSON.stringify(reselected.image)!==JSON.stringify(linkedEasy.image))
+ throw Error("query evidence failed to preserve the changed source's independently replayed controller");
+function changedAnalyzers(rewrite) {
+ const providers=new Map(demand.worldProviders);
+ for(const [key,impl] of providers)if(impl.analyze&&key.includes(":serve"))
+   providers.set(key,{...impl,analyze:q=>rewrite(impl.analyze(q))});
+ return {...lazy,worldProviders:providers};
+}
+const denied=changedAnalyzers(()=>null);
+const stale=changedAnalyzers(claim=>({...claim,revision:"earlier-bound"}));
+for(const [world,reason] of [[denied,"missing-evidence"],[stale,"mismatched-evidence"]]){
+ const proposal=buildChecked(world), fixed=checkInstalled(world,asked);
+ if(proposal.status!=="uncertified"||fixed.status!=="uncertified"||
+    !proposal.blocked.some(b=>b.status===reason)||!fixed.blocked.some(b=>b.status===reason))
+  throw Error("missing or stale live analysis was certified: "+reason);
+}
+// An analysis response is not part of the installed instruction table.
+if(JSON.stringify(asked.image).includes(minimumVoltage))
+ throw Error("the controller gained an undeclared analysis observation");
+console.log(JSON.stringify({deferredBound:{noSourceDemand:0,synthesisQueries,
+  eagerImageMatched:true,withdrawn:"uncertified",wrongRevision:"uncertified"}}));
