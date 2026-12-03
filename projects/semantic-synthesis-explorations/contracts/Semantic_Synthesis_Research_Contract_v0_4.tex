@@ -1,0 +1,130 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\raggedbottom
+\begin{document}
+{\LARGE\bfseries Semantic Synthesis Research Contract\par}
+\smallskip
+{\large Proposed research contract v0.4\par}
+
+\section*{Purpose}
+
+Build an extensible semantic synthesis system for programming controlled interaction with different kinds of worlds. The system takes a presented world and one specification, and constructs executable control with a justified realization claim. The specification is source for the controller. It may contain procedures, subcontrollers, and domain algorithms as well as requirements and choices left open to synthesis. Authored computational content need not be invented again, and the author need not supply a second specification of that source.
+
+The world and the specification have different semantic roles. The world describes how a system can behave and what can be observed or done. The specification describes how it is to be controlled. They may share syntax, types, and definitions. A desired outcome does not become a fact about the world merely because the same language can express both. Existing robots, controllers, devices, and execution platforms may supply part of the interaction; their behavior must not be replaced by idealized commands during synthesis.
+
+The ambition is not one planner that solves every expressible problem. It is an architecture in which new forms of dynamics, interaction, requirements, and implementation can be supported by justified extensions that reuse substantive work. Adding another world under unchanged assumptions and extending the assumptions under which synthesis works are different achievements. Neither the current prototype nor a fixed collection of examples defines the project.
+
+The project concerns civilian systems with supplied descriptions and evidence. These descriptions may contain parameters, uncertainty, or unresolved facts. Discovering unknown physical structure, redesigning instruments, physical validation, and fault-tolerant swarm coordination are separate work. The interfaces should leave those responsibilities intelligible and connectable, without silently taking them on.
+
+\section*{1 Construct the semantic architecture of synthesis}
+
+Start from categorical structures for presented control problems, their admissible solutions, and the operations by which those problems and solutions are constructed and related. The architecture must distinguish the meaning of a world, the meaning of installing a controller, the judgment that the resulting behavior realizes the specification, and the realization of that controller by an executable.
+
+A synthesis problem depends on its semantic setting, plant, interaction interface, specification, admissible controller class, and assumptions. A useful schematic judgment is
+\[
+   C\in\mathcal K,\qquad
+   w:\operatorname{Realize}_{d}(P,I,\mathcal A;C,S).
+\]
+Here \(d\) supplies the semantic setting, \(P\) the plant, \(I\) the interaction, \(\mathcal A\) the assumptions, \(S\) the one specification, and \(\mathcal K\) the admissible controllers. These may depend on one another; the notation does not prescribe independent input fields or require the author to supply each explicitly. Some can be determined from declared interfaces or remain as well-typed obligations; none may be silently invented. The work is to give the judgment mathematical and executable content, not merely to record its parameters.
+
+Give open systems and their interconnection a semantics that retains the ownership of choices, the information available when choices are made, and the effects and disturbances still possible after a controller is installed. State the conditions under which feedback or other installation operations define executions. A union of possible traces that forgets which outcomes a controller can enforce is not an adequate strategic semantics. When components share state or randomness, use a joint interpretation rather than silently multiplying marginal descriptions. Well-typed wiring and associative composition do not by themselves establish that component guarantees compose.
+
+Interpret stochastic structure using Markov-category semantics and identify the further structure required for the processes and guarantees being treated. Use an indexed doctrine for assertions and their transport, and interpret procedural content and open choices as well. The specification must not be reduced to a terminal predicate when its meaning depends on the intervening execution. The available observations and controls are part of the semantic problem, not conveniences granted to make a solver work.
+
+Organize the admissible controllers and correctness witnesses over the relevant problem contexts. Give comparison and transport operations their actual meaning. If correctness is represented by an arrow out of a closed-loop interpretation, establish that the chosen comparisons express the intended guarantee and that the required functoriality holds. A category of solutions, a factorization, a lifting, or a universal construction can then serve the obligation it actually addresses. None is presumed to provide every synthesis algorithm. Semantic existence, an effective construction, a universal solution, and executable realization are distinct claims.
+
+Required result. Produce a semantic architecture whose interfaces are used by the implementation. They must expose the premises, operations, and evidence needed to connect world interpretations, specification reasoning, synthesis methods, and execution targets. Explain which constructions can be shared and which depend on the chosen theory or controller class. A common category, an indexed family of related theories, or a combination may be appropriate; the choice must earn its role through the reasoning and extensions it supports. A diagram of modules or a common API over unrelated solvers is insufficient.
+
+\section*{2 Present and revise problems through semantics-first elaboration}
+
+Design the language or languages, their checking judgments, and the proof-assistant-style elaborator from the semantic structures. World descriptions and specifications may use one language, an extension of one language, or different presentations. Their distinct meanings do not require distinct front ends.
+
+Give partial descriptions a meaning before implementing their completion. Distinguish an omitted term inferable from the context, a control choice intentionally delegated to synthesis, an unresolved proof obligation, and an unknown fact about the world. The elaborator must not fill a missing physical law or observation capability as though it were an authorized control choice. An incomplete description must either remain meaningful relative to its open parameters and obligations or report what prevents interpretation.
+
+The checked presentation must carry enough context for its downstream consumers. A controller, generated condition, or certificate must remain attached to the world, source, interaction, and interpretation under which it was obtained. Computational content need not all be syntactic; foreign routines and supplied evidence enter through the semantic interfaces of Obligation 4. Denotational semantics justifies checking judgments but does not make every semantic property decidable.
+
+Provide a principled interface for supplied revisions. Filling a hole, improving an abstraction, correcting a world model, changing an interaction interface, and changing the specification need not preserve the same results. State what an accepted revision means and recheck or invalidate affected claims. Wholesale recomputation is acceptable; incremental proof reuse and live controller replacement are not required. If reuse or continuation from an executed prefix is claimed, the corresponding preservation obligation becomes mandatory.
+
+Required result. Implement basic elaboration for both world and specification roles into the semantic structures actually used by synthesis. Show resolved and residual obligations, establish the correctness of the checking judgments relied upon, and exercise a material revision without allowing an earlier claim to acquire a new meaning silently. A permissive parser, an untyped error string in place of a residual obligation, or semantics assigned only after inspecting the generated answer does not suffice.
+
+\section*{3 Generate reasoning through explicit semantic capabilities}
+
+Develop and implement laws that derive reasoning from the world interpretation and specialize it to the single specification. Predicate transformers are a central interface: for a process from \(X\) to \(Y\), they transport an assertion about the result back to a condition before the process. Give the corresponding laws for the composition forms and assertion meanings actually used. For example, serial backward reasoning applies the later transformer before the earlier one when the semantics warrants that law.
+
+Expose how the required reasoning operations become available. A primitive interpretation, a quantification operation, a fixed-point construction, a bound computation, and a method for selecting an admissible witness perform different work. A semantic operation may have an exact implementation, a sound approximation, several algorithms with different hypotheses, or no available computation. The interface must distinguish these cases. Calling an operation \texttt{predecessor} or \texttt{synthesize} does not explain where its computational content comes from.
+
+Preserve strategic restrictions throughout the construction. Reasoning about a fixed process, reasoning about choices left to the controller, and reasoning about choices outside its authority are not interchangeable. A choice must be common across the histories the controller cannot distinguish when it acts. Restrictions on later choices can change what can be promised earlier. Do not synthesize with privileged state and then filter the result through an observation interface unless a theorem justifies that arrangement. Likewise, pointwise feasible actions need not yield a causal, finite-memory, continuous, or otherwise admissible controller.
+
+The construction need not follow one universal sequence of categorical operations. When adjoints, fixed points, sections, or other constructions are used, establish the hypotheses supporting that use and the relation to executable witness construction. The continued existence of a formula does not establish that an algorithm or termination argument survives a change in semantics. A finite-horizon calculation is not an unbounded guarantee without the additional argument that supports it.
+
+The generated reasoning must be inspectable independently of a finished controller. Identify supplied primitive facts, derived consequences, source specialization, approximation, and unresolved obligations. Preserve intermediate effects, noncompletion, relevant probability mass, and shared dependence where the source's meaning requires them. A mission-specific winning region passed to a generic wrapper is not a generated transformer.
+
+Required result and limit. Generate reasoning that the actual synthesis path consumes, including reasoning about material choices left open by the source. Establish its correctness or sound approximation direction. Identify a substantive limit where an additional distinction, capability, or assumption is necessary, and show what fails without it. A generic undecidability observation, timeout, or unused derivation does not discharge this obligation.
+
+\section*{4 Make opaque computation and semantic extensions usable}
+
+Provide interfaces for computations whose implementation need not be expanded by the stack. An opaque world primitive, an authored algorithm, and an external synthesis method may all be legitimate components, but their contributions are different. A thermal solver returning an enclosure can supply world knowledge; a routine choosing the treatment to satisfy the source is doing synthesis. Account for the actual work rather than classifying it by filename or API.
+
+A component's usable claims must state their interpretation, relevant inputs and dependencies, domain of validity, and the evidence or assumptions supporting them. This includes shared hidden parameters, timing of observations, and model or implementation identity where material. Do not turn repeated queries about one unknown world into independent samples of different worlds. Distinguish provider premises from checked evidence, and predictions or numerical samples from bounds that support a universal claim.
+
+An extension may expose additional semantic structure, laws, or effective operations that make a class of computations transparent for selected questions. It need not expand every internal detail. Establish the interpretation and conditions of those new operations, and identify what remains opaque. The ability to name a richer theory is not evidence that the corresponding analysis or witness extraction is available.
+
+Illustrative challenge, not a prescribed benchmark. A shared chamber treats two items. The source supplies a nominal procedure but leaves a hold duration or an extra measurement open. The decision depends on cumulative treatment, intermediate peaks, and remaining energy. A qualified solver supplies a joint enclosure and successor description for a proposed command, retaining shared thermal parameters and the availability of subsequent readings. The generated reasoning must use that information to constrain the open choice. The enclosure provider need not know the desired outcome or choose the treatment. Separate item bounds or final temperatures alone may be inadequate even when true.
+
+Required result. Use qualified opaque computation materially in a nontrivial source-to-execution synthesis. Show what its interface establishes and where it becomes insufficient. If a semantic extension is used, show what reasoning it makes possible and what obligations it introduces. Failure within a conservative enclosure is not proof of impossibility in the enclosed world. An impossibility claim for a source explicitly quantified over that enclosure must identify that stronger problem.
+
+\section*{5 Construct, realize, and check admissible controllers}
+
+Use the semantic laws and generated reasoning to construct executable realizations of the source. Compile authored procedures and integrate supplied subcontrollers or algorithms where the source calls for them. Synthesize the decisions genuinely left open where the available construction supports it. Satisfying an endpoint requirement does not license discarding prescribed computational content.
+
+Connect semantic witnesses to admissible implementations. An allowed-action envelope is not automatically a controller, and a controller in a broad semantic class need not have an implementation in the intended target language. Expose the selection, compilation, or interpretation that produces the executable. Where multiple controllers interact, justify their choices on one joint execution without granting any participant the synthesizer's global knowledge.
+
+The target participates in the synthesis problem. Its timing, memory, precision, communication, and actuator restrictions can alter which controller is admissible. A translation that preserves a numerical function or instruction sequence may fail to preserve its control meaning. Bind the accepted claim to the artifact actually run and to the interpretation of its closed loop. State the adequacy assumptions connecting the target execution to the semantic model. Formal checking of a supplied model does not establish that a physical device satisfies it.
+
+Give returned results precise meanings. Distinguish a checked realization from a conditional candidate with open obligations; a refuted controller from proof that no admissible controller exists; and failure in an abstraction from failure in the original problem. Missing interpretation, insufficient evidence, and exhausted search must not become a false impossibility claim. A certificate should name the problem and premises it settles, not merely identify the solver that produced it.
+
+Required result and limit. Execute an emitted controller whose synthesized decisions materially affect realization of the source. Demonstrate the assurance chain from elaborated input and generated reasoning through the accepted artifact to the execution interpretation. Establish the checking claims actually relied upon and make the remaining trusted components explicit. Characterize a substantive limit of controller construction separately from the limit of generating conditions. The contract does not promise complete synthesis or complete automatic verification for arbitrary presented systems.
+
+\section*{Integrated acceptance and evidence of generalization}
+
+Deliver one reproducible implementation in which authored world and specification descriptions reach elaboration, law-based generated reasoning, qualified opaque analysis, synthesis and compilation, and execution of the resulting artifact. The stages must meet on a substantive problem. Unconnected theorems, a separately handwritten decision encoding, or a solver whose output is never run do not discharge the contract.
+
+Demonstrate extension through the same architecture when a material premise of the synthesis or realization problem changes. The change must matter to the semantics of a controller, the interpretation of a guarantee, or the validity or availability of a reasoning construction. Explain why merely applying the original method unchanged would be wrong or unsupported. This is stronger than varying parameters or solving another instance under the same interpretation, but it does not prescribe a pair of theories, domains, or benchmarks.
+
+Show substantive reuse across that change. It may be a construction parameterized by laws, a reusable elaboration or proof rule, or a justified reduction that brings an existing synthesis method to bear. Identify which operations and evidence the extension supplies, what the shared system derives, and which domain work remains. A common launcher and result format do not establish this. Neither does a semantic wrapper whose oracle already solves each complete source-specific problem.
+
+Where solutions are transported between semantic settings, justify the translation of the problem, the realization of the controller through the original interface, and the implication from the translated guarantee to the original one. Sound positive transfer need not reflect unrealizability, preserve optimality or maximal permissiveness, or commute with the chosen synthesis construction. Justify each such additional claim separately. Supply a reflection argument before transporting a negative answer. Equality, refinement, conservative approximation, and a deliberate change of task must remain distinguishable.
+
+Test the claimed reuse where an old answer or assumption ceases to be valid. Use an independently stated problem and sufficiently independent interpretation or execution evidence to expose a shared erroneous lowering. State which implementation was reused and what changed. No finite collection of transfers establishes coverage of arbitrary substrates; evidence must instead identify the general construction exercised and its actual hypotheses.
+
+Research progress must improve this integrated architecture rather than accumulate standalone local theorems or hand-built scenario variants. Proof work must establish the general semantic interfaces, constructions, and checking claims consumed by the implementation. Small counterexamples and conformance tests can expose failures, but they are not substitutes for those results. A successful bounded method remains a bounded method, not a redefinition of the project's larger scope.
+
+\section*{Loophole review}
+
+Maintain a separate responsibility for assessing whether the evidence meets these obligations. Account for what was authored, supplied as world knowledge, delegated to an external algorithm, derived by law, selected by synthesis, checked, and executed. Look for information or authority added by a lowering, objectives weakened to obtain a controller, old evidence silently rebound to a new model, and synthesis work hidden in a purported world primitive. A formally correct theorem can certify the wrong judgment if its connection to the authored problem is missing.
+
+Review both achievement and omitted obligations. A shared API is not shared reasoning; an existing solver can nevertheless be a valuable component when its role and integration are honestly established. Report material loopholes, the checks performed, and remaining uncertainty. This is an assurance responsibility, not a mandated personnel arrangement or approval workflow.
+
+\section*{Frontier and reuse review}
+
+Maintain a separate responsibility for finding existing theory and working implementations the project can build on, including adjacent fields and earlier repository work. For each major construction, identify usable assumptions, interfaces, and results; what they discharge; and what adaptation remains. Investigate prior work before inventing a replacement. Record promising opportunities not taken up as well as actual reuse. A citation list is insufficient, and integration of an established result need not be misrepresented as a new theorem or algorithm.
+
+\section*{Test what the examples actually establish}
+
+Maintain a separate responsibility for seriously simplifying the examples and setups used as evidence. Compare the strongest plausible direct construction, established method, or reduction under the same world meaning, supplied author and component work, control choices, information, and realization requirement. Account for work moved into annotations, an oracle, or a precomputed answer. A reduction that assumes the desired controller does not simplify the stated synthesis task.
+
+If an example assumes away the difficulty it is meant to establish, strengthen the evidence or narrow that claim. Neither component count nor a physical narrative establishes nontriviality. A useful reduction that eliminates work while preserving the claim can itself be a result. No performance win over an established planner is required when the contribution is reusable semantics, reasoning, or realization; that contribution must nonetheless be demonstrated rather than asserted.
+
+\section*{Boundaries and unresolved design choices}
+
+The contract requires semantics-first architecture and elaboration, implemented law-based reasoning, qualified opacity, material synthesis, checked realization, and demonstrated extension with substantive reuse. It does not prescribe one universal category, solver, intermediate representation, fixed plugin signature, or separate language for each role. Those interfaces are part of the research result and must be justified by what they enable.
+
+Presented problem revision is required; autonomous discovery of world structure, experimental design, hardware redesign, online re-synthesis, and incremental proof caching are not. Their future connection should be possible through meaningful residual obligations and supplied evidence, not by treating unknown facts as completed model data. When a particular result claims an executed-prefix continuation, an unbounded horizon, a statistical guarantee, or live replacement, the additional obligations for that claim must be discharged.
+
+The principal architectural risk is moving all difficult work into an extension while retaining only organizational uniformity. The contrary risk is forcing distinct synthesis theories into one restricted interpretation to make reuse easy. The required evidence must challenge both. Extensibility means preserving the problem and reusing justified constructions as support grows, not promising that every true specification will eventually be solved.
+
+\end{document}
