@@ -1,4 +1,5 @@
-import {initialBudget,checkEdgeRules,takeEdge} from "./edge-rules.mjs";
+import {initialBudget} from "./edge-rules.mjs";
+import {deriveEventPullback,finiteAtom} from "./event-pullback.mjs";
 const terminal=Object.freeze({kind:"terminal"});
 class UnsupportedObjective extends Error {
  result(){return {status:"unresolved",holes:[{requires:{sort:"quantitative interpretation",interpretation:"support",objective:"terminal score"}}]};}
@@ -51,7 +52,7 @@ function solve(world,ir,initial,doctrine,semantics) {
  const add=(a,b)=>a.map((x,i)=>x+b[i]);
  const dom=(a,b)=>a.every((x,i)=>x>=b[i]);
  const blocked=new Map();
- const valid=(z)=>Number.isInteger(z.g)&&z.g>=0&&z.g<n&&typeof z.w==="bigint"&&z.w>=0n;
+ const valid=z=>finiteAtom(z,n), pullbacks=new WeakMap();
  if(!initial.length||initial.some(z=>!valid(z)||z.w===0n))throw Error("invalid initial population");
  if(semantics!=="weighted"&&semantics!=="support")throw Error("unknown transition semantics");
  function insert(A,x) {
@@ -71,32 +72,22 @@ function solve(world,ir,initial,doctrine,semantics) {
    return acc;
   }
   if(e.kind!=="event")throw Error("unknown IR");
-  const map=new Map();
-  for(const {state:z,remaining} of B){
-    const rows=world.ops[e.name](takeEdge(z).state);
-    if(rows===null||rows===undefined)return [];
-    if(!Array.isArray(rows)||rows.length===0)throw Error("enabled primitive has no declared outcomes");
-    if(rows.some(([o,q])=>typeof o!=="string"||!valid(q)||q.g!==z.g))throw Error("invalid observation outcome");
-    if(semantics==="weighted"&&rows.reduce((a,[,q])=>a+q.w,0n)!==z.w)throw Error("transition loses or invents mass");
-    if(semantics==="support"&&rows.some(([,q])=>q.w!==z.w))throw Error("support outcome changes witness weight");
-    for(const [o,q] of rows){
-      if(q.w===0n)continue;
-      const edge=takeEdge(q), next=checkEdgeRules(e.obligations,edge.evidence,z,edge.state,remaining);
-      if(next.status){blocked.set(JSON.stringify(next.obligation),next);return [];}
-      if(!map.has(o))map.set(o,[]);
-      map.get(o).push({state:edge.state,remaining:next.remaining});
+  if(!pullbacks.has(e))pullbacks.set(e,deriveEventPullback(world,e,semantics,n));
+  const applied=pullbacks.get(e)(B,(_report,ys)=>visit(e.next,ys),branches=>{
+    let choices=[{value:zero(),obs:{}}];
+    for(const [o,frontier] of branches){
+      let acc=[];
+      for(const b of frontier)for(const a of choices)
+        acc=insert(acc,{value:add(a.value,b.value),obs:{...a.obs,[o]:b.tree}});
+      choices=acc;
     }
+    return choices.map(a=>({value:a.value,tree:{a:e.name,obs:a.obs}}));
+  });
+  if(applied.status==="unjustified"){
+    const next=applied.reason;
+    blocked.set(JSON.stringify(next.obligation),next);
   }
-  let choices=[{value:zero(),obs:{}}];
-  for(const [o,ys] of map){
-    let acc=[];
-    for(const b of visit(e.next,ys))for(const a of choices){
-      const v={value:add(a.value,b.value),obs:{...a.obs,[o]:b.tree}};
-      if(!acc.some(c=>dom(c.value,v.value)))acc=[...acc.filter(c=>!dom(v.value,c.value)),v];
-    }
-    choices=acc;
-  }
-  return choices.map(a=>({value:a.value,tree:{a:e.name,obs:a.obs}}));
+  return applied.status==="applied"?applied.value:[];
  }
  const front=visit(ir.root,initial.map(state=>({state,remaining:ir.budgets??[]})));
  return {front, plan:front.find(x=>dom(x.value,doctrine.floors))??null,blocked:[...blocked.values()]};
