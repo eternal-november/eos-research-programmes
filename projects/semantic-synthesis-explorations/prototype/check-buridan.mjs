@@ -152,6 +152,40 @@ if(process.argv.includes("--validated")){
  const negative=validateEmitted(violated,generalized.image,options);
  if(negative.status!=="validator-rejected"||!negative.reason.includes("notAccepted"))
    throw Error("a new source predicate did not constrain the fixed image");
+
+ // Observe the same pre-paint item, in parallel with the paint command.
+ // This module is silent on the wire; only the plant inspection reports.
+ const composed=structuredClone(described);
+ const law=composed.worldDescription;
+ Object.assign(law.cells,{remembered:"flag",recorded:"flag"});
+ law.modules.snapshot={remember:{read:{item:"flag"},write:{remembered:"flag",recorded:"flag"},scale:"2",
+   cases:[false,true].map(item=>({when:{item},outcomes:[
+     {mass:"1",patch:{remembered:item,recorded:true},label:"snapshot-only"},
+     {mass:"1",patch:{},label:"ack"}
+   ]}))}};
+ law.bind.snapshot={item:"blemish",remembered:"remembered",recorded:"recorded"};
+ law.sync.paint.with.push(["snapshot","remember"]);law.sync.paint.joint="product";law.sync.paint.report="robot";
+ for(const atom of composed.initial){atom.w*=2n;Object.assign(atom.x,{remembered:false,recorded:false});}
+ const bit=name=>["field",name,"bool"];
+ composed.specification.accept=["or",["not",bit("recorded")],["eq",bit("remembered"),bit("flaw")]];
+ composed.specification.score[1].push(bit("recorded"));
+ const joint=buildValidated(composed,options);
+ let wrongAfter=0;
+ if(joint.status!=="validated"||joint.value!=="1843"||
+   enumerate(joint.image,null,framed,({flaw,before,after})=>{
+     if(before!==flaw)throw Error("wrong reference pre-state");
+     if(after!==flaw)wrongAfter++;
+   }).successes!==1843||wrongAfter===0)
+   throw Error("synchronous snapshot did not preserve the source-level pre-state");
+ const noProduct=structuredClone(composed);delete noProduct.worldDescription.sync.paint.joint;
+ const alias=structuredClone(composed);alias.worldDescription.bind.snapshot.remembered="painted";
+ const wrongCell=structuredClone(composed);wrongCell.worldDescription.bind.snapshot.item="painted";
+ const reportSwap=structuredClone(composed);reportSwap.worldDescription.sync.paint.report="snapshot";
+ for(const [input,reason] of [[noProduct,"joint product law"],[alias,"conflicting writes"],[wrongCell,"notAccepted"],[reportSwap,"missingReport"]]){
+   const checked=validateEmitted(input,joint.image,options);
+   if(checked.status!=="validator-rejected"||!checked.reason.includes(reason))
+     throw Error("bad synchronous declaration passed: "+reason);
+ }
  if(buildValidated(described,{lean:"/nonexistent/semantic-synthesis-validator"}).status!=="validator-unavailable")
    throw Error("build silently bypassed the independent validator");
  console.log(JSON.stringify({independentlyValidated:true,score:actual.value}));
