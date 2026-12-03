@@ -52,4 +52,4 @@ function compileComposed(input){
    return {status:"unresolved",holes:[{requires:{sort:"target-delivery-law",operation:e.op,raw:e.raw,cut:"command-completion"}}]};
  }
 }
-export {composeTarget,compileForTarget,compileComposed};
+export {composeTarget,compileForTarget,compileComposed,MissingDelivery};
