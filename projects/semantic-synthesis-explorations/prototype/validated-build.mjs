@@ -1,0 +1,46 @@
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {buildChecked} from "./verify-installed.mjs";
+
+const validator=fileURLToPath(new URL("./Validator.lean",import.meta.url));
+
+function serialized(input,image){
+ const {worldDescription,specification,initial,semantics,interpretation,target}=input;
+ if(!worldDescription||!specification||!target||!Array.isArray(initial)||
+    Object.hasOwn(input,"world")||Object.hasOwn(input,"source")||Object.hasOwn(input,"doctrine"))
+  throw Error("the independent validator needs original finite world and specification data");
+ if(initial.some(a=>typeof a.w!=="bigint"))throw Error("expected exact integer initial mass");
+ return JSON.stringify({worldDescription,specification,initial:initial.map(a=>({x:a.x,g:a.g,w:String(a.w)})),
+  semantics,interpretation,target,image});
+}
+
+function validateEmitted(input,image,{lean="lean"}={}){
+ let request;
+ try{request=serialized(input,image);}catch(e){return {status:"outside-validator-profile",reason:e.message};}
+ const run=spawnSync(lean,["--run",validator],{input:request,encoding:"utf8",timeout:90000,maxBuffer:1024*1024});
+ if(run.error||run.signal||run.status===null)
+   return {status:"validator-unavailable",reason:run.error?.message??run.signal??"no completion"};
+ if(run.status!==0){
+   const reason=run.stderr.trim();
+   if(run.status===1&&reason.startsWith("rejected ")&&!run.stdout.trim())
+     return {status:"validator-rejected",reason:reason.slice("rejected ".length)};
+   return {status:"validator-unavailable",reason:reason||run.stdout.trim()||"unexpected exit"};
+ }
+ const response=/^validated (0|-?[1-9][0-9]*)$/.exec(run.stdout.trim());
+ if(!response||run.stderr.trim())return {status:"validator-unavailable",reason:"unexpected validator output"};
+ const score=response[1];
+ // Return the exact image serialized for checking, not a mutable alias.
+ return {status:"validated",value:score,image:JSON.parse(request).image};
+}
+
+function buildValidated(input,options){
+ let snapshot;
+ try{
+   serialized(input,null);
+   snapshot=structuredClone(input);
+ }catch(e){return {status:"outside-validator-profile",reason:e.message};}
+ const proposal=buildChecked(snapshot);
+ if(proposal.status!=="emitted")return {status:"no-proposal",compilerStatus:proposal.status};
+ return validateEmitted(snapshot,proposal.image,options);
+}
+export {buildValidated,validateEmitted};
