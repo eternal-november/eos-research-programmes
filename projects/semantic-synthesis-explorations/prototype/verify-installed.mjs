@@ -62,6 +62,8 @@ function checkInstalled(raw, candidate, {captureCalls=false}={}){
  const pure=(z)=>Number.isInteger(z.g)&&z.g>=0&&z.g<n&&typeof z.w==="bigint"&&z.w>=0n;
  const zero=()=>Array(n).fill(0n), image=candidate.image;
  if(!Array.isArray(image?.rows)||!Number.isInteger(image.start)||!Z.length||Z.some(z=>!pure(z)||z.w===0n))return {status:"invalid-evidence"};
+ if(Object.hasOwn(ports,"maxRows")&&image.rows.length>ports.maxRows)
+   return {status:"target-storage-exceeded",rows:image.rows.length,maxRows:ports.maxRows};
  let unsatisfied=null;
  function verify(e,B,pc,depth){
    const row=image.rows[pc];
