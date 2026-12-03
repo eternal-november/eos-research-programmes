@@ -89,6 +89,14 @@ if(process.argv.includes("--validated")){
  const premature=structuredClone(actual.image);premature.rows[premature.start]={done:true};
  for(const [input,picture] of [[changed,actual.image],[described,premature]])
    if(validateEmitted(input,picture,options).status!=="validator-rejected")throw Error("validator accepted a live mutation");
+ const typedMismatch=structuredClone(described);
+ typedMismatch.worldDescription.sorts.quantity=[0,1];
+ typedMismatch.worldDescription.cells.audit="quantity";
+ for(const a of typedMismatch.initial)a.x.audit=true;
+ typedMismatch.specification.score[1].push(["field","audit","bool"]);
+ const wrongDomain=validateEmitted(typedMismatch,actual.image,options);
+ if(wrongDomain.status!=="validator-rejected"||!wrongDomain.reason.includes("non-Boolean cell domain"))
+   throw Error("independent parser hid a conflicting sort on a cell used only by the specification");
  if(buildValidated(described,{lean:"/nonexistent/semantic-synthesis-validator"}).status!=="validator-unavailable")
    throw Error("build silently bypassed the independent validator");
  console.log(JSON.stringify({independentlyValidated:true,score:actual.value}));

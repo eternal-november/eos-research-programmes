@@ -267,6 +267,11 @@ def oneStep (op : ComponentStep) (s : State) : Option Kernel := do
   pure { denominator := op.scale, outcomes := rows.map fun result =>
     { result with state := setFields s result.state } }
 
+def checkBooleanDomain (sorts kind : Json) : Decode Unit := do
+  let sortName ← kind.getStr?
+  let domain ← (jitem sorts sortName).bind jarray
+  need ((domain == [Json.bool false,Json.bool true])||(domain == [Json.bool true,Json.bool false])) "non-Boolean cell domain"
+
 def parseOp (sorts : Json) (cells : List (String × Json))
     (modules wiring syn : Json) : Decode ComponentStep := do
   let [one] ← (jitem syn "with").bind jarray | throw "singleton command required"
@@ -282,9 +287,7 @@ def parseOp (sorts : Json) (cells : List (String × Json))
   let reads ← slot "read"
   let writes ← slot "write"
   let bindSlots := fun (slots : List (String × Json)) => slots.mapM fun (name, kind) => do
-    let sortName ← kind.getStr?
-    let domain ← (jitem sorts sortName).bind jarray
-    need ((domain == [Json.bool false,Json.bool true])||(domain == [Json.bool true,Json.bool false])) "non-Boolean cell domain"
+    checkBooleanDomain sorts kind
     let bound ← jtext bind name
     need (byName cells bound == some kind) "ill-sorted binding"
     pure (name,bound)
@@ -321,6 +324,8 @@ def parseWorld (j : Json) : Decode (World × List String) := do
   need ((← jtext j "semantics") == "weighted") "weighted world required"
   let sorts ← jitem j "sorts"
   let cells ← (jitem j "cells").bind jentries
+  for (_, kind) in cells do
+    checkBooleanDomain sorts kind
   let modules ← jitem j "modules"
   let wiring ← jitem j "bind"
   let commands ← (← (jitem j "sync").bind jentries).mapM fun (name, syn) => do
