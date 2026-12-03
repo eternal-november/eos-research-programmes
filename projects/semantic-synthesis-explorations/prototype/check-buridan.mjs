@@ -469,7 +469,14 @@ if(process.argv.includes("--portable")){
    mutate:image=>{const row=image.rows.find(x=>x.port==="r");if(!row)throw Error("missing test branch");row.port="s";}
  });
  if(result.liveCommands.join()!=="i,p,r,n")throw Error("portable runtime ignored the live inspection report");
- console.log(JSON.stringify(result));
+ const compactJob={...sureCoupled,target:{...sureCoupled.target,maxRows:5,rowSemantics:"admitted-delivery"}};
+ const compactRun=await checkPortable(compactJob,{
+   table:true,score:0,replay:image=>directSure(false,image)?0:-1,rejection:"invalid-image",
+   driver:address=>[address==="p"?"marked":"ack"],
+   mutate:image=>{const row=image.rows[image.rows[image.start].exits[framed(0,"marked")]];row.port="s";}
+ });
+ if(compactRun.liveCommands.join()!=="p,r,n")throw Error("guarded file stream did not execute compact controller");
+ console.log(JSON.stringify({...result,compact:{commands:compactRun.liveCommands,changedImage:compactRun.changedImage}}));
 }
 if(process.argv.includes("--validated")){
  const options={lean:process.env.LEAN??"lean"};

@@ -1,7 +1,7 @@
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
-import {advance} from "./core.mjs";
+import {installStream} from "./installed-stream.mjs";
 import {buildChecked,checkInstalled} from "./verify-installed.mjs";
 
 const format="semantic-synthesis/image/v1";
@@ -45,54 +45,49 @@ function loadJob(path){
  return {jobDigest,input:{...spec,initial,premises}};
 }
 
-function verify(job,artifact){
+function checkBinding(job,artifact){
  if(!exact(artifact,["format","jobDigest","image","receipt","claimed"])||artifact.format!==format||
     typeof artifact.jobDigest!=="string"||!Array.isArray(artifact.claimed))
    return {status:"invalid-artifact"};
  if(artifact.jobDigest!==job.jobDigest)return {status:"stale-job"};
- return checkInstalled(job.input,artifact,{diagnose:true});
+ return null;
+}
+function verify(job,artifact){
+ return checkBinding(job,artifact)??checkInstalled(job.input,artifact,{diagnose:true});
 }
 function summarized(x){
  const {status,reason,holes,blocked,diagnostic,metrics,check}=x;
  return {status,reason,holes,blocked,diagnostic,metrics,check};
 }
 async function run(job,artifact){
- // A branch present elsewhere on a shared row can still be out of contract
- // at this history. The simple stream runner only admits exact exit domains.
- if(job.input.target.rowSemantics==="admitted-delivery")
-   return {status:"outside-run-profile",reason:"the stream runner requires exact branch domains"};
- const check=verify(job,artifact);
- if(check.status!=="verified-relative-to-premises")return check;
+ const invalid=checkBinding(job,artifact);if(invalid)return invalid;
+ const machine=installStream(job.input,artifact);
+ if(machine.status!=="ready")return machine;
  const stream=createInterface({input:process.stdin,crlfDelay:Infinity});
- const image=artifact.image;
- let pc=image.start, steps=0;
- function action(){
-   if(image.rows[pc].done===true)return true;
-   print({status:"command",address:image.rows[pc].port,step:steps});
-   return false;
- }
  try{
-   if(action())return {status:"done",steps};
+   let state=machine.current();
+   if(state.status!=="command")return state;
+   print(state);
    for await(const line of stream){
      let input;
-     try {input=JSON.parse(line);}catch{return {status:"invalid-report",steps};}
-     if(!exact(input,["delivered"])||!Array.isArray(input.delivered)||!input.delivered.every(r=>typeof r==="string"))
-       return {status:"invalid-report",steps};
-     const turn=advance(image,pc,JSON.stringify(input.delivered));
-     if(turn.status!=="running")return {status:"outside-contract",steps};
-     pc=turn.pc;steps++;
-     if(action())return {status:"done",steps};
+     try {input=JSON.parse(line);}catch{return {status:"invalid-report",steps:state.step};}
+     if(!exact(input,["delivered"]))return {status:"invalid-report",steps:state.step};
+     state=machine.receive(input.delivered);
+     if(state.status!=="command")return state;
+     print(state);
    }
-   return {status:"awaiting-report",steps};
+   return {status:"awaiting-report",steps:state.step};
  } finally {stream.close();}
 }
 
 async function main([mode,jobPath,...args]){
- const valid=jobPath&&(mode==="compile"?args.length===0:(mode==="check"||mode==="run")&&args.length===1);
- if(!valid)return {status:"usage",commands:["compile JOB","check JOB IMAGE","run JOB IMAGE"]};
+ const valid=jobPath&&(mode==="compile"?(args.length===0||args.length===1&&args[0]==="--table"):
+   (mode==="check"||mode==="run")&&args.length===1);
+ if(!valid)return {status:"usage",commands:["compile JOB [--table]","check JOB IMAGE","run JOB IMAGE"]};
  const job=loadJob(jobPath);
  if(mode==="compile"){
-   const candidate=buildChecked(job.input);
+   const options=args[0]==="--table"?{solveTable:(await import("./solve-smt2.mjs")).solveSMTTable}:undefined;
+   const candidate=buildChecked(job.input,options);
    if(candidate.status!=="emitted")return summarized(candidate);
    const {receipt,image,claimed}=candidate;
    const artifact={format,jobDigest:job.jobDigest,image,receipt,claimed};

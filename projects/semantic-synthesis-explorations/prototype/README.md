@@ -18,15 +18,21 @@ The [portable entry point](portable.mjs) accepts a UTF-8 JSON job with `worldDes
 
 ```sh
 node portable.mjs compile job.json > image.json
+# For a declared shared-row target, use the optional external solver:
+# node portable.mjs compile job.json --table > image.json
 node portable.mjs check job.json image.json
 node portable.mjs run job.json image.json
 ```
 
 Compile writes a portable image only after the installed-image check accepts it. Check reads the original job and the saved image; it does not search for a policy. The image binds to the exact job bytes, so even a formatting edit requires rebinding. This is not proof of the world model, authentication, or a reason to trust a modified controller.
 
-The stream runner rechecks the image before emitting an address. It prints `{"status":"command","address":"…","step":0}` and waits for one line such as `{"delivered":["bad"]}`. A driver must actually realize the declared command and delivery semantics. The runner never executes a shell command, connects to a device, or infers a missing observation. Unsupported vectors stop the stream. The portable runner uses the JavaScript installed checker and exact exit domains; this entry does not package the optional table solver, registered opaque providers, or a Lean-certified runtime.
+The stream runner rechecks the image before emitting an address. It prints `{"status":"command","address":"…","step":0}` and waits for one line such as `{"delivered":["bad"]}`. A driver must actually realize the declared command and delivery semantics. The runner never executes a shell command, connects to a device, or infers a missing observation. Unsupported vectors stop the stream. The portable runner uses the JavaScript installed checker; it does not package registered opaque providers or a Lean-certified runtime.
 
 Run `node check-buridan.mjs --portable` or `node check-mastermind.mjs --portable` for complete file-to-runtime checks. Separate oracles replay what was compiled, live test drivers respond to emitted addresses, and the runner refuses a different input file or an invalid image before issuing its first command.
+
+The [runtime guard](installed-stream.mjs) checks admissible delivery at the reached history, not only in the current instruction row. This distinction matters for compact images whose rows combine exits used in different histories. The verifier derives a private report tree from the original model when installing the image. The tree lives on the host, outside the target instruction-row allowance; this does not establish a bound on standalone runtime memory or authenticate supplied observations.
+
+In [the native compact SQLite check](check-table.mjs), the first commit can report uncertainty and the retry cannot. The two commits reuse the same instruction. An injected second uncertain result would pass a bare row lookup, but the guarded stream refuses it and emits no further command. The actual direct SQLite replay still succeeds. The portable file test also builds, checks and streams a compact controller for the existing manufacturing support model.
 
 ## What runs
 
