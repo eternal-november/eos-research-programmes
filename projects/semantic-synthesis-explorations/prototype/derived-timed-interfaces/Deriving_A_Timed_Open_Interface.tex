@@ -1,0 +1,389 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\Exec}{\operatorname{Exec}}
+\newcommand{\Pow}{\mathcal P}
+\newcommand{\obs}{\operatorname{obs}}
+\newcommand{\adm}{\operatorname{Adm}}
+\title{Deriving a timed open interface at a supplied controller factorization}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Result and pins.}
+Take a supplied guarded continuous plant and target $W$, a declared
+split into lower and upper handler roles, and a \emph{fixed executable}
+$P$ for the lower role. A closed-loop plant with just the lower
+role filled is still an open interaction. The construction derives
+that residual from the original laws, with the upper choices left
+open. It does not synthesize the world, choose the split, or
+automatically establish that a useful lower program exists. It
+derives a separate most permissive upper discipline when given a
+base assertion and the stated finite-horizon progress condition.
+An exact residual can contain no client satisfying an assertion;
+it must not be made useful by erasing the adverse branch.
+
+\section{Which extremum?}
+
+Fix a timed authority interface $T$. A legal upper program is
+causal on its own delivered reports, actual invocations, clock
+policy and earlier choices. Its permitted operations come from
+$T$, not from a semantic state observer. Denote this space of
+programs by $\mathcal C_T$. Let
+$\Exec_W(P,C)$ contain all maximal outcomes of the composed
+system over admitted timing, plant and scheduling choices.
+An outcome records timed trajectories, interleaved inputs and
+outputs, wake/observation data, and settlement, refusal or
+divergence as appropriate. Unsafe runs are not omitted. A native refusal is the host's
+marked cut outcome; no post-state or time of first injury beyond
+what the original semantics supplies is inferred.
+Specifications $S$ are interpreted as sets of acceptable outcomes.
+The order on assumptions below is inclusion of program sets; a
+larger set is a weaker restriction.
+
+\begin{theorem}[Two residuals, not one interface optimum]
+For fixed $W,T,P,S$, the weakest sufficient assumption over
+the declared upper program space is
+\[
+ A^*(P,S)=\{C\in\mathcal C_T\mid \Exec_W(P,C)\subseteq S\}.
+\]
+For a fixed upper assumption $A$ and a declared space
+$\mathcal P_T$ of lower programs, the weakest sufficient
+\emph{lower-program guarantee} in the inclusion order is
+\[
+ G^*(A,S)=\{P\in\mathcal P_T\mid
+      \forall C\in A,\ \Exec_W(P,C)\subseteq S\}.
+\]
+Neither requires that the other extremum be representable by a
+given interface language or that a lower program can be synthesized
+under an arbitrary choice of $A$. The exact outcome guarantee
+for a \emph{fixed} $P$ against $A$ is instead the \emph{strongest}
+truthful envelope
+\[
+ H(P,A)=\bigcup_{C\in A}\Exec_W(P,C).
+\]
+\end{theorem}
+\begin{proof}
+The assignment $A\mapsto \bigcup_{C\in A}\Exec_W(P,C)$
+is a left adjoint between powersets, with right adjoint
+$S\mapsto A^*(P,S)$, by distributing union over inclusion
+in $S$. Fixing $A$ and varying a set of lower programs gives
+the other adjunction by exchanging that fixed argument.
+The union defining $H$ is the least envelope containing
+every admitted actual outcome. Anything weaker than $H$ must
+add permitted outcomes; those added behaviors may invalidate
+some previously provable upper properties. The adjunctions state
+no closure result for the image of a chosen finite syntax.
+\end{proof}
+
+In refinement order these directions can look reversed: a stronger
+guarantee permits fewer implementation behaviors, while a weaker
+assumption admits more environment programs. The weakest usable
+guarantee for an explicitly fixed acceptance test is a residual
+only when the behavior representation and composition admit the
+required joins. A bare set of return outcomes is generally not
+that representation: it does not preserve the common histories
+at which upper choices take effect. Selecting good trace fragments
+independently can create an impossible joint response. Exact
+behavior for the installed lower code is useful independently of
+choosing such a guarantee residual.
+
+\begin{proposition}[Existentially choosing the lower program
+does not commute with weakening the assumption]
+The collection
+$\{A\subseteq\mathcal C_T\mid\exists P\ \forall C\in A,\Exec_W(P,C)\subseteq S\}$ need not have a largest element,
+even for a fixed interface, a finite positive deadline, and no
+timing uncertainty.
+\end{proposition}
+\begin{proof}
+A lower decision irrevocably commits a bit at an initial grant;
+two admissible upper programs later demand opposite bits.
+Take success to require the committed value equal the demand.
+Each singleton assumption has a lower solution; their union
+does not. A greatest admissible assumption would contain both
+singletons. A latent authority-independent physical delay between
+the commitment and the later demand does not convey advance
+knowledge. The obstruction is the quantifier order, not the
+precise delay.
+\end{proof}
+
+A separate failure of existence concerns the \emph{information
+interface} itself. Suppose all complete reports encode two bits,
+and the client may use one of two port families, submitting one
+bit for that port. For each of those ports, success requires its
+corresponding bit. Coarsening the actual report to either of its
+two coordinates suffices under the same command authority and
+assertion. Those partitions are incomparable. A common
+coarsening identifies all four reports; no uniformly successful
+command remains. Thus even if composition is monotone in a
+fixed interface, there need not be a coarsest observation
+representation among the ones making the task realizable.
+This is a family of input/decision obstructions, not a statement
+that the plant actually exposes an arbitrary hidden coordinate.
+Changing grant times, privileges or clock precision is a change
+to $T$ and requires a different comparison.
+
+\section{Exact residual before computing a discipline}
+
+Let $R(W,P)$ be the timed transition presentation obtained by
+fixing lower choices to $P$ while leaving every original upper
+input at every authorized grant. Its native state includes mode
+and plant state, time and residence, live timer, submitted
+actuation, outstanding addressed reports, and lower controller
+memory. No extra actor wake at a guard or timer firing is implied.
+Illegal or unsuccessful issued actions are represented as refusals
+or explicit bad continuations, not erased. Native time runs under
+the actual affine first-hit, latency and tie rules.
+
+Choose, as a separate parameter, retained continuous coordinates
+and timed cut labels. In the present profile the labels distinguish
+timed trajectories, issuer and address, primitive occurrence versus
+delivery, both shared slots and their owners, ordered messages,
+the grant, and the actual upper view. A queued report or an exact
+time used in a proof is not an input to the upper code. Current
+proof labels deliberately retain more than the executable sees.
+The safe class of upper specifications consists of assertions
+interpreted on retained trajectories and cuts; conclusions about
+forgotten coordinates require a native assertion checked on those
+coordinates. For a concrete upper goal the checked program sees
+only its own initial grant and actual subsequent report/stamp keys.
+
+In the finite exact graph, write $\chi(q)$ for a state's retained
+boundary color, and write $q\xrightarrow{a,\ell}q'$ for a
+primitive whose upper input is $a$ (or absent), whose effect label
+is $\ell$, and whose endpoint is $q'$ or a labeled terminal.
+Start by separating distinct colors. Refine each class by the
+set of $(a,\ell,\text{successor class})$ and terminal signatures
+of every member. Repeat to stability. Duplicate equal support
+members can be identified in this probability-free profile; no
+adverse support point is discarded. This is strong labeled
+bisimulation with a fixed color/label signature, not a synthesis
+quotient selecting authority.
+
+\begin{theorem}[Exact retained residual and checked division]
+For a finite exact native support graph under a supplied fixed
+$P$, stabilized refinement is the coarsest strong colored
+bisimulation for the declared cut signature. Its quotient
+preserves and reflects all retained maximal histories under
+every upper program on the actual observation interface.
+In particular, the quotient can be used to synthesize and
+certify different upper programs for assertions on retained
+trajectories, using the same timed interface and its actual
+commands. If the quotient check is weakened to a one-sided
+overapproximation, preservation of universal guarantees remains
+valid under the stated comparison, but loss of a controller
+cannot be reflected.
+\end{theorem}
+\begin{proof}
+An equivalence respecting colors and uniform edge signatures
+tracks each original output and each original input reaction,
+including refusal, in the quotient. In the other direction,
+every representative of a reachable class has every successor
+signature needed to lift a quotient step from that representative.
+These are coherent lifts of histories, not independent
+matches of endpoints. At upper steps, equivalent view words
+force the same current choice for any causal $C$. Symmetry
+therefore transfers maximal runs under $C$, respecting time,
+progress classification and the semantics of supported retained
+assertions. Any other strong color bisimulation is contained in
+the initial color partition and in every refinement, by induction
+on rounds. Stabilization holds because a strict refinement
+increases class count. These arguments prove the extremum only
+among equivalences respecting this signature.
+For one-sided coverage only the lifting from native to abstract
+is ensured; abstraction may add an adverse reaction that defeats
+an otherwise working upper program.
+\end{proof}
+
+The effect of authority is essential to the comparison.
+Abstracting out a continuously evolving private coordinate is
+sound only when its effects on guard urgency and native command
+enablement remain in the comparison. A state abstraction cannot
+remove an upper action because that action is inconvenient to
+the lower proof. Deleting a physical grant changes the problem.
+A supervisory discipline can instead say a grant exists but some
+programs must not exercise it here. It is enforced only if the
+installed upper code is checked to respect the policy, or if a
+separately supplied authorized supervisor actually mediates that
+port. It is not an ersatz undeclared actuator veto.
+
+\section{The observable bounded-progress residual}
+
+Analyze a base assertion $K$ on the exact timed residual. At each
+actual upper wake compute the belief $X$ of all compatible
+reachable states. A candidate input must be in the local menu and
+valid on every member. For one such common choice close under
+all unobservable native steps to the next actual upper delivery,
+successful completion, or failure. Group successors by the
+actual next upper observation. A bad silent outcome invalidates
+the choice even if other native outcomes do deliver a favorable
+report. Each physical trajectory and pre/post cut is tested by
+$K$ along this prefix; a settled terminal must meet its final
+assertion. This is a knowledge analysis, not a proposal to
+give the client the native states or to choose all uncertainties
+simultaneously on behalf of the client.
+
+\begin{theorem}[Greatest live permission in the bounded profile]
+Suppose all native prefixes under open upper inputs form a finitely
+branching tree of finite bounded depth, and all allowed client
+choices are checked at their original grants. There is a greatest
+observation-history permission discipline on its live reachable
+winning region for a universal safety and settled-deadline
+assertion $K$. At each belief its allowed choices are precisely
+those whose silent prefixes do not fail, and whose every next
+belief is winning. Its disciplined strategies are exactly the
+admissible sure-winning strategies, up to choices at inaccessible
+histories.
+\end{theorem}
+\begin{proof}
+For each belief let its height be the maximum remaining length
+of a continuation among native states in that belief. It strictly
+decreases at each next wake and constrains even non-observable
+intermediate paths. Induct on height, admitting every available
+action for which no finite hidden prefix loses and each
+nonterminal successor admits some action by induction.
+A continuation with no next wake must be accepting, not
+deadlocked. Any action of an actually winning strategy has this
+property: a failed support member or losing observation successor
+would refute that strategy. Conversely an arbitrary selection
+from the allowed actions at each live history is compatible with
+all adversarial branch outcomes; the height argument rules out
+infinite postponement. It is thus winning. This proves both
+inclusions and maximality on live histories. The belief contains
+all states for the prefix, never hidden facts transferred to the
+executable. No additional comparison is needed for two specifications
+using that same physical interface, though they may of course
+choose different policies or impose different base disciplines.
+\end{proof}
+
+The height is not an elapsed-time estimate. The sufficient
+syntactic profile has finitely many exact initial plant points,
+a finite set of constant-velocity modes and closed affine guards,
+positive submitted-command latency and timer delay, finite
+timing supports, and a finite physical deadline. Positive-residence
+autonomous steps consume disjoint residence intervals bounded
+below by the least such delay; zero-residence guard cascades
+decrease a discrete rank until a resetting commit or a
+positive-residence step. Committed effects and timer fires are
+bounded by their own positive separation within the horizon.
+One report per generating primitive and one serialized handler
+instruction per actual wake add only finitely many steps.
+Consequently the height is finite, without mapping command
+counts to a wall clock.
+
+If that progress assumption is dropped, taking the union of
+individually winning allowed moves can admit a new losing cycle.
+For instance, two choices that move in opposite directions
+between distinct transient states can each be part of a winning
+memoryless discipline that takes the terminal edge from the other
+state. Their union permits alternating indefinitely. If the
+terminal requirement is unbounded eventuality, neither permissive
+memoryless discipline contains the other and both cannot be
+included in a winning memoryless one. A progress rank, fairness
+premise or history-dependent limit can change the representation
+of these choices; it cannot be silently asserted. The bounded
+theorem uses an independently proved progress condition. It does
+not synthesize least restrictive supervisors under arbitrary
+partial observation or arbitrary dense input scheduling.
+
+\section{Executable assurance boundary}
+
+\texttt{residual.mjs} accepts the original authored guarded world
+and target (with explicit role routing), the fixed lower handler
+image, and retained coordinate indices. It elaborates original
+entry, action, and continuous race effects with the existing
+timed-host interpreter. It constructs no abstract race source by
+hand. The analytic per-mode map is the checked rational direct
+image on graphs $x'=x+vd$, $d\geq0$. It supplies exact projected
+trajectory segments; rational projection alone establishes no
+guard, delay, wake, or queue law. Prefix and cut interpretation
+still use the original hybrid laws. The quotient certificate
+contains the fibre map, affine evidence, and derived graph. Its
+checker reconstructs the original successor support and verifies
+each class against it without rerunning partition refinement or
+client search. A missing adverse latency, invented report, or
+unexplained class identification is rejected.
+
+\texttt{client.mjs} uses the resulting graph alone for the
+optional permissive discipline and for the observation-subset
+compile. An upper assertion can refer to the declared retained
+coordinates. The client invariant is tested on both endpoints
+of each affine segment, including the pre-reset endpoint, and
+on the actual post-reset state; safety is not inferred from the
+value on return. The emitted artifact contains only actual client
+branches. Acceptance also submits the exact lower and upper
+executables to the original timed assembly gate with the upper
+assertion pulled back to native coordinates. This independent
+replay doesn't take transitions from the derived graph or rerun
+synthesis. Revised clocks or timing are rechecked against the
+original laws separately from a stale-artifact refusal.
+
+The executable class is exact finite support and bounded
+continuous time with two addressed serialized handlers, one timer
+slot, and one irrevocable actuation slot. It is not a uniform
+provider synthesis for a class of unknown lower programs, an
+interface for independently varying hosts and physical clocks
+without comparison, or a plant-discovery algorithm. A failed
+abstract policy, inadequate coordinate vocabulary, exhausted
+solver, unverifiable boundary, and a native refutation are distinct
+outcomes. Negative results from an exact induced game concern
+the fixed lower executable, chosen interface, and stated
+assertion, never every possible factorization.
+
+\section{What prior work is used, and what is not}
+
+\begin{itemize}
+\item Goorden et al.,
+\href{https://arxiv.org/pdf/2302.04529}{\emph{Timed I/O Automata:
+It Is Never Too Late to Complete Your Timed Specification
+Theory}}, Theorem 10, implement the compositional quotient
+$S\parallel X\preceq T\Leftrightarrow X\preceq T\setminus S$
+under their alphabet and refinement conditions. It is a stronger,
+established alternative when a compatible timed-I/O presentation
+and executable interpretation of time are available. The present
+residual fixes a specific lower program and opens the supplied
+host inputs; adverse commit/handler effects and observation-based
+strategies are not inferred by applying that quotient to an
+endpoint automaton. No ECDAR backend is used.
+\item Weakest-assumption verification and mining in
+\href{https://ntrs.nasa.gov/citations/20030107507}{Barringer,
+Giannakopoulou and Pasareanu} motivate the complement of
+projected bad behavior. Here availability of a mathematical
+assumption is kept separate from the actual upper role being
+able to act on it. There is no learning or environmental
+assumption removal. Fixed-point supervisor synthesis of
+\href{https://doi.org/10.1137/0325036}{Wonham and Ramadge}
+motivates searching the largest controlled safe region;
+\href{https://arxiv.org/pdf/1306.2422}{Cai, Zhang and Wonham}
+show why ordinary language observability need not be closed
+under union and introduce relative observability to obtain a
+supremal sublanguage. The theorem here instead fixes the
+observable-history semantics and requires a bounded progress
+tree. It does not rely on arbitrary unions of controlled
+partially observed languages or reuse a supervisory-control
+solver.
+\item The actual upper synthesis calls the preexisting finite
+knowledge-subset reachability construction (see
+\href{https://lmcs.episciences.org/1094}{Chatterjee, Doyen,
+Henzinger and Raskin}, Section 3.1). The separate permissive
+pass retains all safe choices on the bounded DAG; restricting
+to a smallest-attractor rank would unnecessarily rule out
+some permitted finite continuations. The relationship to
+finite-trace permissiveness in
+\href{https://www.ijcai.org/proceedings/2022/386}{Zhu and De Giacomo}
+is precedent, not an implementation or extension of all LTLf.
+\end{itemize}
+
+The strongest simple comparator is no quotient: derive the
+ordinary open original support graph and compile each client
+against it, or compile against the original laws on demand.
+The executable checks compare the same emitted instructions from
+unmerged and merged residuals and their original-law acceptance.
+Compression of private fibres and reuse across different client
+assertions are the claims, not a speedup or a new solver.
+The statements above are written proofs; execution checks cover
+structural families, not examples of physical deployment.
+\end{document}
