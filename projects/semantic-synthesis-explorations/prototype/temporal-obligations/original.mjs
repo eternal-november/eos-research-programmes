@@ -43,10 +43,11 @@ function rejection(checked,tape){
 function nativeViolation(e,tape){
  return {status:'original-native-rejected',reason:e.bad,trace:traceRows(tape),at:e.at};
 }
-function check(m,p,tick){
+function check(m,p,tick,includeTemporalTapes){
  verifyRows(m,p);
  const work=m.start().map(n=>({n,pc:p.initial,tape:[]}));
  let prefixes=0,terminals=0;
+ const tapes=includeTemporalTapes?[]:null;
  while(work.length){
    tick();++prefixes;
    const {n,pc,tape}=work.pop();
@@ -57,14 +58,16 @@ function check(m,p,tick){
      if(e.complete){
         ++terminals;const checked=interpretTape(m.R,path,true,tick);
         if(checked.status!=='satisfied')return rejection(checked,path);
+        if(tapes)tapes.push(path);
      }else work.push({n:e.next,pc:e.pc,tape:path});
    }
  }
  need(terminals>0,'no original complete execution was proved');
- return {status:'original-temporal-verified',prefixes,terminals};
+ return {status:'original-temporal-verified',prefixes,terminals,
+    ...(tapes?{qualifiedTemporalTapes:{clauses:m.R,width:m.j.initial[0].x.length,tapes}}:{})};
 }
-export function checkTemporalOriginal(job,program,{budget=1_000_000}={}){
- return scoped(()=>check(readJob(job),program,counted(budget).tick),'original-temporal-invalid-input');
+export function checkTemporalOriginal(job,program,{budget=1_000_000,includeTemporalTapes=false}={}){
+ return scoped(()=>check(readJob(job),program,counted(budget).tick,includeTemporalTapes===true),'original-temporal-invalid-input');
 }
 export function checkTemporal(job,artifact,options){
  return scoped(()=>{
