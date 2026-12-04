@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {compileOpenRunnerAssembly,checkOpenRunnerAssembly,installOpenRunnerAssembly} from "./open-runner-summary.mjs";
 import {synthesizeHeldStochastic,acceptHeldStochastic,checkHeldStochastic,installHeldStochastic} from "./held-stochastic.mjs";
 import {synthesizeOpenAssembly} from "./open-assembly-synthesis.mjs";
 import {checkOpenAssembly,installOpenAssembly} from "./open-assembly.mjs";
@@ -14,6 +15,7 @@ import {buildChecked,checkInstalled,checkProposedImage} from "./verify-installed
 
 const format="semantic-synthesis/image/v1", rationalFormat="semantic-synthesis/rational-image/v1";
 const assemblyFormat="semantic-synthesis/open-assembly/v1";
+const openRunnerFormat="semantic-synthesis/open-runner-assembly/v1";
 const mixedFormat="semantic-synthesis/held-stochastic/v1";
 const counterFormat="semantic-synthesis/counter-image/v1", counterLossFormat="semantic-synthesis/counter-obstruction/v1";
 const record=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
@@ -33,6 +35,7 @@ function loadJob(path){
  const raw=read(path,"invalid-job");
  const spec=parse(raw,"invalid-job");
  if(spec?.kind==="held-affine-lotteries")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),mixed:true};
+ if(spec?.kind==="open-runner-assembly")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),openRunner:true};
  if(spec?.kind==="open-controller-assembly")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),assembly:true};
  if(spec?.kind==="presburger-counter-safety")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),counter:true};
  if(spec?.kind==="rational-feedback")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),rational:true};
@@ -201,7 +204,23 @@ async function assemblyPortable(mode,job,args){
    return {status:"invalid-assembly-artifact"};
  if(artifact.jobDigest!==job.jobDigest)return {status:"stale-job"};
  if(mode==="check")return checkOpenAssembly(job.input,artifact.image);
- const machine=installOpenAssembly(job.input,artifact.image);
+ return runAssemblyStream(installOpenAssembly(job.input,artifact.image));
+}
+async function openRunnerPortable(mode,job,args){
+ if(mode==="compile"){
+   if(args.length)return {status:"unsupported-open-runner-layout"};
+   const p=compileOpenRunnerAssembly(job.input);
+   return p.status==="open-runner-assembly-compiled"?
+     {format:openRunnerFormat,jobDigest:job.jobDigest,artifact:p.artifact}:p;
+ }
+ if(mode==="accept")return {status:"unsupported-open-runner-accept",reason:"compile from the authored upper sketch and checked lower runner"};
+ const a=parse(read(args[0],"invalid-open-runner-artifact"),"invalid-open-runner-artifact");
+ if(!exact(a,["format","jobDigest","artifact"])||a.format!==openRunnerFormat)return {status:"invalid-open-runner-artifact"};
+ if(a.jobDigest!==job.jobDigest)return {status:"stale-job"};
+ if(mode==="check")return checkOpenRunnerAssembly(job.input,a.artifact);
+ return runAssemblyStream(installOpenRunnerAssembly(job.input,a.artifact));
+}
+async function runAssemblyStream(machine){
  if(machine.status!=="ready")return machine;
  const stream=createInterface({input:process.stdin,crlfDelay:Infinity});
  try{
@@ -259,6 +278,7 @@ async function main([mode,jobPath,...args]){
    return result.status==="open-assembly-synthesized"?
      {format:assemblyFormat,jobDigest:job.jobDigest,image:result.image}:result;
  }
+ if(job.openRunner)return openRunnerPortable(mode,job,args);
  if(job.mixed)return mixedPortable(mode,job,args);
  if(job.assembly)return assemblyPortable(mode,job,args);
  if(job.counter)return counterPortable(mode,job,args);
@@ -287,6 +307,6 @@ let result;
 try{result=await main(process.argv.slice(2));}
 catch(e){result={status:e.status??"invalid-input",reason:e.message};}
 print(result);
-if(![format,rationalFormat,counterFormat,counterLossFormat,assemblyFormat,mixedFormat].includes(result.format)&&
+if(![format,rationalFormat,counterFormat,counterLossFormat,assemblyFormat,mixedFormat,openRunnerFormat].includes(result.format)&&
    !["verified-relative-to-premises","verified-rational-image","verified-counter-image","verified-open-assembly",
-      "verified-counter-obstruction","verified-held-stochastic-image","done"].includes(result.status))process.exitCode=1;
+      "verified-counter-obstruction","verified-held-stochastic-image","verified-open-runner-image","done"].includes(result.status))process.exitCode=1;

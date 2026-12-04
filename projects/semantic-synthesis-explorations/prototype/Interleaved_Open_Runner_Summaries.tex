@@ -1,0 +1,246 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\title{Open Runner Summaries for Interleaved Synthesis}
+\author{}\date{}
+\begin{document}\maketitle
+
+\section{Boundary of the result}
+
+A lower operation can be a multi-cut process. A peer may act while it
+is active, observe an interim write, deliver a report to its runner,
+or own a resource on which its next command depends. A return kernel
+does not describe those interactions by itself. This note gives a
+condition for summary reuse in such a context, then an exact,
+cut-preserving specialization that reduces reachable private
+runner distinctions without hiding any primitive steps.
+The original runner remains the dispatched program.
+
+The project's
+\href{https://github.com/eternal-november/eos-research-programmes/blob/main/projects/semantic-synthesis-explorations/background/open-component-boundaries-and-revalidation.md}{open-component boundary note},
+OC-SUB-1, describes serial substitution when a continuation factors
+through a sufficient return. The
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1509}{sealed runner}
+checks primitive obligations and separate progress premises before
+exporting a first-return law. Neither presumes that the outer policy
+can intervene at a lower cut. The construction here retains that
+possibility.
+
+\section{Semantics of the open interface}
+
+Fix a class of allowed contexts. At a completed primitive cut a
+boundary record \(b\) contains the part of joint state used in
+plugging: shared store, effect and resource ownership, scheduler
+phase and eligible gates, relevant monitor state, pending addressed
+reports and their ages, and the relevant received history. A peer's
+local program reads only its delivered view and private memory.
+Proof-only coordinates of \(b\) are not supplied as observations.
+
+A lower process has private state \(x\) over \(b\); a context has
+private state \(y\) over \(b\). Their joint states lie in the
+pullback over the authoritative boundary. A step synchronizes
+the corresponding offer or intent against the authority law,
+updates the shared state by the native primitive semantics, and
+advances the affected memories by the actual delivered reports.
+A right to settle an effect cannot be treated as two freely copied
+inputs. Invocation and return are particular port events; neither
+excludes peer steps from the intervening interval. Restricting to
+an admitted context reindexes the fibers and allowed events of
+this open interpretation. It does not create independent copies
+of the plant or pending queue.
+
+\begin{theorem}[Open-cut substitution for a realizable policy]
+Let a concrete lower process and its summary have an initial
+correspondence and a relation \(R\) on joint cut states in each
+admitted context. Require:
+\begin{enumerate}
+\item The summary's upper policy is realizable at the native
+decision interface. Its chosen command, offer or consent is
+allowed using the same actual information and authority over
+each whole fiber of indistinguishable native histories.
+\item At a related cut, every native step allowed under that policy
+has a matching summary step preserving the relevant shared effects,
+scheduler authority, delivery, observations and next cut. This includes
+environment and peer actions while the lower operation is active.
+Successor states are related. A proof using a rely on peer actions
+must discharge it over the admitted contexts and reachable fibers,
+not assume it from the lower postcondition.
+\item Required assertions at matched cuts are reflected. Native
+effects, reports or safety points not represented by the comparison
+need separate witness obligations. Deadlock, missing evidence and
+termination cannot be treated as the same return.
+\end{enumerate}
+Then a safety guarantee verified in the summary for the policy holds
+for its native installation in those contexts. With a mutual
+lockstep match, including enabledness and terminal classes, the
+relevant finite and maximal support traces agree. Additional fairness
+or timing claims require the corresponding semantics to be preserved.
+\end{theorem}
+
+\begin{proof}
+Start with the related initial states. The upper policy must make one
+choice per actual information class. The first condition relates its
+next choice to a legal native command or offer. Given any actual
+step under it, the second condition supplies a matched step, copies
+the actual delivery at its cut, and relates the successors. The
+upper program has the same next input, not an observation of the
+relation. Induct to all finite prefixes and apply assertion
+reflection and any intermediate safety witnesses. In the mutual
+lockstep case each direction repeats the induction, extending the
+same match along the run instead of restarting from another
+intermediate witness. Equal enabledness and terminal classes
+preserve finite maximality; infinite runs match without skipping
+cuts. Fairness on discarded coordinates would not follow from
+this trace comparison.
+\end{proof}
+
+For synthesis it is not sufficient merely to overapproximate
+reachable states: one must not overapproximate what commands a
+controller can issue or what it knows when it chooses them.
+The theorem transports an accepted policy, not completeness of
+the search. Under one-sided support inclusion a refusal can be an
+artifact of the summary, not native unrealizability. For
+probabilities, support-equivalent programs can still have different
+joint path laws. A law-aware use would retain the original joint
+laws or check conditional couplings including scheduler information
+and shared dependence. The executable fragment is support only.
+
+\section{Obstruction and conditional reduction}
+
+Equal isolated return, safety and entry/final shared effect do
+not imply contextual behavior equality. A discriminating context
+may have an authorized action between two native lower steps.
+If an interim shared value differs but is reset at return, a
+peer can read the value or act subject to its predicate before
+the reset. The behavior that sees the transient value is absent
+from a return-only view. Such a witness needs an actual read or
+monitor permitted in the declared context; a difference visible
+only in a proof log does not suffice. If the read is part of an
+appropriately specified object API, the larger implementation can
+still satisfy an atomic specification for that API. This is a
+limit of the chosen boundary, not a negation of linearizability.
+
+The same obstruction can occur with disjoint store write sets.
+One completed primitive may age an already scheduled report.
+Suppressing that cut can change whether a peer receives the
+report before an irreversible choice. A shared final word without
+delivery-cut indices cannot distinguish those semantics.
+
+A proposed reduction that hides steps can use mover-like witnesses,
+but commutation of endpoint store updates is not enough. Sufficient
+conditions for a normalization-based certificate are:
+\begin{enumerate}
+\item At each compatible native state, every directed swap has a
+lawful reordered execution, preserving authored scheduler and
+authority constraints, required effects and monitor success, and
+the observations delivered before each real decision. A permuted
+execution cannot require a different peer command chosen with
+later evidence. Any stochastic comparison must also match the joint
+laws, not just endpoints.
+\item The swaps admit a normal form for every represented finite
+behavior; erasing a step in that form is silent for the entire
+declared observation, resource, clock and delivery discipline,
+or has a separately checked represented effect. Safety at erased
+cuts is covered. The representation does not silently drop a
+peer choice.
+\item For maximal executions, prove compatible extension and that
+the erased behavior does not hide deadlock, a time obligation or
+an infinite unobserved suffix. A well-founded rank between retained
+cuts under the original scheduling assumptions can discharge
+noncompletion. Local endpoint diamonds are not a fairness proof.
+\end{enumerate}
+Normalization plus these witnesses supplies the matched steps and
+intermediate safety obligations of the theorem. This is a condition
+for hiding, not an algorithm for proving normal forms. The
+implementation makes no swaps and erases no cuts.
+
+\section{Exact quotient and compiler realization}
+
+In the executable fragment a fixed lower actor is a finite local
+transducer: a private row has a command or wait, its after-issue
+row, addressed report transitions, and finality. It reacts to real
+deliveries, including an invocation to a waiting row. Its next
+primitive is granted by the original scheduler. The lower transducer
+in this profile is total on its declared addressed report alphabet.
+
+A summary certificate supplies a surjective private row map
+\(\pi\). Check preservation of the start, command, finality, after-issue
+transition \(\pi(\mathrm{after}(x))=\widehat{\mathrm{after}}(\pi x)\),
+and
+\[
+  \pi(\mathrm{receive}(x,r))=\widehat{\mathrm{receive}}(\pi x,r)
+\]
+for every declared addressed report label. The witness binds the
+lower source program, native world laws, its actual ports, joint
+delivery law and addressed alphabet. It does not bind the peer
+policy, schedule or mission. A different context with those
+same bound laws and alphabet may use it; a changed interim effect or
+delivery law must not borrow it unchanged.
+
+In the open product the row map changes only the lower private row.
+When a lower grant is taken, the native command and after-issue map
+agree; the shared step is unchanged. When a peer acts, the lower does
+not issue, but it receives the same ordered list of addressed
+reports. Induction over that list gives the same summarized successor.
+For an uncontrollable move the same argument applies, without giving
+either controller permission to suppress it. Shared state, eligibility,
+pending reports and finality are unchanged at each cut. This proves
+a mutual lockstep match for this strong quotient; the concrete
+result does not depend on a stuttering or commutation argument.
+
+Derivation refines by the private row's command, finality, issue
+and report successors. The independent checker replays the local
+equations, not the derivation. The upper solver searches against
+the summary's fixed open moves and existing native laws, without the
+discarded lower distinctions. The accepted image reinstates the
+original lower program and rechecks upper sketch membership, the
+original primitive product, and terminal observability. No summary
+alone can authorize dispatch. A stale summary, concrete native
+refutation, unresolved law and unsupported search are not conflated.
+
+\section{Matched prior and evidence}
+
+Lynch and Tuttle's
+\href{https://groups.csail.mit.edu/tds/papers/Lynch/TM-373.pdf}{input/output automata}
+provide compositional external behavior with input, output and
+internal actions and a separate fair-trace semantics.
+De Alfaro and Henzinger's
+\href{https://doi.org/10.1145/503209.503226}{interface automata}
+make compatibility and the different variance of input
+assumptions and output guarantees explicit. These are closest for
+open substitution; the private-row quotient is not a new
+automata minimization theorem.
+
+Herlihy and Wing's
+\href{https://doi.org/10.1145/78969.78972}{linearizability}
+concerns suitable concurrent object histories, not equality of
+isolated results. Dongol and Groves'
+\href{https://arxiv.org/abs/1603.01412}{contextual trace refinement}
+studies both safety and progress in the client contexts the
+object admits. Treating an operation as atomic may be justified
+on such an interface; it is not justified here by omitting a
+real interim port that the client can use.
+Lipton's \href{https://doi.org/10.1145/512976.512985}{reduction}
+and \href{https://www.microsoft.com/en-us/research/publication/type-effect-system-atomicity/}{Flanagan and Qadeer's mover-based atomicity analysis}
+are the relevant predecessors for actually moving steps. Here
+the implemented proof keeps those steps. The different
+contribution is to connect a checked open boundary to upper
+synthesis and verify the restored lower program in the same
+native executable.
+
+Run \texttt{node check-open-runner-summary.mjs --portable}.
+An actual addressed invocation opens the lower operation.
+Different then-reachable private scratch rows have equal future
+open behavior. The checked products are \(16\to12\) and
+\(30\to18\) states on the tested algebraic structures, with four
+completed steps in both products. The upper's actual action can
+occur between the two lower primitives or after the lower
+return. A changed interim write keeps the return reset and
+report names but invalidates the old summary and refutes the
+old upper policy even with a fresh lower quotient. Recompilation
+succeeds under the changed original laws. This is structural
+conformance and measured state count, not a benchmark or an
+independent domain transfer. No hardware test, arbitrary timing
+or fairness theorem, universal representation, or proof-assistant
+check is claimed.
+\end{document}

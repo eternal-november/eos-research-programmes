@@ -16,6 +16,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When can an upper solver reuse a lower runner while peers can interleave?](prototype/Interleaved_Open_Runner_Summaries.tex) The criterion preserves authority, observations and relevant effects at open cuts. A checked quotient reduces reachable private state in the upper search; the [installer](prototype/README.md#open-runner-summaries-for-interleaved-synthesis) restores the original runner and checks the same assembled executable over all original cuts. It does not seal or collapse the lower operation.
+
 - [When can different solvers justify the same native program?](prototype/Gluing_Native_Reasoning.tex) The gluing criterion is exact on mutually compatible realizations, not on a shared command label or two independent proofs. The [held affine lottery checker](prototype/README.md#held-affine-lotteries-one-executable-two-kinds-of-reasoning) replays one emitted program for whole-hold safety and a stochastic service floor, retaining the shared native branch binding. The conservative proof does not reflect native unrealizability.
 
 - [When can a running assembly change controllers without losing outstanding work?](prototype/Live_Open_Assembly_Handoff.tex) The theorem separates effect and obligation transport from observation-local migration, with a compatibility obstruction. The [checked live installer](prototype/README.md#live-revision-at-an-actual-completed-cut) preserves the actual frontier and pending reports under the original exact finite law at a capability-qualified cut. No distributed update protocol or guarantee of reaching a cut.

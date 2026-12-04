@@ -141,4 +141,27 @@ function synthesizeOpenAssembly(job,sketch,options={}){
      scope:'this exact finite sketch grammar, authored support laws and target trace; no claim for larger memories or changed information'};
  }catch(e){return unknown(e.message);}
 }
-export {synthesizeOpenAssembly};
+// A concrete candidate must obey the grammar independently of search.
+function checkOpenAssemblySketchMembership(job,sketch,image,{maxSlots=100000}={}){
+ try{
+   const s=sketchSpace(clone(job),clone(sketch),maxSlots), candidate=clone(image);
+   const template=s.materialize(new Map()),ids=Object.keys(template.actors);
+   const wrong=reason=>({status:'open-assembly-image-outside-sketch',reason});
+   if(!exact(candidate,['kind','actors'])||candidate.kind!==template.kind||!exact(candidate.actors,ids))
+     return wrong('actor set or image shape differs');
+   for(const id of ids){
+     const p=candidate.actors[id],t=template.actors[id];
+     if(!exact(p,['start','rows'])||p.start!==t.start||!Array.isArray(p.rows)||p.rows.length!==t.rows.length||
+       !Array.from(p.rows).every((r,i)=>exact(r,['command','after','on','final'])&&
+         r.final===t.rows[i].final&&exact(r.on,Object.keys(t.rows[i].on))))
+       return wrong('start, private rows, finality or report alphabet differs');
+   }
+   for(const {domain,descriptor:{actor,row,kind,label}} of s.slots.values()){
+     const r=candidate.actors[actor].rows[row];
+     if(kind==='issue'?!domain.some(v=>v.command===r.command&&v.after===r.after):!domain.includes(r.on[label]))
+       return wrong('command or addressed memory choice outside grammar');
+   }
+   return {status:'open-assembly-image-in-sketch'};
+ }catch(e){return {status:'open-assembly-sketch-membership-unresolved',reason:e.message};}
+}
+export {synthesizeOpenAssembly,checkOpenAssemblySketchMembership};

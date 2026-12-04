@@ -213,6 +213,55 @@ Run `node check-live-open-assembly.mjs` for the structural live cut,
 inherited-report and native-debt test, plus preserved-old-program,
 authority, freshness and observable-completion refusals.
 
+#### Open runner summaries for interleaved synthesis
+
+The [open-cut substitution argument](Interleaved_Open_Runner_Summaries.tex)
+separates a summary of private runner state from a sealed first-return
+law. The [compiler](open-runner-summary.mjs) uses a verified quotient of
+a fixed lower runner in upper sketch search, then restores and checks the
+original runner against the original job before dispatch. Every native
+lower primitive and peer cut remains present, with the original grant,
+addressed delivery, timing by completed steps, and shared effects.
+
+An `open-runner-assembly` source supplies five fields:
+
+* `kind`, and `assembly`, the original `open-controller-assembly`
+  job with all participants, native laws, target and specification.
+* `runner: {actor,program}`, the fixed original local program and its
+  native actor. This profile requires a total lower program on its
+  actually declared addressed report alphabet.
+* `upperSketch`, an `open-local-sketch/v1` over every other actor.
+  Lower memory is not an observation of any other actor.
+* `summary`, either a separately derived, checked open-cut runner
+  summary or null to derive one. `deriveOpenRunnerSummary(assembly,runner)`
+  and `replayOpenRunnerSummary(assembly,runner,summary)` expose the
+  separate proof interface. It preserves command and finality and
+  commutes with own issue and addressed report transitions.
+
+```
+node portable.mjs compile JOB > IMAGE
+node portable.mjs check JOB IMAGE
+node portable.mjs run JOB IMAGE
+node check-open-runner-summary.mjs --portable
+```
+
+The stream uses the original assembly's initial, grant/event and
+addressed-delivery protocol. The summary has no adapter authority to
+perform a native act and supplies no additional observation. It binds
+the exact lower source, native world, its ports, joint delivery law,
+and addressed alphabet. A changed peer policy or scheduler can reuse
+the same witness when those bound laws agree; a changed interim
+effect or report interpretation must not borrow it.
+
+Independent acceptance checks the exact original lower program,
+upper sketch and original primitive product. Terminal observability
+is still a separate installation gate. A failed original candidate,
+incomplete native law, stale summary and search without a candidate
+are not an impossibility result for the original task. All reachable
+lower cuts remain: the check reports a reduction of private
+distinctions in the analysis, not fewer issued commands, a wall-clock
+guarantee, or faster planning.
+
 ## Held affine lotteries: one executable, two kinds of reasoning
 
 The [gluing theorem and score proof](Gluing_Native_Reasoning.tex) separate
