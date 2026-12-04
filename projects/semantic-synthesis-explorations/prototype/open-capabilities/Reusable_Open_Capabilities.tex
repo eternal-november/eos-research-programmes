@@ -1,0 +1,481 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools,hyperref}
+\usepackage[margin=1in]{geometry}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}[theorem]{Definition}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Obs}{\operatorname{Obs}}
+\newcommand{\Init}{\operatorname{Init}}
+\newcommand{\Pre}{\operatorname{CPre}}
+\title{Uniform Open Capabilities and Separate Client Compilation}
+\author{}\date{}
+\begin{document}\maketitle
+
+\section{Claim, quantifiers, and assurance boundary}
+
+The object being synthesized is an open provider, not a solution to a selected
+client's job. For a presented native world $W$, declared boundary $I$, and
+provider-local controller class $\mathcal P_W$, the positive claim is
+\[
+ \exists P\in\mathcal P_W\quad
+ \forall C\in\mathcal C_I:\quad (W\parallel P)\parallel C
+       \text{ implements the open boundary }I.
+\]
+Here $\mathcal C_I$ contains every causal client that responds to offered
+client turns with a boundary-admitted input, not a supplied finite list of
+clients. Each response can depend on the client's own delivered history.
+The provider must choose the same command at histories it cannot distinguish.
+The quantifier order is not $\forall C\exists P$, and the emitted provider
+is not resynthesized when a client is compiled or installed.
+
+A client is compiled separately against $I$ and one specification $S$.
+A checked provider may then be replaced by another checked implementation of
+$I$, without changing that client. Interleaved native operations are retained:
+a client may change shared state during an invocation, and the same provider
+may be invoked arbitrarily often. Neither invocation-return atomicity nor a
+reset of the provider's private state or memory is assumed.
+
+The general substitution theorem below is a written mathematical result.
+The executable construction is a finite, exact-support instance with an
+announced turn/service-cut discipline and a supplied finite response bound.
+Its executable checks are not a Lean proof of the implementation. The existing
+world-table interpreter, assertion elaborator, JavaScript implementation and
+native runner remain trusted code. Supplied native laws are not physical
+conformance evidence.
+
+\section{Open semantics before a presentation}
+
+An open boundary fixes client inputs, an observation interface, and ownership
+of the remaining choices. A native configuration contains shared state, native
+private state, the scheduling state, and pending addressed messages. A primitive
+transition has the form
+\[
+ x\xrightarrow{a,\;d_P,\;d_C}x',
+\]
+where $a$ is either a provider command, client command, or uncontrollable
+event, and $d_P,d_C$ are ordered batches actually delivered at that cut.
+The transition relation is joint: no product of separately supplied shared-state
+or message marginals is taken. Nondeterminism outside the issuing controller's
+authority is universal. A disabled chosen command is not a deleted run.
+
+A provider strategy reads its previous commands and $d_P$ history; a client
+strategy reads its previous commands and $d_C$ history. Proof states may contain
+both histories and hidden native state, but no such proof state is an extra
+runtime observation. A controller may retain finite private memory. Choosing
+that memory bound in advance is not part of the finite synthesis construction.
+
+The boundary $I$ describes allowed intermediate effects and client-visible
+reports, not just a final return relation. Its states $z$ may omit native
+provider-private state. The boundary includes client input menus, a service
+phase, and an interpretation of closure. Input assumptions are distinguished
+from guarantees: forbidding a client input changes the client class; narrowing
+provider output behavior changes the implementation obligation.
+
+\subsection{Progress with a noncircular witness}
+
+Let $D$ be the idle states, including the closed states, and let $B>0$ be the
+promised response bound. Attach a monitor $b$ to each cut. It is zero in $D$,
+starts at $B$ when an invocation enters an active phase, decreases by one on
+every active-to-active primitive, and resets to zero on return to $D$.
+An active state must have $b>0$. Thus an invocation returns within $B$ further
+primitive transitions after the initiating cut. All primitive transitions count,
+including client-owned effects and uncontrollable events. This is not wall-clock
+time or an almost-sure assertion.
+
+Deadlock in an active state is failure, not vacuous bounded response. A client
+must respond to a granted input turn using its menu; that response may be
+adversarial. If its menu allows infinite obstructive interaction that the provider
+cannot overcome within $B$, provider synthesis fails. No assumption that the
+client will eventually finish an exchange is introduced to establish the
+provider's own response. Idle interaction may continue indefinitely, admitting
+arbitrarily many invocations.
+
+At a closed state there are no pending effects or enabled uncontrollable
+transitions. The two local executables may then stop. Closure is announced,
+so installation does not infer terminality from private world state.
+
+\section{Alternating open refinement and substitution}
+
+Fix the client-facing signature, cut granularity, service phase and progress
+monitor. A provider-installed native system $N=W\parallel P$ refines $I$
+through a relation $R\subseteq X_N\times Z_I$ when the following obligations
+hold at every related reachable cut.
+
+Initial native cuts are related to admitted interface cuts with the same
+initial client observations. Related cuts agree on service phase and retained
+assertions. Every client input admitted by $I$ is accepted by $N$; its native
+outcomes are matched by interface outcomes for that same input. Every possible
+provider or uncontrollable native transition has a matching interface transition.
+Matches preserve the actual client-delivered batch, the next related states,
+and the primitive cut. A provider's own command need not be an interface
+command: its implementation can be hidden, but its intermediate effect and
+client observation cannot be omitted. Open states are not allowed to deadlock.
+The monitored response obligation holds in $N$ without assuming a particular
+client implementation.
+
+The quantifiers at a provider step are: the local executable determines a
+command, then every native outcome must have a permitted interface match.
+At a client step every interface-admitted input and every resulting native
+outcome are included. A relation that merely associates successful terminal
+states does not meet these obligations.
+
+\begin{theorem}[Uniform contextual substitution]\label{thm:substitution}
+Suppose $N=W\parallel P$ satisfies the above open refinement obligations
+against $I$. Let $C$ be any observation-based client respecting the input
+menus. Every primitive execution of $N\parallel C$ has an $I\parallel C$
+execution with the same client observation history and retained cut states.
+Consequently every universal property of those retained traces established for
+$I\parallel C$ holds for $N\parallel C$. This includes intermediate safety
+and sure completion when closure and the response witness are retained.
+The claim holds for every such $C$ with the same $P$.
+\end{theorem}
+
+\begin{proof}
+Choose a related initial interface cut for a native initial cut. Client
+observations initially agree, so the same client memory is initialized.
+Assume the executions have been matched through a cut. If the next primitive
+is client-owned, equal client histories produce the same client input. The
+input-coverage clause provides an interface step for every resulting native
+outcome. If the next primitive is provider-owned or uncontrollable, its
+outcome-matching clause provides the interface step. In both cases ordered
+client observations agree, so applying the client's local update gives equal
+next memory. State relatedness and the response monitor are preserved.
+Induction matches all finite prefixes, and dependent selection of successive
+matches extends the construction to an infinite native execution. An active
+deadlock cannot produce an unmatched finite maximal execution, by the
+nonblocking premise. Nor can an infinite active invocation be hidden by finite
+return-only matching: every primitive decreases the same finite response
+monitor until an idle cut is reached. Universal trace properties now transfer
+along the matched executions. Nothing in this construction chooses or changes
+$P$ as a function of $C$.
+\end{proof}
+
+\begin{corollary}[Separate compilation and replacement]
+If a separately compiled client $C$ realizes $S$ against $I$, and both
+$W\parallel P$ and $W'\parallel P'$ have checked open refinements to that same
+$I$, then both native assemblies realize the corresponding retained $S$.
+The client source and executable can remain unchanged. This concerns fresh
+installation from the declared entry relation, not a live swap or a migration
+of private state or controller memory. No synthesis call on
+$P$, $P'$, or $C$ is needed at replacement checking time.
+\end{corollary}
+
+\subsection{Categorical organization}
+
+With a fixed client signature, directed open simulations satisfying these
+cut, observation, input-coverage and progress obligations form a category:
+objects are nonblocking open behaviors restricted to their declared safe
+response-monitor discipline, identity arrows use the diagonal relation, and
+arrows compose by relational composition. Initial coverage composes. A native
+step first obtains an intermediate witness and then its image in the final
+interface. Input coverage and client observations compose in the same order.
+Phase-preserving, cut-preserving arrows transport the response monitor without
+rescaling it. Associativity is associativity of relation composition; identity
+and composite witnesses retain the proof data for their local clauses.
+
+Installing a fixed admissible client acts on these arrows by synchronizing
+the unchanged client input/output behavior. Theorem~\ref{thm:substitution}
+is the law that makes this operation meaningful, rather than a type-level
+promise that arbitrary components compose. Assertions are indexed over the
+retained trace interpretation; pulling back a trace assertion along a checked
+projection states what it guarantees in the native behavior.
+
+This organization does not imply that a strategy in an abstract interface can
+always be realized by the native provider. That is the separate provider
+synthesis problem. Nor does it identify a canonical world language or furnish
+a general quotient algorithm. A simulation changing primitive granularity,
+observation timing, or authority needs additional premises and is outside this
+category as presently defined.
+
+\section{Effective uniform synthesis in the implemented family}
+
+The executable profile specializes these semantics as follows. Native and
+boundary worlds use the existing exact finite support interpreter. Their open
+component specification declares recurrent safety, rather than a silently
+discarded global termination duty; authored closure assertions are retained. There are
+two addressed roles and a finite scheduling protocol. A protocol row offers
+one actor turn, or a set of uncontrollable events. Every initial delivery and
+every completed primitive ends with an actually authored announcement of the
+next scheduling row and service phase. The spelling
+\texttt{@cap/<row>/<phase>} is only a provisional presentation of this
+observation requirement. The compiler checks the delivered messages and does
+not manufacture an announcement.
+
+A fixed set of named cells is retained from native world to boundary. Sorts
+must agree. Pending client-addressed messages are retained, with their order
+and remaining delays. Native provider-private cells and delayed messages can
+remain private. The boundary contains no delayed provider-private messages.
+Its own immediate provider announcements are not observations supplied to the
+native provider. Native commands run only under their original ports and laws.
+
+For every proposed native provider transition, the generator checks whether
+its retained successor and client report are allowed by an interface provider
+transition. For client commands it requires the same command and address,
+and checks every original outcome. Uncontrollable events retain their declared
+identity and all enabled outcomes. This computes the primitive refinement
+obligation from two supplied interpretations; a caller does not provide a
+mission-specific winning region or a synthesized provider in the world input.
+
+\subsection{Knowledge states and the safety fixed point}
+
+Let $H$ be the finite monitored native state space. A knowledge state
+$K\subseteq H$ contains precisely the states consistent with a provider's
+actual observation history and previous commands. Knowledge transitions group
+all joint native successors by the next delivered provider batch. Provider
+commands are common to all states of $K$. At other turns, all menu-admitted
+client commands or uncontrollable events are included before observation
+partitioning. Ownership and phase are constant within a knowledge state
+because the declared cut announcement was delivered.
+
+Declare a knowledge state safe when every member satisfies native and boundary
+invariants, the response monitor, and the closure conditions. Any chosen native
+command with an unmatched outcome, disabled entry or nonterminal deadlock is
+losing. With $\Pre$ denoting the appropriate existential-provider/universal-
+outcome predecessor, compute
+\[
+  \mathcal W=\nu Y.\bigl(\mathsf{Safe}\cap
+           (\mathsf{Closed}\cup\Pre(Y))\bigr).
+\]
+Closed configurations are accepting sinks semantically, not extra native
+commands. Each winning nonclosed knowledge state selects a permitted command
+or the universal opponent successor family. The finite table of those choices
+is compiled into ordinary addressed local-controller rows. Tries consume the
+ordered message batches; command-after transitions record the provider's own
+issued command. Only actually delivered labels change the local row.
+
+\begin{theorem}[Uniform finite-profile synthesis]\label{thm:synthesis}
+For a fully interpreted finite input satisfying the announced-cut profile,
+and without an exhausted implementation budget, all initial knowledge states
+belong to $\mathcal W$ exactly when an observation-based provider exists that
+meets the open interface and response bound against every admitted client.
+A successful fixed-point computation yields a finite local executable.
+No provider-memory bound is guessed in advance.
+\end{theorem}
+
+\begin{proof}
+Soundness follows from invariance of $\mathcal W$. The selected provider command
+is common to its whole knowledge state; every admitted outcome remains in a
+winning successor knowledge state. Induction preserves the knowledge-state
+interpretation, primitive matching and safety. The finite response monitor
+rules out an infinite active invocation, while the explicit nonblocking test
+rules out finite active deadlock. This yields the provider refinement used in
+Theorem~\ref{thm:substitution}.
+
+For completeness, exact knowledge update retains all states consistent with
+the provider's available history. If a strategy guarantees safety at such a
+history, it must choose one command valid for every retained state, and all
+its observation successors must likewise be winning. Any losing knowledge
+state is removed at a finite fixed-point stage. By induction on that removal
+stage, every provider choice has either an immediate violating outcome or an
+observation successor removed earlier. The adversarial choices give a finite
+counterrun. Thus no observation-history strategy can win from a removed initial
+knowledge state.
+
+Treating an opponent as able to select an action on the witnessing hidden
+run does not grant extra information to an installed client. The violating
+run is finite, and its client choices can be encoded by a causal client using
+its own history and a local counter, with legal defaults on other histories.
+Menus depend only on the delivered service phase. It is therefore an admitted
+client. Conversely every admitted client's choices are included in the
+universal successor construction. This justifies the uniform quantifier,
+without assuming that an actual client observes hidden native state.
+
+Finally the winning table has finite domain, at most the nonempty subsets of
+$H$. Batch tries and issue-after rows realize the chosen transitions using
+only original commands and delivered labels. They do not access $H$ at runtime.
+\end{proof}
+
+Resource limits bound computation, not the claimed controller class.
+If reachable-state, knowledge-state, transition, or native instruction-table
+limits are exhausted, the
+result is unresolved, not nonexistence. A larger response bound, different
+input menu, or richer report interface defines a different synthesis problem.
+
+\section{Separate client synthesis and evidence replay}
+
+Client compilation receives only the open boundary and its own invariant and
+closure assertion. It does not receive provider code, native private state,
+the provider's certificate, or the provider synthesizer. At a provider or
+uncontrollable turn the boundary ranges over allowed outcomes consistent with
+the response guarantee. A client-owned violation of that bound is not filtered.
+An empty boundary continuation is treated as losing, not successful closure.
+
+The client knowledge construction uses only client deliveries. Its objective
+is sure reachability of an announced closed cut satisfying the source assertion,
+while maintaining the source and interface invariants. The least attractor
+\[
+  \mathcal A=\mu Y.\bigl(\mathsf{ClosedGoal}\cup
+                      (\mathsf{Safe}\cap\Pre_C(Y))\bigr)
+\]
+provides a local executable and a decreasing completion rank. This is a
+conservative client abstraction when $I$ permits more behavior than any one
+provider can exhibit. Failure against $I$ does not refute a client compiled
+against some more informative particular implementation.
+
+\subsection{Certificate shape and independent checking}
+
+Provider synthesis exports original native code and a finite closure relation
+on native configurations, response-monitor values and executable rows.
+The checker reconstructs all admitted initial states and their real initial
+local-memory updates. At every reachable witness node it reads the command
+from the proposed executable, replays all original primitive outcomes and all
+client inputs in the menu, consumes the actual addressed reports, and checks
+that the resulting node is present. It checks native and boundary invariants,
+the response monitor, primitive projection, nonblocking and finality. It does
+not solve the knowledge game, choose a command, or regenerate a strategy.
+Unreachable extra witness nodes are rejected as irrelevant evidence.
+
+The response monitor is reconstructed from each original successor, not
+trusted because a supplied number decreases. In particular, an inflated
+remaining budget cannot be attached to a node without breaking entry or
+successor equality. Client certificates use the same closure discipline over
+the boundary, adding a nonnegative rank that strictly decreases on every
+nonterminal edge and is zero at closure.
+
+\begin{theorem}[Certificate soundness]\label{thm:certificate}
+An accepted provider closure proves the open refinement and bounded response
+for its supplied executable and every admitted client, independently of how
+that executable was obtained. An accepted client closure proves its invariant
+and sure completion against the boundary. Acceptance of both certificates
+therefore entails the contextual conclusion of
+Theorem~\ref{thm:substitution}.
+\end{theorem}
+
+\begin{proof}
+All original initial states occur in the relation. Every original successor
+of every allowed input and chosen executable command is reinterpreted by the
+checker and occurs in the relation with the row obtained by consuming exactly
+its delivered labels. Induction covers every concrete finite run. Checked
+invariants hold at every node. Nonblocking prevents a finite open maximal run;
+the response counter prevents an infinite active invocation. For a client,
+its strictly decreasing natural rank additionally excludes any infinite
+nonterminal run, including idle cycles. Thus all maximal client runs close
+with the specified assertion. The executable's origins, synthesis algorithm,
+and receipt of another solver are irrelevant to this induction.
+\end{proof}
+
+Artifact hashes bind the source and boundary used in replay; they are not
+substitutes for replay or attestations about physical devices. At assembly,
+the unchanged \texttt{checkOpenAssembly} and \texttt{installOpenAssembly}
+interpret the actual provider and client programs under the original native
+world and client specification. The installer also retains its independent
+terminal-observability check. No summary operation replaces lower primitives.
+The extra native gate checks the concrete assembly, but it is not the argument
+for reuse: that argument is the uniformly checked open provider certificate.
+
+\section{Prior constructions and the actual reuse}
+
+Interface automata supply the alternating view of refinement: inputs are
+assumptions, outputs guarantees, and substitutivity preserves admitted
+contexts~\cite{ia}. This development uses that input/output quantifier
+structure and contextual proof pattern. It does not identify optimistic
+compatibility with universal correctness for all client programs.
+
+The ECDAR specification theory includes refinement, composition, consistency
+and quotient, with semantic objects distinguished from their timed-automaton
+presentations~\cite{ecdar}. It is the stronger established reference for
+reusable component synthesis, not merely a verification baseline. No ECDAR
+implementation or timed quotient is imported here; the current native target
+requires explicit partial-observation code generation and primitive shared
+state/report matching. Claiming general quotient support would be incorrect.
+
+The executable search reuses the standard knowledge-game construction and
+safety/reachability fixed points for observation-based control~\cite{games}.
+The prototype materializes knowledge sets rather than implementing the
+published antichain optimization. This is a deliberate simpler construction,
+not a solver novelty claim. Finkbeiner and Passing synthesize modular strategies
+with interface certificates and support replacement through those
+certificates~\cite{certs}; their jointly synthesized certificates are broader
+than the supplied fixed boundary here. Alur, La Torre and Madhusudan study
+modular strategies for recursive games, distinguishing memory within an
+invocation from persistent local memory~\cite{modular}. Their recursive-call
+semantics is not silently imported into this interleaved shared-state profile.
+
+For one fixed client, direct synthesis of the complete native assembly can
+be simpler and need less conservative reasoning. The separate construction
+adds value only when the provider must work for the entire declared client
+class or when later clients and replacement implementations reuse that
+boundary. No speed improvement is claimed: provider evidence is replayed at
+installation, and the concrete joint assembly is checked again. What is
+avoided is choosing or resynthesizing provider code for each client.
+
+The contribution at this stage is the connected assurance chain: an actual
+native provider is synthesized uniformly, independently certified over open
+primitive effects, reused by clients compiled without its internals, and
+replaceable without client resynthesis. The classical construction carries
+that work rather than an application-specific method hidden in an adapter.
+
+\section{Conformance, obstructions, and remaining limits}
+
+The executable conformance suite covers a parametric cyclic-register family,
+not a domain scenario. Cardinality, persistent hidden values, request values,
+client-owned additive effects, native provider observations and modular return
+counters vary. The provider must cope with every admitted client effect and
+an unbounded number of invocations. Separate client specifications request
+different return counts and final residues. Native runs check that each
+client-owned addition occurs between the provider's sample and commit
+primitives, with the same provider memory retained across calls.
+
+An independently synthesized replacement observes a different private report
+encoding but satisfies the identical boundary. The old client code runs
+unchanged. The evidence suite mutates a provider command, removes a closure
+node, inflates response budgets, changes native laws, removes a cut report,
+and tightens the boundary invariant. These changes do not acquire a guarantee
+by reusing a stale receipt.
+
+Suppressing or delaying past the decision the report of a client-owned
+intermediate addition makes the
+necessary native commit depend on a distinction unavailable to the provider.
+No shared provider is returned. Restricting the client menu separately to
+each single addition admits a provider in every case. This is an executable
+quantifier-order obstruction, not proof that every report loss is fatal.
+Removing a client-only value report separately prevents the client from
+borrowing the provider's private knowledge. Reducing the promised response bound below the required number of primitive
+cuts also loses realizability; reducing an analysis budget instead returns
+unresolved. The provider cannot use ``the client will eventually cooperate''
+to distinguish these outcomes.
+
+The present implementation has no dense-time or probabilistic semantics,
+no reentrant overlapping invocations, and no arbitrary many-client concurrency.
+It does not infer an interface, choose a canonical abstraction, or solve
+compatibility by a general quotient. Input and effect descriptions are supplied;
+the compiler derives the uniform strategy and checking obligations. Finite
+knowledge construction may be exponentially large. The explicit cut
+announcement is a real hypothesis: removing it requires an asynchronous
+observation construction, not merely changing a parser. One-threaded turns do
+not make a whole provider invocation atomic, but they are still a restriction
+on the scheduling model.
+
+Failure to replay evidence is distinct from failure of the native controller.
+Failure of client synthesis against a permissive boundary is distinct from
+nonexistence against a particular provider. \texttt{no-shared-provider} refers
+only to the fully interpreted finite profile and the supplied response bound.
+The written theorems specify their hypotheses; conformance checks exercise
+the implementation but do not replace a proof-assistant verification of it.
+
+\begin{thebibliography}{9}
+\bibitem{ia} L. de Alfaro and T. A. Henzinger.
+\emph{Interface Automata}. ESEC/FSE, 2001.
+\href{https://web.cs.wpi.edu/~heineman/html/teaching_/CS562/p109-de_alfaro.pdf}{Author paper};
+\href{https://doi.org/10.1145/503209.503226}{DOI}.
+\bibitem{ecdar} A. David, K. G. Larsen, A. Legay, U. Nyman and A. W\k{a}sowski.
+\emph{Timed I/O Automata: A Complete Specification Theory for Real-time Systems}.
+HSCC, 2010. Sections 2--5.
+\href{https://people.cs.aau.dk/~adavid/publications/41-hscc10.pdf}{Author paper}.
+\bibitem{games} K. Chatterjee, L. Doyen, T. A. Henzinger and J.-F. Raskin.
+\emph{Algorithms for Omega-Regular Games with Imperfect Information}.
+LMCS 3(3:4), 2007.
+\href{https://arxiv.org/abs/0706.2619}{Paper}.
+\bibitem{certs} B. Finkbeiner and N. Passing.
+\emph{Compositional Synthesis of Modular Systems}. ATVA, 2021; full version
+revised 2022. Sections 4--5.
+\href{https://arxiv.org/abs/2106.14783}{Paper}.
+\bibitem{modular} R. Alur, S. La Torre and P. Madhusudan.
+\emph{Modular Strategies for Recursive Game Graphs}.
+Theoretical Computer Science 354, 230--249, 2006.
+\href{https://madhu.cs.illinois.edu/tcs06-tacas03.pdf}{Author paper}.
+\end{thebibliography}
+\end{document}

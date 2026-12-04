@@ -18,6 +18,12 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When can one provider serve separately synthesized clients?](prototype/open-capabilities/README.md) Synthesize one observation-based provider for a declared open boundary, compile clients against that boundary alone, and check the substituted assembly against the original primitive laws.
+
+- [How can synthesis survive a change of world presentation?](prototype/theory-transport/README.md) Check state reductions for both rational and stochastic laws, then verify the unchanged emitted controller against the original input. Separate joint-law compatibility from an authored coupling.
+
+- [How can synthesis act before a physical command settles?](prototype/interruptible-hybrid/README.md) Derive continuous guard and timer races, synthesize arm and cancel decisions, and verify the emitted program against the original plant and target timing laws.
+
 - [Which checked elaboration steps can compose?](prototype/Checked_Elaboration_Handoffs.tex) Completion witnesses compose over their shared authored bindings, not just matching types. The [checked register/law handoff](prototype/README.md#checked-retained-register-handoffs) replays source equality and anchor proofs before either affine interpreter, preserves named open classes, and lets a different consumer recheck the resulting law against the original source.
 
 - [When does a connected stochastic law determine a usable kernel?](prototype/Stochastic_Connected_Pushforward.tex) Qualified exposed solutions push forward supplied joint laws. An exact finite criterion identifies which continuation values survive coupling ambiguity. The [stochastic connected compiler](prototype/README.md#stochastic-connected-affine-laws) checks the same weighted joint law by projection and direct solving, then checks the same executable using the original stochastic-authority target.
