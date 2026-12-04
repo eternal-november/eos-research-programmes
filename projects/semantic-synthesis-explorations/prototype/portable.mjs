@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {synthesizeOpenAssembly} from "./open-assembly-synthesis.mjs";
 import {checkOpenAssembly,installOpenAssembly} from "./open-assembly.mjs";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
@@ -186,7 +187,7 @@ async function counterPortable(mode,job,args){
 }
 
 async function assemblyPortable(mode,job,args){
- if(mode==="compile")return {status:"open-assembly-synthesis-not-implemented"};
+ if(mode==="compile")return {status:"open-assembly-sketch-required",command:"synthesize JOB SKETCH"};
  if(mode==="accept"){
    const image=parse(read(args[0],"invalid-assembly-proposal"),"invalid-assembly-proposal");
    const checked=checkOpenAssembly(job.input,image);
@@ -218,9 +219,16 @@ async function assemblyPortable(mode,job,args){
 
 async function main([mode,jobPath,...args]){
  const valid=jobPath&&(mode==="compile"?(args.length===0||args.length===1&&args[0]==="--table"):
-   (mode==="check"||mode==="run"||mode==="accept")&&args.length===1);
- if(!valid)return {status:"usage",commands:["compile JOB [--table]","accept JOB PROPOSAL","check JOB IMAGE","run JOB IMAGE"]};
+   (mode==="check"||mode==="run"||mode==="accept"||mode==="synthesize")&&args.length===1);
+ if(!valid)return {status:"usage",commands:["compile JOB [--table]","synthesize JOB SKETCH","accept JOB PROPOSAL","check JOB IMAGE","run JOB IMAGE"]};
  const job=loadJob(jobPath);
+ if(mode==="synthesize"){
+   if(!job.assembly)return {status:"unsupported-synthesis-profile"};
+   const sketch=parse(read(args[0],"invalid-assembly-sketch"),"invalid-assembly-sketch");
+   const result=synthesizeOpenAssembly(job.input,sketch);
+   return result.status==="open-assembly-synthesized"?
+     {format:assemblyFormat,jobDigest:job.jobDigest,image:result.image}:result;
+ }
  if(job.assembly)return assemblyPortable(mode,job,args);
  if(job.counter)return counterPortable(mode,job,args);
  if(job.rational)return rationalPortable(mode,job,args);

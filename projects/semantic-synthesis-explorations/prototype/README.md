@@ -88,7 +88,7 @@ node portable.mjs run JOB IMAGE
 node check-open-assembly.mjs --portable
 ```
 
-`compile` reports assembly synthesis as unimplemented. `accept` and `check`
+`compile` requires a sketch via the `synthesize` command below. `accept` and `check`
 verify the model, not whether the driver can recognize completion. Before
 any dispatch, `run` separately checks that completed-cut state pairs with
 the same initial deliveries and sequence of grants/events and joint deliveries
@@ -115,6 +115,55 @@ are atomic at these cuts. No overlapping continuous effects, quantitative
 probability claim, distributed deployment, live swap or device validation
 is established. The same finite component interpreter is reused; mixing
 rational, counter or stochastic-runner controllers needs further laws.
+
+#### Proof scopes and private policy sketches
+
+The [theorem and executable boundary](Open_Assembly_Reasoning.tex) splits
+two analyses. For fixed local programs, use
+[open-assembly-projection.mjs](open-assembly-projection.mjs):
+* `generateProjectionCertificate(job,image,scopes,options)` finds the
+  least inductive region expressible by the listed projections, or
+  derives a bad point using original steps and projection recombinations.
+  Proof coordinates are `plant:<cell>`, `protocol`, `memory:<actor>`,
+  and `pending` (the whole ordered addressed queue). Each scope is
+  a list of coordinates. No proof coordinate becomes a sensor.
+* `replayProjectionCertificate(job,image,scopes,certificate,options)`
+  checks initial inclusion, original-step closure and finite safety for
+  a factor cover, or checks the obstruction derivation directly.
+  `classifyProjectionObstruction(...)` additionally runs the original
+  fixed-image verifier. A bad recombination can refute the proof format
+  while the actual controller passes. A native countertrace separately
+  refutes the fixed tuple. Neither rules out other controllers.
+  Finite carrier/work budgets and missing original laws are unresolved.
+
+To synthesize a tuple, pass an `open-local-sketch/v1` whose `actors`
+map has one `{start,rows}` program per declared actor. Each row has
+`{final,issues,reports}`: `issues` is the allowed list of
+`{command,after}` pairs, including the null/null wait if permitted;
+`reports` maps selected addressed labels to allowed next rows.
+Unconstrained addressed labels can go to any valid local row; final
+rows cannot reactivate. Synthesis consults only those choice slots
+the original joint graph actually demands. A chosen slot is fixed for
+all equal actor/row/label indices. The emitted ordinary image is checked
+and installed without a resolver or a proof certificate.
+
+```
+node portable.mjs synthesize JOB SKETCH > IMAGE
+node portable.mjs check JOB IMAGE
+node portable.mjs run JOB IMAGE
+node check-open-assembly-reasoning.mjs --portable
+```
+
+Programmatic `synthesizeOpenAssembly(job,sketch,options)` returns
+the image and both acceptance results, or structured diagnostics.
+`no-installable-policy-in-local-sketch` means the exact declared
+finite grammar was exhausted relative to this target and install
+interface. It can include a tuple that is semantically valid but
+cannot signal completion with the supplied observations. A search
+budget, install analysis budget, or unresolved source law is not
+a negative verdict. Neither a factor invariant nor finite grammar
+exhaustion establishes fairness, physical timing, unrestricted
+distributed synthesis, or a hardware result.
 
 ## Unbounded counter safety
 

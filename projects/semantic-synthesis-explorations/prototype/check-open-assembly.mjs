@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {checkOpenAssembly,installOpenAssembly} from './open-assembly.mjs';
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
@@ -100,6 +100,7 @@ function hiddenQuiescence(reveal){
  assert.equal(checkOpenAssembly(hidden.job,hidden.image).status,'verified-open-assembly');
  assert.deepEqual(installOpenAssembly(hidden.job,hidden.image).witness,{initial:[[],[]],trace:[]});
 }
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
 let families=0,refutations=0;
 for(let n=2;n<=5;n++)for(const p of permutations(Array.from({length:n},(_,i)=>i))){
  const {job,image}=family(p),accepted=checkOpenAssembly(job,image);
@@ -219,3 +220,5 @@ if(process.argv.includes('--portable')){
  }finally{rmSync(dir,{recursive:true,force:true});}
  process.stdout.write('portable open assembly accepted, checked, dispatched and byte-bound\n');
 }
+}
+export {family,hiddenQuiescence};
