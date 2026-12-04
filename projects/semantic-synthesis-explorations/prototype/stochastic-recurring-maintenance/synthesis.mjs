@@ -61,9 +61,10 @@ function compileImage(use,assign){
     return {act:r.act,on:Object.fromEntries([...obs].sort().map(o=>[o,ids.get(stable([r.m,o]))]))};
  })};
 }
-export function compileRate(job,opts){
- return outcome(()=>{
-    const L=read(job),tick=meter(opts),memo=macro(L,tick), assign=new Map();
+// Search is shared by callers supplying a qualified private product. It
+// is not an acceptance API: an independent original gate remains required.
+export function searchRate(L,tick){
+    const memo=macro(L,tick), assign=new Map();
     const stats={partialAssignments:0,closedCandidates:0,recurrentFloors:0,unresolvedCandidates:0};
     let residual;
     function find(){
@@ -88,7 +89,12 @@ export function compileRate(job,opts){
        }
        return {p:compileImage(G.use,assign),rates,callbackStates:G.states.length};
     }
-    const w=find();
+    const w=find();return {w,stats,residual};
+}
+
+export function compileRate(job,opts){
+ return outcome(()=>{
+    const L=read(job),{w,stats,residual}=searchRate(L,meter(opts));
     if(!w)return {status:residual?'stochastic-recurrent-unresolved':'no-rate-policy-in-declared-memory-grammar',reason:residual,maxMemory:L.maxMemory,...stats};
     const n=certifyNative(job,w.p,opts);
     if(n.status!=='original-rate-verified')return {status:'stochastic-original-gate-refused',native:n,...stats};

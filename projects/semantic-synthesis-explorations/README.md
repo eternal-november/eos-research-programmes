@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Recurrent temporal duties and stochastic physical rates](prototype/temporal-recurrent-maintenance/README.md): synthesize one indefinite controller with sure bounded response and a separate almost-sure physical service rate.
+
 - [Qualified events in connected held laws](prototype/connected-path-events/README.md): derive certified continuous-path crossings, then reuse temporal synthesis without adding target observations or callbacks.
 
 - [Compile-time evidence versus native diagnostics](prototype/evidence-placement/README.md): derive which law facts a continuation needs and when a native timed diagnostic can safely supply enough information instead.
