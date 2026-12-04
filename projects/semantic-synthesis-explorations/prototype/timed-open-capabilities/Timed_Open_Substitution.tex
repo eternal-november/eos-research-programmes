@@ -1,0 +1,406 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newcommand{\Run}{\operatorname{Runs}}
+\newcommand{\View}{\operatorname{view}}
+\newcommand{\Gr}{\operatorname{grant}}
+\newcommand{\obs}{\operatorname{obs}}
+\newcommand{\own}{\operatorname{owner}}
+\title{Timed open substitution for separately synthesized control}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Statement and obstruction.}
+Factor a synthesized controller into a lower program $P$ and an upper program
+$C$ over a \emph{supplied} hybrid plant and target $W$. The plant, guards and
+host are neither synthesized nor discovered. An open boundary $B$ is a
+specification of the lower component's behavior \emph{in the presence of
+upper inputs}, not a returned value, an atomic action, or a second mission.
+One $P$ can justify that boundary for all its admitted upper programs.
+An upper program synthesized against $B$ alone can then be installed with
+$P$, or a fresh replacement satisfying $B$, without resynthesizing the
+upper program. The proof requires agreement on time, intermediate
+effects, input availability, and which addressed observations have
+actually arrived at each decision. Equal terminal effects and equal
+delivery \emph{payloads} do not suffice.
+
+The executable result uses a declared two-handler, exact-finite-support
+profile of guarded continuous dynamics. The theorem below distinguishes
+general semantic conditions from that checked profile. No noisy physical
+clock, scheduling fairness, probabilistic coupling, arbitrary
+environment substitution, or live memory migration is inferred.
+
+\section{Timed interaction and the causal boundary}
+
+A timed interaction presentation has a state, a physical clock, and a
+prefix-closed family of continuous trajectories between primitive cuts.
+Trajectories include their duration and all retained interface
+coordinates as functions of physical time. A primitive boundary records
+pre/post retained state, direction and issuer, port address, effect
+disposition, and any addressed deliveries. Effect disposition
+distinguishes an armed timer, its cancellation, submission of an
+irrevocable operation, and the later physical commit. Occurrence and
+delivery are distinct. Discrete order at a common physical time is part
+of a prefix, not an equality imposed on timestamps. Readiness is
+indexed by that prefix, including scheduling and whether the command
+has already become irrevocable. Failure, successful deadline
+settlement, and other maximal refusal are different labels.
+
+For each role $i$, $\View_i(h)$ is its sequence of actual wakes, local
+report values and local clock stamps, plus its own realized actions;
+it need not contain physical time, guard occurrence, private
+observations of the other role, nor even a notification that an action
+has become irrevocable. The roles' information partitions need not
+coincide. $\Gr_i(h)$ is the menu the target authorizes at a genuine
+wake, indexed by the declared local interface, not by inadmissible extra
+observations of $W$. An observation-based deterministic program
+is a strategy on $\View_i$, with exactly one immediate choice per
+authorized wake in the executable profile. Arbitrary local-memory
+strategies are allowed in the theorem. A silent guard cannot invoke a
+handler. Two identical actually delivered packets count as two
+invocations. If extra wakes could be introduced by a context, the context
+must itself be part of the scheduler law being compared.
+
+Write $W[P]$ for $W$ with provider choices fixed to $P$, but with all
+client inputs admitted at the boundary still free. Choices of timing,
+plant branches, delivery, and queue ordering remain adverse. This is
+not a simulator run with a selected peer. In particular, absence of a
+permitted client input cannot be assumed when proving a provider's
+progress.
+
+\begin{definition}[Timed causal comparison]
+A comparison $A\to B$ has an assertion map (for example, pullback
+along projection of continuous state), a partial matching relation on
+prefix states including monitor state, and the following obligations.
+\begin{enumerate}
+\item Every admissible native entry is related to a boundary entry.
+      For related states the compared physical times, retained
+      trajectories and retained pre/post-cut observations agree, or
+      entail the stated direction of the assertion map. The executable
+      condition is equality. The client view extension, wake authority,
+      and port realization agree exactly; logical evidence cannot add
+      a wake, time stamp, or operation.
+\item At a client grant, every admitted input is executable in $A$
+      with its original adverse choices, or an explicit refusal is
+      reflected. For successful substitution the prescribed interface
+      admits no such refusal. Every native reaction to an input has a
+      related allowed reaction in $B$ with the same timed cut label.
+      At a provider or autonomous cut every concrete choice must be
+      covered. This is contravariance in admitted requests and
+      covariance in produced timed effects, not existential
+      compatibility with one favorable client or scheduler.
+\item Each admitted pass of time must match its continuous prefix, and
+      its disposition at the next compulsory cut. For arbitrary
+      independently timed contexts this applies at all stopping times
+      the context can choose, not just at provider event endpoints.
+      Native autonomous races, ties and retained pending effects are
+      covered. The original per-side time progression obligations are
+      checked alongside the comparison.
+\item No failed, refused, unsettled-deadline, or divergent maximal
+      native prefix is projected to a successful one. The comparison
+      is coherent step by step, not separate matchings for each
+      completed trace. For strict one-cut matching an infinite
+      execution maps to an infinite execution with the same time
+      accumulation; for a stuttering comparison an additional
+      well-founded progress witness is needed on finitely many
+      matched observable cuts. All retained client predicates must
+      pull back along trajectory and cut comparisons, including a
+      deadline monitor on the same time base.
+\end{enumerate}
+\end{definition}
+
+Selecting different existential comparison witnesses at different
+cuts is sound only when the successor remains related to the very
+boundary prefix already constructed. A map of isolated sets of
+marginal outcomes, or separately selected terminal matches for
+similar-looking runs, has no such property.
+
+\begin{theorem}[Uniform substitution through a timed open boundary]
+Suppose the terminal and progress obligations of $A=W[P]$ have been
+proved with the client input open, and there is a timed causal
+comparison $A\to B$. Let $C$ be a causal strategy on the shared client
+interface that uses only admitted inputs. Then each maximal execution
+of $W[P]\parallel C$ has a comparison in $B\parallel C$ with the
+same client decisions, wake order, retained timed effects, and
+termination class. In particular,
+\[
+ B\parallel C\models S
+ \quad\Longrightarrow\quad
+ W[P]\parallel C\models S_W\wedge\pi^* S,
+\]
+for universal timed specifications $S$ on the retained trajectories
+and cuts and the already verified native obligation $S_W$.
+The same upper executable is valid after fresh replacement of $W[P]$
+by any $W'[P']$ with a comparison to that same $B$, with its own native
+obligation established. The claim is not a hot swap at an arbitrary
+live program counter.
+\end{theorem}
+\begin{proof}
+Maintain a pair of related prefix states, with both copies of $C$
+having processed the same local history. Initialization is the entry
+obligation. For a client action the shared history supplies the same
+choice; input receptivity gives a native effect for that very choice,
+not a different command. Its exhaustive reaction clause yields the
+boundary successor. At a provider/plant choice, select a comparison
+witness for the actual adverse branch. Do not select on behalf of the
+client. A delay prefix carries the retained trajectory by the time
+clause, even if the next event is a peer update or an earlier
+autonomous cut. In each case the extension preserves the input to
+$C$; no knowledge of the proof relation is needed by the binary.
+Induction constructs a matching run, with the maximality and
+progress clauses handling refusal, end and infinite runs. Universal
+assertions on related trajectories and cuts then pull back. Replacing
+the left leg does not change either the right leg or the induction.
+\end{proof}
+
+\begin{corollary}[Pasting and scheduler scope]
+With a fixed timed client interface and coherent time/termination
+interpretation, timed causal comparisons paste relationally; assertion
+maps compose contravariantly and successful realization is preserved
+through a chain. Closing a compared boundary with an admitted $C$
+preserves the comparison. Synchronizing additional context
+automata is valid when their trajectories, simultaneous-cut
+scheduler, and shared-write discipline realize the prefix comparison
+used in the theorem: in particular native time may be interrupted at
+each allowed context input and the shared arbitration chooses a
+matched event from every native race. It is not a consequence of
+separate certification under incompatible host schedules.
+\end{corollary}
+\begin{proof}
+Use the actual middle prefix in the relation composite. The first
+comparison realizes the request and matches its reaction; the
+second compares that very reaction and its time prefix. Marked
+failure, time accumulation and assertion implications compose in
+the stated direction. At a context interrupt, restrict both matched
+trajectories to its permitted time and use the premise on input
+readiness and the joint scheduler; this reduces to the input or
+autonomous case of the theorem. Without this premise the prefix
+argument does not supply a step for the synchronized product.
+\end{proof}
+
+\begin{proposition}[An endpoint quotient is not contextual]
+Consider a boundary admitting an upper command whose required
+submission window ends at an irrevocable transition. If a timely
+delivered report separates two histories with disjoint successful
+command sets, a change to delivery after the decision or a
+change to earlier irrevocability can invalidate every
+observation-based upper program, even when timed final returns and
+their payloads coincide. Contextual soundness of a quotient identifying
+these alternatives therefore requires an independent proof that no
+admitted context or retained assertion can exploit the distinction.
+\end{proposition}
+\begin{proof}
+At the decision let $U_1,U_2$ be the successful inputs under the two
+hidden histories. Timely distinct reports permit one choice from
+each nonempty set. Merging their local views gives a single
+strategy value constrained to $U_1\cap U_2=\varnothing$. Giving the
+report later cannot repair an irrevocable effect already made. The
+analogous obstruction for earlier commitment uses input
+receptivity: a command enabled with the timer only armed can be
+disabled after the actuator ticket is irrevocable. Cancelling
+the timer neither cancels that ticket nor retrospectively changes
+a choice. A post-return assertion about the issued command or
+its shared state effect witnesses the distinction without
+assuming the hidden state can be read by the program.
+\end{proof}
+
+\paragraph{Positive versus exact.}
+An extra abstract adverse choice can obstruct a client even when
+a particular native provider works. Failure to find a timed
+comparison is not failure of a specific unabstracted assembly.
+To reflect unsynthesizability across presentations one needs the
+reverse (controller-expressive) implication: every admissible native
+winning strategy must induce an admissible boundary strategy with
+the same decision-time information and guarantee. A sufficient test
+in a finite profile is a two-sided strategy-lifting comparison with
+the same grants, history partitions, losing and successful terminals,
+and divergence, not just a second fit of terminal marginals.
+The implementation uses a one-sided check; no reflection of native
+nonexistence through that abstraction is claimed.
+
+\section{Effective factorization in an exact guarded-flow profile}
+The native presentation is the guarded continuous race interpreter.
+It has finite exact point support, finitely many modes with rational
+constant velocities, urgent closed affine guards, affine resets, and
+finite exact latency/delivery supports. The clock is physical time,
+not primitive count. The target serializes a provider start followed
+by a client start at zero, then one zero-duration action per addressed
+delivery. Each role's stamp is exact, in a declared bucket, or absent;
+there is no out-of-band clock read. Delay choices and the listed
+orders of simultaneous primitive event classes are adverse. Each
+equality-time tie is resolved by one admitted order at that race,
+not by a priority guessed by synthesis. One shared timer slot and
+one shared irrevocable actuator slot retain the acting role, operation
+and time. Report routes determine exactly one recipient per label.
+The provider's finish is only legal after pending effects and mail
+are drained and the native goal holds; subsequent safety and the
+goal are checked through the inclusive physical deadline. The host
+does not wake either controller at that deadline. The executable
+profile does not admit arbitrary new context clocks, independently
+generated client wakeups, time-consuming handlers, or an arbitrary
+number of slots.
+
+\begin{proposition}[What the implemented projection forgets]
+A retained-coordinate map can erase any omitted continuous coordinate
+for which the per-mode flow and the actual reachable primitive
+comparison both check. It does not erase the mode, residence clock,
+absolute time, shared slots and ownership, or ordered addressed
+pending deliveries. There is no blanket assertion that omitted
+coordinates are dynamically irrelevant.
+\end{proposition}
+\begin{proof}
+For each mode with velocity $v$, form the exact symbolic affine
+relation
+\[
+ \{(y,d,y'): d\geq 0,\; y'=y+vd\}.
+\]
+The supplied boundary mode gives the same type of relation for the
+retained state. Use the rational theory reduct checker on these
+actual flow graphs; the elapsed-duration parameter $d$ is a variable
+in the mathematical relation, not an additional grant or a
+plant simulator sample. Its checked direct-image inclusion implies
+equality of retained trajectories throughout each matched interval
+because the right side is a deterministic affine graph. The proof
+is scoped to flow, not urgency, safety, or the causal timing
+interface. It is required by the comparison.
+For each original reachable primitive and all outcomes, independently
+derive the cut using the original guards and host. The corresponding
+boundary step must match physical time, retained post-state, issue
+or delivery label, wake and local view, queue and ticket states, and
+settlement class. The compiler does not fill a missing timed step
+with a symbolic endpoint witness. In particular a forgotten
+coordinate can determine whether an actual commit is enabled,
+whether a guard wins the race, and what intermediate reset is
+made. Those checks still use the original coordinate. The timed
+relation is closure over original reachable prefixes under
+all admitted upper inputs, not a claim of globally identical plants.
+\end{proof}
+
+\paragraph{Bounded-horizon progress.}
+In the declared profile, on any run without refusal, each positive
+residence guard consumes a distinct positive amount of time since
+the latest reset into a mode. These intervals are disjoint for
+distinct positive residence firings, with a positive minimum in
+a finite source. Each successful submission holds the sole actuator
+slot for at least the least positive admitted latency; commits
+are therefore bounded through the finite horizon. Successive timer
+fires similarly require rearming and strictly positive delay.
+Between those events of positive minimum separation by type,
+zero-residence guards strictly decrease the authored mode rank
+unless a commit intervenes. Every report delivery originates at
+a guard, timer firing, or commit; there are no spontaneous
+new callback loops. Immediate handler actions occur only at
+start or one actual delivery. Thus the number of primitives
+before the horizon is bounded, and finite branching gives a
+finite exact exploration. This is a termination argument for
+analysis, not a conversion of a command-count obligation to
+a physical deadline. An exhausted implementation budget returns
+unresolved.
+
+\paragraph{Generation and independent acceptance.}
+At a role's actual wakes, compute the set of native (or boundary,
+for the client) states compatible with the same observations.
+Try one menu-respecting instruction for the entire set. Exhaust
+all silent prefixes and all adversarial choices of the other
+role up to the next local wake, terminal success, or any losing
+prefix. Group by actual addressed delivery including the stamp.
+A losing silent possibility remains losing even when others
+deliver an event. Invoke the existing finite knowledge-subset
+sure-reachability attractor. Since each front of the construction
+contains exactly the reachable states at that local history under
+the program's previous choices, fixed-point failure excludes local
+observation-based strategies for this exact checked game. Branch
+selection by the adverse peer does not require giving it hidden
+knowledge: for any single adverse path, its chosen action at
+each occurrence has an admissible observation-history strategy
+realizing that path. Each later occurrence lengthens its
+local history. There is no online centralized program.
+
+Provider search checks one program across all client choices with
+the original guard, flow and deadline laws and the boundary
+comparison. Client search takes only the boundary and its client
+assertion; conservative boundary behavior is fully adverse, not
+a conveniently selected provider. An artifact scopes the actual
+byte-independent parsed source and handler image, the rational flow
+witnesses and a replay closure digest. The checker executes the
+artifact's instructions and exhausts primitive successors rather
+than solving a knowledge game. The closure digest is a receipt,
+not a substitute for rechecking the reachability obligation.
+The final installation check executes both selected handler
+images against the original plant and target with the client
+assertion pulled back to original coordinates. It does not use
+the boundary's transitions at this last gate. This distinguishes
+an unconditional upper certificate against $B$, a uniform lower
+certificate for $B$, and a successful actual assembly.
+
+\section{Prior mechanisms and discrimination}
+\begin{itemize}
+\item \href{https://doi.org/10.1007/3-540-45828-X_9}{de Alfaro,
+Henzinger and Stoelinga, \emph{Timed Interfaces} (2002)} models
+inputs and outputs with a timed game. Its compatibility question
+is not the requirement here that a fixed provider cover \emph{every}
+admitted client behavior.
+\href{https://arxiv.org/html/2302.04529v2}{Goorden et al.,
+\emph{Timed I/O Automata: It Is Never Too Late to Complete Your Timed
+Specification Theory}, \S\S 3--6} gives refinement, consistency and
+composition in input-enabled timed I/O transition systems. The
+condition on admitted inputs plus recorded/reflected refusal here
+is the stated port discipline, not unqualified input-enabledness
+and not a claim to realize their quotient.
+\item \href{https://publications.csail.mit.edu/lcs/pubs/pdf/MIT-LCS-TR-917a.pdf}{Kaynar,
+Lynch, Segala and Vaandrager, \emph{The Theory of Timed I/O Automata},
+Theorems 6.9, 7.3--7.4, 7.14} supplies the trajectory simulation,
+pasting, substitutivity, and receptiveness precedents.
+\href{https://publications.csail.mit.edu/lcs/pubs/pdf/MIT-LCS-TM-544.pdf}{Lynch
+et al., \emph{Hybrid I/O Automata}} includes continuous external
+variables and shared actions. The specialization here explicitly
+carries actual callback authority and open commitments in the
+causal realization map.
+\href{https://arxiv.org/abs/1011.0688}{Chatterjee, Henzinger
+and Prabhu, \emph{Timed Parity Games: Complexity and Robustness}}
+is the appropriate precedent for receptive strategies and
+timing robustness beyond the exact finite support profile. The
+bounded progress argument above is not their game reduction, and
+listed delay supports do not establish jitter tolerance.
+\item The actual solver call is to the explicit subset construction
+in the existing interruptible race compiler, following
+\href{https://lmcs.episciences.org/1094}{Chatterjee, Doyen, Henzinger
+and Raskin, \emph{Algorithms for Omega-Regular Games with Imperfect
+Information}, \S3.1}. We do not claim its antichain optimization.
+The proof/search separation is consistent with the modular
+strategy certificates of
+\href{https://arxiv.org/abs/2106.14783}{Finkbeiner and Passing}.
+The controller interface in the timed executable is distinct from
+the earlier finite announced-cut capability interface: announcing
+each primitive grants extra information and handler invocations in
+this race. The earlier separation of compilation and certificate
+replay survives; its per-cut message encoding does not.
+\end{itemize}
+Direct native joint synthesis is a simpler baseline for a single
+upper program, and can succeed when a universal open provider or
+a reusable comparison cannot be found. The payoff here is reuse
+across admitted independently compiled upper programs and freshly
+checked lower replacements, not a solver-speed claim. Timed-zone
+or established timed-interface tooling is a credible more scalable
+backend where an exact authority- and view-preserving encoding can
+be justified; none was assumed. For constant rates a direct
+coefficient equality test would also suffice to check the flow
+map. The reused affine support-witness checker shows the proof
+boundary with the symbolic theory without flattening the two
+theories or granting its duration variables to the executable.
+
+\paragraph{Evidence and exclusions.}
+The proof above is written, not machine-formalized. The package
+checks exact structural families and original native replay, not
+hardware correspondence, arbitrary dense uncertainty, overlapping
+independent deadlines, or receptiveness of an arbitrary physical
+scheduler. The current checked step comparison is from one
+supplied host to a boundary and closes against its authorized
+handlers; the stronger arbitrary-context time-interruption clause
+is a semantic requirement, not a capability of this implementation.
+\end{document}

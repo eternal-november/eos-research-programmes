@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Can a separately compiled client rely on a timed capability?](prototype/timed-open-capabilities/README.md) Factor a controller over a supplied continuous plant, keeping real interrupts, cancellation and irrevocable commitment visible at the timed interface. Check the unchanged client with a replacement lower program against the original execution laws.
+
 - [When can one provider serve separately synthesized clients?](prototype/open-capabilities/README.md) Synthesize one observation-based provider for a declared open boundary, compile clients against that boundary alone, and check the substituted assembly against the original primitive laws.
 
 - [How can synthesis survive a change of world presentation?](prototype/theory-transport/README.md) Check state reductions for both rational and stochastic laws, then verify the unchanged emitted controller against the original input. Separate joint-law compatibility from an authored coupling.
