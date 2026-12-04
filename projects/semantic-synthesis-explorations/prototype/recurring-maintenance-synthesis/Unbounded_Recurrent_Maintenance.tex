@@ -1,0 +1,383 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amsthm,amssymb,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\N}{\mathbb N}
+\newcommand{\R}{\mathbb R}
+\begin{document}
+\title{An exact event quotient for recurrent partial-information maintenance}
+\author{}
+\date{}
+\maketitle
+
+\paragraph{Claim.}
+A fixed cyclic route, a single service resource, and separately supplied
+local guarded dynamics determine an open timed game, not a cyclic policy
+or a finite table. In the class below, reachable-event lattice closure
+and time-shift equivariance derive a finite \emph{exact} game over
+unbounded physical time. Its strategy handles \emph{every} permitted
+tie, latency, and initially hidden binding. Synthesis of sure safety
+and recurring service is complete if the discovered graph closes under
+all counterfactual permitted moves. An independent fixed-image checker
+can certify safety and recurrence even when that stronger global
+closure is unavailable. No conclusion requires fairness of deliveries
+or a reset of the hidden state at the route boundary.
+
+\section{Native object and semantic boundary}
+A cut has absolute physical time \(t\), route position \(l\), a tuple
+\((q_i,x_i)_i\) of private component modes and state, an optional timer
+\((a,e)\), an optional irrevocable operation \((a,c)\) in the shared
+resource, a finite sequence of addressed deliveries \((r,d)\), the
+current callback grant or none, and service ages \(A_i\) where the
+specification uses them. Timestamps \(e,c,d\) are absolute. Timer
+expiry is not a report, scheduling an operation is not committing it,
+and neither cancel nor a failure of acknowledgment removes a
+committed pending operation. No actor can access a private state or an
+undelivered report. The target offers a choice only at entry and on
+actual operator deliveries. A provider-only delivery is not an
+operator observation. Two consecutive equal operator observations
+remain two actual callbacks. The controller receives its chosen acts
+and the delivered label with either no stamp or a target-native
+periodic bucket \(b(t\bmod P)\). It does not receive real time,
+the number of primitive steps, the route lap, the proof monitor, or
+elapsed time in any other form. The port/operation association and the
+grants are fixed parameters, not extra degrees of freedom of synthesis.
+
+Each mode supplies a constant rational velocity, each instantaneous
+urgent rule supplies an affine first-hit guard and an owned affine
+reset, and each operation supplies a finite support of positive
+physical latencies plus a commit rule conditioned on the \emph{then}
+current state. A move takes its prescribed next leg and does not reset
+component state. During any positive delay, every component evolves
+under its own current vector field, including components unattended
+during travel. Autonomous interleavings are resolved at the first
+physical event, with explicit possible tie orders. Only a local owned
+block is reset by its guard, inspection or repair. Shared adverse
+choices or probabilistic common causes, when used, must be supplied as
+\emph{joint} kernels, not inferred independent. The executable profile
+implements qualitative finite supports and no such probability law.
+Safety means every point of the affine flow and both sides of each
+reset satisfy the declared invariants; an intermediate excursion may
+not be hidden by a later restoration.
+
+Each component has an independently declared qualifying repair-commit
+predicate, checked at the actual post-commit state, and a requirement
+that such commits occur infinitely often. Optionally a duty additionally
+requires a maximum physical gap \(G_i\), including supplied entry age.
+Ages advance by exactly the elapsed duration, and only that duty's
+qualifying commit resets its age. A commit at gap \(G_i\) is admitted;
+a first event beyond \(G_i\) is already too late, even if it would reset
+the age. Mere attempts, unneeded stops, laps, or delivery events do not
+discharge a duty. Divergence means \(t\) tends to infinity along every
+successful unbounded path; no finite maximal quiet path counts as
+success.
+
+\section{Time-shift congruence and finite closure}
+For a clockless host let two cuts with the same data differ by a common
+time translation. For a periodic host restrict the translation to
+integer multiples of \(P\). Normalize \(t\) to zero or \(t\bmod P\);
+subtract the same shift from every pending timestamp. Retain all local
+states, modes, position, grants, pending operation addresses and kinds,
+mail order, timer status, and ages. An entry-date field can be erased
+only for guards with zero dwell. With nonzero dwell retain exactly the
+remaining eligibility clocks required by the guards, unless a separate
+congruence justifies dropping them. No raw absolute calendar or
+lap-indexed source effect can be quotiented this way. In particular
+absolute stamps are not the same as periodic stamps just because only
+some earlier policies look at their residue.
+
+\begin{lemma}[Open physical transition congruence]
+For the stated native source, common-shift related cuts have the same
+grant and observation. For each actual allowed input (or the internal
+race when no input is offered), the same transitions are possible,
+with the same durations, translated physical trace, event kinds and
+owners, qualifying-service indicators, continuous safety labels, and
+resulting normalized cut. Rejection and permanent quiet correspond
+in both directions.
+\end{lemma}
+\begin{proof}
+The local affine segment is \(x_i+v_i\Delta\), independent of calendar
+origin. With zero dwell the crossing candidate for guard
+\(a x_i\geq b\) is \(0\) if enabled, otherwise \((b-a x_i)/(a v_i)\)
+if the slope is positive, and nonexistent otherwise. Timer, actuator,
+and report candidates are determined by their residual timestamps.
+Minimum, tie classes, and all selected rules therefore translate.
+Halfspace extrema along the segment are at endpoints and the same
+owned reset is applied at the same actual commit mode. Inserting mail
+adds an authored relative latency to the translated physical time;
+authority and recipient do not change. The monitor's arithmetic uses
+the same \(\Delta\), and the clock bucket is unchanged under the
+permitted shift. These arguments apply before any choice of adverse
+leg duration or delivery; matching branches do not rely on an
+observable schedule. An empty race stays empty, not an opportunity
+for a new controller decision.
+\end{proof}
+
+\begin{theorem}[Effective recurrence quotient]
+Assume a positive rational event-time quantum \(\delta\), finite
+rational coordinate boxes with finite lattice points, a clock of the
+above form with \(P\in\delta\N\), finite positive operation/timer
+duration supports and finite nonnegative delivery supports on the time
+lattice, and hard service deadlines and entry ages on that lattice
+where applicable. All initial atoms are supplied jointly. On the
+reachable safe part of every move that is to be compared exactly,
+require that the \emph{computed native first events and reset cuts}
+lie on the declared lattices and inside their boxes. This last
+obligation is verified at the cuts; it is not a sampling model for the
+interior. Finally assume guards decrease a bounded total
+instantaneous rank, which a service may increase, and that one issued
+input consumes its callback. For finite explicit supports, the
+original partial-observation game for sure safety, optional hard gaps,
+and all recurring service duties is effectively and exactly reducible
+to a finite imperfect-information game. It has a finite-memory
+controller if and only if it has any observation-based sure-winning
+controller. No fixed tour or time horizon enters the decision.
+\end{theorem}
+\begin{proof}
+\emph{Finiteness and effectiveness.}
+In a physical interval of length \(L\), positive latency and the
+single occupancy slot bound commits by \(\lfloor L/\delta\rfloor+1\);
+one positive-delay timer bounds fires the same way. If the global
+instantaneous rank is at most \(R\), guards cannot add more than
+\(R\) transitions per commit plus an initial \(R\). A queued report
+was generated within its maximum delay \(L\); thus
+\((R+2)(\lfloor L/\delta\rfloor+2)\) bounds outstanding entries when
+each guard, fire, or commit generates at most one. Pending timer and
+actuator residuals, eligible age values, modes, route positions,
+callback, and phase all take finitely many normalized values. The
+finite vector lattices bound the remaining alternatives. From a
+representative, exact rational root calculation enumerates the next
+events; affine extrema test the whole segment. Discovering the
+reachable graph from these laws does not rely on authored global
+tables. Any off-grid safe cut or out-of-box native successor falsifies
+the corresponding finite presentation, not a physical invariant.
+The same construction with one checked fixed program requires only
+closure under that program.
+
+\emph{No lost infinite behavior.}
+There cannot be infinitely many zero-duration steps: no additional
+positive-latency commit or timer can originate and mature at that
+same instant, each guard decreases bounded rank between commits,
+and a delivery consumes one generated report. Inputs consume,
+rather than repeat, a callback. Between operator callbacks there
+are at most one outstanding timer fire and two commits (an issued or
+previously committed act and a timer-induced act); without a new
+operator grant nothing replenishes them. Consequently silent closure
+ends at the next actual callback, a rejection, or permanent quiet.
+Permanent quiet loses the original recurrence objective. Each
+successful infinite path has infinitely many positive lattice
+increments and diverges. By the lemma all finite prefixes lift and
+project with the same grants, delivered history, service indicators
+and durations; stepwise lifting yields every infinite normalized
+path from its matching native entry. Controller choices in both
+directions read only the same callback history. This is a strong
+duration-preserving quotient, not a time-abstract graph.
+
+\emph{Decision with genuinely hidden recurrence.}
+Monitor the service labels by waiting for duties \(1,\ldots,n\) in
+order and marking each completed full round. This private monitor
+does not impose that order on the controller; infinitely many full
+rounds are equivalent to infinitely many commits of every duty.
+For a finite callback position let \(K\) contain the possible
+monitored states given the controller's actual observation history.
+A second set \(O\subseteq K\) tracks states attainable by runs that
+have not seen a round mark since the last breakpoint. Given a
+controller act and one next observation, update \(K\) by all
+compatible paths. Update \(O\) by unmarked compatible paths from
+\(O\), except that an empty \(O\) starts a fresh obligation from
+\(K\). Any branch failing safety, deadlines, or progress loses that
+act. A state stays in \(O\) if \emph{some} matching path is unmarked,
+even when another path to the same state has a mark.
+
+Along an observation sequence on which \(O\) eventually never
+empties, the finite, finitely branching unmarked path trees have
+arbitrarily long depth starting at the last reset; K\"onig's lemma
+gives a compatible infinite unmarked branch. Conversely an
+eventually unmarked native path would survive the first later
+reset of \(O\) and prevent further resets. Thus sure recurrence
+is equivalent to visiting \(O=\varnothing\) infinitely often
+in the perfect-information breakpoint game. The ordinary B\"uchi
+nested fixed point
+\[
+ \nu Z.\ \mu Y.\big((F\cap\operatorname{CPre}(Z))\cup
+                      \operatorname{CPre}(Y)\big),\qquad
+ F=\{(K,O):O=\varnothing\},
+\]
+uses one common legal act whose every admitted observation successor
+is in the indicated set. An inner-attractor rank produces a
+positional strategy on these finite positions, equivalently a
+finite-state controller on the original callback history. Finite
+support is a branching hypothesis for this sure analysis; using a
+probability weighting does not remove a supported infinite path.
+\end{proof}
+
+\paragraph{Installation and one-way reductions.}
+Checking a fixed controller against original local trajectories gives
+a graph on native cuts modulo time translation, crossed with the actual
+program row. A reachable invariant and edge coverage are first checked,
+with the original safety and age tests. For each duty, give a natural
+rank decreasing strictly on all edges that do \emph{not} discharge it.
+A further rank decreases on non-time-advancing edges. On a finite graph
+these exist iff deleting the corresponding discharge/progress edges
+leaves no reachable cycle: a longest remaining path is a rank, and a
+rank forbids a directed cycle. The witness has no sink justified by a
+finite replay. A conservative timed forward simulation transports a
+positive certificate only with initial coverage, actual input
+authority, compatible views, full safety/age implication, and
+nondivergence reflection (e.g.\ equal durations and matched positive
+progress). Trace inclusion only for finite safety prefixes is not
+enough for recurrence if it loses an infinite quiet or Zeno path.
+Unclosed lattices, insufficient resource bounds for computation, or
+a failed conservative translation do not imply impossibility.
+An exact negative needs all relevant counterfactual native branches
+or a separate native obstruction.
+
+
+\paragraph{Quantitative service without probabilities.}
+For a fixed certified executable, let \(D_i(s)\) be the largest
+physical time until the next qualifying repair at \(i\), from a
+native quotient vertex \(s\). The strict rank for \(i\) permits
+backward evaluation
+\[
+ D_i(s)=\max_{s\xrightarrow{e}s'}
+    \bigl(\Delta_e+\mathbf{1}_{e\ \mathrm{does\ not\ discharge}\ i}
+       D_i(s')\bigr).
+\]
+The induction uses discharging edges as stopping edges even if the
+post-commit vertex is not a stopping state. Every maximizing finite
+path lifts in the original timed semantics; none belongs to a
+synthetic lap reset. Maximizing \(D_i\) over initial vertices gives
+the worst time to first service (add the supplied entry age if
+present); maximizing it over destinations of reachable discharging
+edges gives the exact worst inter-service gap. This bound is
+controller-specific, not an optimized gap or an assumed probability.
+A finite maximum gap entails a time-based asymptotic lower bound on
+the number of qualifying services. The implementation computes both
+maxima on the independently checked original-law graph, including
+for a qualitative objective with no authored maximum gap.
+
+\section{Stochastic extension and its boundary}
+If a source supplies finite joint distributions, replace matching
+support by equality of their pushforwards to the observable/effect
+labels, durations, and normalized successor classes \emph{for each
+adverse move}, preserving both players' information and available
+moves. This is a strong controlled stochastic quotient; choosing
+timing and outcomes from unrelated marginals or averaging adverse
+choices is not its premise. For any common controller and adverse
+strategy, finite history kernels agree by induction and determine
+the same path probability. If only the controller observes
+periodic/coarse time while a fully informed adversary uses absolute
+time, the proofs for the finite quotient's adversarial values require
+not that an absolute-time scheduler pick the same contextual choice
+every visit, but that all its choices are transported on the full
+finite duration-labelled history. The translation reconstructs
+absolute time from the entry and durations on that adversary's
+information port. A quotient that gives a partly informed adversary
+such extra history is at most conservative.
+
+For a fixed finite controller with a resolved transition law,
+almost-sure recurrence can be checked on the finite Markov chain
+product: every reachable bottom class must contain a positive
+transition discharging each duty and one advancing time. Every
+positive transition in a bottom class occurs infinitely often almost
+surely, by a finite uniformly positive path bound and repeated
+conditional trials; a reachable bottom class omitting one duty
+violates it with positive probability. With additional fully
+informed adverse choices, the obstruction for a duty is a reachable
+closed end component in the MDP subgraph retaining only whole
+distributions whose support avoids that duty. The same test applies
+to time progress. In a finite model, if a path visits a state/action
+infinitely often, each positive successor recurs almost surely
+(uniform positive lower bound and conditional trials). Hence paths
+eventually avoiding the duty almost surely give such an end
+component; a reachable end component supplies a policy to stay
+there after hitting it. A finite support cycle alone can refute
+\emph{sure} recurrence but not almost-sure recurrence. Hard safety
+remains a support assertion in either case. This is a
+fixed-image quantitative extension, not an algorithm for optimal
+partial-information stochastic timed synthesis. The implementation
+checks the sure objectives.
+
+\section{Failure mechanisms and a workload obstruction}
+\paragraph{There is no general finite reduction.}
+Suppose a legal round increments an unbounded private nonnegative
+integer \(x\) by one, a distinct admitted round decrements it by one
+only if \(x\geq1\), and neither reveals \(x\) before attempting its
+commit. These are affine guarded local rules, possible at a station
+on a fixed return route with the other sites serviced independently.
+The same positive-duration round can be furnished with the same
+reports for every \(x\). At cuts reached after \(m<n\) increments,
+the common continuation of \(m+1\) decrements is refused from \(m\)
+and allowed from \(n\). Therefore an exact open abstraction preserving
+continuation feasibility has infinitely many equivalence classes
+even with one regularly recurring observation pattern. A conservative
+finite abstraction can decline to certify such moves, or one
+particular fixed controller may admit a separately proved finite
+invariant. No universal finite synthesis claim follows.
+
+Even within bounded valuations, an unobserved coordinate may accumulate
+\(\epsilon>0\) per physical unit while the projected callback trace
+is unchanged. For any prescribed replay horizon \(T\), take
+\(0<\epsilon<1/T\); the trajectory from zero with safety invariant
+\(x\leq1\) survives all that horizon, but no divergent controller
+that cannot change this drift keeps it forever. Likewise two cuts
+with the same route position and reports, but different remaining
+timer time relative to a cancellation delivery or different service
+ages, need not admit the same next action. Exact closure must retain
+these dependencies or produce a proof that they are irrelevant.
+An observed lap or a replay count cannot replace either proof.
+
+\paragraph{Local schedulability is not joint schedulability.}
+Suppose each qualifying repair at site \(i\) consumes at least \(u_i\)
+units of distinct charged local resource time and each pair of
+consecutive repairs there requires at least \(v_i\) full route
+turns in aggregate, up to an endpoint error independent of elapsed
+time. Let \(\tau\) be a lower bound for a complete route's travel
+time. Charge local work and travel disjointly. Over \([0,T]\),
+hard gaps require \(N_i(T)\ge T/G_i-O(1)\) and the number of turns
+is at least \(\max_i(v_iN_i(T))-O(1)\). Dividing the total
+resource-time inequality by \(T\) and taking the limit gives
+\[
+       \sum_i u_i/G_i + \tau\max_i v_i/G_i \le 1 .
+\]
+The assumptions must be established from the operation laws, not
+from convenient replay durations. The inequality is a native
+obstruction (even with full knowledge), not sufficient when actual
+report authority, guard order, or interference binds. It cannot
+be justified by adding independent isolated service proofs.
+
+\section{Incoming constructions and limits}
+Lynch--Segala--Vaandrager,
+\href{https://doi.org/10.1016/S0890-5401(03)00067-1}{\emph{Hybrid I/O Automata}}
+provide composition and timed trace simulation, including receptiveness.
+The product above chooses a particular physically typed class, proves
+a finite presentation and checks liveness beyond prefix inclusion.
+Alur--Dill,
+\href{https://doi.org/10.1016/0304-3975(94)90010-8}{\emph{A Theory of Timed Automata}},
+supply regions for clock automata. The present event quotient does
+not claim regions for arbitrary affine hybrid resets. Cassez et al.,
+\href{https://doi.org/10.1007/978-3-540-75596-8_15}{\emph{Timed Control with Observation Based and Stuttering Invariant Strategies}},
+show finite synthesis for observations with stuttering-invariant
+strategies in their timed game model. Here repeated addressed report
+callbacks may enable different actions, so that observation quotient
+cannot simply be substituted.
+
+The sure-game strategy step uses the established
+\href{https://lmcs.episciences.org/1094}{Chatterjee--Doyen--Henzinger--Raskin
+imperfect-information B\"uchi construction}, not a new algorithm for
+games. Its input here is \emph{derived} from the physical laws and an
+actual addressed target. The finite-state probabilistic analysis is
+the standard regular-event analysis of
+\href{https://dl.acm.org/doi/10.1145/210332.210339}{Courcoubetis--Yannakakis};
+it does not turn the sure synthesizer into a POMDP optimizer.
+Bounded maximum gaps are closely related to
+\href{https://doi.org/10.1016/0304-3975(92)90365-M}{Holte--Rosier--Tulchinsky--Varvel
+pinwheel scheduling}, which abstracts time to exclusive repetitive
+tasks. Pinwheel machinery supplies a baseline when the plant
+states, actual deliveries, and effectful operations factor away, not
+a certificate of the guard- and observation-dependent law here.
+The reusable advance is the native law-to-infinite-game bridge
+and the original-law installation witness, not a new general
+scheduling algorithm.
+\end{document}
