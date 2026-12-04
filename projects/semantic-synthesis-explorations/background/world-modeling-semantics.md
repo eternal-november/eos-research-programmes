@@ -1,0 +1,191 @@
+# World modeling semantics for controller synthesis
+
+> Status: background design note. The counterexamples and electrothermal solution correspondence below are elementary written arguments. The categorical interfaces and integration experiment are proposals, not a completed semantics, contract acceptance, or a report of new executable or proof-assistant verification.
+
+## Question, scope, and reading route
+
+What should a world description mean if one language is to support geometry, voltage, temperature, and other quantities while generating justified controller reasoning?
+
+The proposed organizing principle is **typed open dynamical laws and interactions, with specified execution interpretations, Markov semantics for stochastic structure, and a compatible assertion doctrine**. A world may present equations, an explicitly interpreted stochastic primitive, or a composition of both. Their relationship must be justified; there is no mandatory pipeline that first converts every world into equations, or every description into one transition kernel.
+
+The [research contract, especially §§1–4 and Integrated acceptance](../contracts/Semantic_Synthesis_Research_Contract_v0_4.tex), remains authoritative. This note concerns supplied classical models and evidence. It does not supply unknown physical laws or establish that a physical device obeys a model. World descriptions state possible interaction; the single specification supplies authored controller content, open control choices, and requirements. A desired property does not become a world assumption because both are expressible in one language.
+
+For categorical synthesis judgments and strategy restrictions, start with [controller synthesis under constrained interaction](controller-synthesis-under-constrained-interaction.md). For the passage from interpreted quantities to requests for evidence, use [interface-directed evidence queries](interface-directed-evidence-queries.md). For replacement of components through a sufficient boundary, use [open-component boundaries and revalidation](open-component-boundaries-and-revalidation.md). The present note addresses the preceding question: what must be interpreted before those reasoning and reuse operations have a meaning?
+
+## Quantities, laws, and physical connection
+
+A quantity declaration should retain the structure that its consumers use. Position and displacement have different operations; a pose relates frames; a distance needs a metric or another declared distance function. Voltage is a potential difference with an orientation or reference convention. Absolute temperature and temperature difference have distinct roles. A spatial temperature field also has a domain. Dimensions are useful typing information, but do not exhaust these distinctions.
+
+These quantities can share mathematical infrastructure. A new named quantity does not require a new foundational category. Smooth spaces, typed functions, bundles, algebraic operations, and equations can express much of this structure. The physical model supplies which functions and equations hold. Smoothness does not imply a constitutive law, a metric, an energy balance, or a numerical method for bounding a trajectory. Nor should finite-dimensional manifolds be assumed to cover every field, constrained state space, or hybrid transition.
+
+Encoding geometric states in a measurable carrier can support probability without retaining the topology, differential structure, or metric as part of the interpretation. Those structures must remain available where laws or proofs use them, or be replaced by a summary with a stated preservation argument. Numerical encodability alone does not establish that preservation.
+
+Physical connections carry laws. For example, an electrical connector can identify potentials while requiring the sum of oriented currents to vanish. This differs from passing a numeric signal. [Modelica's connection semantics, §9.2](https://specification.modelica.org/maint/3.6/connectors-and-connections.html#generation-of-connection-equations), states such connection equations; [Baez and Fong's passive linear network semantics](https://arxiv.org/abs/1504.05625) gives a categorical account of terminal current/potential relations. These are precedents for explicit coupling laws, not evidence that arbitrary coupled physics has already been handled.
+
+**Port typing does not establish realizability.** Two ideal sources imposing $v=5\,\mathrm V$ and $v=12\,\mathrm V$ at the same oriented terminals have compatible electrical port types but no common solution. A language may reject the assembly, retain a consistency obligation, or interpret it by an empty solution set. It must not silently invent an execution or obtain a successful total-correctness certificate by quantifying over no executions.
+
+Likewise, smoothness does not supply unrestricted instantaneous feedback. Closing $y=u+1$ by $u=y$ gives no solution; closing $y=u$ by the same equation gives many. These examples obstruct an operation that always returns a uniquely determined process. They do not obstruct a law semantics that keeps the resulting solution relation. Delayed or otherwise causal wiring and instantaneous constraint solving need their respective interpretations and hypotheses.
+
+A law relation alone is not a strategic semantics. The interface must still identify which variables a controller can choose, what the environment can choose, which quantities are observed, and when choices and observations occur. Markov copying duplicates classical information; it does not authorize duplication of hardware, energy, or independently controllable plants.
+
+## Categorical organization and execution interpretation
+
+A useful schematic organization is $\mathsf{Sys}_d(I)$: systems and their chosen comparisons in a theory $d$, at interface $I$. The theory specifies the relevant kinds of state, time, evolution, uncertainty, and comparison. The interface specifies the permitted interactions, including physical coupling, authority, and report delivery. This notation names data to construct; it is not itself a definition of a category.
+
+For an exact compositional interpretation, a candidate preservation obligation for each admitted wiring operation $\omega$ is:
+
+$$
+\llbracket \omega(W_1,\ldots,W_n)\rrbracket_d
+\cong
+\omega_d\bigl(\llbracket W_1\rrbracket_d,\ldots,
+              \llbracket W_n\rrbracket_d\bigr).
+$$
+
+The comparison must preserve the declared interface and the intended meaning of that construction. Its existence is an obligation, particularly where wiring changes the equations that must be solved. A deliberately conservative interpretation instead needs a declared directed comparison and its soundness law. Associativity of syntax does not establish existence of trajectories or composition of guarantees.
+
+[Myers' dynamical-system doctrines](https://arxiv.org/html/2005.05956v2) organize contexts, state-dependent inputs and changes, and open-system interfaces. [Libkind and Myers' double operadic theory](https://arxiv.org/html/2505.18329v2) distinguishes systems, interactions, and maps between systems, with constructions for variable sharing, port plugging, and generalized Moore machines. These supply candidate organizing machinery. The project still has to instantiate the relevant structures and connect them to its reasoning and realization judgments.
+
+“One category” and “a family of theories” are not a decisive mathematical dichotomy. With coherent indexing, an indexed family can be organized as a total category; a common category can also retain explicit theory and interface indices. Electrical and thermal laws may inhabit one dynamical theory. Where different theories are used, their combination needs declared translations into a common setting or a justified heterogeneous composition. A collection indexed only by theory names supplies no such operation.
+
+For a resolved stochastic command $a$, one possible execution interpretation is a kernel
+
+$$
+K_a:X\rightsquigarrow Y.
+$$
+
+Here $Y$ retains the successor, delivered reports, relevant path or effect information, and explicit unsuccessful outcomes where these belong to the command semantics. This interpretation presupposes a probability law at every admitted input. An unresolved nondeterministic law or an unspecified noise model does not supply one. Failure outcomes can describe a declared failed operation; adding one does not make an inconsistent physical assembly executable. Unsupported or inconclusive analysis remains a result of the evidence interface, not an outcome of the modeled command.
+
+Probability is distinct from authority and missing knowledge. A fixed unknown parameter remains fixed across calls; it is not fresh noise. Environmental choices require their stated information and timing. A fully specified nondeterministic model need not be an incomplete description. Conversely, an unknown fact is not automatically a family quantified over in whichever way makes synthesis succeed. Such quantification belongs to the presented problem.
+
+The Markov interpretation must retain joint dependence: sampling once and sharing the result differs from sampling independently twice. “Markov” also does not authorize forgetting history or persistent state required by future behavior. A memoryless transition presentation is valid only for its declared sufficient state.
+
+Smooth structure and stochastic composition can coexist: [Rischel's smooth stochastic construction](https://www.erischel.com/efr-9J8G/) provides a candidate Markov setting containing smooth manifolds in its deterministic part. That is a compatibility precedent, not a selection of a universal category for this language or a solution theory for arbitrary differential, hybrid, or field dynamics.
+
+## Assertions, trajectories, and effective analysis
+
+An assertion doctrine supplies a chosen logic over semantic contexts and its transport operations. It is not determined solely by naming a Markov category. In a standard measurable-kernel interpretation, for a fixed process $K:X\rightsquigarrow Y$ and bounded measurable postexpectation $q:Y\to[0,1]$,
+
+$$
+K^*q(x)=\int_Y q(y)\,K(x,dy).
+$$
+
+Kernel composition gives $(L\circ K)^*q=K^*(L^*q)$ by iterated integration. For a deterministic $f$, this becomes $f^*q=q\circ f$. These are mathematical operations before any effective implementation is supplied. [Dijkstra Monads for All](https://mtzguido.github.io/pubs/dm4all.pdf), especially its effect observations, gives a precedent for relating computation and specification interpretations by maps preserving composition; it does not provide the physical interpretation or its analysis algorithm.
+
+**Smooth characteristic maps are too restrictive.** Every smooth map from connected $\mathbb R$ to discrete $\{0,1\}$ is constant, by continuity. Therefore those maps cannot represent the assertion $x\leq0$. This does not rule out useful assertion doctrines over smooth categories. It requires predicates, measurable expectations, guards, or other interpreted tests beyond smooth Boolean-valued maps. Threshold observations likewise cannot all be forced to be smooth maps between the original continuous state spaces.
+
+**Endpoints can erase a material guarantee.** On $[0,\tau]$, for $A>0$ and $\tau>0$,
+
+$$
+T_1(t)=T_0,\qquad
+T_2(t)=T_0+A\sin^2(\pi t/\tau)
+$$
+
+have identical endpoints but peaks $T_0$ and $T_0+A$. Both are smooth paths, realizable by appropriate clock-augmented smooth dynamics. An endpoint-only interpretation cannot decide a temperature-ceiling requirement distinguishing them. A path interpretation or a summary proved sufficient for the admitted requirement must remain.
+
+For a bounded command $a$ of duration $\tau$, a sure-total-correctness interpretation can state
+
+$$
+\operatorname{wp}_a(\mathrm{Safe})(x)
+=
+\operatorname{EnabledComplete}(x,a)
+\land
+\forall\rho\in\operatorname{Exec}^{\mathrm{complete}}_\tau(x,a)\;
+\forall t\in[0,\tau]:
+T_\rho(t)\leq T_{\max}.
+$$
+
+The quantified family contains the admitted successfully completed duration-$\tau$ trajectories, on which $T_\rho$ is defined throughout $[0,\tau]$. The first conjunct is checked against all admitted executions, including the declared uncertainty and environment choices: it requires nonempty enabled behavior and successful completion under this protocol, so failure or noncompletion falsifies it. Empty or omitted unsuccessful executions cannot discharge it. The displayed trajectory property becomes a precondition through this dependence on initial state and fixed command. It is not yet a computed restriction on current or duration. Probability-one satisfaction, a probability threshold, and a guarantee over all admitted executions require their respective interpretations and need not agree.
+
+Analysis capabilities implement or soundly approximate such operations. Different enclosure methods can analyze the same world denotation. Their precision and cost can differ without changing what the plant means. The [evidence-query note](interface-directed-evidence-queries.md#a-local-backward-query-and-its-adequacy) supplies a scoped local rule connecting an outcome projection, an enclosure, and a continuation requirement. A bound used by that rule is analysis evidence, not an additional runtime sensor. A primitive provider may answer a fixed-operation query without selecting the controller or being given its complete mission.
+
+## Compatibility, abstraction, and revision
+
+There are distinct composition obligations. Interconnecting world laws must give the intended joint behavior. Composing controller guarantees must account for actual interference and rely premises. Combining different proofs requires compatible evidence for the same realization and law bindings. Transport between theories must preserve the relevant problem and justify the direction of guarantee transfer. One generic “composition” claim cannot stand in for all four.
+
+For example, an exact interpretation $F$ between two system theories should respect the wiring it claims to preserve:
+
+$$
+F\bigl(\operatorname{wire}_d(w;W_1,W_2)\bigr)
+\cong
+\operatorname{wire}_e(Fw;FW_1,FW_2).
+$$
+
+For a fixed process $f:X\to Y$, let
+$t_X:\operatorname{Pred}_e(FX)\to\operatorname{Pred}_d(X)$
+translate assertions. Where both fixed-process weakest-precondition interpretations exist and exact logical compatibility is claimed, the obligation is
+
+$$
+t_X\bigl(\operatorname{wp}_{Ff}(Q)\bigr)
+=
+\operatorname{wp}_f\bigl(t_Y(Q)\bigr).
+$$
+
+These equations specify possible preservation claims, not laws satisfied by every translation. In particular, changing the guarantee modality can require a one-way implication rather than equality.
+
+For a sound abstract sufficient-precondition calculation, with concretization maps $\gamma_X,\gamma_Y$ and an abstract process $\hat f$, the required direction is
+
+$$
+\gamma_X\bigl(\widehat{\operatorname{wp}}_{\hat f}(\hat Q)\bigr)
+\subseteq
+\operatorname{wp}_f\bigl(\gamma_Y(\hat Q)\bigr).
+$$
+
+Thus an established abstract precondition implies the concrete one. Failure of the abstract test does not establish concrete impossibility. Transferring controller existence additionally requires realizable policy transport respecting authority, observations, timing, shared choices, and target restrictions. Fixed-process equations alone do not supply that transport. The [finite serial substitution result](open-component-boundaries-and-revalidation.md#oc-sub-1-finite-serial-substitution-through-a-sufficient-boundary) illustrates how an admitted continuation family and sufficient boundary make a particular replacement claim precise.
+
+A conservative language extension, a new sound analysis of the same denotation, and a correction to a world law are different revisions. Replacing constant resistance by temperature-dependent resistance can change previously admitted behavior. Earlier claims then require revalidation; preserving the vocabulary does not preserve their truth. Inferable omissions, delegated control choices, missing proof obligations, and unknown world facts must also retain their distinct elaboration meanings.
+
+## Coupled electrothermal laws: a written correspondence and a proposed test
+
+Consider a lumped component network with electrical laws
+
+$$
+v=R(T)i,\qquad u=v+R_s i,
+$$
+
+and thermal law
+
+$$
+C_{\mathrm{th}}\dot T=vi-h(T-T_a).
+$$
+
+Here $u$ is the imposed supply-voltage trajectory, $v$ the voltage across the resistive element, $i$ its oriented current, and $T$ its temperature. Heat from the series resistance $R_s$ is outside this lumped body's thermal balance. The model explicitly neglects any additional dynamics not represented by these laws. The following analytic statement uses numerical coordinates in a fixed coherent unit convention.
+
+Fix $\tau>0$, a continuous input $u:[0,\tau]\to\mathbb R$, constants $C_{\mathrm{th}}>0$, $R_s\geq0$, $h\geq0$, and ambient temperature $T_a$. Let $R$ be a positive continuously differentiable resistance function on an open temperature domain $J$, and take $T_0\in J$. Consider $C^1$ temperature paths valued in $J$, with continuous current and voltage paths. If parameters are unknown, the following argument applies separately to each fixed admitted binding, carried unchanged through all equations.
+
+**Elementary solution correspondence.** Projection onto $T$ is a bijection between solutions of the coupled equations with $T(0)=T_0$ and solutions, in the same domain and horizon, of
+
+$$
+C_{\mathrm{th}}\dot T
+=
+\frac{u^2R(T)}{(R_s+R(T))^2}-h(T-T_a),
+\qquad T(0)=T_0.
+$$
+
+The inverse reconstructs
+
+$$
+i=\frac{u}{R_s+R(T)},\qquad
+v=\frac{uR(T)}{R_s+R(T)}.
+$$
+
+To prove the claim, substitute $v=R(T)i$ into the supply equation. The positive denominator determines $i$, then $v$, and hence $vi$. Substitution gives the reduced thermal equation. Conversely, the reconstruction from any admitted reduced solution satisfies both electrical equations and the thermal equation. The two operations are inverse. This is an equivalence of solution descriptions, including the case that both solution sets are empty. It is not an existence theorem or permission to certify successful execution vacuously.
+
+Unique execution over the chosen horizon still needs a suitable solution argument and treatment of domain exit. A stochastic interpretation additionally needs the declared joint law and relevant measurability. Matching observation functions, report timing, and action realization is necessary before extending the correspondence to an adaptive controller. The fixed-input algebra does not establish those claims.
+
+**Proposed integration test.** Present the electrical, supply, and thermal components separately, then obtain the coupled law through the language's connection semantics. Compare it with an independently authored monolithic model under the same assumptions. Use a bounded authored procedure with material open command or duration choices, a required heating outcome, and a temperature ceiling throughout each hold; safety alone should not make doing nothing the intended solution. Deliver the declared sensor reports only at their actual observation cuts.
+
+The common machinery should derive extensionally equivalent fixed-process conditions to the monolithic interpretation, or conditions with a stated sound approximation relation, and use them to produce and check one admissible executable. The comparison concerns the meaning of conditions, not identical proof traces. A provider can supply qualified trajectory bounds for candidate commands; choosing commands to meet the entire source remains synthesis. Preserve the same hidden parameter binding and joint report/successor meaning through the comparison.
+
+A useful mutation replaces a constant-resistance law by $R(T)$ while preserving the rest of the authored interface. Choose a resistance function and admitted operating region for which freezing resistance at its initial value changes a relevant reachable bound or admissible decision. The generated reasoning or its checked justification should expose that difference; a revalidated controller or guarantee may nevertheless remain unchanged. Dropping the power/temperature coupling or granting intermediate sensor readings also changes the modeled problem. Separate correct electrical and thermal calculations do not justify an assembly when each is fed assumptions violated by that assembly.
+
+The matched simpler baseline is the directly authored coupled model using an appropriate established analysis method and the same controller class. The test concerns reuse of interpretation, reasoning, and realization through composition; component count and a shared dispatcher do not establish that reuse. It need not demonstrate a performance advantage. The test is proposed, and its elementary algebra is not a substitute for the integrated result required by the contract.
+
+## Relation to existing results and remaining choices
+
+The [sampled affine flow note](../prototype/Sampled_Affine_Flow.tex), especially “Directional proof operation” and “Positive transport for the declared target,” already gives a written whole-hold analysis and transport argument for a specific dynamical and target profile. Its disturbance law, timing, and observation assumptions are material. It is a precedent for the required connection to execution, not a claim that the nonlinear electrothermal law above is supported by that profile.
+
+[Gluing heterogeneous synthesis evidence](../prototype/Gluing_Native_Reasoning.tex), especially “Compatible evidence under change of base” and “Sound support and score for the held fragment,” addresses a different compatibility question: different proof consumers must meet over the same native realization and law bindings. Its conjunction of compatible certificates does not construct a missing physical coupling or a joint quantitative law from marginals. [Open controller assembly](../prototype/Open_Controller_Assembly.tex) separately addresses guarantee composition under shared interference. These results should be reused at their stated scopes rather than replaced by an undifferentiated claim of compositionality. The associated checks are linked from the [prototype entry point](../prototype/README.md); they are not rerun or newly certified by this note.
+
+A bounded system with smooth continuous dynamics, explicit discrete modes, measurable reports, and specified command completion is one possible reference fragment. It is an implementation choice to justify, not a definition of all worlds or a new restriction on the programme. Fields, constraints, richer uncertainty, and other interaction regimes may reuse existing structures or require extensions with new compatibility arguments.
+
+The remaining design question is therefore concrete: which presentation and semantic constructions can express such coupled worlds, derive the reasoning actually consumed by synthesis, and preserve the installed controller's authority and information? A new named physical quantity can often be a library-level extension. A changed kind of dynamics or guarantee may require extending the theory. In either case, the preserved interpretation and the additional obligations must be stated and exercised.
