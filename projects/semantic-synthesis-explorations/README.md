@@ -24,8 +24,6 @@ Start with the [Semantic Synthesis Research Contract v0.4.1](contracts/Semantic_
 
 - [Rebindable controller factors](prototype/rebindable-controller-factors/README.md): retain a lower logical controller graph across driver and environment changes while rechecking it and resynthesizing the quantitative upper factor.
 
-- [Does distributed synthesis need a hierarchy between actual decisions?](research/Native_Decision_Cut_Hierarchy.tex) Written theorem: with only original autonomous actions between locally recognizable decision cuts, finite sure synthesis checks hierarchy at those cuts and retains every original losing branch. An exact score-loss criterion shows why the same support quotient need not preserve weighted choices. The current prototype does not implement multi-step return adaptation.
-
 - [Dynamic epistemic assembly](prototype/dynamic-epistemic-assembly/README.md): derive separate native controllers when the information hierarchy can change without an added rank signal.
 
 - [Qualified open views](prototype/qualified-open-views/README.md): recover a timed joint law when feasible views determine it uniquely, or retain checked ambiguity instead of inventing dependence.
@@ -98,7 +96,7 @@ Start with the [Semantic Synthesis Research Contract v0.4.1](contracts/Semantic_
 
 - [When does a checked controller survive a change in the native law?](prototype/README.md#revalidating-a-controller-across-a-native-law-change) The same installer consumes joint lottery containment or affine disturbance inclusion at the command entries used by the old proof. The [written proof](prototype/Native_Law_Transport.tex) states the retained context, observability and guard limits.
 
-- [Can timing and rate obligations be compiled before the controller is chosen?](research/Effective_Relative_Assembly.tex) Written assembly theorem for a bounded symbolic prefix and finite seeded recurrence through an actual qualified return. It generates obligations on open native choices, decides existence within the exact issue grammar, and identifies a limit of lawful tests over rational issues. The current held and recurrent profiles do not supply the return together.
+- [Can a continuing tail’s rate guarantee constrain a still-open native prefix?](research/Qualified_Native_Admission.tex) Integrated written theorem: generate sure-duty and per-law physical-rate entry gates from the same open binding, then use original possible handoffs and positive-probability handoff events to solve the prefix. Covers qualified symbolic and decentralized constructions, explains what unbounded counter and finite moment summaries can supply, and identifies the missing native handoff in the existing prototypes. See the supporting [symbolic assembly proof](research/Effective_Relative_Assembly.tex) and [decentralized decision-cut proof](research/Native_Decision_Cut_Hierarchy.tex).
 
 - [Can a symbolic prefix compile against an open recurrent continuation?](research/Source_Qualified_Continuation_Synthesis.tex) Written theorem: exact rational continuation demands and finite recurrent rate proofs compose through a checked original carry. A seeded calendar preserves live timing and rates by a bounded clock correction. Existing held and recurrent prototypes do not link unchanged; no shared implementation or native run is claimed.
 
