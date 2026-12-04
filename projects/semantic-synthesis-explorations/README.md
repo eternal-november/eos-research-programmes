@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Can the compiler derive the timed interface at a controller split?](prototype/derived-timed-interfaces/README.md) Hold the lower executable and split fixed, derive an exact interface from the supplied native laws, and compile different upper controllers against it. Keep objective-specific client permissions separate from native grants.
+
 - [Can a separately compiled client rely on a timed capability?](prototype/timed-open-capabilities/README.md) Factor a controller over a supplied continuous plant, keeping real interrupts, cancellation and irrevocable commitment visible at the timed interface. Check the unchanged client with a replacement lower program against the original execution laws.
 
 - [When can one provider serve separately synthesized clients?](prototype/open-capabilities/README.md) Synthesize one observation-based provider for a declared open boundary, compile clients against that boundary alone, and check the substituted assembly against the original primitive laws.
