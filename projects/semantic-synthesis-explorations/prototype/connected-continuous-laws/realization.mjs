@@ -64,7 +64,8 @@ export function chart(D,L){
     outputFunctions:Object.fromEntries(D.wanted.map(k=>{
        const r=means.get(k);return [k,{state:r.a.map(show),offset:show(r.b)}];
     }))};
- return {flow:{kind:'sampled-affine-flow',semantics:'support',grid:text(boxAxis),modes:groups,precision:D.analysis.precision},
+ return {flow:{kind:'sampled-affine-flow',semantics:'support',grid:text(boxAxis),modes:groups,
+     ...(Object.hasOwn(D.analysis,'precision')?{precision:D.analysis.precision}:{})},
    flowInterface:{sample:'at-hold-end',reportAxes:D.target.reports.map((_,i)=>i),holds:D.target.holds},
    flowSafety:facets(D.safe),flowGoal:facets(D.goal),initial,proof};
 }

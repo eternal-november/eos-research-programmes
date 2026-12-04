@@ -104,7 +104,7 @@ export function read(job){
        q.disturbances.length<=64&&q.disturbances.every(v=>exact(v,disturbances)),'incomplete held input or joint disturbance hull');
     return [id,{held:new Map(held.map(k=>[k,R(q.held[k])])),vertices:q.disturbances.map(v=>disturbances.map(k=>R(v[k]))) }];
  }));
- need(exact(a,['grid','precision'])&&obj(a.grid)&&
+ need((exact(a,['grid'])||exact(a,['grid','precision']))&&obj(a.grid)&&
     exact(t,w.lottery===null?['ports','reports','holds']:['ports','reports','holds','delivered'])&&
     dense(t.reports)&&unique(t.reports)&&t.reports.length<=state.length&&t.reports.every(k=>state.includes(k)||outputs.includes(k))&&
     exact(t.holds,Object.keys(modes)),'invalid sampled target coordinate or timing declaration');

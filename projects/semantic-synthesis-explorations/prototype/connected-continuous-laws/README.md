@@ -41,8 +41,17 @@ Original path and goal halfspaces are transported by the same chart.
 Discrete lotteries keep their authored joint report/effect/physical
 mode. The original-law gate rebuilds timed analysis independently of
 the proposed lowered law, then checks and installs the same image.
-Neither the initial-cell enclosure nor the hold tubes are exact
-decision procedures.
+An individual held direction c has exact whole-window support when
+the interpreted matrix satisfies (A^T)^2 c = 0: the analyzer integrates
+the rational affine support envelope for the declared arbitrary measurable
+disturbance. Both the support and weighted paths use it. An explicit
+analysis precision order remains a cap; other directions use the
+Taylor enclosure with supplied tuning or leave an analysis obligation.
+Precision can be omitted when all actually used directional queries
+qualify; the grid, target hold windows, source laws and checks are still
+required. Exact directional support does not make the initial-cell
+enclosure, joint successor boxes or synthesis exact, and is not an
+ordered event or hardware certificate.
 
 A missing law, inconsistent scope, ambiguous required result,
 unsupported sampling chart, stale artifact and a conservative

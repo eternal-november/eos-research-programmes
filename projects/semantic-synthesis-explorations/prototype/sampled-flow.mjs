@@ -31,14 +31,17 @@ function fits(box,region){
 // coordinate quantization, simultaneously with the end of a held command.
 // Every compatible cell/report pair remains possible at a common face.
 function elaborateSampledFlow(declaration,source,target,initial){
- if(!exact(declaration,["kind","semantics","grid","modes","precision"])||
+ const tuned=declaration!=null&&Object.hasOwn(declaration,"precision");
+ if(!exact(declaration,["kind","semantics","grid","modes",...(tuned?["precision"]:[])])||
     declaration.semantics!=="support"||!Array.isArray(declaration.grid)||
     !declaration.grid.length||declaration.grid.length>6||!record(declaration.modes)||
     !Object.keys(declaration.modes).length||Object.keys(declaration.modes).length>32)
    return invalid("expected bounded rational grid of affine modes");
  const n=declaration.grid.length,{order,segments}=declaration.precision??{};
- if(!Number.isSafeInteger(order)||order<0||order>96||!Number.isSafeInteger(segments)||segments<1||segments>128)
+ if(tuned&&(!Number.isSafeInteger(order)||order<0||order>96||
+     !Number.isSafeInteger(segments)||segments<1||segments>128))
    return invalid("invalid rational flow precision");
+ const precision=tuned?{order,segments}:undefined;
  const axes=Array.from(declaration.grid,a=>Array.isArray(a)&&a.length>=2&&a.length<=32?Array.from(a,parseRat):null);
  if(axes.some(a=>!a||a.includes(null)||a.some((x,i)=>i&&cmp(a[i-1],x)>=0n)))return invalid("grid cuts must strictly increase");
  if(axes.reduce((v,a)=>v*(a.length-1),1)>512)return invalid("finite flow cell budget exceeded");
@@ -86,15 +89,19 @@ function elaborateSampledFlow(declaration,source,target,initial){
      let rows=analyzed.get(cell);
      if(!rows){
        for(const f of safe){
-         const range=flow.supportWindow(entry.vertices,f.authored.normal,["0",window[1]],{order,segments});
+         const range=flow.supportWindow(entry.vertices,f.authored.normal,["0",window[1]],precision);
          if(range.status!=="bounded"||cmp(range.upper,f.bound)>0n)
-           open(cell,{sort:"certified continuous invariant over hold",window:["0",window[1]],assertion:f.authored});
+           open(cell,{sort:"certified continuous invariant over hold",window:["0",window[1]],assertion:f.authored,
+             ...(!tuned&&range.requires?{analysis:range.requires}:{})});
        }
        const lower=[], upper=[];
        for(let j=0;j<n;j++){
-         const u=flow.supportWindow(entry.vertices,plus(n,j,true),window,{order,segments});
-         const l=flow.supportWindow(entry.vertices,plus(n,j,false),window,{order,segments});
-         if(u.status!=="bounded"||l.status!=="bounded")open(cell,{sort:"certified affine endpoint enclosure",window});
+         const u=flow.supportWindow(entry.vertices,plus(n,j,true),window,precision);
+         const l=flow.supportWindow(entry.vertices,plus(n,j,false),window,precision);
+         if(u.status!=="bounded"||l.status!=="bounded"){
+           const requires=u.requires??l.requires;
+           open(cell,{sort:"certified affine endpoint enclosure",window,...(!tuned&&requires?{analysis:requires}:{})});
+         }
          lower.push(neg(l.upper));upper.push(u.upper);
          if(cmp(lower[j],axes[j][0])<0n||cmp(upper[j],axes[j].at(-1))>0n)
            open(cell,{sort:"endpoint enclosure fits declared domain",axis:j,window});
