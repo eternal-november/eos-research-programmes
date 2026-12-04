@@ -2,12 +2,13 @@
 // derived table, its queue and its violation latch never enter this path.
 import {originalKernel} from '../guarded-causal-feedback/original.mjs';
 import {rational,show,cmp,add,mul,zero} from '../rational.mjs';
-import {readJob,checked,exact,require,own,meter,digest} from './source.mjs';
+import {readJob,checked,exact,require,own,meter,digest,clockedPiece} from './source.mjs';
+import {interpretTape} from '../temporal-obligations/occurrences.mjs';
 
 const Q=(n,d=1n)=>rational(n,d);
 const IMAGE='original-checked-authorized-reconfiguration/v1';
 export const manifest=(job,image)=>({format:IMAGE,scope:digest(job),code:digest(image)});
-const roots=m=>m.start.map(r=>({x:r.x,g:r.g,mass:Q(r.w),mail:[],phase:0}));
+const roots=m=>m.start.map(r=>({x:r.x,g:r.g,mass:Q(r.w),mail:[],phase:0,tape:[]}));
 function sourceStep(M,s,act,tick){
  const A=M.actions[act],departure=s.x.layout,at=s.x.time;
  const denied=reason=>[{bad:reason,trail:[{time:at,kind:'denied',operation:act}]}];
@@ -16,7 +17,13 @@ function sourceStep(M,s,act,tick){
  if(at+A.ticks.length>M.horizon)return denied('original physical horizon would be exceeded');
  const x0={...s.x,remaining:s.x.remaining-A.charge};
  const paid={time:at,kind:'charged',paid:A.charge,remaining:x0.remaining,layout:departure};
- let turns=[{x:x0,mass:s.mass,trail:[paid],label:null}];
+ const T=M.temporal;
+ const record=(tape,before,after,atom)=>{
+   if(!T)return tape;
+   tick();return tape.concat(clockedPiece(T,before,after,atom));
+ };
+ let turns=[{x:x0,mass:s.mass,trail:[paid],label:null,
+   tape:record(s.tape,s.x,x0,{kind:'charged',action:act})}];
  const C=M.layouts.get(departure).law;
  if(!M.safe(x0))return [{bad:'original requirement after paying native cost',trail:[paid]}];
  for(const op of A.ticks){
@@ -25,16 +32,18 @@ function sourceStep(M,s,act,tick){
       const v=h.x,physical=Object.fromEntries(M.cells.map(k=>[k,v[k]]));
       for(const k of originalKernel(C,physical,op)){
          tick();const x={...k.x,layout:departure,time:v.time+1,remaining:x0.remaining};
+         const atom={kind:'physical-tick',action:act,operation:op};
          const trail=h.trail.concat({time:x.time,kind:'physical-tick',operation:op,layout:departure});
          if(!M.safe(x))return [{bad:'original requirement inside a native transition',trail}];
-         next.push({x,mass:mul(h.mass,k.weight),trail,label:k.raw});
+         next.push({x,mass:mul(h.mass,k.weight),trail,label:k.raw,tape:record(h.tape,v,x,atom)});
       }
    }
    turns=next;
  }
  return turns.map(h=>{
    const to=A.to===null?departure:A.to,x={...h.x,layout:to};
-   const trail=A.to===null?h.trail:h.trail.concat({time:x.time,kind:'physical-rewire-commit',from:departure,to});
+   const commit={kind:'physical-rewire-commit',action:act,from:departure,to};
+   const trail=A.to===null?h.trail:h.trail.concat({time:x.time,kind:commit.kind,from:departure,to});
    if(!M.safe(x))return {bad:'original requirement after rewire commit',trail};
    const d=M.routes.get(act).get(h.label),visible=[],mail=[];
    const pending=s.mail.slice();
@@ -42,7 +51,9 @@ function sourceStep(M,s,act,tick){
    for(const k of pending){
       if(k.okAt>x.time)mail.push(k);else visible.push(k.message);
    }
-   return {x,g:s.g,mass:h.mass,mail,phase:s.phase+1,visible,
+   let tape=A.to===null?h.tape:record(h.tape,h.x,x,commit);
+   for(const label of visible)tape=record(tape,x,x,{kind:'deliver',label});
+   return {x,g:s.g,mass:h.mass,mail,phase:s.phase+1,visible,tape,
       trail:trail.concat({time:x.time,kind:'actual-callback',view:visible})};
  });
 }
@@ -57,10 +68,18 @@ function validImage(M,img){
    'malformed arrangement directive','original-arrangement-invalid');
  return ports;
 }
+function terminalTemporal(M,s,tick){
+ return M.temporal?interpretTape(M.temporal.clauses,s.tape,true,tick):null;
+}
 function follow(M,p,ports,s,pc,tick){
  const r=p.rows[pc];
  if(!M.safe(s.x))return {bad:'original entry invariant'};
- if(s.phase===M.menus.length)return r.done===true&&M.doctrine.done(s.x)?{done:true}:{bad:'original terminal obligation'};
+ if(s.phase===M.menus.length){
+    if(r.done!==true||!M.doctrine.done(s.x))return {bad:'original terminal obligation'};
+    const v=terminalTemporal(M,s,tick);
+    return v?.status==='bad-prefix'?{bad:'original temporal requirement',witness:v.witness}:{done:true};
+ }
+
  if(r.done===true)return {bad:'settled before the authored obligation sequence'};
  const act=ports.get(r.port),next=sourceStep(M,s,act,tick);
  return {next:next.map(h=>{
@@ -76,7 +95,8 @@ export function checkOriginalArrangement(job,program,{budget}={}){
     let terminals=0,minRemaining=Infinity,maxTime=0;
     while(todo.length){
       tick();const {s,pc,trace}=todo.pop(),f=follow(m,program,ports,s,pc,tick);
-      if(f.bad)return {status:'original-arrangement-rejected',reason:f.bad,trace};
+      if(f.bad)return {status:'original-arrangement-rejected',reason:f.bad,trace,
+         ...(f.witness?{witness:f.witness}:{})};
       if(f.done){
          ++terminals;vals[s.g]=add(vals[s.g],mul(s.mass,Q(m.doctrine.score(s.x))));
          maxTime=Math.max(maxTime,s.x.time);minRemaining=Math.min(minRemaining,s.x.remaining);continue;
@@ -133,7 +153,7 @@ export function compareOriginalPolicies(job,{uniformAt,budget}={}){
        tick();
        if(!ls.every(s=>M.safe(s.x)))return null;
        const i=ls[0].phase;
-       if(i===M.menus.length)return ls.every(s=>M.doctrine.done(s.x))?
+       if(i===M.menus.length)return ls.every(s=>M.doctrine.done(s.x)&&terminalTemporal(M,s,tick)?.status!=='bad-prefix')?
           ls.reduce((v,s)=>add(v,mul(s.mass,Q(M.doctrine.score(s.x)))),zero):null;
        let best=null;
        for(const a of chosen!==undefined&&i===uniformAt?[chosen]:M.menus[i]){

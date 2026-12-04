@@ -122,4 +122,95 @@ assert.equal(compileArrangement(wrong).status,'invalid-feedback-source');
 const noHorizon=family(2,4);noHorizon.native.horizon=65;
 assert.equal(compileArrangement(noHorizon).status,'arrangement-analysis-unresolved');
 assert.equal(compileArrangement(family(2,4),{checkBudget:1}).status,'arrangement-candidate-not-certified');
-console.log(JSON.stringify({status:'authorized-reconfiguration-conformance-passed',fixtures}));
+
+const event=(kind,...pairs)=>({kind,...Object.fromEntries(pairs)});
+const onMove=event('physical-tick',['action','tune'],['operation','freeze']);
+const ready=event('deliver'),switched=event('physical-rewire-commit',['action','tune']);
+const response=(id,trigger,reaction,min,max,whilePending=[])=>({id,trigger,response:reaction,
+   window:[String(min),String(max)],whilePending});
+let timed=0;
+for(const d of [2,3]){
+ // Keep all original guarded and motion laws. A report matures during the
+ // move but isn't delivered until its one existing post-commit callback.
+ const j=family(d,4,{late:true}),s=j.specification;
+ s.floors=['8'];s.procedure.terms[1]={op:'act',name:'tune'};
+ s.temporal={coordinates:[],clauses:[
+    response('EveryInteriorTick',onMove,ready,0,d-1),
+    response('CarryFromPriorCommand',event('physical-tick',['action','p']),ready,d,d),
+    response('AfterCommit',switched,ready,0,0)
+ ]};
+ const complete=good(j),p=complete.artifact.program;
+ assert.equal(compareOriginalPolicies(j).adaptive,complete.value[0]);
+ const r=runArrangement(j,complete.artifact);
+ assert.equal(r.trace.filter(e=>e.kind==='issued').length,s.procedure.terms.length);
+ assert.deepEqual(r.trace.filter(e=>e.kind==='actual-callback').map(e=>e.view.length),[0,1,0]);
+ assert.equal(r.trace.find(e=>e.kind==='physical-rewire-commit').time,d+1);
+ const faster=structuredClone(j);
+ // Removing interior triggers or pretending maturity is delivery both
+ // wrongly accept this old executable at an insufficient deadline.
+ faster.specification.temporal.clauses[0].window[1]=String(d-2);
+ assert.equal(compileArrangement(faster).status,'unrealizable-within-source');
+ assert.equal(compareOriginalPolicies(faster).adaptive,null);
+ const rejected=checkOriginalArrangement(faster,p);
+ assert.equal(rejected.witness.rule,'EveryInteriorTick');
+ assert.equal(rejected.witness.since,'2');
+ assert.equal(rejected.witness.reason,'response-window-closed');
+ assert.equal(runArrangement(faster,complete.artifact).status,'refused-before-native-arrangement-dispatch');
+ const spanning=structuredClone(j);
+ spanning.specification.temporal.clauses[1].window=[String(d-1),String(d-1)];
+ const expired=checkOriginalArrangement(spanning,p);
+ assert.equal(expired.witness.rule,'CarryFromPriorCommand');
+ assert.equal(expired.witness.since,'1');
+ assert.equal(compileArrangement(spanning).status,'unrealizable-within-source');
+ const reversed=structuredClone(j);
+ reversed.specification.temporal.clauses[2]=response('WrongOrder',ready,switched,0,0);
+ assert.equal(checkOriginalArrangement(reversed,p).witness.rule,'WrongOrder');
+ assert.equal(compareOriginalPolicies(reversed).adaptive,null);
+ const stillPending=structuredClone(j);
+ stillPending.specification.temporal.clauses.push(response('MustNotReset',
+    event('charged'),event('charged',['action','p']),0,30));
+ const strict=checkOriginalArrangement(stillPending,p);
+ assert.equal(strict.witness.reason,'settled-with-undischarged-obligation');
+ assert.equal(compareOriginalPolicies(stillPending).adaptive,null);
+ const invalid=structuredClone(j);invalid.specification.temporal.clauses[1].window=[0,1];
+ assert.equal(compileArrangement(invalid).status,'invalid-arrangement-source');
+ const sparse=structuredClone(j),slot=Array(1);slot.fake={a:[],b:'0'};
+ sparse.specification.temporal.clauses[1].whilePending=slot;
+ assert.equal(compileArrangement(sparse).status,'invalid-arrangement-source');
+ ++timed;
+
+ // By changing only an authored joint requirement in the existing family,
+ // choose a different already-granted move. The simple original comparator
+ // uses complete traces and independently reflects the same value.
+ const choice=family(d,4),old=good(choice);
+ choice.specification.floors=['8'];
+ choice.specification.temporal={coordinates:[],clauses:[
+    response('CommitInOne',event('physical-tick',['action','p']),
+      event('physical-rewire-commit'),1,1)
+ ]};
+ const moved=good(choice),rows=moved.artifact.program.rows;
+ assert.equal(rows[rows[moved.artifact.program.start].exits['["hi"]']].port,'native:premium');
+ assert.equal(rows[rows[moved.artifact.program.start].exits['["lo"]']].port,'native:premium');
+ assert.equal(compareOriginalPolicies(choice).adaptive,moved.value[0]);
+ assert.equal(checkOriginalArrangement(choice,old.artifact.program).witness.rule,'CommitInOne');
+ ++timed;
+
+ const hot=family(d,4,{late:true,hot:true});
+ hot.specification.floors=['8'];
+ hot.specification.procedure.terms[1]={op:'act',name:'tune'};
+ delete hot.specification.invariant;
+ const previously=good(hot);
+ hot.specification.temporal={coordinates:[stateCell('B','debt')],clauses:[
+    response('KeepLeaseWhilePending',event('charged',['action','tune']),switched,0,d,
+      [{a:['-1'],b:String(-d)}])
+ ]};
+ const broken=checkOriginalArrangement(hot,previously.artifact.program);
+ assert.equal(broken.witness.reason,'unsafe-before-response');
+ assert.equal(broken.witness.at,'2');
+ assert.equal(broken.witness.cut,'after-primitive');
+ assert.equal(compareOriginalPolicies(hot).adaptive,null);
+ assert.equal(compileArrangement(hot).status,'unrealizable-within-source');
+ ++timed;
+}
+
+console.log(JSON.stringify({timed,timedRoute:'one shared fold plus independent original tape',status:'authorized-reconfiguration-conformance-passed',fixtures}));
