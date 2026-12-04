@@ -1,0 +1,240 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newcommand{\D}{\mathsf{Dist}}
+\title{Optimization through authorized reconfiguration\\Indexed open laws, motion, and continuation value}
+\author{Semantic Synthesis Explorations}
+\date{4 December 2026}
+\begin{document}
+\maketitle
+
+\paragraph{The judgment.}
+A layout made out of supplied components is not a second plant with new
+initial conditions. A layout determines which connections may be used
+in interpreting the same open component laws. Choosing to change it is
+a native intervention: it must be authorized and have a supplied law
+for state, elapsed time, resources, observation, and commit. A target
+grant does not certify safety. The one specification constrains the
+original execution and delegates some choices to the controller. The
+optimization question is which authorized interventions, including
+reconfiguration, meet the same constraints and obtain the best
+attainable score from the \emph{original} joint initial law.
+
+\section{Indexed composition and native transitions}
+Let $L$ be the finite index of supplied connection diagrams for common
+typed local-state, noise, and port interfaces. Interpret each diagram
+using the guarded causal realization of those local laws. Write $K_\ell$
+for its physical-tick kernel, including the joint readout, over the
+product $X_\ell$ of owned state and persistent signal registers.
+The interpretation varies the wiring without changing component
+declarations. An index is not a counterfactual observation, and merely
+selecting an index is neither an actuator method nor a legal
+reinitialization. This section uses the following two different kinds
+of structure:
+\[
+  \text{local laws + wiring at }\ell \ \longmapsto\ K_\ell,\qquad
+  \text{supplied native move }e:\ell\rightsquigarrow\ell'
+      \ \longmapsto\ M_e .
+\]
+Here the move may be unavailable at a state despite being a possible
+physical edge in the layout index.
+
+At the boundary between controller invocations, an augmented state
+contains the actual layout, physical cells, native time, remaining
+resources, pending deliveries (and their original due times), and
+whatever cut obligations have not been discharged. Disjoint union over
+$L$ gives an ordinary state space for the interaction, without
+identifying different layout fibers just because their field names
+or report labels agree. The layout edges generate a path category;
+their qualified motion kernels act by sequential composition on the
+augmented fibers where the native grants and resource premises hold.
+One can equivalently include an explicit invalid state for a failed
+premise. This is indexed composition and transition semantics, not
+a functor that assigns canonical moves between arbitrary diagrams.
+No existence of an undirected gluing-then-move operation is assumed.
+
+A native uninterruptible move $e$ in the executable profile charges
+its supplied nonnegative cost once at issue, runs a nonempty sequence
+of supplied physical-tick inputs under the departure wiring, and
+commits the supplied destination after the last tick. The physical
+laws continue to operate throughout; the old state may change before
+commit. Storage identities are shared by the diagrams, so the state
+at the commit is carried, not restarted. The controller may be
+invoked at entry and after an actual command completion only; a
+proof cut inside the move is not a grant. Mail may become due during a
+move, but is returned only as its actual batch at a subsequent
+completion. Suppressing a packet and leaving it in the pending queue
+are different laws. The finite clock is time in supplied physical
+ticks, not commands: a multi-tick move is one controller directive.
+Duration and cost are not deduced from layout shape or solver depth.
+
+This implementation has a common finite discrete clock and fixed native
+tick sequences, not continuous travel models or optional intervention
+during motion. A native move with in-transit grants, effects governed by
+an unmodeled time source, new or destroyed state identities, or a
+different probability/observation law needs additional supplied
+semantics and a qualified interpretation. If resources or authorities
+vary in a transition outcome, choose the corresponding joint law,
+not a favorable destination or time. This general requirement is not
+an implemented mode for stochastic destination or duration selection.
+
+\begin{theorem}[Native motion and controller preservation]
+Suppose each used $K_\ell$ is the exact guarded closure of its open
+components with the same named persistent state, and native moves
+and delivery are supplied as described. Assume the physical-tick
+horizon is finite. Use exact native layout and resource grants,
+record all intermediate safety checks (or any sufficient residual of
+the authored requirement), and group by actual delivered callback
+views. The derived finite decision problem has the same finite causal
+controller policies, original sure-safety decisions, terminal
+acceptance, and exact per-population scores as the native process.
+A controller can be checked on the original laws without redoing
+the search. A conservative approximation can transport verified
+positive candidates, but cannot on its own reflect infeasibility.
+\end{theorem}
+\begin{proof}
+For a given history and a selected authorized macro, apply the same
+native cost update once. Conditional on the common augmented state,
+each exact $K_\ell$ pushes forward exactly the original sample atoms
+under the departure diagram; composition multiplies their conditional
+weights and does not renormalize away a failing execution. The
+intermediate sequence has no controller grant, so the macro prefix
+can be contracted to one step only while carrying the required
+evidence: every original invariant is checked at each native cut,
+before motion after payment and after actual commit. An absorbing
+Boolean records any violation for the given conjunction of sure
+invariants. Such a private monitor does not give the controller a
+sensor. More generally, a separately justified pending-duty state
+must transport and progress over the original cuts; a Boolean is
+not sufficient for arbitrary temporal logic. Actual protocol queues
+age by elapsed physical time independently of controller invocations.
+Command completion then uses the same delivered word and state
+after commit in the original and lowered processes. The initial
+law, grant permissions and phase are identical. Induction on
+delivered histories proves equality of the joint augmented successor
+laws for each policy; the procedure and invariant support agree by
+the private monitor, and so do expected scores. There is no
+reintroduction of time or resource by switching. Repeated
+application gives the result for the shared finite observation game.
+A conservative semantics lacks either some reverse lift or the same
+set of observations, so the absence of a winning derived controller
+there need not imply its native absence.
+\end{proof}
+
+\paragraph{Relation to the stack.}
+The actual implementation instantiates the guarded directed laws
+instead of asking for one closed table per layout; native checking
+uses the independent original guarded interpreter, not those generated
+tables. Fixed connected continuous composition solves simultaneous
+affine equations under fixed wiring; it does not furnish dynamic
+motion laws or authorize a new connection. The current instantiation
+uses discrete directed readouts, not physical conservation
+equations. Earlier temporal residual work distinguishes actual cuts
+from proof cuts and motivates keeping the lease and intermediate
+safety here. The implemented obligation is a supplied discrete
+pending-state evolution and an authored invariant at each native
+tick, not a new temporal-language compiler.
+
+\section{When a separated layout optimization is valid}
+Fix the same prefix policy until one actual configuration decision.
+There are finitely many reachable controller-visible histories $h$ there,
+with positive masses $p_h$ of total one. Suppose there is a scalar
+expected objective (sure constraints are treated as feasibility),
+independent continuation choices for distinct observable histories,
+and no global row-sharing or risk budget joining their choices.
+Let $V(h,\ell)$ be the maximum suffix value when an authorized
+commitment to layout $\ell$ is chosen at $h$; it includes that move,
+not just isolated execution in $\ell$. It is $-\infty$ if either the
+move is unauthorized on a compatible state or no permitted
+continuation preserves the hard obligations. Resources, pending
+evidence, targets and residual requirements here are those resulting
+from the actual move on the posterior, not selected favorable values.
+
+\begin{proposition}[Static arrangement criterion]
+For this slice, joint value is $\sum_h p_h\max_\ell V(h,\ell)$.
+Choosing the same layout across all histories can achieve the
+joint value if and only if a common maximizing feasible layout exists
+on all positive-mass histories (assuming the joint value is finite).
+\end{proposition}
+\begin{proof}
+Perfect recall and the stated independence of choices by history allow
+one continuation to be selected for each observable $h$, yielding
+the first value. Uniform choice of layout $\ell$ gives the optimum
+$\sum_h p_hV(h,\ell)$ over compatible suffixes; an infeasible term
+excludes it. The fixed-layout optimum is the maximum of these sums.
+For any feasible $\ell$ the gap is a positively weighted finite
+sum of nonnegative local gaps. It vanishes exactly when every
+summand does. Multiple score floors or a common compressed controller
+budget can couple distinct histories; then the scalar sum does not
+supply a criterion without a stronger closure/aggregation argument.
+\end{proof}
+
+In particular, comparing \emph{preinstalled} layout values is not even
+this valid uniform-choice calculation. It requires a separate entry
+transport law: the move must preserve the relevant posterior,
+permissions, residuals and resources of the comparison, with any
+declared objective cost charged. A sufficient ranking condition
+when evaluating exact fixed-layout scores $W_\ell$ is common
+feasibility together with
+$V(h,\ell)=a_h+b_h(W_\ell-c_\ell)$, $b_h>0$, where $c_\ell$ is the
+otherwise independent cost term. This is a checkable sufficient
+form, not assumed. A time budget shared between motion and work,
+or a motion operator that ages or randomizes the state relevant to a
+report, generally breaks the formula. If further redesign actions
+remain available, replace the one-stage expression by the actual
+belief/obligation recursion; early commitment is then a proper
+restriction unless a dominance argument supplies the common optimum.
+
+\paragraph{Structural obstruction.}
+Fix a fair retained signal $X$ and a fair report $Y$ such that
+$\Pr[X=Y\mid Y]=p>1/2$. At the actual layout choice, let staying admit
+successful terminal actuation only for $X=0$, a paid guard-preserving
+move admit it only for $X=1$, and an individually flexible layout be
+reachable only by a move that replaces $X$ by a new independent fair
+signal without a new observation. The flexible layout's local
+preinstalled source can have $Y=X$ and succeed surely if initialized
+there. From the actual initial law, any fixed one of the three choices
+succeeds at most $1/2$: staying and the first move serve only half
+the states, and the flexible layout is reached without useful evidence.
+Choosing whichever of the first two choices fits the \emph{actual}
+report succeeds with probability $p$, provided its native work and
+motion resources satisfy the constraints. Delaying $Y$ past the
+layout grant removes this strict gain even if the datum later arrives
+before actuation. The comparison held the task, authorized timing and
+objective fixed; the counterfactual preinstalled result is explicitly
+not an admissible policy comparator. In the executable structural
+family the law for the signal, sensor and actuation is assembled
+from one network; the probability reset after a rough move is the
+result of an original admitted physical tick, not a convenient reset
+at an administrative boundary.
+
+\paragraph{Comparators and prior.}
+Configurable MDPs make the policy/model tradeoff precise~\cite{metelli}.
+Silva et al.\ allow configuration penalties and analyze the difficulty
+of joint model/policy optimization~\cite{silva}; selecting a transition
+model at a meta-level does not implement a paid controller action
+transporting the physical state and pending evidence at a particular
+native history. Transformational supervisor synthesis and model
+deltas reuse design artifacts across related models~\cite{thuijsman}.
+Here a wire delta interprets open source laws and the controller
+actually invokes a separately supplied native move. We do not
+attribute its online grant, timing, or transport law to a model delta.
+The strongest simple operational comparator is the full
+layout-indexed native augmented product with direct causal
+policy-tree search. It is sufficient for this fragment and checks the
+same objective, lower authority, resource and actual observation law.
+There is no search-speed or general co-design breakthrough claimed.
+
+\begin{thebibliography}{9}
+\bibitem{metelli} A. M. Metelli, M. Mutti, and M. Restelli,
+\emph{Configurable Markov Decision Processes}, ICML 2018,
+\url{https://proceedings.mlr.press/v80/metelli18a.html}.
+\bibitem{silva} R. Silva, G. Farina, F. S. Melo, and M. Veloso,
+\emph{A Theoretical and Algorithmic Analysis of Configurable MDPs},
+ICAPS 2019, \url{https://www.cs.cmu.edu/~mmv/papers/19icaps-config-mdps.pdf}.
+\bibitem{thuijsman} S. Thuijsman and M. Reniers,
+\emph{Transformational supervisor synthesis for evolving systems},
+DEDS 2022, \url{https://doi.org/10.1007/s10626-021-00354-0}.
+\end{thebibliography}
+\end{document}

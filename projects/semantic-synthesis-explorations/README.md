@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Authorized reconfiguration and execution](prototype/authorized-reconfiguration/README.md): derive paid arrangement changes from one open world and jointly synthesize layout and execution decisions, retaining native state and pending reports.
+
 - [Guarded causal feedback](prototype/guarded-causal-feedback/README.md): derive the closed finite law through initialized delay registers while preserving joint chance and native observation authority.
 
 - [Temporal obligations at native cuts](prototype/temporal-obligations/README.md): generate pending physical-time duties for synthesis, then check the emitted controller against the authored requirements on original execution traces.
