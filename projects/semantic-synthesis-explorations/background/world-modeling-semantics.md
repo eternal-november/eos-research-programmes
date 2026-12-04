@@ -12,11 +12,100 @@ The [research contract, especially §§1–4 and Integrated acceptance](../contr
 
 For categorical synthesis judgments and strategy restrictions, start with [controller synthesis under constrained interaction](controller-synthesis-under-constrained-interaction.md). For the passage from interpreted quantities to requests for evidence, use [interface-directed evidence queries](interface-directed-evidence-queries.md). For replacement of components through a sufficient boundary, use [open-component boundaries and revalidation](open-component-boundaries-and-revalidation.md). The present note addresses the preceding question: what must be interpreted before those reasoning and reuse operations have a meaning?
 
+## Proposed semantic responsibilities: a fuller interface
+
+The design should not be collapsed into the slogan "world = open interaction + dynamics + structured laws + uncertainty." Those are coupled responsibilities, not four independent fields. Each needs an interpretation, a composition law, and a statement of what its consumers can conclude.
+
+A candidate *dependent semantic package* for a supported theory \(d\) is
+
+$
+\mathfrak D_d=(\mathcal M_d,\mathsf{Open}_d,\mathsf{Law}_d,
+\mathsf{Pred}_d,\mathsf{Analysis}_d).
+$
+
+| Part | What it should interpret | What the part alone does not supply |
+| --- | --- | --- |
+| \(\mathcal M_d\) | Joint stochastic processes, dependence, copying of classical information, probabilistic composition | Differential equations, adversarial authority, well-posed arbitrary feedback, effective probability evaluation |
+| \(\mathsf{Open}_d\) | Physical/informational ports, connection, observation, feedback, timing and actuator authority | Execution existence or compatible local guarantees |
+| \(\mathsf{Law}_d\) | Typed geometric/physical structures, constitutive equations, algebraic constraints and evolution laws | A unique flow, probability distribution, or analysis algorithm |
+| \(\mathsf{Pred}_d\) | Predicates, expectations, trajectory assertions, relevant modalities and transport rules | A universal weakest-precondition solver or the same guarantee for all effects |
+| \(\mathsf{Analysis}_d\) | Effective qualified enclosures, bounds, reachability, symbolic checks, proof and witness capabilities | Validity of supplied physical premises, completeness, or a controller policy |
+
+This tuple is a proposal for *responsibilities and compatible maps*, not a selected standard categorical construction. They are dependent: an evidence operation is interpreted against particular laws, interfaces, and assertion meanings. Every Markov category has a Cartesian monoidal deterministic subcategory. That gives copying and deletion of information; it does not construct smooth derivatives, physical conservation, guarded feedback, or a well-posed differential equation. Open-system semantics must also accommodate stochastic components, not only deterministic morphisms.
+
+The meaning of a complete authored world differs from the meaning of its executable process. Proposed checking judgments, **not an implemented API**, can keep the stages separate:
+
+$
+\begin{aligned}
+\Gamma&\vdash_d W:\mathsf{OpenLaw}(I)\quad[\mathcal H_W],\\
+\Gamma,\mathcal H_W&\vdash_d W\Downarrow P:\mathsf{Execution}(I)
+ \quad[\mathcal H_{\mathrm{exec}}],\\
+\Gamma,P&\vdash_d S:\mathsf{SourceSpecification}(I),\\
+\Gamma,P,S&\vdash_d q:\mathsf{ReasoningObligation}
+ \quad[\mathcal H_q],\\
+\Gamma,P,S&\vdash_d (C,w):\mathsf{Realize}(P,I,S)
+ \quad[\mathcal H_{\mathrm{target}}].
+\end{aligned}
+$
+
+Here \(\Gamma\) records typed names, connections, assumptions, provider revisions, target interpretations and evidence identities. Each \(\mathcal H\) represents possible *residual obligations*, not an automatically true precondition. The symbol \(W\Downarrow P\) denotes a qualified interpretation from open laws to executions; for a law with no well-defined execution it may stay unresolved. The single specification \(S\) can itself be authored code, subcontrollers, goals and synthesis choices. Interpreting it must not silently erase prescribed procedures.
+
+The language must distinguish (i) an omitted syntactic binding inferable from declared equalities, (ii) an unknown or unspecified world fact, (iii) an authored decision intentionally delegated to synthesis, and (iv) a proof or analysis capability still missing. A declared uncertainty family differs from an unfilled world field. No missing physical law may be completed as though it were a free controller choice.
+
+One universal category versus an indexed family is an **unresolved representation choice**. An indexed family can be organized as a total category under suitable hypotheses; a common category can retain theory indices. Either requires genuine mixed-composition and transport laws. Merely grouping a collection of unrelated solvers under this tuple does not provide them.
+
 ## Quantities, laws, and physical connection
 
 A quantity declaration should retain the structure that its consumers use. Position and displacement have different operations; a pose relates frames; a distance needs a metric or another declared distance function. Voltage is a potential difference with an orientation or reference convention. Absolute temperature and temperature difference have distinct roles. A spatial temperature field also has a domain. Dimensions are useful typing information, but do not exhaust these distinctions.
 
 These quantities can share mathematical infrastructure. A new named quantity does not require a new foundational category. Smooth spaces, typed functions, bundles, algebraic operations, and equations can express much of this structure. The physical model supplies which functions and equations hold. Smoothness does not imply a constitutive law, a metric, an energy balance, or a numerical method for bounding a trajectory. Nor should finite-dimensional manifolds be assumed to cover every field, constrained state space, or hybrid transition.
+
+### Geometric and physical quantities: retained distinctions
+
+The following are distinct interfaces, although many have numerical coordinates. This is a **diagnostic family of examples**, not a mandatory built-in type list.
+
+| Vocabulary | Structure that should survive interpretation | Representative assertion |
+| --- | --- | --- |
+| Position and displacement | Points in an affine space versus translation vectors; frame binding | Endpoint in a permitted region |
+| Pose | Rigid frame transformation with composition, often modeled by \(SE(3)\) | Tool pose aligned with a docking station |
+| Distance and occupied shape | Metric or distance function, shape/frame transform and intersection relation | No collision along the swept trajectory |
+| Absolute temperature and temperature difference | Affine and dimensional operations; scale and spatial domain where applicable | Peak temperature below a ceiling |
+| Electrical potential and voltage difference | Reference, orientation and terminal equality conditions | Voltage margin at a service port |
+| Current, charge, power and energy | Directed flow, accumulation, rates and stored resources | Current conservation and cumulative energy budget |
+| Pressure, concentration and chemical potential | Constitutive law, spatial or thermodynamic domain and units | Bound across a field over a time interval |
+
+Dimensional types prevent some invalid expressions; they do not make the resulting equations true or soluble. Ordinary smooth spaces may interpret state variables and maps, while additional law libraries supply metrics, rigid transformations, conservation and differential operators. Infinite-dimensional fields, differential-algebraic constraints and nonsmooth events may require other structures.
+
+Standard Borel spaces retain measurable structure, not intrinsic Euclidean dimension: \(\mathbb R\) and \(\mathbb R^2\) are Borel-isomorphic but not homeomorphic. Geometry is still representable with explicitly supplied geometric operations or in a stronger ambient theory. The Borel encoding alone does not preserve geometric facts used by an analysis.
+
+### Illustrative source presentation (not a finalized surface syntax)
+
+This pseudo-description distinguishes a world law from controller source and delivered information:
+
+~~~text
+world HeatedElement:
+  state temperature : AbsoluteTemperature
+  local i : ElectricCurrent
+  local v : VoltageDifference
+  electrical-port e : terminal potentials and oriented current
+  thermal-port h : heat flow
+
+  laws over declared parameter and temperature domains:
+    v = R(temperature) * i
+    C_th * d(temperature)/dt =
+        v * i - kappa * (temperature - ambient)
+
+  operation hold(requestedCurrent, duration):
+    authority: assigned by the connected actuator and its driver
+    behavior: whole coupled trajectory, with declared completion/failure
+  observation thermometer:
+    value: typed reading under a stated sensor law
+    delivered: at completion of hold
+~~~
+
+A separate **single controller specification** may require a prescribed prepare/hold/inspect sequence, leave current and duration for synthesis, require sufficient treatment, and prohibit excessive temperature during the hold. That specification cannot be reduced to a terminal predicate without losing the authored procedure and intermediate safety requirement. The sensor cannot be read before its delivery. If the resistance function or error law is missing, the resulting world premise must remain unresolved rather than become a control choice.
+
+An equation variable is not automatically under controller authority. A current at an electrical connector may be determined by connection to other components. The runtime actuator's commands and observations are determined only after the world and target interfaces have been interpreted.
 
 Encoding geometric states in a measurable carrier can support probability without retaining the topology, differential structure, or metric as part of the interpretation. Those structures must remain available where laws or proofs use them, or be replaced by a summary with a stated preservation argument. Numerical encodability alone does not establish that preservation.
 
