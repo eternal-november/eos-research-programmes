@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Persistent law alternatives and indefinite physical rates](prototype/persistent-law-temporal-rates/README.md): one controller independently checked for duties and physical-time rates under every admitted fixed law.
+
 - [Checked temporal report-origin elaboration](prototype/temporal-report-elaboration/README.md): infer a temporal report selector from declared native source and recipient only when its delivered label preserves that origin.
 
 - [Recurrent temporal duties and stochastic physical rates](prototype/temporal-recurrent-maintenance/README.md): synthesize one indefinite controller with sure bounded response and a separate almost-sure physical service rate.
