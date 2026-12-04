@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Rational held arguments](prototype/rational-held-argument/README.md): derive one exact target argument that meets both whole-hold safety and a weighted score, without gridding the command interval.
+
 - [Verified ordered temporal tapes](prototype/verified-temporal-tapes/README.md): a Lean-checked bounded-response checker and fail-closed dispatch mode for the existing original timed and reconfiguration paths.
 
 - [Rebindable controller factors](prototype/rebindable-controller-factors/README.md): retain a lower logical controller graph across driver and environment changes while rechecking it and resynthesizing the quantitative upper factor.
