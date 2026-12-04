@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {compileStochasticConnected,checkedStochasticConnected,installStochasticConnected} from "./stochastic-connected-affine.mjs";
 import {synthesizeConnectedAffine,checkConnectedAffine,installConnectedAffine} from "./connected-affine.mjs";
 import {compileObservationDesign,checkObservationDesign,installObservationDesign} from "./observation-design.mjs";
 import {compileOpenRunnerAssembly,checkOpenRunnerAssembly,installOpenRunnerAssembly} from "./open-runner-summary.mjs";
@@ -17,6 +18,7 @@ import {installStream} from "./installed-stream.mjs";
 import {buildChecked,checkInstalled,checkProposedImage} from "./verify-installed.mjs";
 
 const format="semantic-synthesis/image/v1", rationalFormat="semantic-synthesis/rational-image/v1";
+const stochasticConnectedFormat="semantic-synthesis/stochastic-connected-affine/v1";
 const connectedAffineFormat="semantic-synthesis/connected-affine-open-assembly/v1";
 const assemblyFormat="semantic-synthesis/open-assembly/v1";
 const observationDesignFormat="semantic-synthesis/passive-observation-design/v1";
@@ -42,6 +44,7 @@ function loadJob(path){
  if(spec?.kind==="held-affine-lotteries")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),mixed:true};
  if(spec?.kind==="open-runner-assembly")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),openRunner:true};
  if(spec?.kind==="passive-observation-design")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),observationDesign:true};
+ if(spec?.kind==="stochastic-connected-affine")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),stochasticConnected:true};
  if(spec?.kind==="connected-affine-open-assembly")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),connectedAffine:true};
  if(spec?.kind==="open-controller-assembly")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),assembly:true};
  if(spec?.kind==="presburger-counter-safety")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),counter:true};
@@ -89,7 +92,9 @@ function summarized(x){
 }
 async function run(job,artifact){
  const invalid=checkBinding(job,artifact);if(invalid)return invalid;
- const machine=installStream(job.input,artifact);
+ return runCheckedStream(installStream(job.input,artifact));
+}
+async function runCheckedStream(machine){
  if(machine.status!=="ready")return machine;
  const stream=createInterface({input:process.stdin,crlfDelay:Infinity});
  try{
@@ -199,6 +204,27 @@ async function counterPortable(mode,job,args){
  }finally{stream.close();}
 }
 
+async function stochasticConnectedPortable(mode,job,args){
+ const image=x=>({format:stochasticConnectedFormat,jobDigest:job.jobDigest,image:x});
+ if(mode==="compile"){
+   if(args.length)return {status:"unsupported-stochastic-connected-layout"};
+   const r=compileStochasticConnected(job.input);
+   return r.status==="stochastic-connected-synthesized"?image(r.image):r;
+ }
+ if(mode==="synthesize")return {status:"unsupported-stochastic-connected-layout"};
+ if(mode==="accept"){
+   const x=parse(read(args[0],"invalid-stochastic-connected-proposal"),"invalid-stochastic-connected-proposal");
+   const r=checkedStochasticConnected(job.input,x);
+   return r.status==="emitted"?image(r.image):r;
+ }
+ const a=parse(read(args[0],"invalid-stochastic-connected-artifact"),"invalid-stochastic-connected-artifact");
+ if(!exact(a,["format","jobDigest","image"])||a.format!==stochasticConnectedFormat)
+   return {status:"invalid-stochastic-connected-artifact"};
+ if(a.jobDigest!==job.jobDigest)return {status:"stale-job"};
+ if(mode==="run")return runCheckedStream(installStochasticConnected(job.input,a.image));
+ const r=checkedStochasticConnected(job.input,a.image);
+ return r.status==="emitted"?{status:"verified-relative-to-premises",value:r.claimed}:r;
+}
 async function connectedAffinePortable(mode,job,args){
  const artifact=image=>({format:connectedAffineFormat,jobDigest:job.jobDigest,image});
  if(mode==="compile"||mode==="synthesize"){
@@ -330,6 +356,7 @@ async function main([mode,jobPath,...args]){
  if(!valid)return {status:"usage",commands:["compile JOB [--table]","synthesize JOB SKETCH","accept JOB PROPOSAL","check JOB IMAGE","run JOB IMAGE"]};
  const job=loadJob(jobPath);
  if(mode==="run"&&args.length>1&&!job.observationDesign)return {status:"unsupported-run-index"};
+ if(job.stochasticConnected)return stochasticConnectedPortable(mode,job,args);
  if(job.connectedAffine)return connectedAffinePortable(mode,job,args);
  if(mode==="synthesize"){
    if(!job.assembly)return {status:"unsupported-synthesis-profile"};
@@ -368,6 +395,6 @@ let result;
 try{result=await main(process.argv.slice(2));}
 catch(e){result={status:e.status??"invalid-input",reason:e.message};}
 print(result);
-if(![format,rationalFormat,counterFormat,counterLossFormat,assemblyFormat,mixedFormat,openRunnerFormat,observationDesignFormat,connectedAffineFormat].includes(result.format)&&
+if(![format,rationalFormat,counterFormat,counterLossFormat,assemblyFormat,mixedFormat,openRunnerFormat,observationDesignFormat,connectedAffineFormat,stochasticConnectedFormat].includes(result.format)&&
    !["verified-relative-to-premises","verified-rational-image","verified-counter-image","verified-open-assembly",
       "verified-counter-obstruction","verified-held-stochastic-image","verified-open-runner-image","verified-observation-design-bundle","done"].includes(result.status))process.exitCode=1;
