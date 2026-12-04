@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [What must a reusable timed interface preserve across stochastic calls?](prototype/quantitative-timed-interfaces/README.md) Derive a checked joint-law boundary, then synthesize independently specified upper controllers and verify their safety and probability against the original plant. Matching isolated call laws does not establish matching reuse.
+
 - [When can correlated timing and outcomes change an interruptible controller?](prototype/stochastic-interruptible-interaction/README.md) Synthesize pre-commit intervention from a supplied joint law on native guarded flow and actual delivery, then check whole-run safety and completion probability for the same executable.
 
 - [Can the compiler derive the timed interface at a controller split?](prototype/derived-timed-interfaces/README.md) Hold the lower executable and split fixed, derive an exact interface from the supplied native laws, and compile different upper controllers against it. Keep objective-specific client permissions separate from native grants.
