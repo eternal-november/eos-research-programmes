@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Dynamic epistemic assembly](prototype/dynamic-epistemic-assembly/README.md): derive separate native controllers when the information hierarchy can change without an added rank signal.
+
 - [Qualified open views](prototype/qualified-open-views/README.md): recover a timed joint law when feasible views determine it uniquely, or retain checked ambiguity instead of inventing dependence.
 
 - [Persistent law alternatives and indefinite physical rates](prototype/persistent-law-temporal-rates/README.md): one controller independently checked for duties and physical-time rates under every admitted fixed law.
