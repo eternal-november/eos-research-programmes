@@ -117,6 +117,48 @@ Likewise, smoothness does not supply unrestricted instantaneous feedback. Closin
 
 A law relation alone is not a strategic semantics. The interface must still identify which variables a controller can choose, what the environment can choose, which quantities are observed, and when choices and observations occur. Markov copying duplicates classical information; it does not authorize duplication of hardware, energy, or independently controllable plants.
 
+## Model classes and how laws become executable
+
+It is important not to conflate the meaning of an open physical law with the existence of a total stochastic next-state function. A law presentation may characterize solutions even when no execution can be derived, when several executions are possible, or when an existence/regularity proof is still open.
+
+| Presented model | Candidate execution interpretation | Additional requirements for sound use |
+| --- | --- | --- |
+| Explicit finite stochastic table | Joint state/report transition kernel | Coverage, normalization, coupled outcome law, target report mapping |
+| Algebraic or constitutive system | Relation of jointly compatible port valuations | Constraint consistency; a solution or selection theorem if execution is claimed |
+| Controlled ordinary differential equation | Flow or set of trajectories | Existence over the required horizon, relevant uniqueness, guards, input regularity, domain exit |
+| Differential-algebraic equations | Constraint-consistent evolution | Compatible initial conditions, regularity, singularities, supported solution notion |
+| Spatial fields and PDEs | Evolution in a chosen function/weak-solution space | Spatial domain and boundary conditions, existence/regularity and interpretation of sensors |
+| Hybrid systems | Mode-indexed flows with guards and resets | Event priority, possible Zeno behavior, duration/termination semantics |
+| Stochastic differential or jump dynamics | Conditional path law or stochastic process | Filtration, existence and measurability, noise dependencies and observation law |
+| Nondeterministic/game systems | Set-valued relation or owned-choice process | Environment/controller move order and information, not fabricated probabilities |
+
+These classes may coexist in a rich theory; this table is **not a taxonomy of mandatory separate categories**. A uniform frontend can expose an unresolved execution condition rather than pretending an implicit numerical solver is a denotation. Conversely, a primitive may directly supply a qualified transition interpretation without the compiler reconstructing its inner equations.
+
+**Three separate questions** are routinely collapsed by a next-state API: what behaviors satisfy the laws; what the wiring and execution interpretation permit; and which properties an analysis algorithm can effectively establish. Better analysis does not modify a given world law. Changing the world law is not merely improving numerical precision.
+
+### A discrete Markov instance and its boundary
+
+For an already resolved discrete-time stochastic component, a useful instance is
+
+$
+P=(X,U,Y,\kappa), \qquad
+\kappa:X\otimes U\to X\otimes Y
+$
+
+in a chosen Markov category. \(X\) is sufficient semantic state; \(U\) is the imposed input (not necessarily owned by the controller); \(Y\) contains output at the chosen completion boundary. When guarantees inspect within-step behavior, \(Y\) or an associated process interpretation must retain the relevant trajectory or certified effect. Failure, interruption and noncompletion require stated semantics, not deletion of inconvenient paths.
+
+For a fair random bit \(b\), one sample followed by copying gives two equal outputs with probability \(1\); taking two independent samples makes equality have probability \(1/2\). Both are built from ordinary Markov composition but denote different worlds. The same distinction governs shared hidden calibration, synchronized components and physically coupled sensor/state outcomes. Explicit state memory is necessary when a hidden parameter persists across calls; a historyless description is correct only when its declared state is sufficient.
+
+A stochastic kernel also does not determine who selects \(U\), the environment's choice order, or which observations are delivered before a decision. A game with environment selection followed by chance has different synthesis quantifiers from an action chosen after observing the chance result. Probabilistic reachability and sure reachability differ even when they use the same transition support.
+
+The categorical structure for wiring must consequently work with the selected stochastic and dynamical semantics, rather than existing only in the deterministic subcategory. Ordinary Cartesian copying is copying classical **information**; it cannot duplicate a device, conserved charge, or independently controllable equipment.
+
+### One versus many semantic settings
+
+A fixed ambient category can retain extra structure through objects, algebras and predicates. A family indexed by theories can retain different laws and computations. Neither organization alone provides the mixed interaction between a stochastic sensor, an ODE-controlled thermal plant, and a constrained circuit. An indexed family needs compatible reindexing and heterogeneous composition; a monolithic theory needs laws justifying its mixed constructors. Test whichever candidate is chosen by whether the same joint native semantics can be interpreted through the proposed component composition, not merely by whether its terms type-check.
+
+The composition of physical models and the composition of correctness evidence are also different questions. A circuit connection may change heat generation. Two individually valid guarantees may lose their assumptions under that connection; one must check actual rely/guarantee compatibility or use an original-world joint proof. The existing [open controller assembly](../prototype/Open_Controller_Assembly.tex) and [gluing heterogeneous synthesis evidence](../prototype/Gluing_Native_Reasoning.tex) investigate latter obligations in scoped settings; they do not supply an arbitrary cross-physics law composer.
+
 ## Categorical organization and execution interpretation
 
 A useful schematic organization is $\mathsf{Sys}_d(I)$: systems and their chosen comparisons in a theory $d$, at interface $I$. The theory specifies the relevant kinds of state, time, evolution, uncertainty, and comparison. The interface specifies the permitted interactions, including physical coupling, authority, and report delivery. This notation names data to construct; it is not itself a definition of a category.
@@ -186,6 +228,29 @@ $$
 The quantified family contains the admitted successfully completed duration-$\tau$ trajectories, on which $T_\rho$ is defined throughout $[0,\tau]$. The first conjunct is checked against all admitted executions, including the declared uncertainty and environment choices: it requires nonempty enabled behavior and successful completion under this protocol, so failure or noncompletion falsifies it. Empty or omitted unsuccessful executions cannot discharge it. The displayed trajectory property becomes a precondition through this dependence on initial state and fixed command. It is not yet a computed restriction on current or duration. Probability-one satisfaction, a probability threshold, and a guarantee over all admitted executions require their respective interpretations and need not agree.
 
 Analysis capabilities implement or soundly approximate such operations. Different enclosure methods can analyze the same world denotation. Their precision and cost can differ without changing what the plant means. The [evidence-query note](interface-directed-evidence-queries.md#a-local-backward-query-and-its-adequacy) supplies a scoped local rule connecting an outcome projection, an enclosure, and a continuation requirement. A bound used by that rule is analysis evidence, not an additional runtime sensor. A primitive provider may answer a fixed-operation query without selecting the controller or being given its complete mission.
+
+### Assertion modalities, open choices, and evidence requests
+
+For a fixed resolved stochastic process, expected score transports along a kernel by integration. For a fixed nondeterministic command \(a\) with \(J_a(x)\subseteq O\times X\), a *sure, total* continuation requirement \(Q\) instead needs enabledness/completion and
+
+$
+\forall (o,x')\in J_a(x): Q(o,x').
+$
+
+Almost-sure reachability, chance constraints, path safety, and expected performance are different modalities. A terminal score does not automatically capture prohibited intermediate effects or completion. The relevant predicate and its translation must declare their intended meaning, not infer one from the Markov-category axioms.
+
+For open controller choices, the semantic object is a family of fixed-policy transformers with their admissibility and shared-binding conditions, or an equivalent joint continuation semantics retaining realizable witnesses. Pointwise optimizing a continuation at each hidden physical state can produce a policy unavailable to a partially observing controller. Independently maximizing several scenario values can produce mutually inconsistent controllers. The reasoning judgment must retain one policy across states with the same delivered history, along with shared choices and resources across branches.
+
+The requested evidence should arise from the *continuation's interface*, not from a hardcoded list of domain words. Docking induces an endpoint-pose condition. Collision avoidance induces a swept-volume condition. A thermal ceiling induces a peak-over-hold condition. A required reserve induces a cumulative energy condition. The provider's physical theory and advertised capabilities determine whether an endpoint enclosure, path enclosure or numerical bound can discharge those obligations. An arbitrary opaque Boolean callback does not automatically reveal its dependencies.
+
+Keep distinct:
+- **Operational interface:** which commands and observations the installed controller can actually use, and when.
+- **Semantic interface:** how states, trajectories, effects, physical quantities and their relations are interpreted.
+- **Effective evidence interface:** which questions can be answered by certified or assumed bounds, at what scope and precision.
+
+The earlier [interface-directed query note](interface-directed-evidence-queries.md) derives a scoped image-enclosure rule: for an analysis projection \(\phi:Y\to Z\), a fixed condition \(Q\subseteq Y\), reduced condition \(\bar Q\subseteq Z\), and \(\phi^{-1}(\bar Q)\subseteq Q\), a warranted enclosure \(\phi(R_a(B))\subseteq E\subseteq\bar Q\) establishes the required local implication. This is a sound **sufficient test**, not an algorithm constructing \(E\), an automatic complete predicate transformer or a policy selector.
+
+A provider may return a justified bound, a proof with additional premises, a concrete counterexample to a fixed proposed command, an inconclusive approximation, or an unsupported question. Failure of a coarse enclosure to entail safety is not a concrete violation and is not proof of unrealizability. Empirical samples without an accompanying regional law are not universal certificates. An analysis-only temperature bound is not a sensor available to the runtime controller.
 
 ## Compatibility, abstraction, and revision
 
