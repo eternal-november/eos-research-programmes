@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Stochastic service rates in physical time](prototype/stochastic-recurring-maintenance/README.md): sure safety and almost-sure service floors for indefinite controllers, checked against the original timed law.
+
 - [Can a controller maintain a plant indefinitely without resetting it between tours?](prototype/recurring-maintenance-synthesis/README.md) Derive an exact timed abstraction from qualified local laws, synthesize a recurring service policy, and check original-law safety, ongoing service, and divergent physical time without a finite replay horizon.
 
 - [Can a fixed-route controller plan maintenance while unattended components evolve?](prototype/bounded-maintenance-planning/README.md) Assemble local timed laws, synthesize inspection, repair and travel decisions, and check the same controller on the original component laws. A locally valid repair can violate another component's safety requirement.
