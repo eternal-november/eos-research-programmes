@@ -809,6 +809,49 @@ continuous device. This does not establish progress between physical
 cuts, DAE or feedback well-posedness, a probability measure, or any
 hardware guarantee.
 
+### Checked retained-register handoffs
+
+Either connected affine source can optionally supply `world.registerBindings`
+with `slots`, `anchors`, and `equalities`. A slot is a named
+`{sort,at:[operation,"read"|"write",instance,port]}` occurrence. An
+anchor names that slot's **exact** retained cell; each equality names two
+declared slots of the same retained sort. Keep distinct unshared reads and
+writes explicit as before. This hook is provisional; it does not decide
+what general world-language binding or proof contexts will look like.
+
+`deriveRetainedBindings(world)` proposes a forest. Independently,
+`checkRetainedBindings(world,witness)` replays each authored equality
+edge, scoped root anchor, and all equality obligations, including
+non-tree edges. Each branch's rank decreases to its root. Conflicting
+anchors have a recheckable equality path. An unanchored component
+stays one typed class of shared holes, not an implicit guess by sort.
+Changing the authored source requires a new check. These are source
+interpretation obligations, not controller choices.
+
+The same gate runs before support and weighted affine elaboration,
+including `compile`, `check` and installation. An external
+`bindingWitness` option can supply a candidate instead of invoking
+inference. A checked residual is not successful law elaboration:
+no law reaches the solver here until every declared occurrence is
+grounded and representable in its exact native read/write role.
+Two same-role pins of one register in the same native operation are
+an unresolved layout for this map representation, not a false equation.
+
+`proposeConnectedLaw(source)` and `checkConnectedLaw(source, artifact)`
+from `checked-connected-elaboration.mjs` support optional interchange.
+The serializable artifact includes the binding proof, source identity
+and proposed entire lowered law. The checker uses the original source
+plus the supplied forest, then recomputes the direct affine interpretation;
+it does not trust a lowered world table or invoke binding inference. Both
+support and weighted laws preserve native report/timing, effect, authority
+and original specification. This check does not substitute for verifying
+the emitted controller.
+
+[Handoff semantics and scope](Checked_Elaboration_Handoffs.tex)
+gives the dependent matching and coverage conditions. Run
+`node check-checked-connected-elaboration.mjs` for structural conformance,
+including a good local forest that omits an authored global equality.
+
 ## Stochastic connected affine laws
 
 `stochastic-connected-affine` is a provisional client of the same typed

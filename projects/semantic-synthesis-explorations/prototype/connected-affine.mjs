@@ -2,6 +2,7 @@ import {add,sub,mul,div,neg,zero,one,rational,show,parseRat} from './rational.mj
 import {synthesizeEpistemicOpenAssembly} from './epistemic-open-synthesis.mjs';
 import {synthesizeOpenAssembly} from './open-assembly-synthesis.mjs';
 import {checkOpenAssembly,installOpenAssembly} from './open-assembly.mjs';
+import {qualifyRetainedBindings} from './retained-binding-witness.mjs';
 
 const kind='connected-affine-open-assembly',mode='exact-rational-boundary/v1';
 const rec=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -195,12 +196,15 @@ function product(domains,step,charge){
    if(k<0)break;
  }while(true);
 }
-function connectionAnalysis(world,{method='project',maxAlgebra=1500000,maxBoundary=120000}={}){
+function connectionAnalysis(world,{method='project',maxAlgebra=1500000,maxBoundary=120000,bindingWitness}={}){
  expect(['project','direct'].includes(method)&&[maxAlgebra,maxBoundary].every(x=>int(x)&&x>0),
    'explicit positive analysis budgets required');
  // The interpretation consumes a world declaration, independently of
  // the operational scheduler, authored objective and choice modality.
- const m=getScope({kind,world,initial:null,target:null,specification:null});
+ const binding=qualifyRetainedBindings(world,bindingWitness);
+ if(binding.status!=='checked-retained-bindings')
+   fail(binding.status,binding.reason??'unresolved named retained bindings',binding);
+ const m=getScope({kind,world:binding.world,initial:null,target:null,specification:null});
  const metrics={operations:0,probes:0,algebra:0,residualRows:0,latentFree:Object.create(null)};
  const charge=(n=1)=>{
    metrics.algebra+=n;if(metrics.algebra>maxAlgebra)
@@ -248,7 +252,7 @@ function connectionAnalysis(world,{method='project',maxAlgebra=1500000,maxBounda
    }
    return {reads,writes,disabled,outcomes};
  }
- return {m,prepare,metrics,product:(domains,step)=>product(domains,step,tick),charge};
+ return {m,prepare,metrics,bindingWitness:binding.witness,product:(domains,step)=>product(domains,step,tick),charge};
 }
 function elaborateConnectedAffine(job,{method='project',...options}={}){
  try{
@@ -271,12 +275,12 @@ function elaborateConnectedAffine(job,{method='project',...options}={}){
      bind:{Connected:Object.fromEntries([...m.cells].map(([c])=>[c,c]))},
      sync:Object.fromEntries(ops.map(([name])=>[name,{with:[['Connected',name]],report:'Connected'}]))},
      initial:src.initial,target:src.target,specification:src.specification};
-   return {status:'connected-affine-elaborated',job:lowered,summary:{method,...metrics}};
+   return {status:'connected-affine-elaborated',job:lowered,bindingWitness:a.bindingWitness,summary:{method,...metrics}};
  }catch(e){return {status:e.status??'connected-affine-unresolved',reason:e.message,...(e.detail?{detail:e.detail}:{})};}
 }
 function checkedLaws(source,options){
  const project=elaborateConnectedAffine(source,{...options,method:'project'});
- const direct=elaborateConnectedAffine(source,{...options,method:'direct'});
+ const direct=elaborateConnectedAffine(source,{...options,method:'direct',bindingWitness:options.bindingWitness??project.bindingWitness});
  if(project.status!==direct.status)return unresolved('projection and direct source replay differ or analysis is incomplete',
    {project:project.status,direct:direct.status,projectionReason:project.reason,directReason:direct.reason});
  if(project.status!=='connected-affine-elaborated'){

@@ -131,7 +131,7 @@ function elaborateStochasticConnected(source,{method='project',...options}={}){
      ...commands.flatMap(c=>['world:'+c,'target:'+c])].map(k=>[k,'connected-stochastic:'+stamp+':'+k]));
    return {status:'stochastic-connected-elaborated',input:{semantics:'weighted',interpretation:'exact',
      worldDescription:{kind:'stochastic-authority',authority,plant,menus:u.menus},
-     specification:s.specification,target:s.target,initial,premises},summary:{method,...a.metrics,positiveAtoms}};
+     specification:s.specification,target:s.target,initial,premises},bindingWitness:a.bindingWitness,summary:{method,...a.metrics,positiveAtoms}};
  }catch(e){
    if(e.status==='invalid-affine-source')return problem('invalid-stochastic-connected-source',e.message,e.detail);
    if(e.status==='connected-affine-unresolved'||!e.status)return unresolved(e.message,e.detail);
@@ -142,7 +142,7 @@ function elaborateStochasticConnected(source,{method='project',...options}={}){
 function compileStochasticConnected(source,options={}){
  try{
    const s=clone(source),p=elaborateStochasticConnected(s,{...options,method:'project'}),
-     d=elaborateStochasticConnected(s,{...options,method:'direct'});
+     d=elaborateStochasticConnected(s,{...options,method:'direct',bindingWitness:options.bindingWitness??p.bindingWitness});
    if(p.status!=='stochastic-connected-elaborated'||d.status!=='stochastic-connected-elaborated')
      return J(p)===J(d)?p:unresolved('projection and direct equations did not establish the same source judgment',
        {project:p,direct:d});
