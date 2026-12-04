@@ -465,4 +465,27 @@ function openAssemblyProofModel(job,image){
 function replayOpenAssemblyChoices(job,template,resolve,options){
  return explore(job,template,options,resolve).result;
 }
-export {checkOpenAssembly,installOpenAssembly,openAssemblyProofModel,replayOpenAssemblyChoices};
+// Project the authored plant and scheduling law before choosing local
+// controllers. A neutral interpreter consumes every addressed report
+// unchanged and leaves its inert row in place. This view emits no code
+// and must not be used in place of the original fixed-image checker.
+function openAssemblyPlantModel(job){
+ const source=structuredClone(job), actors=Array.isArray(source?.target?.actors)?source.target.actors:[];
+ const unit={kind:'local-controller-assembly/v1',actors:Object.fromEntries(actors.map(a=>
+   [a?.id,{start:0,rows:[{command:null,after:null,on:{},final:true}]}]))};
+ const m=prepare(source,unit,(_id,_row,label)=>label===null?{command:null,after:null}:0);
+ return {ids:m.ids,initial:m.initial,key:m.key,invariant:m.invariant,accept:m.accept,
+   grants:c=>[...m.protocol[c.q].grants.keys()].map(id=>m.ids.indexOf(id)),
+   closed:c=>m.protocol[c.q].grants.size===0&&m.terminal(c),
+   menu(c){
+     const p=m.protocol[c.q], out=[];
+     for(const [id,next] of p.grants)for(const op of m.ports.get(id).keys())
+       out.push({kind:'grant',actor:m.ids.indexOf(id),next,op});
+     for(const e of p.events.values())out.push({kind:'event',actor:null,next:e.next,op:e.op});
+     return out;
+   },
+   // Discard the neutral program's issue update, not the grant kind:
+   // disabled grants and disabled events still have different meaning.
+   step:(c,move)=>m.step(c,{...move,actor:null})};
+}
+export {checkOpenAssembly,installOpenAssembly,openAssemblyProofModel,replayOpenAssemblyChoices,openAssemblyPlantModel};

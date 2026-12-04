@@ -2,6 +2,7 @@ import {readFileSync} from "node:fs";
 import {compileObservationDesign,checkObservationDesign,installObservationDesign} from "./observation-design.mjs";
 import {compileOpenRunnerAssembly,checkOpenRunnerAssembly,installOpenRunnerAssembly} from "./open-runner-summary.mjs";
 import {synthesizeHeldStochastic,acceptHeldStochastic,checkHeldStochastic,installHeldStochastic} from "./held-stochastic.mjs";
+import {synthesizeEpistemicOpenAssembly} from "./epistemic-open-synthesis.mjs";
 import {synthesizeOpenAssembly} from "./open-assembly-synthesis.mjs";
 import {checkOpenAssembly,installOpenAssembly} from "./open-assembly.mjs";
 import {createHash} from "node:crypto";
@@ -196,7 +197,12 @@ async function counterPortable(mode,job,args){
 }
 
 async function assemblyPortable(mode,job,args){
- if(mode==="compile")return {status:"open-assembly-sketch-required",command:"synthesize JOB SKETCH"};
+ if(mode==="compile"){
+   if(args.length)return {status:"unsupported-open-assembly-layout"};
+   const r=synthesizeEpistemicOpenAssembly(job.input);
+   return r.status==="epistemic-open-assembly-synthesized"?
+     {format:assemblyFormat,jobDigest:job.jobDigest,image:r.image}:r;
+ }
  if(mode==="accept"){
    const image=parse(read(args[0],"invalid-assembly-proposal"),"invalid-assembly-proposal");
    const checked=checkOpenAssembly(job.input,image);
