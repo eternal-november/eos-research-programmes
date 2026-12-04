@@ -88,17 +88,19 @@ function follow(M,p,ports,s,pc,tick){
     return own(r.exits,obs)?{...h,pc:r.exits[obs]}:{bad:'missing original native delivery branch',trail:h.trail};
  }),port:r.port};
 }
-export function checkOriginalArrangement(job,program,{budget}={}){
+export function checkOriginalArrangement(job,program,{budget,includeTemporalTapes=false}={}){
  return checked(()=>{
     const m=readJob(job),tick=meter(budget??2_000_000),ports=validImage(m,program);
     const vals=m.doctrine.floors.map(()=>zero),todo=roots(m).map(s=>({s,pc:program.start,trace:[]}));
     let terminals=0,minRemaining=Infinity,maxTime=0;
+    const tapes=includeTemporalTapes===true&&m.temporal?[]:null;
     while(todo.length){
       tick();const {s,pc,trace}=todo.pop(),f=follow(m,program,ports,s,pc,tick);
       if(f.bad)return {status:'original-arrangement-rejected',reason:f.bad,trace,
          ...(f.witness?{witness:f.witness}:{})};
       if(f.done){
          ++terminals;vals[s.g]=add(vals[s.g],mul(s.mass,Q(m.doctrine.score(s.x))));
+         if(tapes)tapes.push(s.tape);
          maxTime=Math.max(maxTime,s.x.time);minRemaining=Math.min(minRemaining,s.x.remaining);continue;
       }
       for(const h of f.next){
@@ -109,7 +111,8 @@ export function checkOriginalArrangement(job,program,{budget}={}){
     }
     const ok=vals.every((v,i)=>cmp(v,Q(m.doctrine.floors[i]))>=0n);
     return {status:ok?'original-arrangement-verified':'original-arrangement-floor-missed',
-       value:vals.map(show),terminals,minRemaining,maxTime};
+       value:vals.map(show),terminals,minRemaining,maxTime,
+       ...(ok&&tapes?{qualifiedTemporalTapes:{clauses:m.temporal.clauses,width:m.temporal.coordinates.length,tapes}}:{})};
  });
 }
 export function checkArrangement(job,artifact,options){
