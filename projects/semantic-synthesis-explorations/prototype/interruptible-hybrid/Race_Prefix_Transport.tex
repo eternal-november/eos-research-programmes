@@ -1,0 +1,263 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newcommand{\good}{\mathsf{done}}
+\newcommand{\bad}{\mathsf{bad}}
+\newcommand{\Obs}{\mathsf{Obs}}
+\newcommand{\Act}{\mathsf{Act}}
+\newcommand{\Pref}{\mathsf{Pref}}
+\title{Causal transport across interruptible race prefixes}
+\author{Semantic Synthesis Explorations}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Claim and scope.}
+Time of a physical event, time a report is delivered, time a timer submits
+a command, and time the command commits need not coincide. A synthesis
+lowering can contract the intervals between actual decision grants if it
+preserves the joint race outcomes and the information and authority of
+those grants. It is not sufficient to prove one outcome for each marginal
+timing window. This note gives a sufficient transport law, its exact
+negative reflection boundary, and an exact effective instance for
+piecewise constant vector flows with affine resets and rational finite
+timing supports. It concerns one causal controller and a supplied
+civilian model and target protocol, not model learning, a hardware
+validation, general affine differential equations or a universal IR.
+
+\section{Open law at an actual delivery}
+A configuration includes the physical mode and state, physical time and
+time of entry to the mode, live alarms, irreversibly submitted work,
+pending addressed reports, and any native progress or specification
+monitor state. The distinction between a live alarm and submitted work
+is linear operational data: removing the former does not retract the
+latter. The controller's view functor forgets all of these except the
+messages and time information actually delivered to the handler, and its
+own previously issued instructions. A new handler invocation is an
+observable event even if the packet label and stamp duplicate the
+preceding invocation. Time passage, automatic resets and suppressed or
+merely pending delivery are not handler invocations. The environment
+retains each admitted resolution of a tied race.
+
+Use the path category of compatible native segments, with objects
+typed native configurations and concatenation defined only at a
+matching endpoint. The following construction is its restriction to
+start, actual delivery, and final endpoints with an instruction at each
+nonterminal grant. For a configuration \(z\) after a delivery has
+been removed from its queue, and one target operation \(u\) there, let
+\[
+ P(z,u) \subseteq \{\bad,\good\}
+           \ \sqcup\ \coprod_{o\in\Obs} Z_o
+\]
+be the joint support of maximal native prefixes up to the next permitted
+delivery or terminal judgement. Each prefix appends the actual effect
+and time record to a monitor (or is checked against a monitor whose
+state is in \(z\)). A bad intermediate flow, reset or committed effect
+contributes \(\bad\); so does failure to reach a required deadline.
+No observation is manufactured to announce that a hidden plant is
+quiet. In an unbounded extension, internal divergence incompatible
+with the mission belongs in the loss support, not the empty set. A
+finite maximal safe prefix that discharges the scope contributes
+\(\good\). If a report is delivered, the tag \(o\) is its actual view
+and \(z'\in Z_o\) is its full successor configuration after delivery.
+The whole prefix need not be stored once its effect on the monitors
+and typed observations is derived; the factorization does not identify
+configurations solely because they emit the same label.
+
+\begin{theorem}[Causal prefix transport]
+Suppose initial configurations are covered by a boundary relation
+\(B\subseteq Z\times \widehat Z\). At every related decision cut,
+abstract instructions have a legal native implementation determined
+only by the actual view and the controller's memory. The abstract
+policy receives no distinction not reconstructible from its actual
+delivered history and issued instructions. For each native maximal
+prefix generated after this implementation, there is a supported
+abstract outcome with the same visible delivery/finality and a
+\(B\)-related successor, or a valid prefix loss in place of it.
+A native bad prefix may not correspond to an abstract success or
+usable safe continuation; an abstract success must discharge the
+native finishing, authority and progress obligations. Then a
+sure-winning abstract strategy realizes a sure-winning native
+controller. For unbounded executions the hypothesis also requires
+preservation of maximality, including time divergence, or an explicit
+abstract loss for an unmatched internal obstruction.
+\end{theorem}
+
+\begin{proof}
+Initialize by coverage. At each actual grant the decoded controller
+issues the same instruction on the same actual history; hidden branches
+do not intervene in this choice. Matching the next native prefix
+maintains \(B\) and extends the abstract history. A first unsafe effect,
+missed deadline or impossible native commit would be an abstract
+losing prefix. The final and maximality clauses rule out replacing a
+native noncompletion by an abstract success. Composition uses the
+relational composition of the joint prefix relations at matching
+boundary states and the concatenation of actual observations, not a
+product of report and commit marginals. The proof does not assert that
+all abstract plays can be lifted.
+\end{proof}
+
+\paragraph{When a negative transports.}
+The preceding containment is a safe direction for accepting a
+candidate. A conservative support may introduce fake bad branches,
+or the abstract implementation class may omit real controllers.
+Exact failure reflects back only if native instructions and observation
+histories for the admitted strategy class have the inverse match and
+the abstract support has no extra adversarial branch, with a matching
+completion interpretation. In particular it is not enough that
+endpoints or probabilities agree after forgetting which reports arrived
+before an irreversible choice. Product combinations of separate
+crossing, interrupt and actuation bounds can change that ordering, and
+can alter either the support or the knowledge used to choose an
+instruction. The operator \(P\) may instead be implemented by
+externally checked reachable tubes; such tubes must cover the joint
+timed outcome and its full segment, not only the possible endpoints.
+
+\section{Effective exact race family}
+Let \(H>0\) be the authored deadline. In mode \(q\), the state evolves
+as \(x(t+\tau)=x(t)+v_q\tau\) until an event. Choose all \(v_q\),
+guards, affine resets, delay support entries and initial vectors
+rational. Initial support, modes, commands, nominal alarm delays and
+environment delay each have finite support. A guard \(a^\top x\ge b\)
+has minimum residence \(\delta\ge0\); the residence clock restarts
+after every reset or commit. If the current time and entry time are
+\(t,e\), its possible first event is the least element of
+\[
+ \{\tau\mid \max(0,e+\delta-t)\leq \tau\leq H-t,\
+               a^\top x-b+(a^\top v_q)\tau\geq0\}.
+\]
+The set is empty or a rational closed interval. Thus a guard's first
+hit can be derived by affine inequality solving, including equality,
+an already enabled guard and a decreasing guard that becomes false
+before dwell is satisfied. This is not sampling at candidate report or
+command times.
+
+The next time is the minimum of these first hits, the timer expiry,
+a pending commit, queued report deliveries, and \(H\). At a tie the
+specified priority selects the first available event kind, with all
+admitted choices within that kind; execute one event and recompute.
+An event exactly at \(H\) precedes the deadline verdict. An actual
+delivery has one serialized zero-duration handler. Its action precedes
+selection of another event at that time. An expiry submits a command
+with positive target latency even if its notification is lost.
+Cancellation removes a recorded alarm only if it has not fired. A
+command's plant guard and reset are interpreted at commit. Autonomous
+events cannot be prevented except by a lawful earlier effect that
+changes the first-hit law. Silent effects still change future behavior.
+
+Every affine safety predicate on a constant-flow segment attains its
+minimum at an endpoint. Checking both endpoints, and checking
+immediately after each reset, is therefore exact on the whole segment,
+including zero-time successive events. Finishing is a real action at a
+grant with the required physical postcondition and no undrained timer,
+commitment or message. Safety is still checked to the deadline with no
+additional controller invocation. The postcondition and settlement must
+hold there too. There is no unconditional success due to elapsed time
+or to a terminal state hidden from the program.
+
+\begin{proposition}[Finiteness without guessing controller memory]
+For the stated exact profile the native event tree under all allowed
+actions through \(H\) is finite. The finite race-prefix support is
+exact, and sure feasibility for deterministic controllers using exactly
+the granted instructions and delivered views is decidable without an
+externally imposed controller row count.
+\end{proposition}
+\begin{proof}
+Command commits have positive minimum latency, and a new one cannot
+come into flight while the previous slot is occupied; hence their
+number is bounded by \(H\) and the allowed latency support. Fire events
+have the same property for the timer. Positive-residence autonomous
+edges each need positive time since the most recent reset, so their
+number is also bounded. Between such edges or commits, zero-residence
+autonomous edges strictly decrease a finite natural rank. Fire and
+guard/commit events enqueue at most finitely many reports each,
+and receipt consumes a packet. Each genuine grant issues just one
+instruction and cannot create an infinite instantaneous wake loop.
+Initial support, instructions and alternatives at each event are
+finite. The path-depth bound therefore gives a finite set of reachable
+joint states and views, with no grid imprecision. Native events and
+the exact first-hit calculation have identical maximal prefixes by
+induction, since the latter advances to precisely the earliest
+admitted event and generates all allowed tied successors.
+
+For a nonempty reachable set \(K\) of native configurations at a
+grant and a common instruction \(u\), use the successor
+\[
+ K'_{o}=\{z'\mid z\in K,\ (o,z')\in P(z,u)\}.
+\]
+Reject \(u\) if one of its continuations is \(\bad\). The other
+continuations are successful terminal outcomes or a nonempty
+\(K'_{o}\). A controller cannot depend on which \(z\) is actual.
+Conversely the same finite-memory update \(K,u,o\mapsto K'_o\) is
+available from genuine reports and the controller's own action. The
+standard knowledge game \cite[\S3.1, Theorem 3.4]{knowledge}, followed
+by the least sure-success attractor, gives exact feasibility; its
+decreasing attractor rank yields finite executable control. The
+reduction's hidden success and loss outcomes are analysis sinks, not
+new candidate inputs. A search bound hit before exhaustion is
+unresolved, not a negative witness. This is deterministic sure
+success; adding randomization is unnecessary for this all-outcomes
+interpretation and no expectation claim is made.
+\end{proof}
+
+\paragraph{Obstruction.}
+At a common actual history suppose every profitable continuation of
+one live state requires cancel before a timer fires, while in another,
+cancel precludes making the required commit by \(H\). If there is no
+other lawful common instruction and no intervening differentiating
+delivery, these possible states have disjoint winning first-action
+sets. Individually successful continuations do not assemble into a
+causal policy. An eventual truthful report does not remove this
+obstruction after the timer has fired, and altering tie priority can
+change the result without altering either event's timestamp. Even
+in the timely case identical truthful payloads at different receipt
+times are not distinct information when the target hides the difference.
+The sound repair must change the actual interface (e.g.\ earlier
+delivery, clock resolution, or a true withdrawal capability), not the
+abstract observer.
+
+\paragraph{Closest matched prior and executable roles.}
+The timed construction of Cassez et al.\ \cite[\S\S3--4, Theorem 1]{cassez}
+is especially close: close unchanged observations, then solve a
+finite knowledge game. Its strategy can change at a change of
+observed state predicate. This profile closes silent \emph{effects}
+but retains each actual occurrence that invokes a handler, including
+identical successive packets; the first-hit and command-commit law
+comes from the authored physical source. The executed algorithm
+specializes the explicit finite subset reduction of
+\cite{knowledge}; it does not implement that paper's antichain
+optimization, a zone engine, or unsupported strategy export.
+Receptiveness and robustness for more general timing assumptions are
+separate questions \cite{robust}.
+
+The acceptance gate uses a separate original-law step evaluator
+with an absolute-time affine root calculation and direct scalar
+extrema. It expands the exact offered candidate image, the native
+branch/guard/timing laws and all delivered report branches. The
+executable receives only the delivered key and its own current
+instruction index. A source hash binds parsed input, not simulator
+correctness or device fidelity. An independent direct
+observation-history solver over the reference event evaluator is the
+matched simple algorithm for conformance, not a performance baseline.
+Neither the checker nor the present TeX argument is machine-proved.
+
+\begin{thebibliography}{3}
+\bibitem{knowledge}
+K.~Chatterjee, L.~Doyen, T.~A.~Henzinger and J.-F.~Raskin,
+\emph{Algorithms for Omega-Regular Games with Imperfect Information},
+LMCS 3(3:4), 2007.
+\url{https://lmcs.episciences.org/1094}.
+\bibitem{cassez}
+F.~Cassez, A.~David, K.~G.~Larsen, D.~Lime and J.-F.~Raskin,
+\emph{Timed Control with Observation Based and Stuttering Invariant Strategies},
+ATVA 2007.
+\url{https://homes.cs.aau.dk/~adavid/publications/28-potiga.pdf}.
+\bibitem{robust}
+K.~Chatterjee, T.~A.~Henzinger and V.~Prabhu,
+\emph{Timed Parity Games: Complexity and Robustness},
+LMCS 7(4:8), 2011.
+\url{https://arxiv.org/abs/1011.0688}.
+\end{thebibliography}
+\end{document}
