@@ -386,6 +386,107 @@ The exact ambient Markov category, relation/solution semantics for underdetermin
 
 A useful **research ratchet** is: interpret one coupled world correctly; prove or check its composition against an independently stated monolithic model; derive obligations consumed by a controller synthesizer; establish positive transfer to the real declared execution interface; then change a material premise and show exactly which constructions and certificates survive. A common API over separate complete solvers would not meet this test. Nor would an overly restrictive universal category that rules out a required world without identifying the specific missing construction.
 
+## Source-specific precedents: constructions, hypotheses and missing bridges
+
+The following material restores the **specific mathematical content** of named precedents from the design discussion. These are not interchangeable authorities for the slogan that categorical semantics can represent physics. For each source, the relevant objects, nontrivial result, consumer in this programme, and boundary of what it proves are retained. Where an author states a result in an online manuscript, that statement is attributed to the manuscript; it is not presented as a separately machine-verified result.
+
+### Rischel: a smooth stochastic Markov category, not merely a suggested compatibility
+
+**Full source:** Eigil Fjeldgren Rischel, [*Categories of stochastic dynamical systems*](https://erischel.com/efr-ZRUZ/), section [*A Stochastic Dynamical Systems Theory of Smooth Manifolds*](https://erischel.com/efr-9J8G/) (May 4, 2025). The actual construction is recorded in [Proposition efr-7RS2](https://erischel.com/efr-7RS2/) and [Corollary efr-S87B](https://erischel.com/efr-S87B/). The link [efr-LPX2](https://erischel.com/efr-LPX2/) cited in the earlier discussion is **a related remark**, not the construction's main statement.
+
+**Construction, retaining its specificity.** Rischel works not only with ordinary smooth manifolds but with a category \(\mathsf{TychDiff}\) of **Tychonoff diffeological spaces**: spaces equipped with a diffeology and a compatible topology. Diffeologies specify which maps from Euclidean domains count as smooth plots. The associated topology is chosen so that those plots are continuous. This enlargement gives room for probability-measure objects and categorical limits that the ordinary category of finite-dimensional smooth manifolds does not provide indiscriminately.
+
+For a suitable space \(X\), let \(\mathcal P(X)\) be the object of Radon probability measures with a weak topology and a specified diffeology. A family of measures qualifies as smooth by testing the expectation of smooth functions; continuity is similarly tested against continuous functions. Schematically, for a kernel \(p:M\rightsquigarrow N\),
+
+$
+\phi\longmapsto\left[x\longmapsto\int_N\phi(y)\,p_x(dy)\right]
+$
+
+takes the relevant continuous test functions on \(N\) to continuous functions on \(M\), and smooth test functions to smooth functions. This is a substantive *regularity requirement on kernels*, not ordinary measurable-kernel semantics with the word “smooth” added.
+
+The source constructs a **commutative affine probability monad** \(\mathcal P\) on \(\mathsf{TychDiff}\). Its Kleisli category is
+
+$
+\mathsf{TychDiffStoch}:=\mathrm{Kl}(\mathcal P),
+$
+
+a **representable, pullback-positive Markov category** as described in the manuscript. Its deterministic category is \(\mathsf{TychDiff}\). The embedding
+
+$
+\mathsf{SmMfd}\hookrightarrow
+\mathsf{TychDiff}
+=(\mathsf{TychDiffStoch})_{\mathrm{det}}
+$
+
+is **fully faithful** and, in the stated corollary, **preserves transverse pullbacks**. The claim is not that all pullbacks in ordinary smooth manifolds are preserved or that arbitrary singular constraint intersections automatically become smooth manifolds.
+
+**Why the construction matters here.** It directly answers the narrow mathematical feasibility question: a Markov setting can retain ordinary smooth maps as a full deterministic fragment while supporting nontrivial smooth stochastic kernels. The broader [stochastic dynamical-systems manuscript](https://erischel.com/efr-ZRUZ/) then develops stochastic systems and interaction machinery using such categorical structure. Its stated motivation includes nontrivial tangent-bundle and lens semantics. This is considerably stronger evidence for the proposed direction than a generic observation that Euclidean coordinates can be encoded as sets.
+
+**Distinctions not to collapse.** In the manuscript's later example, the discrete-time section \(T(X)=X\otimes X\to X\) is expressly *not* the ordinary tangent bundle, despite the reused letter \(T\). The ordinary smooth-manifold tangent/cotangent constructions used elsewhere must not be conflated with that discrete update object. The statement that a smooth stochastic category can be constructed also does **not** furnish an ODE existence theorem, a universal solution theory for DAEs/PDEs, unrestricted physical wiring, an arbitrary-feedback trace, a temperature model, or an effective synthesis procedure. For the programme, these remain separate interpretation and adequacy obligations.
+
+**The original [efr-LPX2 remark](https://erischel.com/efr-LPX2/) has independent research content.** Rischel observes that, since smooth stochastic kernels are characterized through expectation operators on spaces of functions, an alternative foundation based on \(C^\infty\)-algebras is tempting. The obstruction discussed there is extending the relevant notion of map to the tensor/coproduct of \(C^\infty\)-algebras, which is not simply the tensor product of ordinary real algebras. The remark also raises difficulty interpreting derivative information at infinitesimal or “fat point” objects. That is an **open alternative identified in the source**, not part of the established construction to cite as complete.
+
+**Actual design probe.** Compare the requirements for the proposed world language against \(\mathsf{TychDiffStoch}\): are the needed quantities and smooth processes interpreted; is its version of pullback positivity sufficient for the component connection operations actually used; how are nonlinear solution sets and domain exit represented; what assertion doctrine handles inequality guards; and how does a target-limited controller interact with this semantics? A negative answer to one question does not refute the category; it identifies an additional required construction.
+
+### Myers: indexed double categories of open dynamics and trajectories
+
+**Source:** David Jaz Myers, [*Double Categories of Open Dynamical Systems (Extended Abstract)*](https://arxiv.org/abs/2005.05956v2), 2021.
+
+**Actual construction.** The abstract distinguishes two kinds of morphism between open systems. **Covariant comparisons** include trajectories, steady states and periodic orbits. **Contravariant comparisons** model plugging variables of one system into parameters of another. Myers organizes systems in an **indexed double category**, indexed by their interfaces, and applies a **double Grothendieck construction** to obtain a total double category. The paper additionally constructs **covariantly representable indexed double functors** into indexed double categories of spans and relates compositional trajectory/steady-state structure to matrix-style composition.
+
+The distinction between covariant solution witnesses and contravariant wiring is a useful research interface: simply saying “components compose” loses whether a map changes a plant's inputs, compares trajectories, or transports a guarantee. The project's operational model and target-specific control restrictions still need to be supplied. The paper does not establish a generic synthesis algorithm or universal probabilistic solution theory.
+
+**Potential reuse:** define genuine interface-indexed objects and reindexing operations for world presentations; distinguish solution-space mappings from input substitution; test the meaning of the Grothendieck totalization rather than treating “one category” and “indexed family” as rival slogans. A failed physical feedback law is not repaired by the existence of this organizational structure.
+
+### Libkind and Myers: different forms of open interaction are different constructions
+
+**Source:** Sophie Libkind and David Jaz Myers, [*Towards a double operadic theory of systems*](https://arxiv.org/abs/2505.18329v2), 2025.
+
+**Actual construction.** The paper packages a collection of open systems, their interactions, and maps of systems as a **symmetric monoidal loose right module** over a **symmetric monoidal double category** of interfaces/interactions. It gives worked examples involving **open Petri nets under undirected wiring diagrams** and **deterministic Moore machines over lenses**. Its pseudofunctorial constructions distinguish **port plugging**, **variable sharing**, and **generalized Moore machines**. These are different semantic actions, even when a surface language renders them all as “connect.”
+
+**Potential reuse:** the world language should declare which kind of connection it is performing, the associated interface map, and the law that interprets it. Variable-sharing between thermal and electrical laws need not be equivalent to port-plugging a signal processor into an actuator. The paper is not a proof that every chosen physical domain or Markov extension supports all such operations with valid feedback and trajectories; those must be instantiated.
+
+### Baez and Fong: a concrete law of electrical black-box composition
+
+**Source:** John C. Baez and Brendan Fong, [*A Compositional Framework for Passive Linear Networks*](https://arxiv.org/abs/1504.05625v6), 2018.
+
+**Actual construction.** Morphisms in the source category are passive linear networks with marked input/output terminals; composition attaches those terminals. Their **black-box functor** records the external relation between terminal currents and potentials, forgetting internal circuit structure. The terminal space carries a **symplectic vector-space** structure, and the external behavior of a circuit is represented by a **Lagrangian linear relation**. Their black-boxing functor is symmetric monoidal, indeed a **hypergraph functor** in the paper's setting.
+
+This is a mathematically specific example of physical connection preserving a law, rather than a general “electrical properties are real numbers” encoding. It also shows how a component can hide internals while exporting a compositional semantic boundary. But the result concerns the specified passive **linear** network class. It does not automatically handle nonlinear temperature-dependent resistance, active switches, differential-algebraic solver selection, stochastic sensor timing, or controller authority. A transfer from passive linear networks to a coupled electrothermal model must identify and justify the added laws.
+
+### Modelica: connection equations are part of the language meaning
+
+**Source:** [*Modelica Language Specification 3.6*, chapter 9, “Connectors and Connections”](https://specification.modelica.org/maint/3.6/connectors-and-connections.html), particularly [§9.2](https://specification.modelica.org/maint/3.6/connectors-and-connections.html#generation-of-connection-equations).
+
+The connection semantics distinguishes potential-like variables and **flow** variables. Connections generate equality constraints for appropriate across variables and signed zero-sum equations for flows. This is not merely a dynamic dispatch table or copying a sampled number. Its chapters also treat restrictions and **overconstrained connections**, materially relevant to mechanical frames and other geometric ports.
+
+**Potential reuse:** the world language should have typed connection patterns that produce constraints with a declared physical interpretation. A type-compatible connection can nevertheless leave an inconsistent or underdetermined equation system. Modelica's equation generation is not, by itself, a proof that every assembled model has a unique trajectory or that a controller can execute against it.
+
+### Maillard and colleagues: computation and specification require a connecting law
+
+**Source:** Kenji Maillard, Danel Ahman, Robert Atkey, Guido Martínez, Cătălin Hriţcu, Exequiel Rivas and Éric Tanter, [*Dijkstra Monads for All*](https://mtzguido.github.io/pubs/dm4all.pdf), Proceedings of the ACM on Programming Languages 3 (ICFP), 2019.
+
+**Actual result.** Their framework treats computations with monadic side effects and specification monads. **A monad morphism from a computational monad to a specification monad gives rise to a Dijkstra monad**, enabling verification structures tailored to an effect and a chosen specification interpretation. The paper also develops specification-monad transformations, Hoare-style and predicate-transformer presentations, algebraic operations, and implementations in Coq and F-star.
+
+**Potential reuse:** specify a law connecting the execution interpretation of commands to an assertion doctrine and its sequencing/choice operations. A heat-flow process and an exception-raising program may require different effect interpretations; an expectation transformer, a sure-safety transformer and a total-correctness transformer are not interchangeable merely because each is called a “predicate transformer.” The paper does not give physical model meaning, a numerical trajectory solver, or automatically realizable control choices.
+
+### Comparison with related results already in this repository
+
+The research programme is not starting from a blank slate. The [sampled affine-flow argument](../prototype/Sampled_Affine_Flow.tex) gives a scoped sound enclosure and installation theorem for held affine dynamics and a sampled target. The [heterogeneous proof-gluing argument](../prototype/Gluing_Native_Reasoning.tex) makes one *native controller realization* the common base of distinct evidence. The [open-controller assembly result](../prototype/Open_Controller_Assembly.tex) provides conditional rely/guarantee reasoning for shared interference in a different finite fragment. The [interface-directed evidence note](interface-directed-evidence-queries.md) characterizes one demand-specific projection/enclosure rule. These four results meet different consumers. None by itself constructs a category of nonlinear coupled electrothermal laws or proves that a selected Markov semantics interprets that category.
+
+The priority for reusing the named papers is therefore **a typed bridge with obligations**, not another catalog entry:
+
+| Imported mathematical content | Proposed consumer | What still needs proof or implementation |
+| --- | --- | --- |
+| Rischel's smooth stochastic category, embedding and pullback-positive structure | Smooth-state/probabilistic foundation | Compatibility of actual world law operators, physical port constraints, feedback, trajectory assertions and executable interpretation |
+| Myers' indexed double category and trajectory maps | Interface-indexed world denotations | Meaning of the language's specific wiring and its effect on controller authority and observations |
+| Libkind–Myers interaction doctrines | Port plugging, variable sharing and open-system constructors | Correct instantiation for coupled physical/stochastic components |
+| Baez–Fong Lagrangian black-boxing | A well-scoped electrical connection fragment | Justified extension to nonlinear/dynamic thermal coupling and strategy restrictions |
+| Modelica's connector-equation discipline | Physical connection elaboration | Consistency, solution theory, partial-world residuals and eventual execution |
+| Dijkstra monads/effect observations | Interpretation of assertions against effects | Sound domain-specific modalities and effective analysis that actual synthesis consumes |
+
+This source inventory is deliberately non-quotiented: an algebraic black-boxing theorem, an open-system organization theorem, an explicit smooth stochastic construction, and a program-verification effect law solve different obligations. They become candidates for a common framework only through specified compatibility and realization maps.
+
 ## Relation to existing results and remaining choices
 
 The [sampled affine flow note](../prototype/Sampled_Affine_Flow.tex), especially “Directional proof operation” and “Positive transport for the declared target,” already gives a written whole-hold analysis and transport argument for a specific dynamical and target profile. Its disturbance law, timing, and observation assumptions are material. It is a precedent for the required connection to execution, not a claim that the nonlinear electrothermal law above is supported by that profile.
