@@ -96,6 +96,8 @@ Start with the [Semantic Synthesis Research Contract v0.4.1](contracts/Semantic_
 
 - [When does a checked controller survive a change in the native law?](prototype/README.md#revalidating-a-controller-across-a-native-law-change) The same installer consumes joint lottery containment or affine disturbance inclusion at the command entries used by the old proof. The [written proof](prototype/Native_Law_Transport.tex) states the retained context, observability and guard limits.
 
+- [Can timing and rate obligations be compiled before the controller is chosen?](research/Effective_Relative_Assembly.tex) Written assembly theorem for a bounded symbolic prefix and finite seeded recurrence through an actual qualified return. It generates obligations on open native choices, decides existence within the exact issue grammar, and identifies a limit of lawful tests over rational issues. The current held and recurrent profiles do not supply the return together.
+
 - [Can a symbolic prefix compile against an open recurrent continuation?](research/Source_Qualified_Continuation_Synthesis.tex) Written theorem: exact rational continuation demands and finite recurrent rate proofs compose through a checked original carry. A seeded calendar preserves live timing and rates by a bounded clock correction. Existing held and recurrent prototypes do not link unchanged; no shared implementation or native run is claimed.
 
 - [What can a complete native synthesizer recover through lawful source tests?](research/Lawful_Test_Converse.tex) Written converse for bounded behavior and rational commands, plus a constructive separator for exact recurrent timing and rate tests. It distinguishes native behavior from public source provenance, opaque evidence, and private law statistics.
