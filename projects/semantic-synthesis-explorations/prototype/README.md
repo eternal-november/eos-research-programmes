@@ -165,6 +165,57 @@ a negative verdict. Neither a factor invariant nor finite grammar
 exhaustion establishes fairness, physical timing, unrestricted
 distributed synthesis, or a hardware result.
 
+#### Derive local memory from a native report hierarchy
+
+`node portable.mjs compile JOB > IMAGE` now supports a scoped memory-deriving
+solver for `open-controller-assembly`. The explicit `synthesize JOB SKETCH`
+route is unchanged for a caller who wants a private-row grammar or whose
+interaction is outside the new profile. The image, `check` and `run`
+semantics are the ordinary original-law open assembly, not a game runner.
+
+This is a provisional source profile of the current finite interpreter, not a
+requirement on the general world-modeling language. The profile attaches to
+interpreted native cuts, reports, and authority; other source presentations
+would have to supply those facts through their own justified semantics.
+
+The solver derives a finite nested knowledge game from the authored plant,
+scheduler and joint report law, following the [epistemic tracking
+construction](https://doi.org/10.4230/LIPIcs.FSTTCS.2011.387). It explores
+current prescriptions, not row tables of guessed size. It emits one local
+program per actor; that program sees only its actual ordered packets and
+uses no centralized coordinator. It then passes the same emitted image to
+the original fixed-image checker and terminal-observability preflight.
+
+This is exact finite support and **sure completion**, with the following
+checked profile. Each open grant must be answered by its actor, and the
+original scheduler still selects only one native move. Terminality
+is grant-free, pending-free and with no enabled uncontrollable event.
+At each original cut, including initialization, every actor must actually
+receive the same closing label as the last report. The least-informed
+actor receives only that label. The full words above it must form a fixed
+erasure-projection hierarchy. The closing label also determines who issued
+the command (or no issue) and whether this is terminal. The compiler infers
+a candidate order from actual report alphabets and checks the whole
+supported native envelope, retaining recipient, order, pending deliveries
+and allowed alternatives. It does not invent a clock, finality report,
+event name, peer message, issue permission, initiative, or fairness.
+
+`no-policy-in-framed-hierarchy` is a complete negative for that forced
+grant/terminal profile after full analysis, without a row count or horizon
+premise. It does not rule out a controller that suppresses an offered
+grant or chooses its own early finality, a dynamic hierarchy or another
+interface. An unrecognized information structure gives
+`outside-framed-hierarchy`; unknown native law, explored state/prescription
+budget, target row capacity or failure of native certification gives
+`epistemic-open-synthesis-unresolved`. Native installability is separate
+from winning existence. There is no scalability or probabilistic claim.
+
+Use `synthesizeEpistemicOpenAssembly(job,options)` for the diagnostics
+and `node check-epistemic-open-synthesis.mjs` for structural conformance
+and portable compile/check/run. The [reduction and proof](Epistemic_Native_Synthesis.tex)
+compare static, dynamic and recurring hierarchy without assuming
+an elapsed round is observable just because a game is synchronous.
+
 #### Live revision at an actual completed cut
 
 [The handoff theorem, limits, and original-law realization](Live_Open_Assembly_Handoff.tex)

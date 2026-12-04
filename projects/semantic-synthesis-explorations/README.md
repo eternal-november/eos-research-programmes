@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When can distributed synthesis derive memory instead of guessing its size?](prototype/Epistemic_Native_Synthesis.tex) A causal embedding must preserve each actor’s actual decision view and the native grant, event and progress laws. The [executable epistemic tracker](prototype/README.md#derive-local-memory-from-a-native-report-hierarchy) applies the published knowledge-game construction to an authored static report hierarchy, emits local controllers without a memory sketch, and checks the same images on the original law.
+
 - [When can a realizable observation interface support a controller?](prototype/Causal_Observation_Interfaces.tex) The causal decoder theorem preserves actual decision-time information, authority, effects and resources under a matched native realization. A [checked passive routing compiler](prototype/README.md#passive-observation-design-for-an-authored-native-assembly) searches supplied resource-constrained options, preserves the original joint deliveries and verifies each emitted image on its selected target. Cost tradeoffs and causal non-decoding witnesses are distinct.
 
 - [When can an upper solver reuse a lower runner while peers can interleave?](prototype/Interleaved_Open_Runner_Summaries.tex) The criterion preserves authority, observations and relevant effects at open cuts. A checked quotient reduces reachable private state in the upper search; the [installer](prototype/README.md#open-runner-summaries-for-interleaved-synthesis) restores the original runner and checks the same assembled executable over all original cuts. It does not seal or collapse the lower operation.
