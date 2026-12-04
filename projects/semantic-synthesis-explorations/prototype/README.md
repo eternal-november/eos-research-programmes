@@ -742,6 +742,73 @@ The compiler derives one controller across the admitted completions and checks t
 
 The narrower family is a supplied premise, not inferred from an observed report or established by this check. This does not authorize mid-run replacement, a target change, or an unguarded installation with a different physical interface. `node check-world-parameters.mjs` checks the restricted stream, changed target and model widening, and an invalid prior image.
 
+## Connected affine laws at native cuts
+
+An experimental source kind, `connected-affine-open-assembly`, supplies
+separate exact rational component equations, typed connection constraints
+and a finite operational boundary. It is not a world-language standard
+or a requirement that all worlds be presented as algebraic equations.
+[Which variables can an open law hide?](Open_Affine_Elimination.tex)
+separates contextual sufficiency, exact projection and recoverability.
+
+The `world` has `profile: "exact-rational-boundary/v1"`, declared
+`quantities`, finite integer-register `sorts` and `cells`, `components` and
+`operations`. This profile interprets each quantity as a typed scalar in
+a fixed coordinate/unit convention, not as a physical dimension inference
+engine. A sort names a `quantity` and finite `values`. Components have
+`ports` and `latent` maps to quantities and a list of `laws`. Each law
+has `quantity`, `terms` (variable to coefficient) and a rational
+`equals`. An ordinary rational text coefficient works within its quantity;
+a cross-quantity coefficient explicitly states `{from,to,scalar}` as
+an authored linear map. No checks establish that it is physically correct.
+
+An operation names its component `instances`, and `connect` constrains
+their `[instance,port]` endpoints: `identify` uses one common value;
+`balance` imposes an oriented sum with `{at,sign}` terms, all in one
+quantity. These solve a simultaneous relation, not a directed signal loop.
+`read` and `write` bind endpoints to current and next finite cells.
+`report:{at,codes}` declares finite rational to raw-label coding.
+`disabled` lists explicit typed pre-state patterns where the operation
+is unavailable; an empty list disables nothing. `behavior` is either
+`functional` on the exposed `(writes, raw report)` tuple or explicit
+`demonic-support` of all those jointly correlated tuples. The target,
+initial relation and specification have the normal open assembly shape.
+Only existing declared recipients and delivery timing reach the actor.
+
+Intermediate coefficient values need not lie in the finite exterior.
+Latent variables are freshly scoped to that primitive interpretation.
+A persistent or shared parameter must be bound to an actual retained
+register or connection, never implicitly resampled. Two code values
+may name the same raw label; that does not merge distinct writes.
+
+Compile first projects out internal coordinates by rational elimination.
+The same complete boundary law must agree with an independent direct
+membership test: fix the boundary and solve the unprojected equations
+using integer row operations. The source law is then fed to the existing
+epistemic compiler, or to the existing sketch solver if requested. The
+original verifier and installer check the emitted image on the direct
+law. The stored image does not certify the compiler's projected table.
+
+```sh
+node portable.mjs compile JOB > IMAGE
+node portable.mjs synthesize JOB SKETCH > IMAGE
+node portable.mjs check JOB IMAGE
+node portable.mjs run JOB IMAGE
+node check-connected-affine.mjs
+```
+
+`inconsistent-affine-connection` means some non-disabled typed pre-state
+cannot satisfy the equations. `no-typed-affine-boundary` means there
+are rational solutions but no admitted finite output/report tuple.
+`underdetermined-affine-boundary` means multiple exposed outcomes were
+found under functional intent. A degree of freedom invisible at the
+entire declared boundary may remain. A math or enumeration budget gives
+`connected-affine-unresolved`, not a missing solution. The declared
+finite boundary is part of this exact law, not an enclosure of a
+continuous device. This does not establish progress between physical
+cuts, DAE or feedback well-posedness, a probability measure, or any
+hardware guarantee.
+
 ## Supplied world composition
 
 [World assembly](world.mjs) binds local reading and writing ports to explicit shared cells and interprets declared synchronous commands. Every participant reads the same pre-state; only declared local writes are applied. Conflicting writers and missing bindings stay unresolved. A command with multiple participants must declare its coupling; it is not inferred from their separate marginals. Support products and probability products use distinct interpretations. The synchronization presentation borrows from [JANI](https://www.stormchecker.org/files/BDHHJT17.pdf); this prototype is not a JANI importer.
