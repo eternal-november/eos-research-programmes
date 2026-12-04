@@ -3,6 +3,9 @@
 import {FORMAT as NETWORK,readSource,require,exact,own,meter,checked,digest} from '../guarded-causal-feedback/source.mjs';
 import {elaborateSpecification} from '../specification.mjs';
 
+import {rat} from '../interruptible-hybrid/source.mjs';
+import {readResponseClauses} from '../temporal-obligations/clauses.mjs';
+
 export const FORMAT='authorized-feedback-reconfiguration/v1';
 export {require,exact,own,meter,checked,digest};
 const dense=a=>Array.isArray(a)&&a.length===Object.keys(a).length;
@@ -25,7 +28,8 @@ export function readJob(job){
    'independently authored base network required');
  problem(dense(initial)&&initial.length>0&&initial.every(x=>exact(x,['local','registers','g','weight','layout','remaining'])&&
       own(job.layouts,x.layout)&&u(x.remaining)&&typeof x.weight==='string'),'supply each complete original initial atom');
- problem(dict(spec)&&exact(spec,['procedure','accept','score','floors',...(own(spec,'invariant')?['invariant']:[])]),
+ problem(dict(spec)&&exact(spec,['procedure','accept','score','floors',...(own(spec,'invariant')?['invariant']:[]),
+     ...(own(spec,'temporal')?['temporal']:[])]),
    'expected one authored specification with supported constraints');
  problem(dense(spec.floors)&&spec.floors.length>0,'explicit population score floors are required');
  const proc=spec.procedure, actions=native.actions;
@@ -101,6 +105,40 @@ export function readJob(job){
  const start=initial.map((a,i)=>({...law.initial[i],
    x:{...law.initial[i].x,layout:a.layout,time:0,remaining:a.remaining}}));
  const {doctrine,cutGuard}=discipline.input;
- return {job,layouts,actions,addresses,routes,menus,scale:law.scale,start,doctrine,
+ const temporal=own(spec,'temporal')?readTemporal(spec.temporal,{fields,layouts,actions,routes,network}):null;
+ return {job,layouts,actions,addresses,routes,menus,scale:law.scale,start,doctrine,temporal,
     safe:cutGuard?.holds??(()=>true),cells:names(law.cells),horizon:native.horizon};
+}
+
+const selectorFields={
+ charged:['action'],'physical-tick':['action','operation'],
+ 'physical-rewire-commit':['action','from','to'],deliver:['label']
+};
+function readTemporal(T,{fields,layouts,actions,routes,network}){
+ problem(exact(T,['coordinates','clauses'])&&dense(T.coordinates)&&new Set(T.coordinates).size===T.coordinates.length,
+   'expected the temporal clause list and an ordered clocked-coordinate projection');
+ for(const k of T.coordinates){
+   problem(typeof k==='string'&&Object.hasOwn(fields,k),'a temporal coordinate must be a declared clocked state field');
+   problem(fields[k]==='int','temporal halfspaces require integer clocked coordinates');
+ }
+ const knownReports=new Set([...routes.values()].flatMap(rs=>[...rs.values()].flatMap(r=>r.report===null?[]:[r.report])));
+ function selector(s){
+   problem(dict(s)&&typeof s.kind==='string'&&own(selectorFields,s.kind),'unknown native arrangement event sort');
+   for(const [k,v] of Object.entries(s))if(k!=='kind'){
+     problem(selectorFields[s.kind].includes(k)&&typeof v==='string','unsupported native arrangement event selector');
+     problem(k==='action'?own(actions,v):k==='operation'?own(network.commands,v):
+       k==='label'?knownReports.has(v):layouts.has(v),'unbound arrangement event selector');
+   }
+   return s;
+ }
+ return {coordinates:T.coordinates,clauses:readResponseClauses(T.clauses,T.coordinates.length,selector,problem)};
+}
+const R=x=>rat(BigInt(x));
+// The supplied digital values change at owned primitives. The only
+// interpolated coordinate allowed here is the declared physical clock;
+// this is a clocked assertion, not a bound on real motion between ticks.
+export function clockedPiece(T,before,after,atom){
+ const proj=x=>T.coordinates.map(k=>R(x[k]));
+ return {from:R(before.time),t:R(after.time),x:proj(before),
+   l:proj({...before,time:after.time}),r:proj(after),atom};
 }

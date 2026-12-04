@@ -24,6 +24,14 @@ can force one fixed arrangement action at a cut across all histories
 while still optimizing later controller choices under the exact same
 law.
 
+The same authored bounded-response doctrine as [timed races](../temporal-obligations/)
+now also applies to the original clocked motion primitives and actual ordered
+callback deliveries. The compiler carries pending duties through commit;
+its independent native checker scans the complete tape without the search
+monitor. This grants no new observations, timestamps, or decisions. The
+[consolidation audit and proof](Native_Temporal_Consolidation.tex) specifies
+the shared law, discrete-state interpretation, and limits.
+
 Run from the repository root:
 
     node projects/semantic-synthesis-explorations/prototype/authorized-reconfiguration/check.mjs

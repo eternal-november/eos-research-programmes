@@ -1,26 +1,25 @@
 // Two already-native cut/authority profiles. Synthesis uses the addressed
 // race adapter; the independent evaluator reconstructs callback delivery
 // from the unmodified original plant primitives and host declaration.
-import {source,parse,zero,cmp,show,sub,flow,observation,stable,digest,Unsupported}
+import {source,show,sub,flow,observation,stable,digest,Unsupported}
   from '../interruptible-hybrid/source.mjs';
 import {nativeInitial,issueNative,stepNative} from '../interruptible-hybrid/native.mjs';
 import {advance,entries,menu,readBoundary,exact,same,need}
   from '../timed-open-capabilities/race.mjs';
 import {PROGRAM,validateProgram} from '../stochastic-interruptible-interaction/law.mjs';
 
+import {readResponseClauses} from './clauses.mjs';
+
 export const FORMAT='timed-response-obligations/v1';
 export {PROGRAM,digest,stable};
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
-const dense=xs=>Array.isArray(xs)&&Object.keys(xs).length===xs.length;
 const own=(o,k)=>Object.hasOwn(o,k);
 const compact=x=>Object.fromEntries(Object.entries(x).filter(([,v])=>v!==undefined));
 const allowed={
   wait:['role'],finish:['role'],arm:['role','op'],cancel:['role','effect'],dispatch:['role','op'],
   guard:['from','to'],fire:['op'],commit:['op'],deliver:['label','role'],
 };
-function rules(sourceRules,j,width,host){
- need(dense(sourceRules)&&sourceRules.length>0,'supply temporal clauses');
- function selector(m){
+function raceSelector(m,j,host){
    need(object(m)&&typeof m.kind==='string'&&own(allowed,m.kind),'unknown temporal event sort');
    for(const [k,v] of Object.entries(m))if(k!=='kind'){
      need(allowed[m.kind].includes(k)&&typeof v==='string','unsupported temporal event selector');
@@ -32,22 +31,6 @@ function rules(sourceRules,j,width,host){
    }
    return m;
  }
- const result=sourceRules.map(r=>{
-   need(exact(r,['id','trigger','response','window','whilePending'])&&typeof r.id==='string'&&r.id.length>0,
-      'invalid triggered temporal clause');
-   need(dense(r.window)&&r.window.length===2,'expected physical interval [minimum,maximum]');
-   const [min,max]=r.window.map(x=>parse(x));
-   need(cmp(min,zero)>=0&&cmp(max,min)>=0,'invalid closed response window');
-   need(dense(r.whilePending),'expected qualified affine hold assertions');
-   const safe=r.whilePending.map(h=>{
-      need(exact(h,['a','b'])&&dense(h.a)&&h.a.length===width,'bad native trajectory halfspace');
-      return {a:h.a.map(x=>parse(x)),b:parse(h.b)};
-   });
-   return {id:r.id,trigger:selector(r.trigger),response:selector(r.response),min,max,safe};
- });
- need(new Set(result.map(x=>x.id)).size===result.length,'duplicate temporal clause label');
- return result;
-}
 const nativeRaw=(j,n,a)=>n.wake?issueNative(j,n.frame,a):stepNative(j,n.frame);
 function rawAtom(kind,n,e,role){
  if(kind==='deadline')return null; // Native completion is a cut, not a response event.
@@ -66,7 +49,7 @@ export function readJob(job){
  const addressed=job.profile==='addressed',ctx=addressed?readBoundary(job.native):null,j=ctx?.j??source(job.native);
  if(addressed)validateProgram(ctx,'provider',job.lower);
  else need(job.lower===null,'single-recipient target has no lower executable');
- const R=rules(job.clauses,j,j.initial[0].x.length,addressed);
+ const R=readResponseClauses(job.clauses,j.initial[0].x.length,m=>raceSelector(m,j,addressed),need);
  const h=ctx?.host,lower=job.lower;
  const choices=addressed?[...new Map([h.client.start,...Object.values(h.client.reports)].flat().map(a=>[stable(a),a])).values()]:j.actions;
  function start(){

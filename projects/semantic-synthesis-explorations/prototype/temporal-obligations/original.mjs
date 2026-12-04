@@ -1,8 +1,10 @@
 // Direct semantics: quantify over trigger occurrences in the original
 // physical tape. No generated residual, solver, tables or retained deadline
 // state is consulted. This file also drives the original authored host.
-import {add,cmp,sub,satisfies,show,counted,Budget,Unsupported} from '../interruptible-hybrid/source.mjs';
+import {show,counted,Budget,Unsupported} from '../interruptible-hybrid/source.mjs';
 import {readJob,digest,stable,PROGRAM} from './native-tape.mjs';
+import {interpretTape} from './occurrences.mjs';
+export {interpretTape} from './occurrences.mjs';
 
 export const own=(x,k)=>Object.hasOwn(x,k);
 export const need=(b,s)=>{if(!b)throw new TypeError(s);};
@@ -25,41 +27,6 @@ function verifyRows(m,p){
    'malformed emitted temporal controller');
  for(const r of p.rows)need(fields(r,'act,on')&&m.choices.some(x=>same(x,r.act))&&r.on&&
    typeof r.on==='object'&&!Array.isArray(r.on)&&Object.values(r.on).every(index),'malformed temporal instruction');
-}
-function satisfiesSelector(e,s){
- if(!e||e.kind!==s.kind)return false;
- for(const k of Object.keys(s))if(e[k]!==s[k])return false;
- return true;
-}
-const noMemo=()=>{};
-export function interpretTape(clauses,tape,complete,tick=noMemo){
- // Each positive-duration span is the original constant-velocity segment up
- // to its left limit. Between its l and r the event is instantaneous.
- let trigger=0;const pending=[];
- for(let i=0;i<tape.length;i++){
-   const b=tape[i],start=b.t;if(b.atom===null)continue;
-   ++trigger;
-   for(const r of clauses){
-     tick();if(!satisfiesSelector(b.atom,r.trigger))continue;
-     const ob={rule:r.id,trigger,since:show(start)};
-     const bad=(reason,at,cut)=>({status:'bad-prefix',witness:{...ob,reason,at:show(at),cut}});
-     if(!satisfies(r.safe,b.r))return bad('unsafe-after-trigger',start,'after-primitive');
-     let response=false;
-     for(let j=i+1;j<tape.length;j++){
-       tick();const a=tape[j],age=sub(a.t,start);
-       if(cmp(age,r.max)>0)return bad('response-window-closed',add(start,r.max),'past-closed-deadline');
-       // An affine halfspace is convex. This directly checks the native
-       // left limit, not only the post-reset states at observable invocations.
-       if(!satisfies(r.safe,a.x)||!satisfies(r.safe,a.l))return bad('unsafe-before-response',a.t,'flow-through-left-limit');
-       if(cmp(age,r.min)>=0&&satisfiesSelector(a.atom,r.response)){response=true;break;}
-       if(!satisfies(r.safe,a.r))return bad('unsafe-before-response',a.t,'after-primitive');
-     }
-     if(!response)pending.push(ob);
-   }
- }
- if(complete&&pending.length)return {status:'bad-prefix',witness:{...pending[0],
-    reason:'settled-with-undischarged-obligation',at:show(tape.at(-1).t),cut:'termination'}};
- return {status:pending.length?'pending':complete?'satisfied':'clear-prefix',pending};
 }
 function follow(m,p,n,pc){
  const instr=p.rows[pc],a=n.wake==='client'?instr.act:null;
