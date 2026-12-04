@@ -1,0 +1,245 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newcommand{\bad}{\mathsf{bad}}
+\newcommand{\step}{\mathsf{prog}}
+\newcommand{\loc}{\mathsf{view}}
+\title{Temporal obligations at native cuts\\Finite physical traces, gluing, and causal realization}
+\author{Semantic Synthesis Explorations}
+\date{4 December 2026}
+\begin{document}
+\maketitle
+
+\paragraph{Scope.}
+A supplied native target has physical time, instantaneous events in a declared
+causal order, quantitative flows between them, and restricted controller
+invocations. The author's temporal requirements constrain the original execution,
+not only the samples at which the controller can act. This note treats finite
+conjunctions of bounded triggered responses with safety during the pending
+interval. Response windows are closed, each trigger occurrence has its own
+obligation, and a single eligible response may discharge several occurrences.
+Consumable acknowledgments, unbounded eventuality, chance objectives, and
+dense-time signals without qualified interval laws are not part of the executable
+fragment. The sole specification conjoins these clauses with the supplied native
+settlement and invariants. Temporal fields are a provisional presentation, not
+a dependent language or a finalized kernel.
+
+\section{Physical sections, including instantaneous phases}
+A well-formed native trace carries the physical trajectory and every material
+primitive whether or not its occurrence is a delivery. A cut is the end of a
+flow segment or the germ after a specified prefix of the events at a physical
+time. Cuts with the same time need not be the same cut. A piece from cut $u$ to
+cut $v$ consists of a continuous segment from the post-state at $u$ through the
+left limit at $v$, followed by zero or one event at $v$. Zero-length time may
+separate distinct pieces with events. Subdivision at an interior flow point adds
+no event and provides no clock read. A section contains the events after its
+left cut, including the event at its right cut when present.
+
+Adjacent sections glue given compatible complete boundary germs; matching
+physical values alone need not suffice if the native state includes modes,
+elapsed dwell, pending actions or timers, a packet queue, or target sequencing.
+Equality is up to inserting or removing empty subdivisions of the \emph{same
+continuous flow}. The actual terminal marker, when there is one, is a separate
+closing operation; it is not an event allowed to satisfy a clause unless the
+source expressly refers to another native occurrence (such as a finish command).
+Ending a proof chunk does not shorten the native execution.
+
+A clause $r=(T_r,R_r,[\ell_r,u_r],H_r)$ consists of predicates on typed native
+events, $0\leq\ell_r\leq u_r<\infty$, and a constraint on the physical state.
+For each occurrence $i$ matching $T_r$ at time $t_i$, let $j$ be the first
+later occurrence matching $R_r$ with $\ell_r\leq t_j-t_i\leq u_r$, if there is
+one. Safety $H_r$ holds from after $i$ through the left limit at $j$, including
+all intervening instantaneous post-states. It is not imposed by this occurrence
+on the post-state of the response itself. A response may match an earlier
+event at the same time but not its own trigger. If no $j$ has yet occurred,
+the pending prefix must still satisfy $H_r$, and the physical time may not
+advance strictly beyond $t_i+u_r$. True terminal closure requires every
+obligation discharged even if its deadline would have been after termination.
+A window is inclusive across all actual phases at its deadline; no extra
+timeout action or wake is implied.
+
+\section{Residual transport and gluing}
+The residual has pending identities $(r,i)$ and their trigger, entry and
+expiry times, an event index for ensuing identities, and an absorbing failure
+state. When extending a cut:
+\begin{enumerate}
+\item Reject if an old obligation is past its deadline or the intervening
+flow is unsafe. Remove any old obligation the new primitive discharges.
+For every survivor also test safety immediately after that primitive.
+\item Create obligations for new triggers at the post-primitive state and
+test their safety there. Keep survivors' original times. A flow-only proof
+cut introduces no trigger, response, or event index.
+\item Accept actual terminal closure only for a non-failed empty residual.
+Do not close at a chunk boundary, callback, or lack of a report.
+\end{enumerate}
+A displayed reason may be one of several witnesses, not the earliest
+physical violation. Diagnostics are not part of the absorbing failure
+semantics. A prefix with outstanding duties is pending, not yet violated or
+satisfied. An open prefix with no current duty can still acquire one.
+These are not the unrestricted good-prefix verdicts of infinite-trace logic.
+
+\begin{theorem}[Residual factorization and physical cut transport]
+Fix the physical section semantics and the clauses above. Starting from the
+true initial residual, the update is exact for the direct occurrence
+interpretation on each finite prefix and at terminal closure. On compatible
+sections $s:u\to v$ and $t:v\to w$,
+\[
+       \step_{t\circ s}=\step_t\circ\step_s,\qquad \step_{1_u}=1.
+\]
+Deleting an empty subdivision of the same flow preserves the residual up to
+the absorbing failure equivalence. If two cuts have the same continuation
+interface and residual, extensions by a common physical continuation have
+the same verdict. Controller observation equality alone does not suffice.
+\end{theorem}
+\begin{proof}
+Maintain the invariant that each encountered trigger has either been
+discharged by its first eligible later occurrence, is indexed with the
+original bounds and a safe pending past, or the prefix is invalid. Extending
+the flow cannot provide the absent response and preserves safety exactly
+when the old pending obligation holds through the left limit. A later
+matching event within the window discharges precisely the eligible old
+duties. Survivors continue through its post-state and the new triggers
+begin only there. This is the direct occurrence semantics by induction on
+the native causal order. The closing condition adds the stated finite
+termination requirement. Subdivision conjoins safety over the two pieces,
+which is equivalent to safety over their union. The internal proof cut does
+not remove a duty or alter its bounds, so crossing a deadline has the same
+absorbing result with or without subdivision. Iterating the update gives
+concatenation and the empty section identity.
+\end{proof}
+
+In the implementation the native flow between primitive cuts has constant
+velocity. A closed halfspace margin is affine along it, so its two
+endpoints (including the original left limit) suffice. This is not an
+interpolation test between callback post-states enclosing hidden resets,
+nor a dense-time certificate for general affine or nonlinear dynamics.
+For richer flow laws, an authorized whole-interval bound may give sound
+positive evidence; failure to prove a bound from an enclosure does not
+prove native impossibility.
+
+\paragraph{Categorical content and simpler baseline.}
+Take the category of native cuts and physical sections under concatenation
+with the stated subdivision quotient. The theorem gives a covariant
+action on residual fibers. The Grothendieck construction is a discrete
+opfibration over this category: a section from $(u,q)$ has a unique lift
+ending at $(v,\step_s(q))$. The lifted trace restricts by retaining the
+computed residual germ, and matching native and residual germs glue
+uniquely. This is not a claim that bare temporal satisfaction is a
+subsheaf of native traces. Treating each section as obligation-free on
+entry and terminal on exit is not restriction- or glue-correct.
+Even weakening the tests to count all windows fully \emph{inside} a
+section can make each short piece pass while their concatenation misses
+a full window spanning the cut.
+
+Schultz--Spivak's restriction/translation distinction and
+Schultz--Spivak--Vasilakopoulou's cut covers and historical-context
+obstruction motivate the boundary~\cite{ttt,sheaves}. Their interval
+sheaves glue over equal endpoint germs; here phases enrich the germ at
+a physical instant, not a claim that zero-duration native microsteps
+are ordinary identity arrows on their site. Their safety-contract
+discussion explains why gluing on \emph{bare validity} can be the wrong
+axiom. The effective construction is a timed obligation monitor. It
+requires no topos inference engine. Timed progression and finite-prefix
+verdicts have direct precedents~\cite{thati,bauer}; what is reused is
+that algorithmic pattern, with native microsteps, separate authority
+and whole-flow evidence under original-law replay. No arbitrary TTT
+user language or temporal-logic compiler is derived from those works.
+
+\begin{proposition}[What cannot be erased]
+Response-window memory cannot in general be replaced by a pending bit,
+by only the next deadline, or by simultaneous-event coalescing. Over
+locally finite timed event streams the fragment has infinitely many
+distinct continuation languages at a fixed cut.
+\end{proposition}
+\begin{proof}
+Use a single unconstrained safety clause with punctual window $[d,d]$,
+$d>0$. Trigger at any finite set of different times in $(c-d,c]$. The
+cut $c$ needs responses at the different translated times, all after $c$.
+For distinct sets, choose the continuation with exactly the response
+times of one set that lacks a time in the other. It satisfies the first
+prefix and fails the other. Two sets can have the same earliest deadline.
+A zero-window trigger followed by a response at the same time succeeds,
+while reversing the two events does not. These are abstract continuations;
+a native system may restrict them enough to permit a coarser quotient.
+For a single zero-minimum clause with reusable responses and a common
+safety predicate, the oldest deadline and active bit \emph{do} suffice
+for the Boolean verdict: an eligible response clears all old duties,
+and a deadline fails first at the oldest. This need not preserve audit
+identities. We do not assert a clock-register lower bound for arbitrary
+timed machines.
+\end{proof}
+
+\section{Synthesis under the original observation interface}
+An interaction has grants, adverse transitions and addressed deliveries.
+Pair its internal states with the residual. At an invocation the knowledge
+state retains all compatible $(n,q)$; it is not a single monitor state
+obtained by pretending hidden events were observed. Candidate actions
+must be legal for all fibers. Take every silent native primitive until
+the next actual invocation or terminal, and group surviving states by
+the original target view $\loc$, not by deadlines, microstep positions,
+reset values or unauthorized exact time. Any bad native outcome rejects
+that candidate. The independent original-law verifier traverses the same
+emitted program on original support and uses the occurrence interpretation,
+not the generated residual. The original reference host dispatches an
+image only after this check.
+
+\begin{corollary}[Exact support and one-way transport]
+For the supported finite-branching bounded-time profiles, the product
+sure-reachability game has the same winning causal controllers as
+the direct original specification once analysis closes. A merely
+conservative interpretation can transport checked positives but does
+not reflect negative existence results.
+\end{corollary}
+\begin{proof}
+The lifting is unique over every native trace, and introduces no grant or
+observation. Thus a policy from either semantics induces the same native
+choices for identical observable histories. Adverse primitives remain
+adverse, and terminal goodness corresponds by the theorem. Silent closure
+keeps universal quantification over hidden paths. Apply the knowledge
+game's sure-reachability fixed point~\cite{knowledge}. The rational native
+profiles have finite dwell and action supports, positive timer and
+command durations, and strictly decreasing rank on zero-dwell guards.
+Each positive dwell spends at least the smallest positive dwell since
+a mode entry; zero-dwell chains can only be reenabled by a positive
+dwell or a native commit. Packet emission requires an actual guard,
+commit or timer event. Wait does not create an extra grant. These imply a
+finite bound on native event count under the physical horizon and hence
+finite total branching, not an artificially chosen count of command
+rounds. Computational limits are checked separately. Conservative
+interpretation can add harmful outcomes or merge views with no native
+mate; absence of an abstract strategy then has no native-negative lift.
+\end{proof}
+
+A new native host can supply the same semantic boundary without exposing
+the same callbacks. Transport of a specific proof requires all selected
+events and flows in the qualified trace interpretation, including the
+order of same-time events and original continuous left limits. Transport
+of achievable controllers additionally requires preservation of observation
+history and actuator grants (and the adverse or stochastic law, if
+applicable). A pure subdivision neither changes those laws nor expands
+the set of controllers. A simpler original interpreter that keeps full
+event histories and tries causal policy trees suffices on small bounded
+support. It is independent of the residual and included as a comparator;
+the result is a cut discipline and an implementation of it, not a claim
+of asymptotic improvement or a required synthesis IR.
+
+\begin{thebibliography}{9}
+\bibitem{ttt} P. Schultz and D. I. Spivak, \emph{Temporal Type Theory},
+especially \S1.2 and Ch.~3,
+\url{https://arxiv.org/abs/1710.10258}.
+\bibitem{sheaves} P. Schultz, D. I. Spivak, C. Vasilakopoulou,
+\emph{Dynamical Systems and Sheaves}, \S3.2, \S4.5 (particularly n.~8),
+\url{https://arxiv.org/abs/1609.08086}.
+\bibitem{thati} P. Thati and G. Ro\c{s}u,
+\emph{Monitoring Algorithms for Metric Temporal Logic Specifications},
+\url{https://fsl.cs.illinois.edu/publications/thati-rosu-2005-rv.pdf}.
+\bibitem{bauer} A. Bauer, M. Leucker, and C. Schallhart,
+\emph{Runtime Verification for LTL and TLTL},
+\url{https://openresearch-repository.anu.edu.au/items/6fdb8d50-57cd-4882-bdf8-2b290465442f}.
+\bibitem{knowledge} K. Chatterjee, L. Doyen, T. A. Henzinger,
+and J.-F. Raskin, \emph{Algorithms for Omega-Regular Games with Imperfect Information},
+\url{https://lmcs.episciences.org/1094}.
+\end{thebibliography}
+\end{document}

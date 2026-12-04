@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Temporal obligations at native cuts](prototype/temporal-obligations/README.md): generate pending physical-time duties for synthesis, then check the emitted controller against the authored requirements on original execution traces.
+
 - [Fixed connected continuous laws](prototype/connected-continuous-laws/README.md): derive timed plant dynamics and delivered reports from open component laws and fixed wiring, then check the emitted controller against an independently reconstructed original law.
 
 - [Stochastic service rates in physical time](prototype/stochastic-recurring-maintenance/README.md): sure safety and almost-sure service floors for indefinite controllers, checked against the original timed law.
