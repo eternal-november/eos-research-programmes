@@ -213,6 +213,73 @@ Run `node check-live-open-assembly.mjs` for the structural live cut,
 inherited-report and native-debt test, plus preserved-old-program,
 authority, freshness and observable-completion refusals.
 
+## Held affine lotteries: one executable, two kinds of reasoning
+
+The [gluing theorem and score proof](Gluing_Native_Reasoning.tex) separate
+joining witness fibers over a native execution from projecting two
+successful searches onto the same command label. The
+[held-stochastic compiler/checker](held-stochastic.mjs) derives both
+sure inter-cut safety and a lower bound on stochastic service for one
+emitted deterministic program.
+
+An exact-format `held-affine-lotteries` job has `kind`, `world`,
+`specification`, `target`, and `initial`. The world includes:
+
+* `authority: "lottery-after-command-then-adversarial-hold"`: after the
+  issued command, the full-state environment chooses a whole lottery,
+  then chance realizes one row, then the environment may condition the
+  duration and disturbance on that row. No new decision occurs during
+  the held primitive.
+* `plant` (closed finite weighted component laws), `menus` (allowed
+  native primitive lotteries per command), and `branchModes`
+  (native primitive and raw label to affine mode). Raw names and mode
+  selection do not become observations.
+* `flow` (the existing sampled affine declaration). The target
+  provides command `ports`, zero-delay authored `delivered` rules,
+  and the `flowInterface` with mode-specific windows and declared
+  quantizer axes.
+
+The source has authored `procedure`, sure discrete `accept` and
+optional `invariant`, continuous halfspaces `flowSafety` and
+`flowGoal`, a Boolean finite-state `service` expression, and one
+rational probability floor per scenario. Sure safety covers each
+whole hold; the probabilistic service event is `service` and
+`flowGoal` at the end. Each initial atom `{x,cell,g,w}` gives joint
+finite state and continuous cell, scenario, and positive decimal-string
+mass. The same controller must meet each floor without seeing the
+scenario index.
+
+```
+node portable.mjs compile JOB > IMAGE
+node portable.mjs accept JOB PROPOSAL > IMAGE
+node portable.mjs check JOB IMAGE
+node portable.mjs run JOB IMAGE
+node check-held-stochastic.mjs --portable
+```
+
+The driver reports `{report,sample,elapsed}` together at the one
+declared completed cut: finite delivered label (or null), reported
+coordinate cell indices, and rational-string duration. The executable
+branches on the joint label and sample, never on elapsed, phase,
+hidden state or the selected lottery. The guard filters supported
+report/window pairs against the actual prefix; it does not
+authenticate the device, enforce a time window retroactively, or
+validate a sample exactly at a particular instant within its window.
+
+Each checked image is bound to the original parsed job and its exact
+image digest (portable mode also binds job bytes). The acceptance
+path re-derives whole-hold enclosures separately from candidate
+search, verifies the native-addressed image, and checks the
+weighted value for those same cut decisions. An exact rational lower
+value on the outer cover is not an exact native optimum.
+`no-certified-held-stochastic-image` reports only the checked
+enumerator and conservative covers, with blocked obligations for
+unavailable bounds. It is not native unrealizability. The
+[structural checks](check-held-stochastic.mjs) distinguish a blocked
+interior from its endpoints, changed joint assignments with unchanged
+marginals, and a missing causal observation or unsupported timing
+pair from a lawful execution. No planner win or hardware test.
+
 ## Unbounded counter safety
 
 The portable profile with `kind: "presburger-counter-safety"` uses a finite
