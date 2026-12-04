@@ -16,6 +16,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When can different solvers justify the same native program?](prototype/Gluing_Native_Reasoning.tex) The gluing criterion is exact on mutually compatible realizations, not on a shared command label or two independent proofs. The [held affine lottery checker](prototype/README.md#held-affine-lotteries-one-executable-two-kinds-of-reasoning) replays one emitted program for whole-hold safety and a stochastic service floor, retaining the shared native branch binding. The conservative proof does not reflect native unrealizability.
+
 - [When can a running assembly change controllers without losing outstanding work?](prototype/Live_Open_Assembly_Handoff.tex) The theorem separates effect and obligation transport from observation-local migration, with a compatibility obstruction. The [checked live installer](prototype/README.md#live-revision-at-an-actual-completed-cut) preserves the actual frontier and pending reports under the original exact finite law at a capability-qualified cut. No distributed update protocol or guarantee of reaching a cut.
 
 - [How can proof scopes and private decisions compose?](prototype/Open_Assembly_Reasoning.tex) The fixed-image checker can replay synthesized projection invariants and distinguish a failed proof format from a concrete run. Separately, the open-assembly synthesizer fills a finite sketch of local decisions and submits the resulting tuple to the unchanged native verifier and installer. Neither result claims broader distributed-synthesis decidability or scalability.
