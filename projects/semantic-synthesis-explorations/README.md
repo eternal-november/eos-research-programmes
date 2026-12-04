@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Qualified open views](prototype/qualified-open-views/README.md): recover a timed joint law when feasible views determine it uniquely, or retain checked ambiguity instead of inventing dependence.
+
 - [Persistent law alternatives and indefinite physical rates](prototype/persistent-law-temporal-rates/README.md): one controller independently checked for duties and physical-time rates under every admitted fixed law.
 
 - [Checked temporal report-origin elaboration](prototype/temporal-report-elaboration/README.md): infer a temporal report selector from declared native source and recipient only when its delivered label preserves that origin.
