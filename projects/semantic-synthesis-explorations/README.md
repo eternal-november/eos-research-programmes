@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Which variables can an open law hide?](prototype/Open_Affine_Elimination.tex) Relative join and elimination preserve a lawful boundary only for declared continuations; a separate rank criterion identifies which affine quantities are recoverable. The [connected affine compiler](prototype/README.md#connected-affine-laws-at-native-cuts) derives a joint native report and write law from separate typed equations, compares it to direct original-equation feasibility and checks the same executable against that direct law.
+
 - [When can distributed synthesis derive memory instead of guessing its size?](prototype/Epistemic_Native_Synthesis.tex) A causal embedding must preserve each actor’s actual decision view and the native grant, event and progress laws. The [executable epistemic tracker](prototype/README.md#derive-local-memory-from-a-native-report-hierarchy) applies the published knowledge-game construction to an authored static report hierarchy, emits local controllers without a memory sketch, and checks the same images on the original law.
 
 - [When can a realizable observation interface support a controller?](prototype/Causal_Observation_Interfaces.tex) The causal decoder theorem preserves actual decision-time information, authority, effects and resources under a matched native realization. A [checked passive routing compiler](prototype/README.md#passive-observation-design-for-an-authored-native-assembly) searches supplied resource-constrained options, preserves the original joint deliveries and verifies each emitted image on its selected target. Cost tradeoffs and causal non-decoding witnesses are distinct.
