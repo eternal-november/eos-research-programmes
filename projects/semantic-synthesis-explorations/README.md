@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Compile-time evidence versus native diagnostics](prototype/evidence-placement/README.md): derive which law facts a continuation needs and when a native timed diagnostic can safely supply enough information instead.
+
 - [Authorized reconfiguration and execution](prototype/authorized-reconfiguration/README.md): derive paid arrangement changes from one open world and jointly synthesize layout and execution decisions, retaining native state and pending reports.
 
 - [Guarded causal feedback](prototype/guarded-causal-feedback/README.md): derive the closed finite law through initialized delay registers while preserving joint chance and native observation authority.
