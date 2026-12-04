@@ -22,7 +22,7 @@ Start with the [Semantic Synthesis Research Contract v0.4.1](contracts/Semantic_
 
 - [Verified ordered temporal tapes](prototype/verified-temporal-tapes/README.md): a Lean-checked bounded-response checker and fail-closed dispatch mode for the existing original timed and reconfiguration paths.
 
-- [Rebindable controller factors](prototype/rebindable-controller-factors/README.md): retain a lower logical controller graph across driver and environment changes while rechecking it and resynthesizing the quantitative upper factor.
+- [Rebindable controller factors](prototype/rebindable-controller-factors/README.md): retain a lower logical controller graph across driver and environment changes while rechecking it and resynthesizing the quantitative upper factor. [Where does that reuse stop?](research/Original_Timed_Target_Separation.tex) Written all-route proof: the existing direct and timer targets both meet the nominal mission, but their true commit and finish times are forced and differ. Lawful deadline, exposure and response-window demands distinguish them; one failed adapter does not imply general no-controller.
 
 - [Dynamic epistemic assembly](prototype/dynamic-epistemic-assembly/README.md): derive separate native controllers when the information hierarchy can change without an added rank signal.
 
