@@ -12,7 +12,7 @@ const json=x=>JSON.stringify(x);
 const fail=(reason,more={})=>({status:'open-assembly-rejected',reason,...more});
 const budget=reason=>Object.assign(new Error(reason),{budget:true});
 
-function prepare(job,image){
+function prepare(job,image,resolve){
  need(exact(job,['kind','worldDescription','initial','target','specification'])&&
    job.kind==='open-controller-assembly','expected an authored open assembly');
  const w=job.worldDescription;
@@ -85,14 +85,19 @@ function prepare(job,image){
    need(exact(p,['start','rows'])&&Array.isArray(p.rows)&&p.rows.length>0&&p.rows.length<=4096&&
      nat(p.start)&&p.start<p.rows.length,'invalid local controller');
    const idx=n=>nat(n)&&n<p.rows.length;
-   return {start:p.start,rows:p.rows.map(r=>{
+   return {start:p.start,rows:p.rows.map((r,row)=>{
      need(exact(r,['command','after','on','final'])&&record(r.on)&&typeof r.final==='boolean'&&
        (r.command===null||ports.get(id).has(r.command))&&
        (r.command===null?r.after===null:idx(r.after)),'invalid command, capability or issue transition');
      need(!r.final||r.command===null,'final node cannot issue a command');
      const on=new Map(Object.entries(r.on));
      for(const next of on.values())need(idx(next)&&(!r.final||p.rows[next]?.final===true),'invalid local report branch or reactivated final node');
-     return {...r,on};
+     if(!resolve)return {...r,on};
+     // Internal demand interface for typed local holes. The concrete
+     // checker never calls a resolver. Hole keys are exclusively local.
+     return {final:r.final,get command(){return resolve(id,row,null).command;},
+       get after(){return resolve(id,row,null).after;},
+       on:{get(label){return resolve(id,row,label);}}};
    })};
  });
  const s=job.specification;
@@ -163,12 +168,12 @@ function prepare(job,image){
    }
    return {edges};
  };
- return {job,ids,ports,programs,protocol,initial,key,terminal,moves,step,deliver,vector,
+ return {job,ids,ports,programs,protocol,initial,key,terminal,moves,step,deliver,vector,pendingBatches:delivery,maxDelay,
    invariant:logic.input.cutGuard.holds,accept:logic.input.doctrine.done,completion:s.completion};
 }
 
-function explore(job,image,{maxStates=100000}={}){
- const m=prepare(job,image),states=[],byKey=new Map(),roots=[],parents=[];
+function explore(job,image,{maxStates=100000}={},resolve){
+ const m=prepare(job,image,resolve),states=[],byKey=new Map(),roots=[],parents=[];
  need(nat(maxStates)&&maxStates>0,'positive exploration budget required');
  function add(c,parent){
    const k=m.key(c);if(byKey.has(k))return byKey.get(k);
@@ -351,4 +356,12 @@ function installOpenAssembly(job,image,options){
  }
  return {status:'ready',check:proof.result,observability,current,initialize,begin,receive};
 }
-export {checkOpenAssembly,installOpenAssembly};
+// Analysis views share the authored-law interpreter, not an acceptance
+// receipt. Concrete check/install still run without a policy resolver.
+function openAssemblyProofModel(job,image){
+ return prepare(structuredClone(job),structuredClone(image));
+}
+function replayOpenAssemblyChoices(job,template,resolve,options){
+ return explore(job,template,options,resolve).result;
+}
+export {checkOpenAssembly,installOpenAssembly,openAssemblyProofModel,replayOpenAssemblyChoices};

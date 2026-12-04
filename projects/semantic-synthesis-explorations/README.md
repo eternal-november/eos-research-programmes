@@ -16,6 +16,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [How can proof scopes and private decisions compose?](prototype/Open_Assembly_Reasoning.tex) The fixed-image checker can replay synthesized projection invariants and distinguish a failed proof format from a concrete run. Separately, the open-assembly synthesizer fills a finite sketch of local decisions and submits the resulting tuple to the unchanged native verifier and installer. Neither result claims broader distributed-synthesis decidability or scalability.
+
 - [When do checked local controllers remain correct under shared interference?](prototype/README.md#open-controller-assemblies-with-shared-effects) The [composition argument](prototype/Open_Controller_Assembly.tex) states rely, authority and causal-report premises. A separate original-law checker accepts or refutes fixed assemblies with private controller memories, shared component state, delayed reports and uncontrollable events. It does not yet perform joint synthesis or reuse local certificates.
 
 - [When can a finite report-driven controller keep unbounded counters safe?](prototype/README.md#unbounded-counter-safety) Derive a finite executable or a checked obstruction from exact Presburger laws, upward bad states, downward enabledness, and report-preserving simulation. The [proof](prototype/Unbounded_Counter_Safety.tex) separates unbounded safety from timing, liveness, and solver limits.
