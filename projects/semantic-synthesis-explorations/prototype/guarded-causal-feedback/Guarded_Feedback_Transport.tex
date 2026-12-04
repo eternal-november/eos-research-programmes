@@ -1,0 +1,249 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newcommand{\Dist}{\mathsf{Dist}}
+\title{Closing directed feedback through supplied memory\\A finite causal realization and transport law}
+\author{Semantic Synthesis Explorations}
+\date{4 December 2026}
+\begin{document}
+\maketitle
+
+\paragraph{Scope.}
+The world supplies separate finite typed component laws, ownership of
+state and registers, directed wires, a joint initialization, and a
+qualified rule for the native clock and shared uncertainty. The target
+supplies grants and report delivery. There is one authored specification,
+with both fixed procedure and controller choices. The question here is
+whether the world description determines \emph{causal execution} after
+feedback is closed. It is not a problem of solving simultaneous
+constitutive constraints, discovering a world, scheduling asynchronous
+components, or supplying a feedback controller as a world premise.
+The implemented clock advances once per completed authorized command,
+not once per compiler internal edge nor by a wall-clock bound.
+
+\section{Open laws and the point of the cut}
+Finite typed inputs and outputs are different roles, even when their
+carriers are the same. Component $i$ has owned state $S_i$, input ports
+$U_i$, output ports $Y_i$, total current readout equations, and next-state
+equations. A readout may depend on specified current inputs; all state
+reads mean the old state. A wire names one producer for every input and
+may copy the \emph{same} signal to several inputs. A register $j$ has
+carrier $D_j$, one typed next-value source and its own stored value
+$d_{j,t}$. Its output at round $t$ is $d_{j,t}$, not the value about to
+be written. Equations have no implicit default memory value. The
+initial joint distribution on
+\[
+               X=\prod_i S_i\times\prod_j D_j
+\]
+is supplied; its projections cannot in general be recombined as a product.
+Registers and local states install simultaneously after readout.
+
+Let $a_t$ be the actual authorized command at round $t$. Current external
+inputs are functions of $a_t$ only at its explicitly wired ports. A fresh
+joint atom $e_t$ is drawn under the supplied law at the position between
+command selection and current readout evaluation. The implementation uses
+one fixed law $\lambda$ across rounds, with independent repetitions, but
+coordinates within a draw can be arbitrarily coupled. Dependence across
+rounds is retained through stored state and registers. The construction
+also applies when a joint atom law $\lambda_{x,a}$ is supplied over the
+same sampling boundary; that extension is not used to add a hidden
+conditional sampling language to the prototype.
+
+The current dependency graph has vertices the individual readout ports.
+It contains an arrow $p\to q$ when $q$ reads $p$ through a current wire.
+There is no current arrow through a register read: that value is
+already in $x$. Use the conservative graph of the stated syntactic
+dependencies; a dependency in an unreachable conditional branch may
+be included. Requiring acyclicity of that graph allows many cyclic
+\emph{component} networks whose cycles all cross stored communication,
+and also allows a bidirectional component diagram with no readout cycle.
+It is not a completeness criterion for instantaneous algebraic equations.
+Each output is a distinct law, and graph reduction must not introduce
+or erase dependencies silently.
+
+\section{Guarded assembly and invariant transport}
+\begin{theorem}[Guarded assembly, including stage order]
+Assume well-sorted single producers, a total jointly sampled current
+law, a declared simultaneous update discipline and initial joint state,
+and an acyclic current-readout graph after cutting registers.
+For each $(x,a,e)$ there is a unique realization of all current readouts
+and one joint pair $(x',b)$ of next state and raw observation. Its
+pushforward under $\lambda_{x,a}$ is a normalized exact kernel
+$X\times A\to\Dist(X\times B)$. Any topological evaluation order gives
+the same kernel. Closing register blocks in any order, and rebracketing
+open component assemblies for which current dependencies remain
+qualified, gives the same kernel up to the canonical product-coordinate
+bijections, provided each original register and its stored initialization,
+each named joint draw, and the original boundary ports survive.
+\end{theorem}
+\begin{proof}
+Before the current evaluation, every old local state, old register,
+command input and selected coordinate of $e$ is a fixed value. Induct
+along any topological order. Each current equation has all its
+dependencies already uniquely set; hence its output is the one
+specified by the local function. Induction also proves that any solution
+agrees with those computed values, including values in a different
+topological order. Evaluating the next-state and storage right-hand
+sides in this common environment and applying their nonconflicting writes
+gives one $x'$. The same environment gives $b$. The finite
+pushforward sums all atoms grouped by that same pair and retains total
+mass one. No sampling or application of a next-state equation takes
+place merely because the evaluator visits a node.
+
+A subassembly may be substituted once its current readout map is
+interpreted relative to its interface variables and the \emph{same}
+conditional source atoms. Expression substitution simply eliminates
+variables of the same acyclic deterministic equation system; any
+well-formed staged elimination satisfies that system. Closing a block
+of guarded feedback equations adjoins its old register coordinates and
+commits their values from the joint realization, so adjoining two
+blocks in either order changes only product bracketing. Retain the
+whole joint initial law across block boundaries (rather than collecting
+independent initializations for the blocks). Finite pushforward and
+permutation of coordinates preserve the resulting weighted rows. This
+does not authorize marginalizing a shared atom while an unassembled
+consumer still has to read it.
+\end{proof}
+
+\paragraph{Categorical scope.}
+Open deterministic interpretations \emph{conditioned on their shared
+source context} have typed input/output wiring by substitution and
+parallel products. The guarded operation is composition with a pointed
+unit-delay register $(d,u)\mapsto(u,d)$ and hiding of the joined signal
+after its last consumer, not an arbitrary trace of stochastic maps.
+For a fully elaborated interface, the normalized output/state law is a
+finite Markov kernel. Its value is a pushforward of the total guarded
+realization, not a feedback obtained by normalizing a relation over
+cyclic kernels. Copying a value is deterministic diagonal copying
+conditional on the \emph{same} law occurrence. The construction is a
+local interpretation of admissible directed diagrams with a
+conditional vanishing/rebracketing law, not an assertion that arbitrary
+finite Markov kernels form a traced monoidal category. Closing a swap
+through an actual register yields a delay with its stored initial
+output, not an instantaneous identity.
+
+Libkind--Myers' open $F$-Moore machines and lens-based directed wiring
+(\S7.3 and Example 8.3), as distinct from their undirected
+variable-sharing and port-plugging doctrines, delimit the relevant
+interface~\cite{libkind}. Niu--Spivak's dependent lenses distinguish
+readout from update and reuse the product state in parallel
+composition~\cite{polynomial}; no direction-dependent interface is
+needed for this finite fixed-port construction. Input-dependent
+current readout makes the port dependency qualification material,
+as in D'Angelo--Libkind~\cite{instant}. The effective specific rule is
+the synchronous register/causality rule familiar from initialized
+\texttt{pre} in Lustre~\cite{lustre}. Guarded trace accounts motivate
+making scope explicit~\cite{guard}, and none of these citations
+supplies the controller views, initial joint state, or dependence law
+required here.
+
+\begin{theorem}[Same executable, original control interface]
+Equip the two executions of a guarded realization with the same native
+grant rules, readout/delivery law, and initial population. A controller
+restricted to delivered histories induces the same distribution of all
+finite original cut histories and delivered events in the direct and
+assembled processes, for the same executable image and command decoding.
+Consequently safety at original cuts, terminal acceptance on every
+positive support branch, and exact expected scores for each authored
+population transport in both directions. In a conservative projected
+implementation, validity requires a separately checked positive
+transport; a negative conclusion does not follow from analysis failure.
+\end{theorem}
+\begin{proof}
+Augment $X$ by the target's pending delivery queue and the source
+procedure/control state. Condition on an original history and a
+permitted policy choice. The one-round result is exactly the previous
+theorem's \emph{joint} next-state/raw-observation law. Composing it with
+the same queue/delivery transition yields equal successor state and
+view laws (or the same graph up to coordinate naming). The controller
+therefore makes the same next choice on corresponding observable
+histories. Induction yields equal probabilities of finite cylinders,
+joint with states, grants and deliveries. There is no source of extra
+wakes or extra reports at internal equation evaluation, and a goal
+cannot remove an unfavorable chance atom. State/trace requirements
+therefore give the same values when interpreted on the same coordinates.
+Dropping histories in a projection, collapsing delivery times, using
+only separate marginals, or adding adverse behavior can break either
+direction without a matching lifting/adequacy law.
+\end{proof}
+
+\section{Sharp failure modes and comparison}
+\begin{proposition}
+No such total exact causal interpretation can in general be obtained
+by replacing feedback memory with instantaneous equality, filling a
+missing initial signal by a default, or replacing a joint noise law
+by its marginals.
+\end{proposition}
+\begin{proof}
+On bits the instantaneous feedback equations $x=\neg x$ and $x=x$
+respectively have zero and two solutions. Typed unit delay makes either
+recursive equation productive given an initial bit, but the two possible
+initializations can require opposite first controller actions. This is
+missing law, not permission to pick a successful initial value.
+Finally consider the family
+\[
+ R_{t+1}=H\mathbin\oplus R_t\mathbin\oplus N_t\mathbin\oplus b,\qquad
+ Y_t=H\mathbin\oplus R_t\mathbin\oplus M_t ,
+\]
+with the fixed hidden $H$, initial stored $R_0$, and link choice $b$.
+Fresh pairs $(N_t,M_t)$ have fair marginals and
+$\Pr(N_t=M_t)=p$, with their joint law symmetric under complement.
+For any old state and history, $Y_t$ is fair and
+$\Pr(R_{t+1}=Y_t\mid Y_t,\text{past})=p$ when $b=0$ and $1-p$ for
+$b=1$. On an authorized next guess of $R_{t+1}$, the best success
+probability with an immediate report is $\max(p,1-p)$. The policy for
+$p>1/2$ and $b=0$ scores $1-p$ when reused under $b=1$, although the
+report law is unchanged. Recompiling can reverse the guess. Independent
+fair draws give $1/2$. If the target delivers $Y_t$ only at the completion
+of the very guess it could inform, the fresh fair $N_t$ has made the
+needed register fair conditional on all previously delivered reports,
+so the best is again $1/2$. Dropping the report altogether gives the
+same bound in this particular family, but not the same delivered
+trace. Reading a missing current observation is not equivalent to
+waiting for an authorized future command.
+\end{proof}
+
+\paragraph{What is and is not new relative to the stack.}
+Earlier synchronous finite composition already combines local effects
+from the same supplied pre-state and can supply a common draw for two
+participants. It has no source-derived closure of input-dependent
+directed readouts around explicit persistent delay memory. The earlier
+rational argument feedback profile starts with an authored full
+transition relation, not the network forming it. Fixed continuous
+composition eliminates simultaneous algebraic private variables and
+interprets the derived flow; no such variable is eliminated as an
+instantaneous equality here. Interruptible timing and temporal
+obligations already know about actual delivery and commitment. This
+exercise is not a physical-time hybrid guard or temporal logic
+extension: command count is exactly the supplied clock.
+
+The strongest simple baseline is to directly augment Markov state
+with named registers and evaluate the qualified equations against the
+pre-state. That baseline is sufficient, combined with an
+observation-based finite policy tree. The staged lowering here enables
+the shared compiler to consume the authored network, while a separate
+demand-recursive original-law interpreter checks and executes the same
+code without using the generated table. Lowering presently enumerates
+the full declared product, including unreachable valuations, accounting
+for its numerical limit. The baseline is not passed off as a planner
+breakthrough, a proof-assistant gate for the new surface language, or
+evidence of correctness of a real device.
+
+\begin{thebibliography}{9}
+\bibitem{libkind} S.~Libkind and D.~J. Myers, \emph{Towards a double
+operadic theory of systems}, \S7.3 and Ex.~8.3,
+\url{https://arxiv.org/html/2505.18329v2}.
+\bibitem{polynomial} N.~Niu and D.~I. Spivak, \emph{Polynomial Functors:
+A Mathematical Theory of Interaction}, Ch.~4,
+\url{https://arxiv.org/abs/2312.00990}.
+\bibitem{instant} K.~D'Angelo and S.~Libkind, \emph{Dependent Directed
+Wiring Diagrams for Composing Instantaneous Systems},
+\url{https://arxiv.org/abs/2503.05457}.
+\bibitem{lustre} N.~Halbwachs, P.~Caspi, P.~Raymond and D.~Pilaud,
+\emph{The synchronous data flow programming language LUSTRE}, \SIII,
+\url{https://homepage.cs.uiowa.edu/~tinelli/classes/181/Spring08/Papers/Halb91.pdf}.
+\bibitem{guard} S.~Goncharov and L.~Schr\"oder, \emph{Guarded Traced
+Categories}, \url{https://arxiv.org/abs/1802.08756}.
+\end{thebibliography}
+\end{document}
