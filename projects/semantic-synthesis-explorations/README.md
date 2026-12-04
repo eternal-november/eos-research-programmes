@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Which checked elaboration steps can compose?](prototype/Checked_Elaboration_Handoffs.tex) Completion witnesses compose over their shared authored bindings, not just matching types. The [checked register/law handoff](prototype/README.md#checked-retained-register-handoffs) replays source equality and anchor proofs before either affine interpreter, preserves named open classes, and lets a different consumer recheck the resulting law against the original source.
+
 - [When does a connected stochastic law determine a usable kernel?](prototype/Stochastic_Connected_Pushforward.tex) Qualified exposed solutions push forward supplied joint laws. An exact finite criterion identifies which continuation values survive coupling ambiguity. The [stochastic connected compiler](prototype/README.md#stochastic-connected-affine-laws) checks the same weighted joint law by projection and direct solving, then checks the same executable using the original stochastic-authority target.
 
 - [Which variables can an open law hide?](prototype/Open_Affine_Elimination.tex) Relative join and elimination preserve a lawful boundary only for declared continuations; a separate rank criterion identifies which affine quantities are recoverable. The [connected affine compiler](prototype/README.md#connected-affine-laws-at-native-cuts) derives a joint native report and write law from separate typed equations, compares it to direct original-equation feasibility and checks the same executable against that direct law.
