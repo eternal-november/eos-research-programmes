@@ -8,7 +8,7 @@ import {installStream} from '../installed-stream.mjs';
 import {synthesizeHeldStochastic,acceptHeldStochastic,checkHeldStochastic,installHeldStochastic} from '../held-stochastic.mjs';
 
 const text=A=>A.map(a=>a.map(show));
-function chart(D,L){
+export function chart(D,L){
  const basis=eye(D.state.length);
  const means=new Map(D.state.map((k,i)=>[k,{a:basis[i],b:zero}]));
  const modes=Object.keys(L);

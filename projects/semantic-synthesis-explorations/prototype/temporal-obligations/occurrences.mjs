@@ -7,7 +7,8 @@ function satisfiesSelector(e,s){
  return true;
 }
 const noMemo=()=>{};
-export function interpretTape(clauses,tape,complete,tick=noMemo){
+const affineSpan=(safe,p)=>satisfies(safe,p.x)&&satisfies(safe,p.l);
+export function interpretTape(clauses,tape,complete,tick=noMemo,spanHolds=affineSpan){
  // Each positive-duration span is the original constant-velocity segment up
  // to its left limit. Between its l and r the event is instantaneous.
  let trigger=0;const pending=[];
@@ -23,9 +24,11 @@ export function interpretTape(clauses,tape,complete,tick=noMemo){
      for(let j=i+1;j<tape.length;j++){
        tick();const a=tape[j],age=sub(a.t,start);
        if(cmp(age,r.max)>0)return bad('response-window-closed',add(start,r.max),'past-closed-deadline');
-       // An affine halfspace is convex. This directly checks the native
-       // left limit, not only the post-reset states at observable invocations.
-       if(!satisfies(r.safe,a.x)||!satisfies(r.safe,a.l))return bad('unsafe-before-response',a.t,'flow-through-left-limit');
+       // The default is exact for affine pieces. A different native
+       // producer must justify this predicate over the entire segment,
+       // not just the values at its endpoints.
+       if(!spanHolds(r.safe,a))return bad('unsafe-before-response',a.t,
+          spanHolds===affineSpan?'flow-through-left-limit':'within-qualified-span');
        if(cmp(age,r.min)>=0&&satisfiesSelector(a.atom,r.response)){response=true;break;}
        if(!satisfies(r.safe,a.r))return bad('unsafe-before-response',a.t,'after-primitive');
      }

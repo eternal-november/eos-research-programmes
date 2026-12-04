@@ -44,7 +44,7 @@ function installNativeLawTransport(previous,revised,artifact){
  const stream=guardedStream(proof.image,proof.delivery,null,proof.holds);
  return {...stream,lowerBound:proof.lowerBound,law:proof.law,deliveryScope:"conservative-old-support"};
 }
-function guardedStream(image,delivery,offers,holds=null){
+export function guardedStream(image,delivery,offers,holds=null){
  let frontier=delivery,steps=0,failure=null;
  const halt=status=>{failure={status,steps};return current();};
  const current=()=>{

@@ -6,15 +6,16 @@ const failed=(q,p,reason,at,cut)=>({...q,bad:{rule:p.rule,trigger:p.trigger,sinc
 // A piece starts in the previous cut's post-state. l is the end of an
 // affine segment before its optional event; r is after that SAME event.
 // Null atom is a proof-only interior cut, not a new event or clock read.
-export function progress(R,q,piece){
+const affineSpan=(safe,p)=>satisfies(safe,p.x)&&satisfies(safe,p.l);
+export function progress(R,q,piece,spanHolds=affineSpan){
  if(q.bad)return q;
- const {t,x,l,r,atom}=piece,k=q.occurrence+(atom===null?0:1),keep=[];
+ const {t,r,atom}=piece,k=q.occurrence+(atom===null?0:1),keep=[];
  for(const p of q.pending){
    const rule=R[p.index];
    if(cmp(t,p.deadline)>0)
       return failed(q,p,'response-window-closed',p.deadline,'past-closed-deadline');
-   if(!satisfies(rule.safe,x)||!satisfies(rule.safe,l))
-      return failed(q,p,'unsafe-before-response',t,'flow-through-left-limit');
+   if(!spanHolds(rule.safe,piece))
+      return failed(q,p,'unsafe-before-response',t,spanHolds===affineSpan?'flow-through-left-limit':'within-qualified-span');
    if(cmp(t,p.earliest)>=0&&matches(rule.response,atom))continue;
    if(!satisfies(rule.safe,r))
       return failed(q,p,'unsafe-before-response',t,'after-primitive');
