@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [Fixed connected continuous laws](prototype/connected-continuous-laws/README.md): derive timed plant dynamics and delivered reports from open component laws and fixed wiring, then check the emitted controller against an independently reconstructed original law.
+
 - [Stochastic service rates in physical time](prototype/stochastic-recurring-maintenance/README.md): sure safety and almost-sure service floors for indefinite controllers, checked against the original timed law.
 
 - [Can a controller maintain a plant indefinitely without resetting it between tours?](prototype/recurring-maintenance-synthesis/README.md) Derive an exact timed abstraction from qualified local laws, synthesize a recurring service policy, and check original-law safety, ongoing service, and divergent physical time without a finite replay horizon.

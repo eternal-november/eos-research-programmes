@@ -1,0 +1,318 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\begin{document}
+\title{Interpreting fixed connected continuous laws for timed synthesis}
+\author{}
+\date{}
+\maketitle
+
+\paragraph{The claim.}
+Supplied local equations and an interconnection do not by themselves
+supply an executable dynamics. For a family of affine differential
+laws with instantaneous affine connection constraints, there is an
+exact, checked passage from composed relations to continuous
+trajectories and retained effects, even in the presence of singular
+\emph{algebraic} freedom. Its conditions separate extension of a
+consistent connection, uniqueness of the required effects,
+observation adequacy, and effective controller construction.
+A conservative sampled consumer subsequently uses those laws to
+synthesize and independently check one native executable. Fix the
+wiring separately for each presented world; no program chooses a
+rewiring, a model, or another interaction interface.
+
+\section{Open laws before the choice of interpreter}
+Give the local state \(x_i\), its rate \(v_i\), externally held
+inputs \(u_i\), disturbances \(w_i\), ports \(p_i\), potential
+observable or proof-relevant outputs \(y_i\), and private algebraic
+coordinates \(z_i\) their appropriate carrier and quantity. A supplied
+local component is a typed affine relation
+\[
+ L_i\subseteq
+ X_i\times \dot X_i\times U_i\times W_i
+   \times P_i\times Y_i\times Z_i .
+\]
+The \(v_i\) variable denotes the derivative in physical time in an
+execution, not an independently writable output. An instantaneously
+determined \(z_i\) is not a state whose history the interpreter may
+erase. A fixed wiring relation \(B\) is imposed on the open ports,
+for example by equal-potential or oriented flow-balance constraints.
+Both can be expressed without directing one port to assign to
+another. All components use the same time. Any shared disturbances
+are supplied jointly. These equations confer no controller authority
+and disclose no device state by themselves.
+
+Interpret each connected open law first as tuples satisfying
+\[
+   B(p)\ \wedge\ \bigwedge_i
+      L_i(x_i,v_i,u_i,w_i,p_i,y_i,z_i).
+\]
+The implementation designates the external state, held values,
+joint disturbance support and required \(y\)'s separately from that
+relation. A stochastic source can select which held law is in play
+through a separately supplied native outcome; the equations do not
+supply a probability over their solutions. In particular, a
+synchronous connection, simultaneous system of equations, and
+independent product of stochastic choices are different constructors.
+
+\begin{lemma}[Local forgetting before fixed interconnection]
+Let \(R_i\) be the projection of \(L_i\) along \(z_i\). Suppose the
+dismissed coordinates are private, have no differential memories,
+and are not read by the connector or any retained interface/effect.
+Then composing the \(R_i\) with \(B\) is exactly the projection of
+the composed open laws on the same remaining coordinates. The
+comparison is valid for every wiring on the retained ports, not only
+one solved plant.
+\end{lemma}
+\begin{proof}
+For fixed remaining coordinates, membership in the projected joint
+relation says there are \(z_i\) with \(B(p)\) and every \(L_i\).
+The condition \(B(p)\) is independent of those witnesses. Since the
+\(z_i\) are private, choosing an extending tuple amounts to the
+product of choices in each nonempty fiber, so the statement is
+\(B(p)\wedge\bigwedge_i(\exists z_i\,L_i)\).
+This is equality of relations, not only inclusion of observed
+endpoints. The same argument gives compatible path lifts when
+each affine fiber has a measurable choice as below.
+\end{proof}
+
+This is the reason to retain the port coordinates and derivatives
+in a reusable component artifact. The conclusion can fail if
+a hidden name is used in another equation, uncertainty binding,
+measurement, or reset state. Dismissing a coordinate privately is
+relative to the chosen interface. There is no general quotient at
+which one can forget a dynamic \(z\) even when it is never measured:
+when the future derivative depends on its value now, the closed
+retained evolution can remember its earlier values through \(z\).
+The class below supports no elimination of differential state.
+
+\section{When a connected relation denotes a held execution}
+After substituting a held input, write the affine equations of one
+mode as \(Fq=b(x,w)\) with retained derivative/effect tuple
+\(Gq+h(x,w)\). Here \(q\) collects all algebraic unknowns, and can
+include equations solving formal rate variables as ordinary
+coordinates at a point. The parameters \(w\) range in the declared
+joint convex hull, and \(x\) ranges over the declared state scope.
+For the executable profile this scope is all differential state
+values; a different explicitly expressed domain would require
+invariance or a supported exit semantics. Scope is not an
+assumption that the operator observes \(x\).
+
+\begin{theorem}[The retained-execution criterion]
+At every base point in an admitted held scope, require that
+\(b(x,w)\in\operatorname{im}F\). If the scope is nonempty, the
+retained tuple is a unique affine function on that scope exactly
+when \(G\ker F=0\). This includes singular \(F\)'s with genuinely
+nonunique private algebraic variables. It identifies exactly the
+connected continuous trajectory semantics after projection, provided
+the derived differential law has the specified existence semantics
+and pointwise observations use well-defined retained functions.
+\end{theorem}
+\begin{proof}
+Fix a linear right inverse \(H\) of \(F\) on
+\(\operatorname{im}F\). At a consistent point the solution set is
+\(Hb(x,w)+\ker F\). Its image is a singleton if and only if every
+difference in \(\ker F\) is killed by \(G\). The retained function
+then equals \(GHb+h\), independent of \(H\); otherwise adding a
+single nonzero relevant kernel direction yields two different
+retained tuples at the \emph{same} base point. Consistency failures
+are distinct from nonuniqueness. For finite joint hulls and an
+unrestricted affine state carrier, exact elimination checks
+left-null rows at each disturbance vertex and checks that state
+coefficients in a consistency row vanish; these checks are
+sufficient and necessary by affinity.
+
+Now let \(w(\cdot)\) be any admissible measurable bounded
+disturbance and use the held physical interval \(I\). The derived
+affine differential law with constant coefficients has a unique
+absolutely continuous state path for each initial state, by the
+variation-of-constants formula. Every original solution projects
+to one of these paths. Conversely for a derived state path,
+\(q(t)=Hb(x(t),w(t))\) gives a measurable lift of the original
+algebraic equations for almost every \(t\); the retained rates
+agree, so the original differential equations hold. When only
+state and a continuous function of it are read, endpoint values
+are canonical, even though a measurable disturbance might have
+been specified only up to equality almost everywhere. Neither the
+right inverse nor the hidden solution is another runtime choice.
+\end{proof}
+
+In a concrete equality presentation, one can instead project out
+the forgotten variables then pivot on the required outputs and
+derivatives. Remaining equalities only on \(x,w\) are consistency
+obligations. A missing retained pivot gives a nonzero difference
+vector after projection. The proof of projection supplies its
+extension to the original variables. Assigning the free columns
+zero is harmless only for constructing a witness in an already
+proved single retained fiber. It is not permission to select a
+convenient native outcome. Contradictory constraints on some
+admitted state or input pair refute totality on \emph{that scope},
+not all possible trajectories or every narrower synthesis problem.
+
+This theorem is not a solution theory for arbitrary differential
+algebraic equations. It does not choose a nonunique branch,
+differentiate algebraic constraints, prescribe impulsive state
+resets, or prove consistency of hidden initial differential
+memories. Nonconstant rank, state constraints that are only
+invariant on a manifold, variable-dependent products of unknowns,
+non-affine sensor thresholds and asynchronous event races would
+each need an additional interpreted capability. Unknown laws
+remain typed obligations rather than zero coefficients.
+
+\section{Reports, assembly of evidence, and actual execution}
+A connected algebraic output can be well-defined as a relation and
+even be unique at each input, yet fail to denote a stable native
+sensor. A value depending on a measurable \(w(t)\) at one exact
+instant is not determined by an a.e.\ disturbance law. A value
+that jumps just after an issued command needs an explicit rule for
+which side of that time is sampled. Changing the chart at every
+command would also require a target that implements that change and
+specifies report transport. The implemented sufficient restriction
+is that each demanded scalar effect or report has an affine
+expression \(y_j=a_jx+c_j\) invariant across admitted disturbances
+and modes. A mode-dependent signal with a supplied sampling
+discipline could be executable in a richer theory; here it leaves
+an unsupported observation obligation, not an invented measurement
+or an inconsistency in the physical relation.
+
+An actual sampled target declares an ordered set of measured
+coordinates. In the implemented profile the independent affine
+linear parts of those coordinates are completed with original state
+coordinates to an invertible chart \(\hat x=Cx+d\).
+This changes representation, not trajectories or decision-time
+information. With \(\dot x=A_m x+b_m+D_m w\), the chart gives
+\[
+  \dot{\hat x}=C A_m C^{-1}\hat x+
+     Cb_m-(C A_m C^{-1})d+CD_m w.
+\]
+The joint disturbance hull is pushed forward as a hull; taking
+independent coordinate ranges would change the input law.
+Original linear path and endpoint assertions transport by the
+same affine inverse, including their constant terms. The original
+initial box is enclosed in a declared chart cell. A source that
+does not provide a cell containing its complete joint initial
+atom remains unresolved in this profile; the implementation
+does not select one convenient piece of a probability mass.
+The only observation passed to a controller is the quantization
+of its actual measured coordinates at the actual completed hold
+(note that a hidden proof coordinate used in the chart need not be
+delivered). Clock intervals are authored by the target. The
+arithmetic of the dynamics does not manufacture a clock, a report
+or actuator authority.
+
+The current connection/source-to-execution interpretation is
+\emph{exact} up to the stated supports and witness projections.
+The downstream sampled held interpreter is \emph{conservative}.
+It uses justified affine support over the entire actual hold and
+its endpoint window to construct compatible successor/report
+pairs. It may include impossible endpoint cells because a tube
+is an enclosure and because chart/initial closure can lose
+correlation. The policy still needs one admissible decision per
+actual delivered history. Its acceptance checks every supported
+hold and actual native address. In the weighted interpretation an
+authored whole-lottery choice selects a joint native finite
+outcome (effect, raw report, associated held mode); the hold's
+adverse timing and trajectory law then determine compatible
+samples. The native joint row is not renormalized over
+favorable modes. A sure assertion uses all native trajectories
+in each positive branch. A probability floor uses the audited
+joint weighted lower evaluation with the surviving support
+covers. The score and the path safety refer to the \emph{same}
+emitted program. There is no claim of exact stochastic
+integration over a continuous unknown law.
+
+\paragraph{Independent realization check.}
+Elaboration uses sparse local elimination and reuses component
+projections before fixed wiring and held parameter substitution.
+An original-law comparator separately interprets all uneliminated
+component and wiring rows at once by fraction-free integer
+elimination. It derives consistency, retained derivatives and
+reports afresh. At the interface it then rebuilds the original
+sampled source and checks the same executable with the existing
+native sampled or held-stochastic checker, not the projected
+proposal or its proof digest. The common source reader, exact
+arithmetic, affine chart translation and continuous bound library
+remain in the trusted/checked boundary; this is not a second
+independent numerical ODE solver or a proof-assistant theorem.
+Reusing a verified component projection across different fixed
+bindings does not make an earlier composed proof reusable without
+checking the original new laws.
+
+\begin{proposition}[Native first-hold obstruction, separate from approximation]
+In the unweighted subprofile with a compulsory first native act
+from a finite listed set, a concrete supported physical
+countertrajectory for each available first act refutes all
+controllers satisfying sure safety, regardless of the sampled
+enclosure. The implemented check constructs such trajectories
+for nilpotent affine derivatives and constant admitted
+disturbances, at exact rational times not exceeding the shortest
+permitted first hold.
+\end{proposition}
+\begin{proof}
+The interpolating differential path follows the original affine
+reduction and is lifted through the original connection as proved.
+For \(A^n=0\) and constant forcing \(f\), the trajectory
+\[
+   x(t)=\sum_{k=0}^{n-1}A^k x_0\,\frac{t^k}{k!}
+       +\sum_{k=0}^{n-1}A^k f\,\frac{t^{k+1}}{(k+1)!}
+\]
+is exact. Each witness supplies an admitted initial point, an
+admitted joint input vertex, a time before or at the earliest
+permitted callback, and a violated original path facet. Before
+that callback the controller cannot withdraw the command.
+For sure safety any such supported trajectory refutes the
+corresponding initial decision. Covering all authorized first
+choices proves the claimed obstruction. The certificate does
+not need the tube enclosures to be tight or decisive.
+\end{proof}
+
+Outside that narrow negative rule a failed controller recheck
+means the submitted image is uncertified on the revised original
+world. It need not establish a concrete failure if only an outer
+cover is too loose. An exhausted search or a case whose
+presentation cannot be lowered does not establish unrealizability.
+No unsound negative reflection is inferred from the affine chart
+equivalence, because the downstream proof is not exact.
+
+\section{Actual reuse and the stopping line}
+The connector layer follows the warranted distinction between
+potential/directed balances and assignments in
+\href{https://specification.modelica.org/v3.4/Ch9.html}
+{the Modelica language specification, chapter 9}.
+\href{https://www.tac.mta.ca/tac/volumes/30/51/30-51abs.html}
+{Vagner--Spivak--Lerman} give an algebra over wiring diagrams for
+open linear and other systems already presented as differential
+systems; that does not by itself solve implicit connected
+constraint equations. \href{https://ems.press/books/etb/14}
+{Kunkel--Mehrmann} give substantially more general DAE methods;
+the present witness uses only the constant-coefficient
+instantaneous algebraic subcase and need not import index
+reduction. \href{https://tac.mta.ca/tac/volumes/33/38/33-38abs.html}
+{Baez--Fong}'s linear circuit black-boxing is a further
+connectivity precedent with different physical, steady-state
+hypotheses; it is not used to infer a timed stochastic law.
+
+The strongest simple baseline flattens all original component and
+wiring equations, solves the full affine relation, then invokes the
+same held solver, on the same source, target reports and authority,
+without a local capability abstraction. It is sufficient for this
+fragment, and is actually exercised as the independent original
+interpreter. No planner win, faster elimination, or reduction in
+numerical error compared to that baseline is proved. The reusable
+gain is the explicit statement and checking of what a separate
+component law may discard, the ability to reuse those projected
+laws under other fixed legal wirings, and the checked change of
+interpretation into both the existing sure and stochastic sampled
+consumers. If a downstream consumer only needs the flat
+interpretation, there is no requirement to use a staged one.
+
+The result covers affine constitutive interaction and fixed
+physical held-control semantics, not general hybrid/DAE synthesis,
+dynamic reconfiguration, arbitrary stochastic sensor design,
+autonomous acquisition of laws, a finalized world language, or a
+hardware correspondence theorem. Broader language design should
+study the missing execution, proof and observation laws, not
+redefine them to be syntax checks.
+\end{document}
