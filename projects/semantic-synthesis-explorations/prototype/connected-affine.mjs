@@ -63,7 +63,7 @@ function getScope(job){
  }
  return {w,qty,sorts,cells,comps};
 }
-function network(name,op,model,charge){
+function network(name,op,model,charge,drawBindings=new Map()){
  const {comps,cells,sorts}=model;
  expect(validName(name)&&exact(op,['instances','connect','read','write','report','disabled','behavior'])&&
    rec(op.instances)&&Object.keys(op.instances).length>0&&Array.isArray(op.connect)&&
@@ -96,15 +96,16 @@ function network(name,op,model,charge){
    }
  }
  let width=privateVars;
- function fields(fs){
-   return Object.keys(fs).sort().map(n=>{
-     const sort=cells.get(n),d=sorts.get(sort),b=at(fs[n]);
+ function fields(bindings){
+   return [...bindings].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([n,{sort,port}])=>{
+     const d=sorts.get(sort),b=at(port);
      expect(d&&b.qty===d.quantity,'register boundary quantity does not match bound port');
      const i=width++;charge(2);eq.push(row([[b.i,one],[i,neg(one)]]));
      return {n,i,sort,values:d.values};
    });
  }
- const reads=fields(op.read),writes=fields(op.write);
+ const stateBindings=fs=>Object.entries(fs).map(([n,port])=>[n,{sort:cells.get(n),port}]);
+ const reads=fields(stateBindings(op.read)),writes=fields(stateBindings(op.write)),draws=fields(drawBindings);
  expect(exact(op.report,['at','codes'])&&rec(op.report.codes)&&Object.keys(op.report.codes).length>0,
    'missing explicit finite raw report codec');
  const b=at(op.report.at),i=width++,seen=new Set(),codes=Object.entries(op.report.codes).map(([x,label])=>{
@@ -115,7 +116,7 @@ function network(name,op,model,charge){
  const pre=new Map(reads.map(d=>[d.n,d.values]));
  for(const d of op.disabled)expect(rec(d)&&Object.keys(d).every(k=>pre.get(k)?.includes(d[k])),
    'explicit disable guard must name only typed pre-state coordinates');
- return {name,op,privateVars,width,eq,reads,writes,report:{i,codes}};
+ return {name,op,privateVars,width,eq,reads,writes,draws,report:{i,codes}};
 }
 
 // Projection by exact rational row operations. Eliminate precisely the
@@ -194,58 +195,73 @@ function product(domains,step,charge){
    if(k<0)break;
  }while(true);
 }
-function elaborateConnectedAffine(job,{method='project',maxAlgebra=1500000,maxBoundary=120000}={}){
- try{
-   expect(['project','direct'].includes(method)&&[maxAlgebra,maxBoundary].every(x=>int(x)&&x>0),
-     'explicit positive analysis budgets required');
-   const src=clone(job), m=getScope(src), metrics={operations:0,probes:0,algebra:0,residualRows:0,latentFree:Object.create(null)};
-   const charge=(n=1)=>{
-     metrics.algebra+=n;if(metrics.algebra>maxAlgebra)
-       fail('connected-affine-unresolved','exact affine analysis budget exhausted',{...metrics});
-   };
-   const tick=n=>{
-     charge(n);if(++metrics.probes>maxBoundary)
-       fail('connected-affine-unresolved','finite boundary enumeration budget exhausted',{...metrics});
-   };
-   const ops=Object.entries(m.w.operations).map(([name,op])=>{
-     const s=network(name,op,m,charge);metrics.operations++;
-     const {eq,reads,writes,report,width,privateVars}=s;
-     const projection=method==='project'?eliminate(eq,0,privateVars,charge):null;
-     const residual=projection?.rest??null;
-     if(projection){
-       metrics.residualRows+=residual.length;
-       metrics.latentFree[name]=privateVars-projection.rank;
-     }
-     const cases=[];
-     product(reads.map(t=>t.values),pre=>{
-       const when=Object.fromEntries(reads.map((t,j)=>[t.n,pre[j]]));
-       if(op.disabled.some(g=>Object.entries(g).every(([k,v])=>when[k]===v))){
-         cases.push({when,disabled:true});return;
+function connectionAnalysis(world,{method='project',maxAlgebra=1500000,maxBoundary=120000}={}){
+ expect(['project','direct'].includes(method)&&[maxAlgebra,maxBoundary].every(x=>int(x)&&x>0),
+   'explicit positive analysis budgets required');
+ // The interpretation consumes a world declaration, independently of
+ // the operational scheduler, authored objective and choice modality.
+ const m=getScope({kind,world,initial:null,target:null,specification:null});
+ const metrics={operations:0,probes:0,algebra:0,residualRows:0,latentFree:Object.create(null)};
+ const charge=(n=1)=>{
+   metrics.algebra+=n;if(metrics.algebra>maxAlgebra)
+     fail('connected-affine-unresolved','exact affine analysis budget exhausted',{...metrics});
+ };
+ const tick=(n)=>{
+   charge(n);if(++metrics.probes>maxBoundary)
+     fail('connected-affine-unresolved','finite boundary enumeration budget exhausted',{...metrics});
+ };
+ function prepare(name,drawBindings){
+   const op=m.w.operations[name],s=network(name,op,m,charge,drawBindings);metrics.operations++;
+   const {eq,reads,writes,draws,report,width,privateVars}=s;
+   const projection=method==='project'?eliminate(eq,0,privateVars,charge):null;
+   const residual=projection?.rest??null;
+   if(projection){
+     metrics.residualRows+=residual.length;
+     metrics.latentFree[name]=privateVars-projection.rank;
+   }
+   const disabled=when=>op.disabled.some(g=>Object.entries(g).every(([k,v])=>when[k]===v));
+   function outcomes(when,draw={}){
+     const entry=new Map([...reads.map(t=>[t.i,Q(when[t.n])]),...draws.map(t=>[t.i,Q(draw[t.n])])]);
+     const out=new Map(),detail={operation:name,when,...(draws.length?{draw}:{})};
+     product([...writes.map(t=>t.values),report.codes],tuple=>{
+       const v=tuple.at(-1),writesValues=new Map(writes.map((t,j)=>[t.i,Q(tuple[j])]));
+       const b=new Map([...entry,...writesValues,[report.i,v.z]]);
+       // Projected and direct membership act on the whole boundary.
+       const admits=residual?specialize(residual,b,charge).every(r=>r.a.size===0&&rowOK(r)):
+         directConsistent(eq,b,charge);
+       if(admits){
+         const z={label:v.label,patch:Object.fromEntries(writes.map((t,j)=>[t.n,tuple[j]]))};out.set(J(z),z);
        }
-       const entry=new Map(reads.map((t,j)=>[t.i,Q(pre[j])])),out=new Map();
-       product([...writes.map(t=>t.values),report.codes],tuple=>{
-         const v=tuple.at(-1),writesValues=new Map(writes.map((t,j)=>[t.i,Q(tuple[j])]));
-         const b=new Map([...entry,...writesValues,[report.i,v.z]]);
-         // Both consumers test the same whole (pre, post, raw) tuple.
-         const admits=residual?specialize(residual,b,charge).every(r=>r.a.size===0&&rowOK(r)):
-           directConsistent(eq,b,charge);
-         if(admits){
-           const z={label:v.label,patch:Object.fromEntries(writes.map((t,j)=>[t.n,tuple[j]]))};out.set(J(z),z);
-         }
-       },tick);
-       if(!out.size){
-         const equationsAdmit=residual?
-           eliminate(specialize(residual,entry,charge),privateVars,width,charge).rest.every(rowOK):
-           directConsistent(eq,entry,charge);
-         fail(equationsAdmit?'no-typed-affine-boundary':'inconsistent-affine-connection',
-          equationsAdmit?'equations admit a rational solution but no declared finite output/report tuple':
-            'an admitted entry has no joint equation solution',{operation:name,when});
-       }
-       if(op.behavior==='functional'&&out.size!==1)
-         fail('underdetermined-affine-boundary','more than one exposed continuation at a functional boundary',
-           {operation:name,when,alternatives:[...out.values()].slice(0,2)});
-       cases.push({when,outcomes:[...out.values()]});
      },tick);
+     if(!out.size){
+       const equationsAdmit=residual?
+         eliminate(specialize(residual,entry,charge),privateVars,width,charge).rest.every(rowOK):
+         directConsistent(eq,entry,charge);
+       fail(equationsAdmit?'no-typed-affine-boundary':'inconsistent-affine-connection',
+        equationsAdmit?'equations admit a rational solution but no declared finite output/report tuple':
+          'an admitted entry has no joint equation solution',detail);
+     }
+     if(op.behavior==='functional'&&out.size!==1)
+       fail('underdetermined-affine-boundary','more than one exposed continuation at a functional boundary',
+         {...detail,alternatives:[...out.values()].slice(0,2)});
+     return [...out.values()];
+   }
+   return {reads,writes,disabled,outcomes};
+ }
+ return {m,prepare,metrics,product:(domains,step)=>product(domains,step,tick),charge};
+}
+function elaborateConnectedAffine(job,{method='project',...options}={}){
+ try{
+   const src=clone(job);
+   expect(exact(src,['kind','world','initial','target','specification'])&&src.kind===kind,
+     'expected a connected exact affine open assembly source');
+   const a=connectionAnalysis(src.world,{...options,method}),{m,metrics}=a;
+   const ops=Object.keys(m.w.operations).map(name=>{
+     const {reads,writes,disabled,outcomes}=a.prepare(name),cases=[];
+     a.product(reads.map(t=>t.values),pre=>{
+       const when=Object.fromEntries(reads.map((t,j)=>[t.n,pre[j]]));
+       cases.push(disabled(when)?{when,disabled:true}:{when,outcomes:outcomes(when)});
+     });
      return [name,{read:Object.fromEntries(reads.map(t=>[t.n,t.sort])),
        write:Object.fromEntries(writes.map(t=>[t.n,t.sort])),cases}];
    });
@@ -293,4 +309,4 @@ function installConnectedAffine(job,image,options={}){
  const d=elaborateConnectedAffine(job,{...options,method:'direct'});
  return d.status==='connected-affine-elaborated'?installOpenAssembly(d.job,image,options):d;
 }
-export {elaborateConnectedAffine,synthesizeConnectedAffine,checkConnectedAffine,installConnectedAffine};
+export {connectionAnalysis,elaborateConnectedAffine,synthesizeConnectedAffine,checkConnectedAffine,installConnectedAffine};

@@ -809,6 +809,59 @@ continuous device. This does not establish progress between physical
 cuts, DAE or feedback well-posedness, a probability measure, or any
 hardware guarantee.
 
+## Stochastic connected affine laws
+
+`stochastic-connected-affine` is a provisional client of the same typed
+connection semantics, not a new general world language. The law of
+exogenous data and the equations that constrain their consequences have
+different roles. [The proof and limits](Stochastic_Connected_Pushforward.tex)
+give qualified measurable pushforward and a fixed-consumer test for
+when finite marginal information is enough.
+
+The job has `world`, `uncertainty`, `initial`, `target` and
+`specification`. The affine `world` has the preceding profile and declares
+only fixed-input `functional` boundaries. `uncertainty.persistent` names
+retained cells which no primitive may write. `initial` is a list of
+positive `{x,g,w}` atoms over **whole** state assignments, with decimal
+text mass `w`. Each score scenario has its own starting law. The existing
+weighted checker uses mass-score units; no cross-scenario averaging.
+
+`uncertainty.authority` is `full-state-after-command`. `menus` assigns
+each native command its admitted primitive lottery names. A singleton
+menu has no environmental choice; a larger menu is not a random mixture.
+For each primitive, `uncertainty.lotteries` supplies `given` (retained
+cells the fresh law conditions on), `draws` (fresh name to `{sort,port}`),
+positive decimal `scale` and `cases`. A case has `when` on exactly the
+`given` cells and `atoms` with a **single joint** `draw` tuple and positive
+decimal `mass`. Atoms with identical exposed outcomes coalesce and their masses add;
+the supplied total must hold. No unspecified independence or probability
+over latent equation solutions is assumed. Fresh draw names never become
+retained fields or observations. If later choices require a dependence,
+it must be carried in actual state and delivered reports, not a new
+anonymous draw that happens to use the same distribution.
+
+Only source-authored explicit disablement bypasses a primitive's draw.
+For each enabled entry in this profile's declared finite input envelope,
+all positive atoms must give exactly one exposed joint `(writes, raw
+report)` tuple. `unrealizable-connected-positive-atom` distinguishes no
+equation solution, no typed boundary value, and nonunique exposed result;
+latent nonuniqueness alone is harmless. A missing conditional law or
+analysis limit remains unresolved. A malformed or unbalanced mass row is
+invalid. No renormalizing over compatible atoms; absence from a finite
+authored law is distinct from a supplied positive mass that cannot execute.
+
+`compile JOB` projects the affine relations, compares the whole weighted
+law against direct fixed-boundary solving, and uses the existing native
+synthesis/verifier. `accept`, `check`, and `run` independently reconstruct
+the direct interpretation from the original job, not the lowered table
+or a caller-provided score. Staging and deterministic report delays are
+the original weighted target's, with no extra access to hidden parameters
+or the selected lottery. The profile does not add an asynchronous
+scheduler, continuous feedback solution, or measured hardware law.
+
+Run `node check-stochastic-connected-affine.mjs` for structural
+conformance and the matched direct-law replay.
+
 ## Supplied world composition
 
 [World assembly](world.mjs) binds local reading and writing ports to explicit shared cells and interprets declared synchronous commands. Every participant reads the same pre-state; only declared local writes are applied. Conflicting writers and missing bindings stay unresolved. A command with multiple participants must declare its coupling; it is not inferred from their separate marginals. Support products and probability products use distinct interpretations. The synchronization presentation borrows from [JANI](https://www.stormchecker.org/files/BDHHJT17.pdf); this prototype is not a JANI importer.

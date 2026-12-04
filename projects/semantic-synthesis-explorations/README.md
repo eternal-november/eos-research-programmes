@@ -18,6 +18,8 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 ## Results
 
+- [When does a connected stochastic law determine a usable kernel?](prototype/Stochastic_Connected_Pushforward.tex) Qualified exposed solutions push forward supplied joint laws. An exact finite criterion identifies which continuation values survive coupling ambiguity. The [stochastic connected compiler](prototype/README.md#stochastic-connected-affine-laws) checks the same weighted joint law by projection and direct solving, then checks the same executable using the original stochastic-authority target.
+
 - [Which variables can an open law hide?](prototype/Open_Affine_Elimination.tex) Relative join and elimination preserve a lawful boundary only for declared continuations; a separate rank criterion identifies which affine quantities are recoverable. The [connected affine compiler](prototype/README.md#connected-affine-laws-at-native-cuts) derives a joint native report and write law from separate typed equations, compares it to direct original-equation feasibility and checks the same executable against that direct law.
 
 - [When can distributed synthesis derive memory instead of guessing its size?](prototype/Epistemic_Native_Synthesis.tex) A causal embedding must preserve each actor’s actual decision view and the native grant, event and progress laws. The [executable epistemic tracker](prototype/README.md#derive-local-memory-from-a-native-report-hierarchy) applies the published knowledge-game construction to an authored static report hierarchy, emits local controllers without a memory sketch, and checks the same images on the original law.
