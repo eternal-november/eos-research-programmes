@@ -12,7 +12,7 @@ Start with the [Semantic Synthesis Research Contract v0.4](contracts/Semantic_Sy
 
 [Controller synthesis under constrained interaction](background/controller-synthesis-under-constrained-interaction.md) explains the categorical synthesis judgment, the roles of observations and authority, and what must be preserved to reuse synthesis across substrates.
 
-[World modeling semantics for controller synthesis](background/world-modeling-semantics.md) explains how geometry, voltage and temperature enter typed open laws, distinguishes execution from analysis, and proposes a coupled electrothermal test of composition and assertion transport. Background design note with an elementary written solution equivalence.
+[World modeling semantics for controller synthesis](background/world-modeling-semantics.md) develops the proposed Markov/open-law/dynamical/assertion/evidence interfaces, detailed physical quantity and model-class distinctions, and a scoped electrothermal solution correspondence with separating integration tests. Background design note, not a completed language semantics.
 
 [Interface-directed evidence queries for controller synthesis](background/interface-directed-evidence-queries.md) develops a scoped query-adequacy argument for opaque components, explains joint evidence and open continuations, and proposes tests for demand-driven semantic acquisition. Background proposal, not implemented capability.
 

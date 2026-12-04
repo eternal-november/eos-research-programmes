@@ -334,6 +334,58 @@ A useful mutation replaces a constant-resistance law by $R(T)$ while preserving 
 
 The matched simpler baseline is the directly authored coupled model using an appropriate established analysis method and the same controller class. The test concerns reuse of interpretation, reasoning, and realization through composition; component count and a shared dispatcher do not establish that reuse. It need not demonstrate a performance advantage. The test is proposed, and its elementary algebra is not a substitute for the integrated result required by the contract.
 
+## Competing interpretations and a discriminating research programme
+
+The electrothermal correspondence above establishes a fixed-input equivalence of solution presentations; it is **not yet** a demonstration that a language composes source components or synthesizes controllers. The next test must match not only the equations but the actual observation, actuation, uncertainty and output obligations.
+
+### What the first integrated test should establish
+
+A source presents three separately authored components: electrical element, supply/connection, and thermal body. The assembled world should derive a coupled execution interpretation. A separate baseline presents the equivalent monolithic coupled model directly. Both must be checked against the same single authored controller specification, admitted initial states, fixed parameters or their common uncertainty law, command set, and target delivery/timing interface.
+
+A meaningful source should require treatment progress and an intersample temperature ceiling, with an actual choice of current or hold duration. A do-nothing controller must not satisfy it. At each relevant command, the reasoning layer should derive the appropriate precondition or a stated conservative sufficient condition; the solver must use that reasoning, extract **one** legal policy, and install it through the same target. The provider may compute trajectories or interval enclosures for *fixed candidate commands*, but may not silently choose the full source-specific controller.
+
+The required claim is stronger than two independently safe component analyses. The electrical current determines heat production, which changes resistance and hence the current. The whole joint process must be interpreted once, not as a product of unrelated marginal calculations.
+
+### Separating mutations and matched alternatives
+
+| Test | Conditions deliberately held fixed | Semantic failure it detects |
+| --- | --- | --- |
+| Separate-component assembly versus direct coupled equation | Laws, parameters, command authority, report delivery, source and target | Inaccurate power transfer or ignored electrical/thermal feedback |
+| Replace constant resistance by temperature-dependent \(R(T)\) | The source and port types; change one physical law | Reused obsolete dynamics or a spurious proof based only on type compatibility |
+| Two trajectories with equal endpoints and different peaks | Same state at both command boundaries | Endpoint-only guarantee erases a within-operation thermal violation |
+| Same report and successor marginals but different joint relation | Marginal reports, transition support and command alphabet | Controller can exploit a fabricated coupling or knowledge of hidden state |
+| Sample one hidden parameter and reuse, versus independently sample per call | Same individual-call marginal probabilities | Shared uncertainty or Markov state silently resampled |
+| Report delivered before versus after an open choice | World law and authored procedural order | Synthesis grants early access to a report absent at the binding cut |
+| Contradictory ideal source connection | Port types and wiring syntax | Inconsistent law accepted as a total, successful stochastic execution |
+| Sharpen an enclosure while keeping world fixed | Actual law, specification and controller class | Confusing a reasoning refinement with a change in physical behavior |
+| Change from sure to probabilistic guarantee | World kernel and installed policy | One modal interpretation silently substituted for another |
+| Change the execution target's command timing | World/source and numeric controller expression | Presumed preservation of a controller function without preserving its closed-loop meaning |
+
+The strongest ordinary comparator is the **direct monolithic model** analyzed using an established circuit/differential or hybrid method with the same policy class and actual target. An eager analysis that obtains every available bound before synthesis is another comparator to demand-directed evidence queries. The proposed language need not outperform either one numerically; its claimed contribution is reusable semantic interpretation and reasoning. Account for the cost of producing and validating connection laws, deriving query obligations, refining enclosures, and checking installation.
+
+A different physical setting—for instance a geometry-based docking operation with endpoint and swept-region requirements—should then test reuse of the *same* obligation-generation and verification constructions without substituting a new mission-specific solver inside the component. A stochastic coupling test should likewise check the Markov laws with a persistent hidden parameter or joint report/state outcome. These are complementary tests, not demands to encode every physical domain in the first fragment.
+
+### A preservation ledger for the implementation
+
+At each transformation, record the producer, consumer and evidence for the claimed relationship:
+
+| Transformation | Material promise | Failure or residual status |
+| --- | --- | --- |
+| Surface syntax to open law | Declared quantities, physical constraints, connections and authorship survive elaboration | Missing law, ill-sorted binding, inconsistent connection |
+| Open law to execution | Every execution is lawful; completeness/uniqueness only when proved or stipulated in the declared interpretation | Nonexistence, nonuniqueness, no supported solution theory |
+| Execution to assertion reasoning | A fixed-process guarantee is preserved under transport, or a sound approximation has an explicit direction | Unsupported modality, insufficient enclosure, open proof |
+| Fixed-process reasoning to synthesized policy | One admissible choice is made per actual information class and is compatible across shared bindings | No witness in the checked class, incompatible local choices |
+| Policy to native program | Commands, memory, numeric arguments, delivery and timing retain their semantics | Unavailable address, unimplementable strategy, failed target premise |
+| Revision or theory translation | Exactly which laws and claims are unchanged or only conservatively related | Stale evidence, unsupported bridge, altered world or guarantee |
+
+The residual types matter as much as the accepted artifacts. An inconsistent physical system need not be treated as an absence of a correct controller. A failed abstraction does not prove native impossibility. Correct syntax, correct equation algebra, a validated semantic kernel, and physical correspondence have different warrants.
+
+### Still-open architectural decisions
+
+The exact ambient Markov category, relation/solution semantics for underdetermined physical constraints, open-system wiring and trace or guarded-feedback operator, support for hybrid/PDE descriptions, policy ownership and observation structure, assertion modalities, analysis-query language, and controller realization discipline should remain explicit design variables. Their respective consumers are world assembly, existence of executions, fixed-process reasoning, strategic synthesis, and installed-program assurance. A category choice should be revised when it obstructs one of these consumers, not defended because it made the first encoding concise.
+
+A useful **research ratchet** is: interpret one coupled world correctly; prove or check its composition against an independently stated monolithic model; derive obligations consumed by a controller synthesizer; establish positive transfer to the real declared execution interface; then change a material premise and show exactly which constructions and certificates survive. A common API over separate complete solvers would not meet this test. Nor would an overly restrictive universal category that rules out a required world without identifying the specific missing construction.
+
 ## Relation to existing results and remaining choices
 
 The [sampled affine flow note](../prototype/Sampled_Affine_Flow.tex), especially “Directional proof operation” and “Positive transport for the declared target,” already gives a written whole-hold analysis and transport argument for a specific dynamical and target profile. Its disturbance law, timing, and observation assumptions are material. It is a precedent for the required connection to execution, not a claim that the nonlinear electrothermal law above is supported by that profile.
