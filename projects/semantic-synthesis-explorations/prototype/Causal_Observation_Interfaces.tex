@@ -1,0 +1,297 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\title{Causal Observation Interfaces for Realizable Synthesis}
+\author{}\date{}
+\begin{document}\maketitle
+
+\section{Observation interfaces are not just experiments}
+
+Fix a supplied world, its authored mission and the admissible
+controller/driver class. An observation design is a realizable
+interface to that world, including what generates a report,
+who receives it, its delivery cut, and the resources and effects
+of generating or communicating it. The design may include an active
+sensor, but its native effects and authority would then be part of
+the model. This work does not infer the dynamics from the reports.
+
+Let \(H\) be a family of compatible native prefixes with the
+actually executed choices, branch laws, pending effects and target
+clock. For actor \(i\) at an authorized decision cut \(d\), a view
+\(v^I_{i,d}\) in interface \(I\) includes only what the actor has
+received by \(d\), its own previous issues, and declared local
+clock/offer information. Neither a peer's knowledge nor the
+proof-time scheduler state is automatically in that actor's view.
+The same report at a later cut does not refine the earlier view.
+The \emph{scheduler}'s information and authority are also part of
+the interface; changing them can change the game even if the
+controllers receive more data.
+
+Under a common native skeleton, regard the decision views as
+presheaves over the relevant cut-prefix category (or over its
+actor-specific restrictions). Restricting a view to an earlier
+cut deletes data not then available. A causal decoder from the
+new views to the old ones is an actor-local natural map on
+attained views, compatible with those restrictions. It may
+maintain local memory within the implementation budget.
+A map on final packets, or a mark that an observation was
+eventually true, need not extend to such a natural map.
+
+When interfaces have different cuts, first give the authorized
+decision alignment and a native behavior witness. This is not a
+renumbering of cut labels. It must not move a required response
+across an already issued command, transfer scheduling authority,
+or omit an active sensor effect. An observation made by touching
+the plant may produce a more discriminating reading and make a
+previously possible controlled continuation impossible.
+
+\section{Exact local reconstruction and policy transport}
+
+\begin{proposition}[Kernel criterion at aligned cuts]
+For deterministic views on a common set of prefixes at \(i,d\), an
+exact decoder of \(v^-_{i,d}\) from \(v^+_{i,d}\) on attained
+views exists exactly when
+\[
+ \ker v^+_{i,d}\ \subseteq\ \ker v^-_{i,d}.
+\]
+When the view maps honor the same prefix restrictions, the
+unique decoders on attained views, if they exist at every cut,
+commute with those restrictions. This statement does not by
+itself bound the storage, communication or time needed to
+implement a decoder.
+\end{proposition}
+\begin{proof}
+A decoder cannot disagree on two occurrences of its same input.
+Conversely define its result from any prefix giving that input;
+the kernel condition makes the choice immaterial. Each attained
+later view has a realizing prefix. Restricting that prefix and
+then decoding, or decoding then restricting, produces its same
+old restricted view. This proves naturality on the image.
+For instance, at a fixed irreversible decision where all old-view
+values are allowable answers, a task that demands the actual
+old-view value separates any failed kernel inclusion. Such a
+task is an obstruction to universal transport at that cut, not a
+claim that the particular authored mission needs to distinguish
+all those values.
+\end{proof}
+
+Suppose \(I^+\) and \(I^-\) are the proposed refined and reference
+native interfaces. A synthesis transport needs more than
+view factorization:
+\begin{enumerate}
+\item Start the compared native histories in corresponding states,
+and use an implemented decoder for each actor at aligned actual
+decision cuts. Issued actions are translated uniformly over the
+actor's indistinguishable histories. Authority, readiness,
+actuator address, and the chosen memory, computation,
+communication and timing bounds are respected on the new target.
+\item Under the translated policy, every admissible new native
+behavior can be matched by an old behavior with the stipulated
+same shared command effects, observations as decoded before use,
+scheduler/environment authority, timing and objective monitors.
+An extra sensor read, occupied resource, or report can only be
+ignored in this step if its real effects permit the match.
+Deadlock, missed deadlines, diverging silent prefixes and a
+completed job are not identified.
+\item For a probabilistic guarantee the composition also needs
+law transport, e.g.\ conditional couplings with the required
+marginals for each legal adversary strategy. Matching support
+does not establish those marginals. Randomized garbling must
+be realizable locally with the specified randomness; a shared
+seed or reference scheduler observing hidden new data is not free.
+\end{enumerate}
+
+\begin{theorem}[Causal policy transport]
+With the deterministic decoder and executable realization and
+behavior assumptions above, an observation-based reference policy
+can run on the new interface with the same reflected mission
+guarantees. If the correspondence and law on objective-relevant
+maximal behaviors are exact, the policy's induced guarantees
+are exact, not just lower or upper bounds. Mutual
+implementation-preserving transports give equivalence of
+feasibility on the covered policy classes.
+\end{theorem}
+\begin{proof}
+At each decision the translated actor computes the reference view
+before acting and applies the reference policy to that view. All native
+outcomes permitted against that decision are matched using the
+behavior witness, with the relevant effects and observations at
+the aligned cuts. Induction checks the same policy history through
+the next actual decision, not a potentially different one chosen
+after seeing the next report. The maximal behavior premises prevent
+the induction from losing progress or an old obligation. For measures,
+conditional matching with the required marginals gives the law of
+each policy by iterating kernels. Reflection of the mission
+then proves preservation; exact matching gives equality on the
+covered assertions and reflected law. Apply the same argument
+in reverse for mutual feasibility.
+\end{proof}
+
+Under genuinely passive refinement with unchanged grants,
+delivery times for the retained reports, scheduler knowledge,
+native effects and resource feasibility, a policy may ignore
+the extra reports. This is an instance of the theorem, not a
+presumption that installing more sensors cannot hurt. For example
+an extra pending frame can make an otherwise valid terminal cut
+nonterminal; a later alert does not supply an earlier available
+choice. Added information to an opposing scheduler changes its
+strategies. Decoder composition at matching native boundaries is
+ordinary composition of the local natural maps, together with
+composition of the behavior and resource witnesses. This gives
+a preorder of \emph{licensed} interface comparisons over a fixed
+native mission, not an order obtained by multiplying the actors'
+individual knowledge. Different allowed descriptions need not
+have a common effective realization interface.
+
+The converse direction also cannot be inferred from sound
+transport. One successful policy transports only that policy
+under the given semantics. A checked negative refers to the
+specified design family, funded implementations, grammar and
+native checker. The absence of an expressive decoder does not
+imply all policies fail. Two designs can expose different
+independent distinctions at the same decision and both meet
+the mission, even when neither decodes the other. Separately,
+two cost vectors can be Pareto incomparable without carrying
+different information. Resource ranking is not a substitute
+for these tests.
+
+\section{Executable passive family and certificates}
+
+The implemented family composes supplied modules. Each module
+selects one authored option under a shared vector of capacity
+bounds. An active option passively copies specified labels of
+an actually emitted addressed packet to a specified existing
+actor, after an explicitly declared additional delay in
+completed native steps. If the original alternative did not
+emit the packet, neither does the tap. The native tuple is
+selected first; appending copies preserves that same correlation.
+Original messages remain; copies do not trigger more copies.
+Packets retain the documented order within each batch, with
+the authored module order for copies of the same packet. This
+is not time-invariant projection onto packet sets.
+
+Actuation, source primitive laws, initial state, scheduler and
+mission remain fixed. Only the selected authored delivery law
+is installed. The source must actually justify passive taps,
+their latency and shared capacity; simultaneous traffic that
+changes a primitive's effect, an active observation needing
+an extra command, or a cost that alters the native scheduler
+is outside this executable profile. The separately stated
+transport theorem applies only with a witness for such effects.
+There is no discovery of sensor hardware, calibration or
+permissions.
+
+The compiler combines each feasible selection into a native
+open assembly and invokes the original local-memory sketch
+synthesizer. It restricts grammar entries for letters that cannot
+be delivered on this interface; all entries for exposed letters,
+commands and finality stay in force. Each emitted controller is
+bound to its source, selected routes, derived joint delivery
+and exact image. Verification rebuilds the native job from the
+same declared modules, checks sketch membership, checks the
+actual semantic product, and then checks terminal observability
+before real dispatch through the original guarded driver. No
+planner-only observation reaches the program.
+
+The design search is finite branch and bound over composed
+modules, not a table of manually chosen sensors for individual
+laws. Additive minimum costs for unassigned modules are lower
+bounds on every completion. A branch can be discarded if a
+capacity already fails under that bound or a confirmed design
+costs no more than that bound in every coordinate, and strictly
+less in at least one. Cache only exactly equal
+derived delivery laws on the same source. Equal-cost verified
+designs are not discarded as though they had identical
+knowledge. A budget or unresolved native/solver branch leaves
+a partial front of confirmed designs. Exact cost-front
+statements are relative to the declared finite family and
+policy grammar and require exhausting or justifiably pruning
+the rest of the search.
+
+A separate paired trace query can exhibit failed decoding in
+both directions for checked selections. Replay paired native
+prefixes with the same commands/events and original joint branch
+index and retain local issue/report histories in order. The
+witness uses a matched decision cut where both views are offered
+the chance to act, not a packet set after the action. Two such
+histories can agree on the source actor view and disagree on
+the target view. Each direction can have a different pair.
+This verifies an obstruction to exact private view
+reconstruction on that matched scope. It does not assert a
+global policy ordering for some broader family when no witness
+is found; that search is bounded and uses the two concrete
+checked images. Costs play no role in it.
+
+\paragraph{Separate effect diagnostic.}
+For a sure-completion job, erase observation, private readiness,
+memory, pending delivery and safety restrictions. Retain the
+original native transition law and actual protocol grants, and
+optimistically allow every authored operation in each granted
+actor's ports, alongside every allowed native event. Every
+successful finite concrete execution projects to a path in
+this relaxation ending in the authored terminal predicate.
+Consequently failure of exhaustive relaxed reachability proves
+no authorized effect path can establish that predicate, even
+without knowledge limitations. Any returned optimistic path
+proves no diagnosis of information need or controllability:
+it may violate safety, deadlock constraints, observation
+uniformity, progress, or adversarial scheduling requirements.
+This check cannot use a removed authorization to prove
+feasibility and is not applicable just from a safety-only job.
+
+\section{Matched prior and checked evidence}
+
+Blackwell's
+\href{https://doi.org/10.1214/aoms/1177729032}{comparison of experiments}
+compares statistical experiments for decision problems, not
+authority-preserving implementation at time-indexed native
+cuts. Pflug's
+\href{https://doi.org/10.1137/080718401}{nested distributions}
+address filtration-dependent multistage stochastic
+optimization; Hogeboom-Burr and Y\"uksel's
+\href{https://arxiv.org/abs/2005.06673}{game comparison}
+distinguishes information orders and the role of player
+information for zero-sum games. These are substantive prior
+treatments of information. Static garbling alone does not
+carry the runtime conditions in the theorem.
+
+Yoo and Lafortune's
+\href{https://doi.org/10.1109/TAC.2002.802762}{sensor-selection results}
+study minimal observation choices for properties of
+partially observed discrete-event systems. Finkbeiner,
+Metzger and Moses'
+\href{https://arxiv.org/abs/2407.12298}{information-flow guided synthesis}
+derive communication requirements from temporal safety and
+construct component implementations, including settings with
+unbounded required information. That is stronger than
+selecting from an authored passive family; the contribution
+here is checked construction and native replay for supplied
+routing and authority constraints, not a new general sensor
+optimization or information-flow synthesis theorem.
+
+Earlier
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1499}{persistent world completions}
+do not expose the hidden completion index,
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1501}{proof-demanded outputs}
+and \href{https://github.com/eternal-november/eos-research-programmes/pull/1502}{checked evidence projections}
+qualify what proof consumers can ask, and
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1510}{causal trace reuse}
+constrains synthesis under an already given changed target.
+None supplies device-side evidence merely because a proof
+query can return it. The present module supplies a bounded
+family of actual target choices and uses the existing
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1514}{local sketch synthesizer}
+only after constructing the selected delivery interface.
+
+Run \texttt{node check-observation-design.mjs --portable}.
+The algebraic tests distinguish a truthful late report from
+an early one, two informative but incomparable local
+histories, and a case with no original grant path to the
+required effect. They cover correlated copied packets,
+two resource dimensions, composable modules, a partial
+frontier retaining a usable design, and native dispatch for
+the selected rather than a hypothetical configuration.
+No hardware test, general sensor design, world discovery,
+optimal runtime claim or proof-assistant evidence is claimed.
+\end{document}
