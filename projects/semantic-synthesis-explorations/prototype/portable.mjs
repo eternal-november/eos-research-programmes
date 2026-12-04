@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {compileObservationDesign,checkObservationDesign,installObservationDesign} from "./observation-design.mjs";
 import {compileOpenRunnerAssembly,checkOpenRunnerAssembly,installOpenRunnerAssembly} from "./open-runner-summary.mjs";
 import {synthesizeHeldStochastic,acceptHeldStochastic,checkHeldStochastic,installHeldStochastic} from "./held-stochastic.mjs";
 import {synthesizeOpenAssembly} from "./open-assembly-synthesis.mjs";
@@ -15,6 +16,7 @@ import {buildChecked,checkInstalled,checkProposedImage} from "./verify-installed
 
 const format="semantic-synthesis/image/v1", rationalFormat="semantic-synthesis/rational-image/v1";
 const assemblyFormat="semantic-synthesis/open-assembly/v1";
+const observationDesignFormat="semantic-synthesis/passive-observation-design/v1";
 const openRunnerFormat="semantic-synthesis/open-runner-assembly/v1";
 const mixedFormat="semantic-synthesis/held-stochastic/v1";
 const counterFormat="semantic-synthesis/counter-image/v1", counterLossFormat="semantic-synthesis/counter-obstruction/v1";
@@ -36,6 +38,7 @@ function loadJob(path){
  const spec=parse(raw,"invalid-job");
  if(spec?.kind==="held-affine-lotteries")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),mixed:true};
  if(spec?.kind==="open-runner-assembly")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),openRunner:true};
+ if(spec?.kind==="passive-observation-design")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),observationDesign:true};
  if(spec?.kind==="open-controller-assembly")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),assembly:true};
  if(spec?.kind==="presburger-counter-safety")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),counter:true};
  if(spec?.kind==="rational-feedback")return {input:spec,jobDigest:createHash("sha256").update(raw).digest("hex"),rational:true};
@@ -266,11 +269,36 @@ async function mixedPortable(mode,job,args){
    return {status:"awaiting-held-report",steps:state.step};
  }finally{stream.close();}
 }
+async function observationDesignPortable(mode,job,args){
+ if(mode==="compile"){
+   if(args.length)return {status:"unsupported-observation-design-layout"};
+   const p=compileObservationDesign(job.input);
+   return p.status==="observation-designs-certified"?
+     {format:observationDesignFormat,jobDigest:job.jobDigest,frontier:p.frontier,front:p.front}:p;
+ }
+ if(mode==="accept")return {status:"unsupported-observation-design-accept",reason:"compile from the supplied realizable routing family"};
+ const a=parse(read(args[0],"invalid-observation-design-bundle"),"invalid-observation-design-bundle");
+ if(!exact(a,["format","jobDigest","frontier","front"])||a.format!==observationDesignFormat||
+    !Array.isArray(a.front)||!a.front.length)return {status:"invalid-observation-design-bundle"};
+ if(a.jobDigest!==job.jobDigest)return {status:"stale-job"};
+ if(mode==="check"){
+   const checked=a.front.map(image=>checkObservationDesign(job.input,image));
+   const fail=checked.find(x=>x.status!=="verified-observation-design");
+   // Check certifies the listed images, not an untrusted search metadata claim.
+   return fail??{status:"verified-observation-design-bundle",count:checked.length};
+ }
+ if(args.length===1&&a.front.length!==1)return {status:"choose-observation-design",options:a.front.length};
+ const index=args.length===1?0:Number(args[1]);
+ if(!Number.isSafeInteger(index)||index<0||index>=a.front.length)return {status:"invalid-observation-design-index"};
+ return runAssemblyStream(installObservationDesign(job.input,a.front[index]));
+}
 async function main([mode,jobPath,...args]){
  const valid=jobPath&&(mode==="compile"?(args.length===0||args.length===1&&args[0]==="--table"):
-   (mode==="check"||mode==="run"||mode==="accept"||mode==="synthesize")&&args.length===1);
+   ((mode==="check"||mode==="run"||mode==="accept"||mode==="synthesize")&&args.length===1||
+   mode==="run"&&args.length===2&&/^(0|[1-9][0-9]*)$/.test(args[1])));
  if(!valid)return {status:"usage",commands:["compile JOB [--table]","synthesize JOB SKETCH","accept JOB PROPOSAL","check JOB IMAGE","run JOB IMAGE"]};
  const job=loadJob(jobPath);
+ if(mode==="run"&&args.length>1&&!job.observationDesign)return {status:"unsupported-run-index"};
  if(mode==="synthesize"){
    if(!job.assembly)return {status:"unsupported-synthesis-profile"};
    const sketch=parse(read(args[0],"invalid-assembly-sketch"),"invalid-assembly-sketch");
@@ -278,6 +306,7 @@ async function main([mode,jobPath,...args]){
    return result.status==="open-assembly-synthesized"?
      {format:assemblyFormat,jobDigest:job.jobDigest,image:result.image}:result;
  }
+ if(job.observationDesign)return observationDesignPortable(mode,job,args);
  if(job.openRunner)return openRunnerPortable(mode,job,args);
  if(job.mixed)return mixedPortable(mode,job,args);
  if(job.assembly)return assemblyPortable(mode,job,args);
@@ -307,6 +336,6 @@ let result;
 try{result=await main(process.argv.slice(2));}
 catch(e){result={status:e.status??"invalid-input",reason:e.message};}
 print(result);
-if(![format,rationalFormat,counterFormat,counterLossFormat,assemblyFormat,mixedFormat,openRunnerFormat].includes(result.format)&&
+if(![format,rationalFormat,counterFormat,counterLossFormat,assemblyFormat,mixedFormat,openRunnerFormat,observationDesignFormat].includes(result.format)&&
    !["verified-relative-to-premises","verified-rational-image","verified-counter-image","verified-open-assembly",
-      "verified-counter-obstruction","verified-held-stochastic-image","verified-open-runner-image","done"].includes(result.status))process.exitCode=1;
+      "verified-counter-obstruction","verified-held-stochastic-image","verified-open-runner-image","verified-observation-design-bundle","done"].includes(result.status))process.exitCode=1;

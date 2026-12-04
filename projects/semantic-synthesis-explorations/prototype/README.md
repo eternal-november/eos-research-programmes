@@ -262,6 +262,63 @@ lower cuts remain: the check reports a reduction of private
 distinctions in the analysis, not fewer issued commands, a wall-clock
 guarantee, or faster planning.
 
+## Passive observation design for an authored native assembly
+
+The [causal interface theorem](Causal_Observation_Interfaces.tex) separates
+knowing a fact at the next action from receiving the same packet eventually.
+The [design compiler](observation-design.mjs) selects from supplied passive
+routing choices and verifies the emitted controller on the selected original
+interface. It does not discover sensors, world laws or new permissions.
+
+A `passive-observation-design` source contains `kind`, the original
+`assembly` job, its `sketch`, and a `family`. The family declares
+`contract: "passive-copy-at-completed-cuts"`, a vector `capacities`,
+and `modules`. Each module is `{name,pickup,options}` where the pickup
+is an existing actor's emitted packet stream. Each option is
+`{name,route,use}`. The resource vector `use` has the same keys as the
+capacities. A null route copies nothing; `{to,labels,delay}` copies only
+those original labels to the named recipient with the additional number
+of completed steps specified by delay. The source author supplies these
+realizable choices, not hypothetical peeks at hidden state.
+
+Compose options by choosing one per module and checking shared capacities.
+Routing appends ordered copies to the original joint delivery alternative
+without splitting it or feeding copies into other taps. Native dynamics,
+commands, grants, original packet deliveries and the mission stay as
+authored. Initial injections, active sensor effects and congestion not
+represented by the declared passive law are outside this profile.
+The upper sketch's constraints on present report labels are unchanged;
+constraints on physically absent labels have no use.
+
+```
+node portable.mjs compile JOB > BUNDLE
+node portable.mjs check JOB BUNDLE
+node portable.mjs run JOB BUNDLE INDEX
+node check-observation-design.mjs --portable
+```
+
+Use a zero-based index to install one verified option when a bundle has
+several. The driver is the original assembly stream; no information
+about the chosen proof or unobserved packets is passed to a participant.
+Rechecking a bundle verifies the listed choices, not the completeness
+of its search metadata. The compiler reports the Pareto cost front
+only within the supplied designs and local grammar. Pruning is by
+shared capacities, equal derived native delivery laws, and strict
+dominance by a verified design. Budgets and unresolved branches leave
+a partial front of confirmed choices.
+
+`compareObservationDesignPrefixes(raw,left,right)` can return paired
+prefix witnesses of failed exact reconstruction in both directions.
+These are actor-private ordered observation and issue histories at
+actual aligned decision cuts under the checked images, not an order
+defined by cost or eventual message sets. Absence of a witness does
+not certify a decoder. `diagnoseObservationDesign(raw)` separately
+checks an optimistic effect reachability graph for sure-completion
+jobs. If no allowed effect can reach the goal even after removing
+the information/readiness limits, the obstruction is not missing
+observations. An optimistic path does not diagnose information need,
+safety, or implementability.
+
 ## Held affine lotteries: one executable, two kinds of reasoning
 
 The [gluing theorem and score proof](Gluing_Native_Reasoning.tex) separate
