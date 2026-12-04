@@ -112,7 +112,7 @@ report-delay queues for an unbounded number of command steps. It reports an
 exploration budget as unresolved. Missing delivery laws likewise stay open;
 a concrete violation refutes only the proposed assembly. Native commands
 are atomic at these cuts. No overlapping continuous effects, quantitative
-probability claim, distributed deployment, live swap or device validation
+probability claim, distributed deployment, physical hot swap or device validation
 is established. The same finite component interpreter is reused; mixing
 rational, counter or stochastic-runner controllers needs further laws.
 
@@ -164,6 +164,54 @@ budget, install analysis budget, or unresolved source law is not
 a negative verdict. Neither a factor invariant nor finite grammar
 exhaustion establishes fairness, physical timing, unrestricted
 distributed synthesis, or a hardware result.
+
+#### Live revision at an actual completed cut
+
+[The handoff theorem, limits, and original-law realization](Live_Open_Assembly_Handoff.tex)
+separate an admissible running cut from a fresh start and from terminal
+quiescence. An optional in-process host capability enables one revision:
+
+```js
+const authority = Symbol(); // Keep this unshared with ordinary drivers.
+const stream = installOpenAssembly(job, image, {
+  liveRevision: {authority, actors: replaceableActorIds},
+});
+// During this same execution, after a completed native step:
+const cut = stream.revisionCut(authority);
+const result = stream.revise(authority, cut.ticket, {
+  actors: {/* actor id: {program, migrate} */},
+});
+```
+
+The code sketch omits checking `ready` and `live-revision-cut` before
+their respective use. `migrate` has one target row per old row of that
+actor, and must preserve finality of already final rows. The new program's
+declared start is not replayed. The driver does not send a post-state,
+initial observation, phase, report, or new world/specification as part
+of revision. The stream retains the old observed frontier, native state,
+protocol state, ordered pending reports, unchanged actors, and original
+mission. Only the selected private rows and code change.
+
+A native begin invalidates the cut ticket. The preflight and commit are in
+one serialized in-process call; the host must actually honor that serialization
+and authentic driver delivery. A pending report from a completed primitive
+does not disqualify a cut; a primitive whose completion has not been
+reported does. The unmodified original-law verifier checks the new suffix
+from every still-possible live state before activation, and the original
+installation rule separately checks terminal observability. No automatic
+transition controller, new operating permissions, external pause or
+deadline is implied.
+
+`live-revision-refused` can report missing authority, an invalid or stale
+cut, a concrete continuation violation, or ambiguous terminality.
+`live-revision-unresolved` means the proposed handoff was not established,
+e.g. because an authored law or proof capacity is missing. These outcomes
+do not install a new program and do not prove that no other revision works.
+The ordinary portable `run` stream has no revision authority.
+
+Run `node check-live-open-assembly.mjs` for the structural live cut,
+inherited-report and native-debt test, plus preserved-old-program,
+authority, freshness and observable-completion refusals.
 
 ## Unbounded counter safety
 

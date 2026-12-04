@@ -12,7 +12,7 @@ const json=x=>JSON.stringify(x);
 const fail=(reason,more={})=>({status:'open-assembly-rejected',reason,...more});
 const budget=reason=>Object.assign(new Error(reason),{budget:true});
 
-function prepare(job,image,resolve){
+function prepare(job,image,resolve,live=false){
  need(exact(job,['kind','worldDescription','initial','target','specification'])&&
    job.kind==='open-controller-assembly','expected an authored open assembly');
  const w=job.worldDescription;
@@ -123,7 +123,7 @@ function prepare(job,image,resolve){
    return {pcs:next};
  };
  need(Array.isArray(job.initial)&&job.initial.length>0,'nonempty joint initial state/report relation required');
- const initial=job.initial.map(a=>{
+ const initial=live?null:job.initial.map(a=>{
    need(exact(a,['x','delivered'])&&vector(a.delivered),'invalid initial state/report pair');
    const d=deliver(programs.map(p=>p.start),a.delivered);
    if(d.error)throw Object.assign(new Error(d.error),{detail:d});
@@ -172,15 +172,22 @@ function prepare(job,image,resolve){
    invariant:logic.input.cutGuard.holds,accept:logic.input.doctrine.done,completion:s.completion};
 }
 
-function explore(job,image,{maxStates=100000}={},resolve){
- const m=prepare(job,image,resolve),states=[],byKey=new Map(),roots=[],parents=[];
+function explore(job,image,options,resolve){
+ const m=prepare(job,image,resolve);
+ return exploreFrom(m,m.initial.map(config=>({config,observed:config.initial})),options);
+}
+// Exploration roots come only from the authored initializer or the live
+// stream's private frontier. The driver cannot supply a replacement root.
+function exploreFrom(m,seeds,{maxStates=100000}={}){
+ const states=[],byKey=new Map(),roots=[],parents=[];
+ need(seeds.length>0,'nonempty exploration origin required');
  need(nat(maxStates)&&maxStates>0,'positive exploration budget required');
  function add(c,parent){
    const k=m.key(c);if(byKey.has(k))return byKey.get(k);
    if(states.length>=maxStates)throw budget('reachable product exceeds implementation budget');
    const id=states.length;byKey.set(k,id);states.push({config:c,edges:[],terminal:false});parents.push(parent);return id;
  }
- for(const c of m.initial)roots.push({delivered:c.initial,id:add(c,null)});
+ for(const {config,observed} of seeds)roots.push({delivered:observed,id:add(config,null)});
  const witness=(id,last)=>{
    const trace=[];let n=id;
    while(parents[n]){const p=parents[n];trace.push(p.edge);n=p.from;}
@@ -294,26 +301,42 @@ function terminalObservability(states,roots,maxPairs){
  return {status:'terminal-observable',pairs:queue.length};
 }
 function installOpenAssembly(job,image,options){
- let proof;
- try{proof=explore(structuredClone(job),structuredClone(image),options);}
- catch(e){return {status:'open-assembly-unresolved',reason:e.message};}
- if(proof.result.status!=='verified-open-assembly')return proof.result;
- const {m,states,roots}=proof;
- const observability=terminalObservability(states,roots,options?.maxObservationPairs??100000);
+ let proof,liveImage,permit=null,maxPairs,maxStates;
+ try{
+   liveImage=structuredClone(image);
+   maxPairs=options?.maxObservationPairs??100000;
+   maxStates=options?.maxStates??100000;
+   proof=explore(structuredClone(job),liveImage,{maxStates});
+   if(proof.result.status!=='verified-open-assembly')return proof.result;
+   const a=options?.liveRevision;
+   if(a!==undefined){
+     need(exact(a,['authority','actors'])&&typeof a.authority==='symbol'&&Array.isArray(a.actors)&&
+       a.actors.length>0&&new Set(a.actors).size===a.actors.length&&a.actors.every(id=>proof.m.ids.includes(id)),
+       'live revision requires a scoped in-process host capability');
+     permit={authority:a.authority,actors:new Set(a.actors)};
+   }
+ }catch(e){return {status:'open-assembly-unresolved',reason:e.message};}
+ let {m,states}=proof;
+ const roots=proof.roots;
+ const observability=terminalObservability(states,roots,maxPairs);
  if(observability.status!=='terminal-observable')return observability;
  let frontier=null,pcs=null,q=m.job.target.protocol.start,busy=null,stopped=null,steps=0;
+ let ticket=null,revised=false,initialObservation=null;
  const halt=reason=>{stopped={status:'outside-open-assembly-contract',reason,steps};return current();};
+ function cutView(model,graph,points,memory){
+   if([...points].every(i=>graph[i].terminal))return {status:'done',steps};
+   const p=model.protocol[q];
+   return {status:'open',step:steps,offers:[...p.grants].flatMap(([id])=>{
+     const actor=model.ids.indexOf(id),row=model.programs[actor].rows[memory[actor]];
+     return row.command===null?[]:[{actor:id,address:model.ports.get(id).get(row.command)}];
+   }),events:[...p.events.keys()]};
+ }
  function current(){
    if(stopped)return {...stopped};
    if(!frontier)return {status:'awaiting-initial-delivery'};
    if(busy)return busy.kind==='grant'?{status:'command',actor:busy.name,address:busy.address,step:steps}:
      {status:'awaiting-event-delivery',event:busy.name,step:steps};
-   if([...frontier].every(i=>states[i].terminal))return {status:'done',steps};
-   const p=m.protocol[q];
-   return {status:'open',step:steps,offers:[...p.grants].flatMap(([id])=>{
-     const actor=m.ids.indexOf(id),row=m.programs[actor].rows[pcs[actor]];
-     return row.command===null?[]:[{actor:id,address:m.ports.get(id).get(row.command)}];
-   }),events:[...p.events.keys()]};
+   return cutView(m,states,frontier,pcs);
  }
  function initialize(delivered){
    if(stopped)return current();
@@ -322,6 +345,7 @@ function installOpenAssembly(job,image,options){
    frontier=new Set(roots.filter(r=>json(r.delivered)===json(delivered)).map(r=>r.id));
    if(!frontier.size)return halt('initial delivery has no authored interpretation');
    pcs=m.deliver(m.programs.map(p=>p.start),delivered).pcs;
+   initialObservation=structuredClone(delivered);
    return current();
  }
  function begin(kind,name){
@@ -337,6 +361,7 @@ function installOpenAssembly(job,image,options){
      const e=p.events.get(name);if(!e)return halt('undeclared uncontrollable event');
      busy={kind,name,next:e.next};
    }else return halt('invalid scheduling event');
+   ticket=null;
    return current();
  }
  function receive(delivered){
@@ -354,7 +379,83 @@ function installOpenAssembly(job,image,options){
      return halt('local execution disagrees with checked interpretation');
    return current();
  }
- return {status:'ready',check:proof.result,observability,current,initialize,begin,receive};
+ const refused=(reason,more={})=>({status:'live-revision-refused',reason,...more});
+ const unresolved=(reason,more={})=>({status:'live-revision-unresolved',reason,...more});
+ const qualification=authority=>{
+   if(!permit||authority!==permit.authority)return 'missing live revision authority';
+   if(revised)return 'this installation has already committed its one live revision';
+   if(!frontier||stopped||busy||current().status!=='open')return 'not at a completed active native cut';
+   return null;
+ };
+ function revisionCut(authority){
+   const stop=qualification(authority);if(stop)return refused(stop);
+   ticket=Symbol('completed open assembly cut');
+   return {status:'live-revision-cut',ticket,steps};
+ }
+ function revise(authority,cut,proposal){
+   let stop=qualification(authority);if(stop)return refused(stop);
+   if(ticket===null||cut!==ticket)return refused('stale or foreign revision cut');
+   try{
+     const p=structuredClone(proposal);
+     // Cloning a caller object may invoke getters. No verification or
+     // commit may use a ticket invalidated by reentry during that copy.
+     stop=qualification(authority);if(stop)return refused(stop);
+     if(cut!==ticket)return refused('stale or foreign revision cut');
+     if(!exact(p,['actors'])||!record(p.actors)||!Object.keys(p.actors).length)
+       return refused('revision must supply only authorized local program and row maps');
+     const nextImage=structuredClone(liveImage),migrations=new Map();
+     for(const [id,change] of Object.entries(p.actors)){
+       if(!permit.actors.has(id))return refused('actor outside revision authority',{actor:id});
+       if(!exact(change,['program','migrate'])||!Array.isArray(change.migrate))
+         return refused('missing local row map',{actor:id});
+       nextImage.actors[id]=change.program;
+       migrations.set(id,change.migrate);
+     }
+     const successor=prepare(m.job,nextImage,undefined,true);
+     for(const [id,map] of migrations){
+       const i=m.ids.indexOf(id),old=m.programs[i].rows,rows=successor.programs[i].rows;
+       if(map.length!==old.length||!Array.from(map).every((j,k)=>
+         nat(j)&&j<rows.length&&(!old[k].final||rows[j].final)))
+         return refused('row map is not total, typed and finality-preserving',{actor:id});
+     }
+     const migrate=rows=>rows.map((pc,i)=>migrations.has(m.ids[i])?migrations.get(m.ids[i])[pc]:pc);
+     const moved=migrate(pcs);
+     const seeds=[...frontier].map(i=>{
+       const old=states[i].config;
+       // Keep each joint possibility. No fresh program start, queue reset,
+       // delivery, post-state from the driver or native effect is added.
+       return {config:{x:structuredClone(old.x),q:old.q,pcs:migrate(old.pcs),
+         pending:structuredClone(old.pending)},observed:initialObservation};
+     });
+     const next=exploreFrom(successor,seeds,{maxStates});
+     const c=next.result;
+     if(c.status==='open-assembly-rejected')
+       return refused(c.reason,{obligation:'original-live-continuation',
+         counterexample:{prefixSteps:steps,suffix:c.witness.trace,...(c.cycle?{cycle:c.cycle}:{}),
+           ...(c.report===undefined?{}:{actor:c.actor,report:c.report})}});
+     if(c.status!=='verified-open-assembly')return unresolved(c.reason,{obligation:'original-live-continuation'});
+     // The seeds have the same actual driver prefix. Its initial vector
+     // serves only as a common equality key, never as another delivery.
+     const observed=terminalObservability(next.states,next.roots,maxPairs);
+     if(observed.status!=='terminal-observable'){
+       if(observed.witness)return refused(observed.reason,{obligation:'terminal-observability',
+         counterexample:{prefixSteps:steps,suffix:observed.witness.trace}});
+       return unresolved(observed.reason,{obligation:'terminal-observability'});
+     }
+     const admitted=new Set(next.roots.map(r=>r.id));
+     need([...admitted].every(i=>next.states[i].config.q===q&&json(next.states[i].config.pcs)===json(moved)),
+       'incoherent migrated live frontier');
+     // Preflight was effect-free. Commit code and proof shadow together
+     // at the serialized cut, retaining the actual driver phase.
+     const receipt={status:'live-revision-installed',check:c,observability:observed,fromStep:steps,
+       current:cutView(successor,next.states,admitted,moved)};
+     m=successor;states=next.states;frontier=admitted;pcs=moved;liveImage=nextImage;
+     revised=true;ticket=null;
+     return receipt;
+   }catch(e){return unresolved(e.message);}
+ }
+ return {status:'ready',check:proof.result,observability,current,initialize,begin,receive,
+   ...(permit?{revisionCut,revise}:{})};
 }
 // Analysis views share the authored-law interpreter, not an acceptance
 // receipt. Concrete check/install still run without a policy resolver.
