@@ -24,6 +24,8 @@ Start with the [Semantic Synthesis Research Contract v0.4.1](contracts/Semantic_
 
 - [Rebindable controller factors](prototype/rebindable-controller-factors/README.md): retain a lower logical controller graph across driver and environment changes while rechecking it and resynthesizing the quantitative upper factor.
 
+- [Does distributed synthesis need a hierarchy between actual decisions?](research/Native_Decision_Cut_Hierarchy.tex) Written theorem: with only original autonomous actions between locally recognizable decision cuts, finite sure synthesis checks hierarchy at those cuts and retains every original losing branch. An exact score-loss criterion shows why the same support quotient need not preserve weighted choices. The current prototype does not implement multi-step return adaptation.
+
 - [Dynamic epistemic assembly](prototype/dynamic-epistemic-assembly/README.md): derive separate native controllers when the information hierarchy can change without an added rank signal.
 
 - [Qualified open views](prototype/qualified-open-views/README.md): recover a timed joint law when feasible views determine it uniquely, or retain checked ambiguity instead of inventing dependence.
