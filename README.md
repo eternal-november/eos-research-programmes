@@ -16,4 +16,6 @@ Research manuscripts and reproducible developments.
 
 - [Semantic Synthesis Explorations](projects/semantic-synthesis-explorations/): categorical semantics and law-based controller synthesis.
 
+- [Compositional mathematical optimization](projects/compositional-optimization/): mathematical formation, joint optimization, proof-bearing representation, and exact compatibility.
+
 AI agents: read [AGENTS.md](AGENTS.md) before making changes.
