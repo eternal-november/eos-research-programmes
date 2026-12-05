@@ -12,6 +12,8 @@ The [joint command arithmetic boundary](research/Exact_Native_Joint_Arithmetic.t
 
 The [qualified parallel cut theorem](research/Qualified_Parallel_Cut.tex) shows when checked two-event comparisons suffice for one shared binding even under a history-adaptive ordering policy. It separates that result from receipt coherence and from true per-event time: preserving each labeled time across opposite serial orders forces a tie. The [finite Lean core](research/QualifiedParallelCut.lean) checks adaptive demand agreement, optional stops and the weighted and supported timing limit. This does not qualify a native scheduler.
 
+The [relative Grothendieck synthesizer](research/Grothendieck_Synthesizer.tex) gives conditional global problem formation from local regimes and exact or directed witness transport. Its [witness-preserving completion](research/Grothendieck_Relative_Repair.tex) keeps shared intermediate choices until conjunction and authorized projection, and distinguishes effective shared-interface solving from mere computable recoding: two decidable local doctrines can have undecidable joint synthesis. The [Lean core](research/QualifiedGrothendieckTabulation.lean) checks the universal tag factorization, witnessed and truth-level conjunction, and native-slot base-change conditions. Neither note establishes general executable feedback or the original live evidence inlet.
+
 ## Runnable prototype
 
 [One compiler from source to execution](prototype/README.md) connects partial bindings, generated reasoning, synthesis and target event dispatch. Run the development checks and a frozen C-BURIDAN transfer from the same directory. The implementation emits finite controllers, including for the sampled affine profile below. This is not contract acceptance.
