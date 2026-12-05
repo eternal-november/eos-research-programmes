@@ -4,6 +4,8 @@ How can categorical semantics guide the construction of executable controllers f
 
 Start with the [Semantic Synthesis Research Contract v0.4.1](contracts/Semantic_Synthesis_Research_Contract_v0_4_1.tex) ([v0.4](contracts/Semantic_Synthesis_Research_Contract_v0_4.tex), [v0.3.1](contracts/Semantic_Synthesis_Research_Contract_v0_3_1.tex), [v0.3](contracts/Semantic_Synthesis_Research_Contract_v0_3.tex)). This exploratory project is separate from [Swarm coordination](../swarm-coordination/).
 
+The [relative fundamental theorem](research/Relative_Fundamental_Theorem.tex) gives the scoped written assembly rule: generate requirements from original effects with the shared native binding still open, compose exact or one-sided reasoning at genuine cuts, and check the same issued code under its original authority. Its converse identifies why agreeing on closed answers is insufficient. The live independent-effect dispatch premise remains open.
+
 ## Runnable prototype
 
 [One compiler from source to execution](prototype/README.md) connects partial bindings, generated reasoning, synthesis and target event dispatch. Run the development checks and a frozen C-BURIDAN transfer from the same directory. The implementation emits finite controllers, including for the sampled affine profile below. This is not contract acceptance.
