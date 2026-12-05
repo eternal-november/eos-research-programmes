@@ -8,6 +8,8 @@ The [relative fundamental theorem](research/Relative_Fundamental_Theorem.tex) gi
 
 The [continuous-moment theorem](research/Original_Continuous_Conditional_Moments.tex) generates exact expected scores from qualified original conditional charts. It separates the algebraic case from the case of one common logarithm, where an exact rational issue is still decidable. The [shared-controller assumption theorem](research/Shared_Controller_Qualified_Assumptions.tex) distinguishes a largest prospective domain and a finite reusable catalogue from actual evidence that the current world belongs to a domain.
 
+The [joint command arithmetic boundary](research/Exact_Native_Joint_Arithmetic.tex) shows that a bounded finite sequence of affine holds can encode rational polynomial feasibility despite exact replay, even when either fixed block leaves only linear feasibility. One multi-affine terminal demand still admits an exact rational corner or edge test. The undecidability claims distinguish the actual codec and permitted hidden law family; this is a written result, not a native implementation.
+
 ## Runnable prototype
 
 [One compiler from source to execution](prototype/README.md) connects partial bindings, generated reasoning, synthesis and target event dispatch. Run the development checks and a frozen C-BURIDAN transfer from the same directory. The implementation emits finite controllers, including for the sampled affine profile below. This is not contract acceptance.
