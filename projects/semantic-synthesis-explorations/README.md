@@ -6,6 +6,8 @@ Start with the [Semantic Synthesis Research Contract v0.4.1](contracts/Semantic_
 
 The [relative fundamental theorem](research/Relative_Fundamental_Theorem.tex) gives the scoped written assembly rule: generate requirements from original effects with the shared native binding still open, compose exact or one-sided reasoning at genuine cuts, and check the same issued code under its original authority. Its converse identifies why agreeing on closed answers is insufficient. A [Lean-checked finite core](research/BinderIndexedFiniteDemandClosure.lean) checks supported, positive and weighted composition, chart comparison on the same binding, and the closed-answer limitation. The live independent-effect dispatch premise remains open. The [exact numeric-report theorem](research/Exact_Numeric_Report_Policies.tex) gives a separate qualification for one scalar report and one arithmetic-dependent issue, including when real feasibility does not furnish a program in the actual codec.
 
+The [continuous-moment theorem](research/Original_Continuous_Conditional_Moments.tex) generates exact expected scores from qualified original conditional charts. It separates the algebraic case from the case of one common logarithm, where an exact rational issue is still decidable.
+
 ## Runnable prototype
 
 [One compiler from source to execution](prototype/README.md) connects partial bindings, generated reasoning, synthesis and target event dispatch. Run the development checks and a frozen C-BURIDAN transfer from the same directory. The implementation emits finite controllers, including for the sampled affine profile below. This is not contract acceptance.
