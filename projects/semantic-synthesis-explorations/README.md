@@ -10,6 +10,8 @@ The [continuous-moment theorem](research/Original_Continuous_Conditional_Moments
 
 The [joint command arithmetic boundary](research/Exact_Native_Joint_Arithmetic.tex) shows that a bounded finite sequence of affine holds can encode rational polynomial feasibility despite exact replay, even when either fixed block leaves only linear feasibility. One multi-affine terminal demand still admits an exact rational corner or edge test. The undecidability claims distinguish the actual codec and permitted hidden law family; this is a written result, not a native implementation.
 
+The [qualified parallel cut theorem](research/Qualified_Parallel_Cut.tex) shows when checked two-event comparisons suffice for one shared binding even under a history-adaptive ordering policy. It separates that result from receipt coherence and from true per-event time: preserving each labeled time across opposite serial orders forces a tie. The [finite Lean core](research/QualifiedParallelCut.lean) checks adaptive demand agreement, optional stops and the weighted and supported timing limit. This does not qualify a native scheduler.
+
 ## Runnable prototype
 
 [One compiler from source to execution](prototype/README.md) connects partial bindings, generated reasoning, synthesis and target event dispatch. Run the development checks and a frozen C-BURIDAN transfer from the same directory. The implementation emits finite controllers, including for the sampled affine profile below. This is not contract acceptance.
