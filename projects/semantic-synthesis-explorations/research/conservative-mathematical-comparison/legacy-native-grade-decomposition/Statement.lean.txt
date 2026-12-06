@@ -1,0 +1,430 @@
+import Mathlib
+set_option linter.unusedSectionVars false
+
+namespace NativeGradeDecomposition
+open scoped BigOperators Classical
+
+section Averaging
+variable {k V G : Type*} [Field k] [AddCommGroup V] [Module k V]
+  [Group G] [Fintype G]
+
+theorem rep_mul_apply (ρ : G →* Module.End k V) (g h : G) (v : V) :
+    ρ (g*h) v = ρ g (ρ h v) := by
+  sorry
+
+theorem rep_inv_apply (ρ : G →* Module.End k V) (g : G) (v : V) :
+    ρ g (ρ g⁻¹ v) = v := by
+  sorry
+
+noncomputable def averaged (ρ : G →* Module.End k V) (P : V →ₗ[k] V) :
+    V →ₗ[k] V :=
+  (Fintype.card G : k)⁻¹ • ∑ g, (ρ g).comp (P.comp (ρ g⁻¹))
+
+theorem averaged_apply (ρ : G →* Module.End k V) (P : V →ₗ[k] V) (v : V) :
+    averaged ρ P v =
+      (Fintype.card G : k)⁻¹ • ∑ g, ρ g (P (ρ g⁻¹ v)) := by
+  sorry
+
+theorem averaged_range (ρ : G →* Module.End k V) (P : V →ₗ[k] V)
+    (E : Submodule k V)
+    (hstable : ∀ g v, v ∈ E → ρ g v ∈ E)
+    (hP : ∀ v, P v ∈ E) (v : V) :
+    averaged ρ P v ∈ E := by
+  sorry
+
+theorem averaged_fixes (ρ : G →* Module.End k V) (P : V →ₗ[k] V)
+    (E : Submodule k V)
+    (hstable : ∀ g v, v ∈ E → ρ g v ∈ E)
+    (hP : ∀ v ∈ E, P v = v)
+    (hcard : (Fintype.card G : k) ≠ 0) (v : V) (hv : v ∈ E) :
+    averaged ρ P v = v := by
+  sorry
+
+theorem averaged_equivariant (ρ : G →* Module.End k V) (P : V →ₗ[k] V)
+    (h : G) (v : V) :
+    averaged ρ P (ρ h v) = ρ h (averaged ρ P v) := by
+  sorry
+
+theorem linear_projection_exists (E : Submodule k V) :
+    ∃ P : V →ₗ[k] V, (∀ v, P v ∈ E) ∧ (∀ v ∈ E, P v = v) := by
+  sorry
+
+theorem finite_group_grade_retraction (ρ : G →* Module.End k V)
+    (E : Submodule k V) (hstable : ∀ g v, v ∈ E → ρ g v ∈ E)
+    (hcard : (Fintype.card G : k) ≠ 0) :
+    ∃ Q : V →ₗ[k] V, (∀ v, Q v ∈ E) ∧
+        (∀ v ∈ E, Q v = v) ∧ (∀ h v, Q (ρ h v) = ρ h (Q v)) := by
+  sorry
+
+def FixedBy (ρ : G →* Module.End k V) (H : Set G) (v : V) : Prop :=
+  ∀ h ∈ H, ρ h v = v
+
+theorem equivariant_map_fixed (ρ : G →* Module.End k V)
+    (Q : V →ₗ[k] V) (hQ : ∀ g v, Q (ρ g v) = ρ g (Q v))
+    (H : Set G) (v : V) (hv : FixedBy ρ H v) :
+    FixedBy ρ H (Q v) := by
+  sorry
+
+theorem finite_group_grade_sum_recovery {I : Type*} [Fintype I]
+    (ρ : G →* Module.End k V) (E : Submodule k V)
+    (hstable : ∀ g v, v ∈ E → ρ g v ∈ E) (hcard : (Fintype.card G : k) ≠ 0)
+    (H : I → Set G) (J : V) (hJ : J ∈ E) :
+    (∃ u : I → V, (∀ i, FixedBy ρ (H i) (u i)) ∧ ∑ i, u i = J) ↔
+    (∃ u : I → V, (∀ i, u i ∈ E ∧ FixedBy ρ (H i) (u i)) ∧ ∑ i, u i = J) := by
+  sorry
+
+theorem finite_group_grade_injective_transport
+    (ρ : G →* Module.End k V) (E : Submodule k V)
+    (hstable : ∀ g v, v ∈ E → ρ g v ∈ E) (hcard : (Fintype.card G : k) ≠ 0) :
+    ∃ Q : V →ₗ[k] V, (∀ v, Q (Q v) = Q v) ∧
+        (∀ v, Q v = v ↔ v ∈ E) ∧ (∀ h v, Q (ρ h v) = ρ h (Q v)) := by
+  sorry
+
+end Averaging
+
+
+section OrbitReadouts
+variable {G W k : Type*} [Group G] [Fintype G] [MulAction G W] [Field k]
+
+def pullbackRep : G →* Module.End k (W → k) where
+  toFun g := {
+    toFun := fun f w => f (g⁻¹ • w)
+    map_add' := by intro f h; rfl
+    map_smul' := by intro c f; rfl }
+  map_one' := by
+    ext f w
+    simp
+  map_mul' := by
+    intro g h
+    ext f w
+    change f ((g*h)⁻¹ • w) = f (h⁻¹ • (g⁻¹ • w))
+    simp [mul_smul]
+
+theorem pullbackRep_eval (g : G) (f : W → k) (w : W) :
+    pullbackRep g f w = f (g⁻¹ • w) := by
+  sorry
+
+def readoutPull {Y : Type*} (p : W → Y) (u : Set.range p → k) : W → k :=
+  fun w => u ⟨p w,⟨w,rfl⟩⟩
+
+theorem fixed_iff_actual_orbit_readout {Y : Type*}
+    (p : W → Y) (H : Set G)
+    (hOrbit : ∀ w w', p w=p w' ↔ ∃ g ∈ H, w'=g⁻¹ • w)
+    (f : W → k) :
+    FixedBy pullbackRep H f ↔ ∃ u : Set.range p → k, readoutPull p u=f := by
+  sorry
+
+theorem actual_orbit_grade_recovery {I : Type*} [Fintype I] {Y : I → Type*}
+    (p : (i : I) → W → Y i) (H : I → Set G)
+    (hOrbit : ∀ i w w', p i w=p i w' ↔ ∃ g∈H i, w'=g⁻¹ • w)
+    (E : Submodule k (W → k))
+    (hstable : ∀ (g : G) v, v ∈ E → pullbackRep g v ∈ E)
+    (hcard : (Fintype.card G : k)≠0) (J : W→k) (hJ : J∈E) :
+    (∃ u : (i : I) → Set.range (p i) → k,
+        ∑ i, readoutPull (p i) (u i) = J) ↔
+    (∃ u : (i : I) → Set.range (p i) → k,
+        (∀ i, readoutPull (p i) (u i) ∈ E) ∧
+        ∑ i, readoutPull (p i) (u i) = J) := by
+  sorry
+
+end OrbitReadouts
+
+section AlgebraicObstructions
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+
+theorem anti_functional_annihilates_fixed (l : V →ₗ[k] k) (s : V → V)
+    (hanti : ∀ v, l (s v) = -l v) (h2 : (2:k) ≠ 0)
+    (v : V) (hv : s v = v) : l v = 0 := by
+  sorry
+
+theorem two_fixed_sum_obstruction (l : V →ₗ[k] k) (s t : V → V)
+    (hs : ∀ v, l (s v) = -l v) (ht : ∀ v, l (t v) = -l v)
+    (h2 : (2:k) ≠ 0) (J : V) (hj : l J ≠ 0) :
+    ¬ ∃ u v : V, s u = u ∧ t v = v ∧ u+v=J := by
+  sorry
+
+theorem arbitrary_finite_fixed_sum_obstruction {I : Type*} [Fintype I]
+    (l : V →ₗ[k] k) (s : I → V → V)
+    (hs : ∀ i v, l (s i v) = -l v)
+    (h2 : (2:k) ≠ 0) (J : V) (hj : l J ≠ 0) :
+    ¬ ∃ u : I → V, (∀ i, s i (u i) = u i) ∧ ∑ i, u i = J := by
+  sorry
+
+end AlgebraicObstructions
+
+section InfiniteOrbits
+variable {k W : Type*} [Field k]
+
+theorem double_anti_invariant (s t : W → W) (μ : W → k)
+    (hs : ∀ w, μ (s w) = - μ w) (ht : ∀ w, μ (t w) = - μ w) :
+    ∀ w, μ (s (t w)) = μ w := by
+  sorry
+
+theorem iterate_invariant (g : W → W) (μ : W → k) (hg : ∀ w, μ (g w) = μ w) :
+    ∀ n w, μ (g^[n] w) = μ w := by
+  sorry
+
+theorem finite_supported_no_infinite_orbit (g : W → W) (μ : W →₀ k)
+    (hInf : ∀ w, Function.Injective (fun n : ℕ => g^[n] w))
+    (hg : ∀ w, μ (g w) = μ w) : μ = 0 := by
+  sorry
+
+theorem no_finite_double_anti_marginals (s t : W → W) (μ : W →₀ k)
+    (hInf : ∀ w, Function.Injective (fun n : ℕ => (s ∘ t)^[n] w))
+    (hs : ∀ w, μ (s w) = -μ w) (ht : ∀ w, μ (t w) = -μ w) :
+    μ = 0 := by
+  sorry
+
+end InfiniteOrbits
+
+section Modular
+abbrev Bit := ZMod 2
+abbrev Pt := Bit × Bit × Bit
+
+def modS (w : Pt) : Pt := (w.1+1,w.2.1,w.2.2)
+def modT (w : Pt) : Pt := (w.1+w.2.1,w.2.1,w.2.2+1)
+def modJ (w : Pt) : Bit := w.1
+def modU (w : Pt) : Bit := w.2.1*w.2.2
+def modV (w : Pt) : Bit := w.1+w.2.1*w.2.2
+
+def modAffine (a b c d : Bit) (w : Pt) : Bit :=
+  a*w.1+b*w.2.1+c*w.2.2+d
+
+theorem modS_involutive : ∀ w, modS (modS w) = w := by
+  sorry
+
+theorem modT_involutive : ∀ w, modT (modT w) = w := by
+  sorry
+
+theorem modST_commute : ∀ w, modS (modT w) = modT (modS w) := by
+  sorry
+
+theorem modS_free : ∀ w, modS w ≠ w := by
+  sorry
+
+theorem modT_free : ∀ w, modT w ≠ w := by
+  sorry
+
+theorem modU_invariant : ∀ w, modU (modS w) = modU w := by
+  sorry
+
+theorem modV_invariant : ∀ w, modV (modT w) = modV w := by
+  sorry
+
+theorem modJ_sum : ∀ w, modU w+modV w=modJ w := by
+  sorry
+
+theorem modS_affine_invariant_coeff :
+    ∀ a b c d, (∀ w, modAffine a b c d (modS w) = modAffine a b c d w) → a=0 := by
+  sorry
+
+theorem modT_affine_invariant_coeff :
+    ∀ a b c d, (∀ w, modAffine a b c d (modT w) = modAffine a b c d w) → a=0 ∧ c=0 := by
+  sorry
+
+theorem no_modular_degree_one_recovery :
+    ¬ ∃ (a b c d e f g h : Bit),
+      (∀ w, modAffine a b c d (modS w) = modAffine a b c d w) ∧
+      (∀ w, modAffine e f g h (modT w) = modAffine e f g h w) ∧
+      (∀ w, modAffine a b c d w + modAffine e f g h w = modJ w) := by
+  sorry
+
+def modReadS (w : Pt) : Bit × Bit := (w.2.1,w.2.2)
+def modReadT (w : Pt) : Bit × Bit := (w.2.1,w.1+w.2.1*w.2.2)
+
+theorem modReadS_exact_orbit :
+    ∀ w w', modReadS w = modReadS w' ↔ w'=w ∨ w'=modS w := by
+  sorry
+
+theorem modReadT_exact_orbit :
+    ∀ w w', modReadT w = modReadT w' ↔ w'=w ∨ w'=modT w := by
+  sorry
+
+end Modular
+
+section ActualInfiniteScaling
+abbrev HPt := ℝˣ × Bool
+
+noncomputable def fourU : ℝˣ := Units.mk0 4 (by norm_num)
+
+def hS (w : HPt) : HPt := (w.1⁻¹, !w.2)
+noncomputable def hT (w : HPt) : HPt := (fourU⁻¹*w.1⁻¹,!w.2)
+
+theorem hS_involutive (w : HPt) : hS (hS w) = w := by
+  sorry
+
+theorem hT_involutive (w : HPt) : hT (hT w) = w := by
+  sorry
+
+theorem hS_free (w : HPt) : hS w ≠ w := by
+  sorry
+
+theorem hT_free (w : HPt) : hT w ≠ w := by
+  sorry
+
+theorem hST_scaling (w : HPt) : hS (hT w) = (fourU*w.1,w.2) := by
+  sorry
+
+theorem hST_iterate (n : ℕ) (w : HPt) :
+    (hS ∘ hT)^[n] w = (fourU^n*w.1,w.2) := by
+  sorry
+
+theorem hST_infinite_orbit (w : HPt) :
+    Function.Injective (fun n : ℕ => (hS ∘ hT)^[n] w) := by
+  sorry
+
+theorem hST_finite_marginal_obstruction_absent (μ : HPt →₀ ℝ)
+    (hs : ∀ w, μ (hS w) = -μ w) (ht : ∀ w, μ (hT w) = -μ w) :
+    μ = 0 := by
+  sorry
+
+abbrev LaurentCoefficients := ℤ → ℝ × ℝ
+
+def coeffS (p : LaurentCoefficients) : LaurentCoefficients :=
+  fun n => ((p (-n)).1,-(p (-n)).2)
+
+noncomputable def coeffT (p : LaurentCoefficients) : LaurentCoefficients :=
+  fun n => ((4:ℝ)^n*(p (-n)).1,-((4:ℝ)^n*(p (-n)).2))
+
+noncomputable def oddConstant : LaurentCoefficients →ₗ[ℝ] ℝ where
+  toFun p := (p 0).2
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+def coeffJ : LaurentCoefficients := fun n =>
+  if n=0 then (1,1) else (0,0)
+
+theorem coeffS_anti (p : LaurentCoefficients) :
+    oddConstant (coeffS p) = -oddConstant p := by
+  sorry
+
+theorem coeffT_anti (p : LaurentCoefficients) :
+    oddConstant (coeffT p) = -oddConstant p := by
+  sorry
+
+theorem coeffJ_nonzero : oddConstant coeffJ ≠ 0 := by
+  sorry
+
+theorem laurent_coefficient_sum_impossible :
+    ¬ ∃ u v : LaurentCoefficients,
+        coeffS u = u ∧ coeffT v = v ∧ u+v=coeffJ := by
+  sorry
+
+end ActualInfiniteScaling
+
+section ConvexQuadratic
+structure EdgeQuadratic where
+  a : ℝ
+  b : ℝ
+  c : ℝ
+
+def EdgeQuadratic.eval (q : EdgeQuadratic) (x y : ℝ) : ℝ :=
+  q.a*x^2+2*q.b*x*y+q.c*y^2
+
+def EdgeQuadratic.Positive (q : EdgeQuadratic) : Prop :=
+  ∀ x y, 0 ≤ q.eval x y
+
+theorem edge_trace_ge_pos (q : EdgeQuadratic) (hq : q.Positive) :
+    2*q.b ≤ q.a+q.c := by
+  sorry
+
+theorem edge_trace_ge_neg (q : EdgeQuadratic) (hq : q.Positive) :
+    -2*q.b ≤ q.a+q.c := by
+  sorry
+
+theorem edge_trace_ge_abs (q : EdgeQuadratic) (hq : q.Positive) :
+    2*|q.b| ≤ q.a+q.c := by
+  sorry
+
+noncomputable def cycleQ (x y z w : ℝ) : ℝ :=
+  (3/2)*(x^2+y^2+z^2+w^2)+2*(x*y+y*z+z*w-w*x)
+
+theorem cycleQ_square_certificate (x y z w : ℝ) :
+    cycleQ x y z w =
+      (1/3)*((y-w+(3/2)*x)^2+(x+z+(3/2)*y)^2+
+        (y+w+(3/2)*z)^2+(z-x+(3/2)*w)^2)+
+      (1/12)*(x^2+y^2+z^2+w^2) := by
+  sorry
+
+theorem cycleQ_positive_lower (x y z w : ℝ) :
+    (1/12)*(x^2+y^2+z^2+w^2) ≤ cycleQ x y z w := by
+  sorry
+
+theorem cycleQ_nonnegative (x y z w : ℝ) : 0 ≤ cycleQ x y z w := by
+  sorry
+
+theorem cycleQ_strict_x (x y z w : ℝ) (hx : x≠0) :
+    0 < cycleQ x y z w := by
+  sorry
+
+def edgeSum (q0 q1 q2 q3 : EdgeQuadratic) (x y z w : ℝ) : ℝ :=
+  q0.eval x y+q1.eval y z+q2.eval z w+q3.eval w x
+
+theorem cycleQ_has_unrestricted_edge_sum (x y z w : ℝ) :
+    cycleQ x y z w =
+      edgeSum ⟨3/2,1,0⟩ ⟨3/2,1,0⟩ ⟨3/2,1,0⟩ ⟨3/2,-1,0⟩ x y z w := by
+  sorry
+
+theorem cycleQ_edge_coefficients (q0 q1 q2 q3 : EdgeQuadratic)
+    (h : ∀ x y z w, edgeSum q0 q1 q2 q3 x y z w=cycleQ x y z w) :
+    q0.b=1 ∧ q1.b=1 ∧ q2.b=1 ∧ q3.b= -1 ∧
+      (q0.a+q0.c)+(q1.a+q1.c)+(q2.a+q2.c)+(q3.a+q3.c)=6 := by
+  sorry
+
+theorem cycleQ_no_positive_edge_sum (q0 q1 q2 q3 : EdgeQuadratic)
+    (h0 : q0.Positive) (h1 : q1.Positive) (h2 : q2.Positive) (h3 : q3.Positive) :
+    ¬ (∀ x y z w, edgeSum q0 q1 q2 q3 x y z w=cycleQ x y z w) := by
+  sorry
+
+abbrev EdgeFunction := ℝ → ℝ → ℝ
+
+def edgeFnSum (f0 f1 f2 f3 : EdgeFunction) (x y z w : ℝ) : ℝ :=
+  f0 x y+f1 y z+f2 z w+f3 w x
+
+def EvenNonnegative (f : EdgeFunction) : Prop :=
+  f 0 0 = 0 ∧ (∀ x y, f (-x) (-y)=f x y) ∧ (∀ x y, 0 ≤ f x y)
+
+theorem even_axis_left (f : EdgeFunction) (h : EvenNonnegative f) :
+    f (-1) 0 = f 1 0 := by
+  sorry
+
+theorem even_axis_right (f : EdgeFunction) (h : EvenNonnegative f) :
+    f 0 (-1) = f 0 1 := by
+  sorry
+
+theorem cycleQ_no_even_nonnegative_edges (f0 f1 f2 f3 : EdgeFunction)
+    (h0 : EvenNonnegative f0) (h1 : EvenNonnegative f1)
+    (h2 : EvenNonnegative f2) (h3 : EvenNonnegative f3) :
+    ¬ ∀ x y z w, edgeFnSum f0 f1 f2 f3 x y z w=cycleQ x y z w := by
+  sorry
+
+def MidpointAtZero (f : EdgeFunction) : Prop :=
+  ∀ x y, 2*f 0 0 ≤ f x y+f (-x) (-y)
+
+noncomputable def symmetricPart (f : EdgeFunction) : EdgeFunction :=
+  fun x y => (f x y + f (-x) (-y) - 2*f 0 0)/2
+
+theorem symmetricPart_even_nonnegative (f : EdgeFunction) (hf : MidpointAtZero f) :
+    EvenNonnegative (symmetricPart f) := by
+  sorry
+
+theorem cycleQ_even (x y z w : ℝ) :
+    cycleQ (-x) (-y) (-z) (-w)=cycleQ x y z w := by
+  sorry
+
+theorem symmetricPart_preserves_cycleQ (f0 f1 f2 f3 : EdgeFunction)
+    (he : ∀ x y z w, edgeFnSum f0 f1 f2 f3 x y z w=cycleQ x y z w) :
+    ∀ x y z w,
+      edgeFnSum (symmetricPart f0) (symmetricPart f1)
+        (symmetricPart f2) (symmetricPart f3) x y z w=cycleQ x y z w := by
+  sorry
+
+theorem cycleQ_no_midpoint_convex_edge_functions (f0 f1 f2 f3 : EdgeFunction)
+    (h0 : MidpointAtZero f0) (h1 : MidpointAtZero f1)
+    (h2 : MidpointAtZero f2) (h3 : MidpointAtZero f3) :
+    ¬ ∀ x y z w, edgeFnSum f0 f1 f2 f3 x y z w=cycleQ x y z w := by
+  sorry
+
+end ConvexQuadratic
+
+end NativeGradeDecomposition

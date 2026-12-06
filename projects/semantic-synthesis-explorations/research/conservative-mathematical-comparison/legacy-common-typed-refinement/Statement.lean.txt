@@ -1,0 +1,404 @@
+import Mathlib
+set_option linter.unusedSectionVars false
+
+namespace CommonTypedRefinement
+open Set
+universe u v w z z'
+variable {W : Type u} {I : Type v} {J : Type w}
+variable {A : I → Type z} {B : J → Type z}
+variable [DecidableEq I] [DecidableEq J]
+
+/-- An actual block replacement induced by a typed bijection of original records. -/
+def mix {I : Type*} {A : I → Type*} [DecidableEq I] (a : W ≃ (∀ i,A i))
+    (i : I) (x y : W) : W := a.symm (Function.update (a x) i (a y i))
+
+theorem mix_here {I : Type*} {A : I → Type*} [DecidableEq I]
+    (a : W ≃ (∀ i,A i)) (i : I) (x y : W) :
+    a (mix a i x y) i = a y i := by
+  sorry
+
+theorem mix_else {I : Type*} {A : I → Type*} [DecidableEq I]
+    (a : W ≃ (∀ i,A i)) (i j : I) (h : j ≠ i) (x y : W) :
+    a (mix a i x y) j = a x j := by
+  sorry
+
+theorem mix_same {I : Type*} {A : I → Type*} [DecidableEq I]
+    (a : W ≃ (∀ i,A i)) (i : I) (x y : W) (h : a x i = a y i) :
+    mix a i x y = x := by
+  sorry
+
+theorem mix_repeat {I : Type*} {A : I → Type*} [DecidableEq I]
+    (a : W ≃ (∀ i,A i)) (i : I) (x y z : W) :
+    mix a i x (mix a i y z) = mix a i x z := by
+  sorry
+
+def Interchange (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j)) : Prop :=
+  ∀ i j x y z t, mix a i (mix b j x y) (mix b j z t) =
+                   mix b j (mix a i x z) (mix a i y t)
+
+/-- Interchange forces each second replacement to be local in every first block. -/
+theorem second_mix_row_local (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (h : Interchange a b) (i : I) (j : J) (x x' y y' : W)
+    (hx : a x i = a x' i) (hy : a y i = a y' i) :
+    a (mix b j x y) i = a (mix b j x' y') i := by
+  sorry
+
+theorem interchange_symm (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (h : Interchange a b) : Interchange b a := by
+  sorry
+
+/-- A subfamily retains coordinatewise records once independently witnessed exchanges hold. -/
+theorem finite_mix_assemble [Finite I] (a : W ≃ (∀ i,A i))
+    (S : Set W) (hs : S.Nonempty)
+    (hclosed : ∀ i x y, x ∈ S → y ∈ S → mix a i x y ∈ S)
+    (target : ∀ i,A i) (hcoord : ∀ i, ∃ w∈S, a w i = target i) :
+    ∃ w∈S, a w = target := by
+  sorry
+
+/-- Actual one-column slice through an original reference; no type name identifies records. -/
+def Single (b : W ≃ (∀ j,B j)) (o : W) (j : J) : Set W :=
+  Set.range (mix b j o)
+
+def Cell (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j)) (o : W) (i : I) (j : J) :=
+  {u : A i // ∃ w : W, a (mix b j o w) i = u}
+
+def gridMap (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j)) (o w : W) :
+    ∀ i j, Cell a b o i j :=
+  fun i j => ⟨a (mix b j o w) i,⟨w,rfl⟩⟩
+
+theorem single_closed (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (h : Interchange a b) (o : W) (i : I) (j : J)
+    {x y : W} (hx : x ∈ Single b o j) (hy : y ∈ Single b o j) :
+    mix a i x y ∈ Single b o j := by
+  sorry
+
+theorem grid_injective (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j)) (o : W) :
+    Function.Injective (gridMap a b o) := by
+  sorry
+
+theorem grid_surjective [Finite I] (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (h : Interchange a b) (o : W) :
+    Function.Surjective (gridMap a b o) := by
+  sorry
+
+noncomputable def gridEquiv [Finite I] (a : W ≃ (∀ i,A i))
+    (b : W ≃ (∀ j,B j)) (h : Interchange a b) (o : W) :
+    W ≃ (∀ i j, Cell a b o i j) :=
+  Equiv.ofBijective (gridMap a b o) ⟨grid_injective a b o,grid_surjective a b h o⟩
+
+theorem grid_row_forward (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (h : Interchange a b) (o x y : W) (i : I) (he : a x i = a y i) :
+    ∀ j, gridMap a b o x i j = gridMap a b o y i j := by
+  sorry
+
+theorem grid_row_iff (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (h : Interchange a b) (o x y : W) (i : I) :
+    (∀ j, gridMap a b o x i j = gridMap a b o y i j) ↔ a x i = a y i := by
+  sorry
+
+theorem grid_col_iff (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (o x y : W) (j : J) :
+    (∀ i, gridMap a b o x i j = gridMap a b o y i j) ↔ b x j = b y j := by
+  sorry
+
+theorem cell_anchor_forward (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (h : Interchange a b) (o o' x y : W) (i : I) (j : J)
+    (he : a (mix b j o x) i = a (mix b j o y) i) :
+    a (mix b j o' x) i = a (mix b j o' y) i := by
+  sorry
+
+theorem cell_anchor_iff (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (h : Interchange a b) (o o' x y : W) (i : I) (j : J) :
+    gridMap a b o x i j = gridMap a b o y i j ↔
+      gridMap a b o' x i j = gridMap a b o' y i j := by
+  sorry
+
+section Necessity
+variable {C : I → J → Type*}
+variable (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+variable (g : W ≃ (∀ i j,C i j))
+variable (hrow : ∀ i x y, a x i = a y i ↔ ∀ j, g x i j = g y i j)
+variable (hcol : ∀ j x y, b x j = b y j ↔ ∀ i, g x i j = g y i j)
+
+include hrow in
+theorem g_row_here (i : I) (k : J) (x y : W) :
+    g (mix a i x y) i k = g y i k := by
+  sorry
+
+include hrow in
+theorem g_row_else (i l : I) (k : J) (h : l ≠ i) (x y : W) :
+    g (mix a i x y) l k = g x l k := by
+  sorry
+
+include hcol in
+theorem g_col_here (j : J) (l : I) (x y : W) :
+    g (mix b j x y) l j = g y l j := by
+  sorry
+
+include hcol in
+theorem g_col_else (j k : J) (l : I) (h : k ≠ j) (x y : W) :
+    g (mix b j x y) l k = g x l k := by
+  sorry
+
+include hrow hcol in
+theorem grid_requires_interchange : Interchange a b := by
+  sorry
+
+include hrow hcol in
+/-- Every compatible grid has the same cell kernel, regardless of reference. -/
+theorem grid_cell_universal (o x y : W) (i : I) (j : J) :
+    gridMap a b o x i j = gridMap a b o y i j ↔ g x i j = g y i j := by
+  sorry
+
+end Necessity
+
+/-- Abstract common grid iff, with dependent (possibly distinct) original factor types. -/
+theorem common_grid_iff [Finite I] (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j)) (o : W) :
+    Interchange a b ↔
+    ∃ (C : I → J → Type z) (g : W ≃ (∀ i j,C i j)),
+      (∀ i x y, a x i = a y i ↔ ∀ j, g x i j = g y i j) ∧
+      (∀ j x y, b x j = b y j ↔ ∀ i, g x i j = g y i j) := by
+  sorry
+
+section ClosedColumns
+variable [∀ i, TopologicalSpace (A i)]
+
+/-- Closed actual first-chart image permits arbitrary product arity. -/
+theorem closed_mix_assemble (a : W ≃ (∀ i,A i))
+    (S : Set W) (hs : S.Nonempty)
+    (hclosed : ∀ i x y, x ∈ S → y ∈ S → mix a i x y ∈ S)
+    (himage : IsClosed (a '' S))
+    (target : ∀ i,A i) (hcoord : ∀ i, ∃ w∈S, a w i = target i) :
+    ∃ w∈S, a w=target := by
+  sorry
+
+theorem grid_surjective_closed_columns (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (h : Interchange a b) (o : W) (hC : ∀ j, IsClosed (a '' Single b o j)) :
+    Function.Surjective (gridMap a b o) := by
+  sorry
+
+end ClosedColumns
+
+section NativeMaps
+variable {W' : Type*} {A' : I → Type z'} {B' : J → Type z'}
+
+theorem mix_preserving_local (a : W ≃ (∀ i,A i)) (a' : W' ≃ (∀ i,A' i))
+    (f : W → W') (hf : ∀ i x y, f (mix a i x y) = mix a' i (f x) (f y))
+    (i : I) (x y : W) (he : a x i = a y i) :
+    a' (f x) i = a' (f y) i := by
+  sorry
+
+theorem native_map_on_cell (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (a' : W' ≃ (∀ i,A' i)) (b' : W' ≃ (∀ j,B' j))
+    (h' : Interchange a' b') (f : W → W')
+    (ha : ∀ i x y, f (mix a i x y) = mix a' i (f x) (f y))
+    (hb : ∀ j x y, f (mix b j x y) = mix b' j (f x) (f y))
+    (o : W) (o' : W') (x y : W) (i : I) (j : J)
+    (he : gridMap a b o x i j = gridMap a b o y i j) :
+    gridMap a' b' o' (f x) i j = gridMap a' b' o' (f y) i j := by
+  sorry
+
+noncomputable def nativeCellMap (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (a' : W' ≃ (∀ i,A' i)) (b' : W' ≃ (∀ j,B' j))
+    (f : W → W') (o : W) (o' : W') (i : I) (j : J) :
+    Cell a b o i j → Cell a' b' o' i j :=
+  fun c => gridMap a' b' o' (f (Classical.choose c.2)) i j
+
+theorem nativeCellMap_commutes (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (a' : W' ≃ (∀ i,A' i)) (b' : W' ≃ (∀ j,B' j))
+    (h' : Interchange a' b') (f : W → W')
+    (ha : ∀ i x y, f (mix a i x y) = mix a' i (f x) (f y))
+    (hb : ∀ j x y, f (mix b j x y) = mix b' j (f x) (f y))
+    (o : W) (o' : W') (x : W) (i : I) (j : J) :
+    nativeCellMap a b a' b' f o o' i j (gridMap a b o x i j) =
+      gridMap a' b' o' (f x) i j := by
+  sorry
+
+theorem nativeCellMap_unique (a : W ≃ (∀ i,A i)) (b : W ≃ (∀ j,B j))
+    (a' : W' ≃ (∀ i,A' i)) (b' : W' ≃ (∀ j,B' j))
+    (f : W → W') (o : W) (o' : W') (i : I) (j : J)
+    (g h : Cell a b o i j → Cell a' b' o' i j)
+    (hg : ∀ x, g (gridMap a b o x i j) = gridMap a' b' o' (f x) i j)
+    (hh : ∀ x, h (gridMap a b o x i j) = gridMap a' b' o' (f x) i j) :
+    g=h := by
+  sorry
+
+end NativeMaps
+
+section Boundaries
+variable {I : Type*} {A : I → Type*} [DecidableEq I]
+variable {G : I → Type*} {H : Type*} {R : Type*}
+
+/-- A fiber is closed under independent block exchange. -/
+def Rectangular {D : Type*} (a : W ≃ (∀ i,A i)) (q : W → D) : Prop :=
+  ∀ x y, q x = q y → ∀ i, q (mix a i x y) = q x
+
+/-- Individual actual named coordinate pins are rectangular. -/
+theorem coordinate_pin_rectangular (a : W ≃ (∀ i,A i)) (S : Set I) :
+    Rectangular a (fun w (i : S) => a w i.1) := by
+  sorry
+
+theorem rectangular_fiber_iff [Finite I] (a : W ≃ (∀ i,A i))
+    (q : W → H) :
+    Rectangular a q ↔ ∀ x, ∀ target : (∀ i,A i),
+      (∀ i, ∃ y, q y=q x ∧ a y i=target i) →
+      ∃ y, q y=q x ∧ a y=target := by
+  sorry
+
+def Readout (rho : ∀ i,A i → G i) (x : ∀ i,A i) : ∀ i,G i :=
+  fun i => rho i (x i)
+
+def SepInjective (agg : (∀ i,G i) → H) : Prop :=
+  ∀ i u v, (∀ j, j ≠ i → u j=v j) → agg u=agg v → u i=v i
+
+theorem readout_update_eq (rho : ∀ i,A i → G i) (x y : ∀ i,A i) (i : I) :
+    Readout rho (Function.update x i (y i)) =
+      Function.update (Readout rho x) i (Readout rho y i) := by
+  sorry
+
+theorem aggregate_rectangle_iff_readouts (rho : ∀ i,A i → G i)
+    (agg : (∀ i,G i) → H) (hsep : SepInjective agg) :
+    (∀ x y, agg (Readout rho x)=agg (Readout rho y) → ∀ i,
+      agg (Readout rho (Function.update x i (y i)))=agg (Readout rho x)) ↔
+      (∀ x y, agg (Readout rho x)=agg (Readout rho y) →
+        Readout rho x=Readout rho y) := by
+  sorry
+
+/-- Every rectangular refinement of a separately-injective aggregate determines every readout. -/
+theorem aggregate_minimal_refinement (rho : ∀ i,A i → G i)
+    (agg : (∀ i,G i) → H) (hsep : SepInjective agg)
+    (q : (∀ i,A i) → R)
+    (href : ∀ x y, q x=q y → agg (Readout rho x)=agg (Readout rho y))
+    (hrect : ∀ x y, q x=q y → ∀ i, q (Function.update x i (y i))=q x) :
+    ∀ x y, q x=q y → Readout rho x=Readout rho y := by
+  sorry
+
+theorem readout_refinement_rectangular (rho : ∀ i,A i → G i) :
+    ∀ x y, Readout rho x=Readout rho y → ∀ i,
+      Readout rho (Function.update x i (y i))=Readout rho x := by
+  sorry
+
+end Boundaries
+
+section NamedScopes
+variable {K : Type*} {Z : K → Type*} {T : K → Type*}
+
+noncomputable def mixSet (P : Set K) (x y : ∀ k,Z k) : ∀ k,Z k := by
+  classical
+  exact fun k => if k ∈ P then y k else x k
+
+def ExchangeClosed (S : Set (∀ k,Z k)) (P : Set K) : Prop :=
+  ∀ x∈S, ∀ y∈S, mixSet P x y ∈ S
+
+theorem mixSet_inter (P Q : Set K) (x y : ∀ k,Z k) :
+    mixSet (P ∩ Q) x y = mixSet Q x (mixSet P x y) := by
+  sorry
+
+theorem mixSet_union (P Q : Set K) (x y : ∀ k,Z k) :
+    mixSet (P ∪ Q) x y = mixSet Q (mixSet P x y) y := by
+  sorry
+
+theorem mixSet_compl (P : Set K) (x y : ∀ k,Z k) :
+    mixSet Pᶜ x y = mixSet P y x := by
+  sorry
+
+theorem exchange_inter (S : Set (∀ k,Z k)) (P Q : Set K)
+    (hP : ExchangeClosed S P) (hQ : ExchangeClosed S Q) :
+    ExchangeClosed S (P ∩ Q) := by
+  sorry
+
+theorem exchange_union (S : Set (∀ k,Z k)) (P Q : Set K)
+    (hP : ExchangeClosed S P) (hQ : ExchangeClosed S Q) :
+    ExchangeClosed S (P ∪ Q) := by
+  sorry
+
+theorem exchange_compl (S : Set (∀ k,Z k)) (P : Set K)
+    (hP : ExchangeClosed S P) :
+    ExchangeClosed S Pᶜ := by
+  sorry
+
+theorem exchange_pinned (S : Set (∀ k,Z k)) (P R : Set K) (r : ∀ k,Z k)
+    (hP : ExchangeClosed S P) :
+    ExchangeClosed {x | x∈S ∧ ∀ k∈R,x k=r k} P := by
+  sorry
+
+def LocalOn (S : Set (∀ k,Z k)) (f : (∀ k,Z k) → (∀ k,T k)) (P : Set K) : Prop :=
+  ∀ x∈S, ∀ y∈S, (∀ k∈P,x k=y k) → ∀ k∈P,f x k=f y k
+
+/-- Common named input closure + independent coarse locality yields genuine meet locality. -/
+theorem operation_inter_local (S : Set (∀ k,Z k)) (f : (∀ k,Z k) → (∀ k,T k))
+    (P Q : Set K) (hQ : ExchangeClosed S Q)
+    (lP : LocalOn S f P) (lQ : LocalOn S f Q) :
+    LocalOn S f (P ∩ Q) := by
+  sorry
+
+end NamedScopes
+
+section Obstruction
+def shear : (Bool → Bool) ≃ (Bool → Bool) where
+  toFun w i := if i then w false ^^ w true else w false
+  invFun w i := if i then w false ^^ w true else w false
+  left_inv w := by
+    funext i
+    cases i
+    · rfl
+    · change (w false ^^ (w false ^^ w true)) = w true
+      rw [← Bool.xor_assoc,Bool.xor_self,Bool.false_xor]
+  right_inv w := by
+    funext i
+    cases i
+    · rfl
+    · change (w false ^^ (w false ^^ w true)) = w true
+      rw [← Bool.xor_assoc,Bool.xor_self,Bool.false_xor]
+
+/-- Exact original records can admit incompatible independent coordinate charts. -/
+theorem shear_not_interchange :
+    ¬ Interchange (Equiv.refl (Bool → Bool)) shear := by
+  sorry
+
+theorem shear_no_compatible_grid :
+    ¬ ∃ (C : Bool → Bool → Type) (g : (Bool→Bool) ≃ (∀ i j,C i j)),
+      (∀ i x y, x i = y i ↔ ∀ j, g x i j = g y i j) ∧
+      (∀ j x y, shear x j = shear y j ↔ ∀ i, g x i j = g y i j) := by
+  sorry
+
+end Obstruction
+
+section Coherence
+variable {X : Type*}
+def MedialWith (m n : X → X → X) : Prop :=
+  ∀ a b c d, m (n a b) (n c d)=n (m a c) (m b d)
+
+def intersectSelector (m n : X → X → X) : X → X → X :=
+  fun a b => m a (n a b)
+
+theorem selector_meet_comm (m n : X → X → X) (h : MedialWith m n)
+    (hm : ∀ x,m x x=x) (hn : ∀ x,n x x=x) :
+    intersectSelector m n=intersectSelector n m := by
+  sorry
+
+theorem selector_meet_assoc (m n p : X → X → X) :
+    intersectSelector (intersectSelector m n) p =
+      intersectSelector m (intersectSelector n p) := by
+  sorry
+
+theorem selector_meet_medial (m n p : X → X → X)
+    (hm : MedialWith m p) (hn : MedialWith n p) :
+    MedialWith (intersectSelector m n) p := by
+  sorry
+
+theorem selector_meet_idem (m n : X → X → X)
+    (hm : ∀ x,m x x=x) (hn : ∀ x,n x x=x) :
+    ∀ x, intersectSelector m n x x=x := by
+  sorry
+
+theorem selector_meet_morphism {Y : Type*}
+    (m n : X→X→X) (m' n' : Y→Y→Y) (f : X→Y)
+    (hm : ∀ x y,f (m x y)=m' (f x) (f y))
+    (hn : ∀ x y,f (n x y)=n' (f x) (f y)) :
+    ∀ x y,f (intersectSelector m n x y)=intersectSelector m' n' (f x) (f y) := by
+  sorry
+
+end Coherence
+
+end CommonTypedRefinement

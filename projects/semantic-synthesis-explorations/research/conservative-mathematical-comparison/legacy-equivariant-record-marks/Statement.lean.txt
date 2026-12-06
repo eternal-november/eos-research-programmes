@@ -1,0 +1,387 @@
+import Mathlib
+set_option linter.unusedSectionVars false
+namespace RelativeRecordMarks
+open Equiv
+
+section FixedRecords
+variable {G : Type*} [Group G]
+variable {B P E F : Type*}
+variable [MulAction G B] [MulAction G P] [MulAction G E] [MulAction G F]
+
+def equivariant (d : E → B) : Prop := ∀ (g : G) (e : E), d (g • e) = g • d e
+
+abbrev FixedFibre (K : Subgroup G) (d : E → B) (b : B) :=
+  {e : E // d e = b ∧ ∀ g : K, (g : G) • e = e}
+
+noncomputable def mark (K : Subgroup G) (d : E → B) (b : B) : ℕ :=
+  Nat.card (FixedFibre K d b)
+
+theorem fixed_fibre_scope (K : Subgroup G) (d : E → B) (hd : equivariant (G := G) d)
+    (b : B) (e : FixedFibre K d b) (g : K) : (g : G) • b = b := sorry
+
+noncomputable def fixedExportEquiv (K : Subgroup G) (d : E → B) (p : B → P) (a : P) :
+    FixedFibre K (p ∘ d) a ≃ (Σ b : {b : B // p b = a}, FixedFibre K d b.1) where
+  toFun e := ⟨⟨d e.1, e.2.1⟩, ⟨e.1, rfl, e.2.2⟩⟩
+  invFun x := ⟨x.2.1, by
+    change p (d x.2.1) = a ∧ _
+    exact ⟨by rw [x.2.2.1]; exact x.1.2, x.2.2.2⟩⟩
+  left_inv e := by rfl
+  right_inv x := by
+    rcases x with ⟨⟨b, hb⟩, ⟨e, he, hf⟩⟩
+    change d e = b at he
+    subst b
+    rfl
+
+theorem exact_mark_export [Fintype B] [Finite E] [DecidableEq P] (K : Subgroup G)
+    (d : E → B) (p : B → P) (a : P) :
+    mark K (p ∘ d) a = ∑ b : {b : B // p b = a}, mark K d b.1 := sorry
+
+noncomputable def fixedPullbackEquiv (K : Subgroup G) (d : E → B) (h : F → B) (b : B) :
+    {x : E × F // d x.1 = b ∧ h x.2 = b ∧
+      ∀ g : K, (g : G) • x.1 = x.1 ∧ (g : G) • x.2 = x.2}
+    ≃ FixedFibre K d b × FixedFibre K h b where
+  toFun x := (⟨x.1.1,x.2.1,fun g => (x.2.2.2 g).1⟩,
+              ⟨x.1.2,x.2.2.1,fun g => (x.2.2.2 g).2⟩)
+  invFun x := ⟨(x.1.1,x.2.1), x.1.2.1,x.2.2.1,fun g => ⟨x.1.2.2 g,x.2.2.2 g⟩⟩
+  left_inv x := by cases x; rfl
+  right_inv x := by rcases x with ⟨⟨e,he⟩,⟨f,hf⟩⟩; rfl
+
+theorem exact_mark_pullback (K : Subgroup G)
+    (d : E → B) (h : F → B) (b : B) :
+    Nat.card {x : E × F // d x.1 = b ∧ h x.2 = b ∧
+       ∀ g : K, (g : G) • x.1 = x.1 ∧ (g : G) • x.2 = x.2} =
+      mark K d b * mark K h b := sorry
+
+theorem mark_section_necessity [Fintype E] (d : E → B)
+    (s : B → E) (hs : ∀ g : G, ∀ b, s (g • b) = g • s b)
+    (ret : ∀ b, d (s b) = b) (b : B)
+    (K : Subgroup G) (fix : ∀ g : K, (g : G) • b = b) :
+    0 < mark K d b := sorry
+
+/-- The representatives are actual supplied representatives of the original action,
+rather than a selection from a finer hidden structure. -/
+theorem equivariant_section_of_representatives (d : E → B)
+    (hd : equivariant (G := G) d) (r : B → B)
+    (hr : ∀ g : G, ∀ b, r (g • b) = r b)
+    (access : ∀ b, ∃ g : G, g • r b = b)
+    (localProof : ∀ b, ∃ e : E, d e = r b ∧
+      ∀ g : G, g • r b = r b → g • e = e) :
+    ∃ s : B → E, (∀ b, d (s b) = b) ∧ (∀ g : G, ∀ b, s (g • b) = g • s b) := sorry
+
+theorem equivariant_section_iff [Finite E] (d : E → B)
+    (hd : equivariant (G := G) d) :
+    (∃ s : B → E, (∀ b, d (s b) = b) ∧ (∀ g : G, ∀ b, s (g • b) = g • s b)) ↔
+      ∀ b, 0 < mark (MulAction.stabilizer G b) d b := sorry
+
+/-- Actual normalized group transport, with membership under both conjugations
+made explicit. -/
+noncomputable def fixedFibreNormalEquiv (K : Subgroup G) (d : E → B)
+    (hd : equivariant (G := G) d) (b : B) (g : G)
+    (forward : ∀ k : K, g⁻¹ * (k : G) * g ∈ K)
+    (backward : ∀ k : K, g * (k : G) * g⁻¹ ∈ K) :
+    FixedFibre K d b ≃ FixedFibre K d (g • b) where
+  toFun e := ⟨g • e.1, by rw [hd,e.2.1], fun k => by
+    let k' : K := ⟨g⁻¹ * (k : G) * g, forward k⟩
+    calc
+      (k : G) • g • e.1 = ((k : G) * g) • e.1 := smul_smul _ _ _
+      _ = (g * (k' : G)) • e.1 := by
+        congr 1
+        change (k : G) * g = g * (g⁻¹ * (k : G) * g)
+        group
+      _ = g • e.1 := by rw [mul_smul,e.2.2 k']⟩
+  invFun e := ⟨g⁻¹ • e.1, by rw [hd,e.2.1,inv_smul_smul], fun k => by
+    let k' : K := ⟨g * (k : G) * g⁻¹, backward k⟩
+    calc
+      (k : G) • g⁻¹ • e.1 = ((k : G) * g⁻¹) • e.1 := smul_smul _ _ _
+      _ = (g⁻¹ * (k' : G)) • e.1 := by
+        congr 1
+        change (k : G) * g⁻¹ = g⁻¹ * (g * (k : G) * g⁻¹)
+        group
+      _ = g⁻¹ • e.1 := by rw [mul_smul,e.2.2 k']⟩
+  left_inv e := Subtype.ext (inv_smul_smul _ _)
+  right_inv e := Subtype.ext (smul_inv_smul _ _)
+
+theorem mark_normalizer_invariance (K : Subgroup G) (d : E → B)
+    (hd : equivariant (G := G) d) (b : B) (g : G)
+    (forward : ∀ k : K, g⁻¹ * (k : G) * g ∈ K)
+    (backward : ∀ k : K, g * (k : G) * g⁻¹ ∈ K) :
+    mark K d b = mark K d (g • b) := sorry
+
+theorem mark_zero_off_fixed_scope [Finite E] (K : Subgroup G) (d : E → B)
+    (hd : equivariant (G := G) d) (b : B)
+    (h : ∃ k : K, (k : G) • b ≠ b) : mark K d b = 0 := sorry
+
+theorem weighted_label_export {O V : Type*} [MulAction G O] [MulAction G V] [Fintype B] [Fintype O] [Finite E]
+    [DecidableEq O] [DecidableEq V]
+    (K : Subgroup G) (d : E → B) (r : B → O) (q : O → V)
+    (m : O → ℕ) (hconst : ∀ b, mark K d b = m (r b)) (v : V) :
+    mark K (q ∘ r ∘ d) v =
+      ∑ o : {o : O // q o = v}, Nat.card {b : B // r b = o.1} * m o.1 := sorry
+
+/-- Actual jointly qualified scope square. Retagging along either path gives
+the same actual mark, with input multiplicities as in the weighted incidence. -/
+theorem weighted_scope_square {O V : Type*} [MulAction G O] [MulAction G V] [Fintype B] [Fintype O] [Finite E]
+    [DecidableEq O] [DecidableEq V] (K : Subgroup G) (d : E → B)
+    (p : B → P) (s : P → V) (r : B → O) (q : O → V)
+    (sq : ∀ b, s (p b) = q (r b))
+    (m : O → ℕ) (hconst : ∀ b, mark K d b = m (r b)) (v : V) :
+    mark K (s ∘ p ∘ d) v =
+       ∑ o : {o : O // q o = v}, Nat.card {b : B // r b = o.1} * m o.1 := sorry
+
+noncomputable def fixedFibreIso (K : Subgroup G) (d : E → B) (h : F → B)
+    (f : E ≃ F) (overEq : ∀ e, h (f e) = d e)
+    (act : ∀ (g : G) e, f (g • e) = g • f e) (b : B) :
+    FixedFibre K d b ≃ FixedFibre K h b where
+  toFun e := ⟨f e.1, (overEq e.1).trans e.2.1, fun g => by rw [← act,e.2.2 g]⟩
+  invFun e := ⟨f.symm e.1, by rw [← overEq,Equiv.apply_symm_apply,e.2.1], fun g => by
+    apply f.injective
+    rw [act,Equiv.apply_symm_apply,e.2.2 g]⟩
+  left_inv e := Subtype.ext (f.symm_apply_apply e.1)
+  right_inv e := Subtype.ext (f.apply_symm_apply e.1)
+
+theorem mark_preserved_by_actual_iso (K : Subgroup G) (d : E → B) (h : F → B)
+    (f : E ≃ F) (overEq : ∀ e, h (f e) = d e)
+    (act : ∀ (g : G) e, f (g • e) = g • f e) (b : B) :
+    mark K d b = mark K h b := sorry
+
+end FixedRecords
+
+section OrbitRealization
+variable {G : Type*} [Group G]
+variable {B : Type*} [MulAction G B]
+variable {I : Type*} (O : I → Type*) [∀ i, MulAction G (O i)]
+variable (d : ∀ i, O i → B)
+variable (n : I → ℕ)
+
+abbrev CountBundle := Σ i : I, Fin (n i) × O i
+
+instance countBundleAction : MulAction G (CountBundle O n) where
+  smul g x := ⟨x.1,x.2.1,g • x.2.2⟩
+  one_smul x := by
+    rcases x with ⟨i,j,e⟩
+    change (⟨i,j,(1 : G) • e⟩ : CountBundle O n) = ⟨i,j,e⟩
+    rw [one_smul]
+  mul_smul g h x := by
+    rcases x with ⟨i,j,e⟩
+    change (⟨i,j,(g*h) • e⟩ : CountBundle O n) = ⟨i,j,g • h • e⟩
+    rw [mul_smul]
+
+def countScope (x : CountBundle O n) : B := d x.1 x.2.2
+
+theorem count_scope_equivariant (hd : ∀ i, equivariant (G := G) (d i)) :
+    equivariant (G := G) (countScope O d n) := sorry
+
+def countFixedEquiv (K : Subgroup G) (b : B) :
+    FixedFibre K (countScope O d n) b ≃ (Σ i : I, Fin (n i) × FixedFibre K (d i) b) where
+  toFun x := ⟨x.1.1,x.1.2.1, ⟨x.1.2.2,x.2.1,fun g => by
+    have h := x.2.2 g
+    rcases x with ⟨⟨i,j,e⟩,hs,hf⟩
+    change (⟨i,j,(g : G) • e⟩ : CountBundle O n) = ⟨i,j,e⟩ at h
+    exact (Prod.mk.inj (eq_of_heq (Sigma.mk.inj h).2)).2⟩⟩
+  invFun x := ⟨⟨x.1,x.2.1,x.2.2.1⟩,x.2.2.2.1,fun g => by
+    rcases x with ⟨i,j,⟨e,he,hf⟩⟩
+    change (⟨i,j,(g : G) • e⟩ : CountBundle O n) = ⟨i,j,e⟩
+    rw [hf g]⟩
+  left_inv x := by rcases x with ⟨⟨i,j,e⟩,hs,hf⟩; rfl
+  right_inv x := by rcases x with ⟨i,j,⟨e,hs,hf⟩⟩; rfl
+
+theorem count_bundle_mark [Fintype I] [∀ i, Finite (O i)]
+    (K : Subgroup G) (b : B) :
+    mark K (countScope O d n) b = ∑ i, n i * mark K (d i) b := sorry
+
+/-- At every actual subject covered by a base array, enlarging that same
+named count array preserves the original subject support. -/
+theorem retained_count_coverage {m : I → ℕ}
+    (h : ∀ i, m i ≤ n i) (b : B)
+    (covers : ∃ x : CountBundle O m, countScope O d m x = b) :
+    ∃ y : CountBundle O n, countScope O d n y = b := sorry
+
+end OrbitRealization
+
+section CountKernel
+variable {I J L : Type*} [Fintype I]
+
+def castCounts (n : I → ℕ) : I → ℚ := fun i => n i
+
+theorem cast_counts_injective : Function.Injective (castCounts : (I → ℕ) → (I → ℚ)) := sorry
+
+theorem clear_finite_rational_vector (x : I → ℚ) :
+    ∃ d : ℕ, 0 < d ∧ ∃ z : I → ℤ, ∀ i, (z i : ℚ) = (d : ℚ) * x i := sorry
+
+/-- A genuine signed rational null vector is converted to two realizable
+nonnegative integral orbit-count arrays. The arbitrary common lower array can
+be the actual identity bundle over the full original subject. -/
+theorem positive_integral_kernel_pair
+    (A : (I → ℚ) ≃ₗ[ℚ] (J → ℚ)) (D : (J → ℚ) →ₗ[ℚ] (L → ℚ))
+    (y : J → ℚ) (hy : y ≠ 0) (hk : D y = 0) (base : I → ℕ) :
+    ∃ n m : I → ℕ, n ≠ m ∧ (∀ i, base i ≤ n i ∧ base i ≤ m i) ∧
+      D (A (castCounts n)) = D (A (castCounts m)) ∧
+      A (castCounts n) ≠ A (castCounts m) := sorry
+
+theorem exact_integral_comparison_iff_rational_injectivity
+    (A : (I → ℚ) ≃ₗ[ℚ] (J → ℚ)) (D : (J → ℚ) →ₗ[ℚ] (L → ℚ))
+    (base : I → ℕ) :
+    (∀ n m : I → ℕ, (∀ i, base i ≤ n i ∧ base i ≤ m i) →
+      D (A (castCounts n)) = D (A (castCounts m)) → n = m) ↔
+    Function.Injective D := sorry
+
+/-- Exact comparison of two competing linear exports on the same positive
+integral orbit-count class; no rational virtual witness is sufficient alone. -/
+theorem integral_export_determination_iff
+    {V : Type*} (D : (I → ℚ) →ₗ[ℚ] (L → ℚ))
+    (Q : (I → ℚ) →ₗ[ℚ] (V → ℚ)) (base : I → ℕ) :
+    (∀ n m : I → ℕ, (∀ i, base i ≤ n i ∧ base i ≤ m i) →
+       D (castCounts n) = D (castCounts m) → Q (castCounts n) = Q (castCounts m)) ↔
+    ∀ z : I → ℚ, D z = 0 → Q z = 0 := sorry
+
+end CountKernel
+
+
+section ActualLinearMarks
+variable {G : Type*} [Group G]
+variable {B : Type*} [MulAction G B]
+variable {I J L : Type*} [Fintype I]
+variable (O : I → Type*) [∀ i, MulAction G (O i)] [∀ i, Finite (O i)]
+variable (d : ∀ i, O i → B)
+
+noncomputable def markLinear (K : J → Subgroup G) (b : J → B) :
+    (I → ℚ) →ₗ[ℚ] (J → ℚ) where
+  toFun x j := ∑ i, x i * (mark (K j) (d i) (b j) : ℚ)
+  map_add' x y := by
+    funext j
+    simp [add_mul,Finset.sum_add_distrib]
+  map_smul' c x := by
+    funext j
+    simp [mul_assoc,Finset.mul_sum]
+
+theorem actual_joint_marks_linear (n : I → ℕ) (K : J → Subgroup G) (b : J → B) :
+    (fun j => (mark (K j) (countScope O d n) (b j) : ℚ)) =
+      markLinear O d K b (castCounts n) := sorry
+
+variable {P : L → Type*} [∀ l, MulAction G (P l)]
+variable (p : ∀ l, B → P l) (a : ∀ l, P l) (K' : L → Subgroup G)
+
+noncomputable def marginalLinear : (I → ℚ) →ₗ[ℚ] (L → ℚ) where
+  toFun x l := ∑ i, x i * (mark (K' l) (p l ∘ d i) (a l) : ℚ)
+  map_add' x y := by
+    funext l
+    simp [add_mul,Finset.sum_add_distrib]
+  map_smul' c x := by
+    funext l
+    simp [mul_assoc,Finset.mul_sum]
+
+theorem actual_marginal_marks_linear (n : I → ℕ) :
+    (fun l => (mark (K' l) (p l ∘ countScope O d n) (a l) : ℚ)) =
+      marginalLinear O d p a K' (castCounts n) := sorry
+
+/-- Exact erasure obstruction at the grade of admitted finite orbit types:
+the record bundles are actual sums of induced types, not virtual multiplicities.
+The independently proved joint mark-table injectivity is a supplier. -/
+theorem actual_marginal_counterbundles
+    (K : J → Subgroup G) (b : J → B)
+    (jointInjective : Function.Injective (markLinear O d K b))
+    (loss : ¬ Function.Injective (marginalLinear O d p a K'))
+    (base : I → ℕ) (baseCoverage : ∀ b : B, ∃ z : CountBundle O base,
+      countScope O d base z = b) :
+    ∃ n m : I → ℕ,
+      (∀ b : B, (∃ x : CountBundle O n, countScope O d n x = b) ∧
+                 (∃ y : CountBundle O m, countScope O d m y = b)) ∧
+      (∀ l, mark (K' l) (p l ∘ countScope O d n) (a l) =
+            mark (K' l) (p l ∘ countScope O d m) (a l)) ∧
+      ¬ ∃ f : CountBundle O n ≃ CountBundle O m,
+        (∀ x, countScope O d m (f x) = countScope O d n x) ∧
+        (∀ (g : G) x, f (g • x) = g • f x) := sorry
+
+theorem actual_marginal_injective_gives_equivalent_counts
+    (inj : Function.Injective (marginalLinear O d p a K'))
+    (n m : I → ℕ)
+    (he : ∀ l, mark (K' l) (p l ∘ countScope O d n) (a l) =
+            mark (K' l) (p l ∘ countScope O d m) (a l)) : n = m := sorry
+
+end ActualLinearMarks
+
+
+section Incidence
+variable {D V : Type*} [Fintype D] [Fintype V] [DecidableEq D]
+variable (inc : V → D → Prop) [∀ v e, Decidable (inc v e)]
+
+noncomputable def incidenceMap : (D → ℚ) →ₗ[ℚ] (V → ℚ) where
+  toFun x v := ∑ e ∈ (Finset.univ.filter (inc v)), x e
+  map_add' x y := by
+    funext v
+    simp [Finset.sum_add_distrib]
+  map_smul' c x := by
+    funext v
+    simp [Finset.mul_sum]
+
+/-- At any actual remaining edge set, a leaf incidence proves one
+coefficient is uniquely exposed. This is the finite forest certificate on
+the actual edge labels, including distinct parallel labels. -/
+def LeafElimination (keep : Finset D) : Prop :=
+  ∀ S : Finset D, S.Nonempty → Disjoint S keep →
+    ∃ v : V, ∃ e ∈ S, inc v e ∧ ∀ f ∈ S, inc v f → f = e
+
+theorem leaf_residual_kernel_zero (keep : Finset D) (h : LeafElimination inc keep)
+    (x : D → ℚ) (hx : incidenceMap inc x = 0)
+    (hk : ∀ e ∈ keep, x e = 0) : x = 0 := sorry
+
+/-- A forest-type leaf certificate on the remaining edges proves faithful
+marginal comparison with the precise retained nonforest edge coordinates. -/
+theorem supplement_faithful_of_leaf_elimination (keep : Finset D)
+    (h : LeafElimination inc keep) (x y : D → ℚ)
+    (hs : incidenceMap inc x = incidenceMap inc y)
+    (hk : ∀ e ∈ keep, x e = y e) : x=y := sorry
+
+theorem incidence_injective_of_leaf_elimination (h : LeafElimination inc ∅) :
+    Function.Injective (incidenceMap inc) := sorry
+
+/-- Signed cycle/alternating collection: this is on actual original edge
+labels, not on projected endpoint pairs that might not have actual records. -/
+theorem actual_balanced_edges_give_kernel
+    (pos neg : Finset D) (disj : Disjoint pos neg) (hne : pos.Nonempty)
+    (bal : ∀ v : V, (pos.filter (inc v)).card = (neg.filter (inc v)).card) :
+    ∃ x : D → ℚ, x ≠ 0 ∧ incidenceMap inc x = 0 := sorry
+
+end Incidence
+
+
+section CosetMarkTable
+variable {G : Type*} [Group G] [Finite G]
+
+/-- Actual coset fixed-point marks: the points are ordinary left cosets
+with Mathlib's left multiplication action, not supplied numerical entries. -/
+noncomputable def cosetMark (K L : Subgroup G) : ℕ :=
+  Nat.card {x : G ⧸ L // ∀ k : K, (k : G) • x = x}
+
+def conjugated (g : G) (K : Subgroup G) : Subgroup G :=
+  K.map ((MulAut.conj g⁻¹).toMonoidHom)
+
+theorem coset_mark_positive_iff (K L : Subgroup G) :
+    0 < cosetMark K L ↔ ∃ g : G, conjugated g K ≤ L := sorry
+
+theorem coset_mark_diag_positive (K : Subgroup G) : 0 < cosetMark K K := sorry
+
+theorem conjugated_card (g : G) (K : Subgroup G) :
+    Nat.card (conjugated g K) = Nat.card K := sorry
+
+theorem coset_mark_positive_card (K L : Subgroup G)
+    (h : 0 < cosetMark K L) : Nat.card K ≤ Nat.card L := sorry
+
+variable {I : Type*} [Fintype I]
+variable (S : I → Subgroup G)
+
+noncomputable def cosetMarkLinear : (I → ℚ) →ₗ[ℚ] (I → ℚ) where
+  toFun x i := ∑ j, x j * (cosetMark (S i) (S j) : ℚ)
+  map_add' x y := by funext i; simp [add_mul,Finset.sum_add_distrib]
+  map_smul' c x := by funext i; simp [mul_assoc,Finset.mul_sum]
+
+/-- No two supplied distinct indices represent conjugate subgroups.
+This proves the actual rational table has no kernel, without assuming
+a numerical invertibility hypothesis. -/
+theorem actual_coset_mark_table_injective
+    (distinct : ∀ i j (g : G), conjugated g (S i) = S j → i = j) :
+    Function.Injective (cosetMarkLinear S) := sorry
+
+end CosetMarkTable
+
+end RelativeRecordMarks

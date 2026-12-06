@@ -1,0 +1,399 @@
+import Mathlib
+open scoped BigOperators
+noncomputable section
+namespace CoupledRepresentation
+
+section Sieve
+
+variable {J X : Type*} [Fintype J] [Nonempty J]
+variable {K V : J → Type*}
+variable [∀ j, Field (K j)] [∀ j, AddCommGroup (V j)]
+variable [∀ j, Module (K j) (V j)] [∀ j, FiniteDimensional (K j) (V j)]
+
+def room (S : ∀ j, Submodule (K j) (V j)) : ℕ :=
+  ∑ j, (Module.finrank (K j) (V j) - Module.finrank (K j) (S j))
+
+def Good (u : ∀ j, X → V j) (S : ∀ j, Submodule (K j) (V j)) (x : X) : Prop :=
+  ∀ j, u j x ∉ S j
+
+def Fits (S : ∀ j, Submodule (K j) (V j))
+    (f : ∀ j, V j →ₗ[K j] K j) : Prop :=
+  ∀ j, S j ≤ (f j).ker
+
+def Passes (u : ∀ j, X → V j) (f : ∀ j, V j →ₗ[K j] K j)
+    (x : X) : Prop :=
+  ∀ j, f j (u j x) ≠ 0
+
+def grow (S : ∀ j, Submodule (K j) (V j)) (j : J) (v : V j) :
+    ∀ i, Submodule (K i) (V i) := by
+  classical
+  exact Function.update S j (S j ⊔ Submodule.span (K j) {v})
+
+omit [Fintype J] [Nonempty J] [∀ j, FiniteDimensional (K j) (V j)] in
+theorem grow_self (S : ∀ j, Submodule (K j) (V j)) (j : J) (v : V j) :
+    grow S j v j = S j ⊔ Submodule.span (K j) {v} := sorry
+
+omit [Fintype J] [Nonempty J] [∀ j, FiniteDimensional (K j) (V j)] in
+theorem grow_other (S : ∀ j, Submodule (K j) (V j)) (j i : J) (v : V j)
+    (hne : i ≠ j) : grow S j v i = S i := sorry
+
+omit [Fintype J] [Nonempty J] [∀ j, FiniteDimensional (K j) (V j)] in
+theorem passes_good (u : ∀ j, X → V j) (S : ∀ j, Submodule (K j) (V j))
+    (f : ∀ j, V j →ₗ[K j] K j) (x : X)
+    (hf : Fits S f) (hp : Passes u f x) :
+    Good u S x := sorry
+
+omit [Fintype J] [Nonempty J] [∀ j, FiniteDimensional (K j) (V j)] in
+theorem grow_fits_of_failed (S : ∀ j, Submodule (K j) (V j))
+    (f : ∀ j, V j →ₗ[K j] K j) (j : J) (v : V j)
+    (hf : Fits S f) (hz : f j v = 0) :
+    Fits (grow S j v) f := sorry
+
+omit [Fintype J] [Nonempty J] [∀ j, FiniteDimensional (K j) (V j)] in
+theorem grow_proper (S : ∀ j, Submodule (K j) (V j))
+    (j : J) (v : V j) (hn : v ∉ S j) :
+    S j < grow S j v j := sorry
+
+omit [Nonempty J] in
+theorem grow_room_lt (S : ∀ j, Submodule (K j) (V j))
+    (j : J) (v : V j) (hn : v ∉ S j) :
+    room (grow S j v) < room S := sorry
+
+theorem good_room_pos (u : ∀ j, X → V j) (S : ∀ j, Submodule (K j) (V j))
+    (x : X) (hg : Good u S x) :
+    0 < room S := sorry
+
+def Preserves {Cost : Type*} [LE Cost] (u : ∀ j, X → V j)
+    (S : ∀ j, Submodule (K j) (V j))
+    (c : X → Cost) (C R : Finset X) : Prop :=
+  ∀ f : ∀ j, V j →ₗ[K j] K j, Fits S f →
+    ∀ x ∈ C, Passes u f x → ∃ r ∈ R, Passes u f r ∧ c r ≤ c x
+
+-- The independent-field sieve uses actual kernels and source records; no
+-- common coefficient field (or chosen exterior test) occurs in the proof.
+theorem mixed_field_sieve {Cost : Type*} [LinearOrder Cost]
+    (u : ∀ j, X → V j) (c : X → Cost) :
+    ∀ (n : ℕ) (S : ∀ j, Submodule (K j) (V j)) (C : Finset X),
+    room S ≤ n → ∃ R : Finset X, R ⊆ C ∧
+      R.card ≤ (Fintype.card J + 1)^n ∧ Preserves u S c C R := sorry
+
+end Sieve
+
+section Boundary
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+-- Exact two-sided span and independence from actual boundary intersection.
+theorem boundary_complement_forward
+    (A B U W : Submodule K V)
+    (hU : U ≤ A) (hW : W ≤ B)
+    (hspan : U ⊔ W = A ⊔ B) (hdis : Disjoint U W) :
+    U ⊔ (A ⊓ B) = A ∧ W ⊔ (A ⊓ B) = B ∧
+    ((U ⊓ (A ⊓ B)) ⊔ (W ⊓ (A ⊓ B)) = A ⊓ B) ∧
+    Disjoint (U ⊓ (A ⊓ B)) (W ⊓ (A ⊓ B)) := sorry
+
+theorem boundary_complement_reverse
+    (A B U W : Submodule K V)
+    (hU : U ≤ A) (hW : W ≤ B)
+    (hcoverU : U ⊔ (A ⊓ B) = A) (hcoverW : W ⊔ (A ⊓ B) = B)
+    (hspan : (U ⊓ (A ⊓ B)) ⊔ (W ⊓ (A ⊓ B)) = A ⊓ B)
+    (hdis : Disjoint (U ⊓ (A ⊓ B)) (W ⊓ (A ⊓ B))) :
+    U ⊔ W = A ⊔ B ∧ Disjoint U W := sorry
+
+theorem exact_two_sided_boundary
+    (A B U W : Submodule K V) (hU : U ≤ A) (hW : W ≤ B) :
+    (U ⊔ W = A ⊔ B ∧ Disjoint U W) ↔
+    (U ⊔ (A ⊓ B) = A ∧ W ⊔ (A ⊓ B) = B ∧
+    ((U ⊓ (A ⊓ B)) ⊔ (W ⊓ (A ⊓ B)) = A ⊓ B) ∧
+    Disjoint (U ⊓ (A ⊓ B)) (W ⊓ (A ⊓ B))) := sorry
+
+theorem child_intersection
+    (A B D U W : Submodule K V) (hU : U ≤ A) (hW : W ≤ B) :
+    U ⊓ W = (U ⊓ (A ⊓ (B ⊔ D))) ⊓ (W ⊓ (B ⊓ (A ⊔ D))) := sorry
+
+theorem child_independent_iff
+    (A B D U W : Submodule K V) (hU : U ≤ A) (hW : W ≤ B) :
+    Disjoint U W ↔
+    Disjoint (U ⊓ (A ⊓ (B ⊔ D))) (W ⊓ (B ⊓ (A ⊔ D))) := sorry
+
+theorem parent_boundary
+    (A B D U W : Submodule K V) (hU : U ≤ A) (hW : W ≤ B) :
+    (U ⊔ W) ⊓ ((A ⊔ B) ⊓ D) =
+      ((U ⊓ (A ⊓ (B ⊔ D))) ⊔ (W ⊓ (B ⊓ (A ⊔ D)))) ⊓ ((A ⊔ B) ⊓ D) := sorry
+
+variable [FiniteDimensional K V]
+
+theorem covered_rank
+    (A I U : Submodule K V) (hcover : U ⊔ I = A) :
+    Module.finrank K U + Module.finrank K I =
+      Module.finrank K A + Module.finrank K (U ⊓ I : Submodule K V) := sorry
+
+theorem independent_parent_rank
+    (A B D U W : Submodule K V)
+    (hcoverU : U ⊔ (A ⊓ (B ⊔ D)) = A)
+    (hcoverW : W ⊔ (B ⊓ (A ⊔ D)) = B)
+    (hdis : Disjoint U W) :
+    Module.finrank K (U ⊔ W : Submodule K V) +
+      Module.finrank K (A ⊓ (B ⊔ D) : Submodule K V) +
+      Module.finrank K (B ⊓ (A ⊔ D) : Submodule K V) =
+    Module.finrank K A + Module.finrank K B +
+      Module.finrank K (U ⊓ (A ⊓ (B ⊔ D)) : Submodule K V) +
+      Module.finrank K (W ⊓ (B ⊓ (A ⊔ D)) : Submodule K V) := sorry
+
+theorem coverage_by_rank
+    (A I U : Submodule K V) (hU : U ≤ A) (hI : I ≤ A) :
+    U ⊔ I = A ↔ Module.finrank K U + Module.finrank K I =
+      Module.finrank K A + Module.finrank K (U ⊓ I : Submodule K V) := sorry
+
+end Boundary
+
+section Spectral
+
+variable {P H : Type*} [Fintype P] [Fintype H]
+
+def transRead (Z : P → H → ℝ) (u : P → ℝ) : H → ℝ :=
+  fun h => ∑ p, u p * Z p h
+
+-- A centered incidence Gram certificate controls actual squared row transforms.
+theorem gram_centered_energy [DecidableEq P] (Z : P → H → ℝ) (u : P → ℝ) (l a : ℝ)
+    (hs : ∑ p, u p = 0)
+    (hg : ∀ p p', ∑ h, Z p h * Z p' h =
+      l * (if p = p' then 1 else 0) + a) :
+    ∑ h, (transRead Z u h)^2 = l * ∑ p, (u p)^2 := sorry
+
+def centered {A : Type*} [Fintype A] (u : A → ℝ) : A → ℝ :=
+  fun i => u i - (∑ a, u a) / (Fintype.card A : ℝ)
+
+theorem centered_sum {A : Type*} [Fintype A] [Nonempty A] (u : A → ℝ) :
+    ∑ i, centered u i = 0 := sorry
+
+theorem centered_binary_energy {A : Type*} [Fintype A] [Nonempty A]
+    (u : A → ℝ) (hu : ∀ i, (u i)^2 = u i) :
+    ∑ i, (centered u i)^2 ≤ ∑ i, u i := sorry
+
+omit [Fintype H] in
+theorem trans_center (Z : P → H → ℝ) (u : P → ℝ) (d : ℝ)
+    (hcol : ∀ h, ∑ p, Z p h = d) (h : H) :
+    transRead Z (centered u) h = transRead Z u h -
+      ((∑ p, u p) / (Fintype.card P : ℝ)) * d := sorry
+
+theorem trans_sum (Z : P → H → ℝ) (u : P → ℝ) (d : ℝ)
+    (hrow : ∀ p, ∑ h, Z p h = d) :
+    ∑ h, transRead Z u h = d * ∑ p, u p := sorry
+
+end Spectral
+
+section Rectangle
+
+variable {P H : Type*} [Fintype P] [Fintype H] [Nonempty P] [Nonempty H]
+
+omit [Nonempty H] in
+theorem centered_rectangle_pairing
+    (Z : P → H → ℝ) (u : P → ℝ) (v : H → ℝ) (d : ℝ)
+    (hcol : ∀ h, ∑ p, Z p h = d)
+    (hrow : ∀ p, ∑ h, Z p h = d)
+    (hzero : ∑ h, transRead Z u h * v h = 0) :
+    ∑ h, transRead Z (centered u) h * centered v h =
+      -(((∑ p, u p) / (Fintype.card P : ℝ)) * d * ∑ h, v h) := sorry
+
+theorem spectral_rectangle_bound [DecidableEq P]
+    (Z : P → H → ℝ) (u : P → ℝ) (v : H → ℝ) (d l a : ℝ)
+    (hcol : ∀ h, ∑ p, Z p h = d)
+    (hrow : ∀ p, ∑ h, Z p h = d)
+    (hg : ∀ p p', ∑ h, Z p h * Z p' h =
+      l * (if p = p' then 1 else 0) + a)
+    (hl : 0 ≤ l)
+    (hu : ∀ i, (u i)^2 = u i) (hv : ∀ i, (v i)^2 = v i)
+    (hα : 0 < ∑ p, u p) (hβ : 0 < ∑ h, v h)
+    (hz : ∑ h, transRead Z u h * v h = 0) :
+    d^2 * (∑ p, u p) * (∑ h, v h) ≤ l * (Fintype.card P : ℝ)^2 := sorry
+
+end Rectangle
+
+section Coverage
+
+variable {P H S : Type*} [Fintype S]
+
+-- Every positive slot contributes one actual rectangle, and covering the
+-- genuine compatibility relation incurs its count, even with overlaps.
+theorem rectangle_cover_card [DecidableEq P] [DecidableEq H]
+    (C : Finset (P × H)) (L : S → Finset P) (R : S → Finset H)
+    (hcover : ∀ p ∈ C, ∃ s, p.1 ∈ L s ∧ p.2 ∈ R s)
+    (B : ℕ) (hB : ∀ s, (L s).card * (R s).card ≤ B) :
+    C.card ≤ Fintype.card S * B := sorry
+
+theorem row_image_width {X Y B : Type*} [Fintype X] [Fintype B]
+    (C : X → Y → Prop) (code : X → B) (decode : B → Y → Prop)
+    (hex : ∀ x y, C x y ↔ decode (code x) y)
+    (hsep : ∀ x x', x ≠ x' → ∃ y, ¬ (C x y ↔ C x' y)) :
+    Fintype.card X ≤ Fintype.card B := sorry
+
+end Coverage
+
+section ActualPositiveCover
+
+variable {P H S : Type*} [Fintype P] [Fintype H] [Fintype S]
+variable [DecidableEq P] [DecidableEq H] [Nonempty P] [Nonempty H]
+
+def indicator {A : Type*} [DecidableEq A] (s : Finset A) (i : A) : ℝ :=
+  if i ∈ s then 1 else 0
+
+theorem indicator_binary {A : Type*} [DecidableEq A] (s : Finset A) :
+    ∀ i, (indicator s i)^2 = indicator s i := sorry
+
+theorem indicator_sum {A : Type*} [Fintype A] [DecidableEq A] (s : Finset A) :
+    ∑ i, indicator s i = (s.card : ℝ) := sorry
+
+omit [Nonempty P] [Nonempty H] in
+theorem incidence_rectangle_zero (Z : P → H → ℝ) (A : Finset P) (B : Finset H)
+    (hz : ∀ p ∈ A, ∀ h ∈ B, Z p h = 0) :
+    ∑ h, transRead Z (indicator A) h * indicator B h = 0 := sorry
+
+theorem actual_rectangle_area_bound
+    (Z : P → H → ℝ) (A : Finset P) (B : Finset H) (d l a : ℝ)
+    (hcol : ∀ h, ∑ p, Z p h = d) (hrow : ∀ p, ∑ h, Z p h = d)
+    (hg : ∀ p p', ∑ h, Z p h * Z p' h =
+      l * (if p = p' then 1 else 0) + a)
+    (hl : 0 ≤ l) (hz : ∀ p ∈ A, ∀ h ∈ B, Z p h = 0) :
+    d^2 * (A.card : ℝ) * (B.card : ℝ) ≤ l * (Fintype.card P : ℝ)^2 := sorry
+
+theorem spectral_positive_cover_bound
+    (Z : P → H → ℝ) (C : Finset (P × H))
+    (L : S → Finset P) (R : S → Finset H) (d l a : ℝ)
+    (hcol : ∀ h, ∑ p, Z p h = d) (hrow : ∀ p, ∑ h, Z p h = d)
+    (hg : ∀ p p', ∑ h, Z p h * Z p' h =
+      l * (if p = p' then 1 else 0) + a)
+    (hl : 0 ≤ l)
+    (hcover : ∀ p ∈ C, ∃ s, p.1 ∈ L s ∧ p.2 ∈ R s)
+    (hslots : ∀ s p, p ∈ L s → ∀ h, h ∈ R s → Z p h = 0) :
+    d^2 * (C.card : ℝ) ≤ (Fintype.card S : ℝ) * l * (Fintype.card P : ℝ)^2 := sorry
+
+end ActualPositiveCover
+
+section JointSelection
+
+-- Generic weighted actual record preservation, at one common completion.
+def Rep {X Y : Type*} (C : X → Y → Prop) (c : X → ℚ)
+    (A B : Set X) : Prop :=
+  B ⊆ A ∧ ∀ x ∈ A, ∀ y, C x y → ∃ x' ∈ B, C x' y ∧ c x' ≤ c x
+
+theorem rep_trans {X Y : Type*} (C : X → Y → Prop) (c : X → ℚ)
+    (A B D : Set X) (h1 : Rep C c A B) (h2 : Rep C c B D) :
+    Rep C c A D := sorry
+
+theorem joint_replacement {X₁ X₂ Y : Type*}
+    (C : X₁ → X₂ → Y → Prop) (c₁ : X₁ → ℚ) (c₂ : X₂ → ℚ)
+    (A₁ B₁ : Set X₁) (A₂ B₂ : Set X₂)
+    (h1 : Rep (fun x (e : X₂ × Y) => C x e.1 e.2) c₁ A₁ B₁)
+    (h2 : Rep (fun x (e : X₁ × Y) => C e.1 x e.2) c₂ A₂ B₂) :
+    Rep (fun (x : X₁ × X₂) y => C x.1 x.2 y)
+      (fun x => c₁ x.1 + c₂ x.2)
+      (Set.prod A₁ A₂) (Set.prod B₁ B₂) := sorry
+
+theorem rep_reflects_feasible {X Y : Type*} (C : X → Y → Prop) (c : X → ℚ)
+    (A B : Set X) (h : Rep C c A B) (y : Y) :
+    (∃ x ∈ A, C x y) ↔ ∃ x ∈ B, C x y := sorry
+
+theorem rep_reflects_lower {X Y : Type*} (C : X → Y → Prop) (c : X → ℚ)
+    (A B : Set X) (h : Rep C c A B) (y : Y) (v : ℚ) :
+    (∀ x ∈ A, C x y → v ≤ c x) ↔ ∀ x ∈ B, C x y → v ≤ c x := sorry
+
+theorem rep_returns_original_minimizer {X Y : Type*} (C : X → Y → Prop)
+    (c : X → ℚ) (A B : Set X) (h : Rep C c A B) (y : Y)
+    (x : X) (hx : x ∈ B) (hc : C x y)
+    (hm : ∀ z ∈ B, C z y → c x ≤ c z) :
+    x ∈ A ∧ C x y ∧ ∀ z ∈ A, C z y → c x ≤ c z := sorry
+
+end JointSelection
+
+section ExactSieveBudget
+
+variable {J X : Type*} [Fintype J] [Nonempty J]
+variable {K V : J → Type*}
+variable [∀ j, Field (K j)] [∀ j, AddCommGroup (V j)]
+variable [∀ j, Module (K j) (V j)] [∀ j, FiniteDimensional (K j) (V j)]
+
+def deficit (S : ∀ j, Submodule (K j) (V j)) (i : J) : ℕ :=
+  Module.finrank (K i) (V i) - Module.finrank (K i) (S i)
+
+def dec (d : J → ℕ) (j : J) (i : J) : ℕ := by
+  classical
+  exact if i = j then d i - 1 else d i
+
+omit [Fintype J] [Nonempty J] in
+theorem grow_rank_exact (S : ∀ j, Submodule (K j) (V j))
+    (j : J) (v : V j) (hn : v ∉ S j) :
+    Module.finrank (K j) (grow S j v j) = Module.finrank (K j) (S j) + 1 := sorry
+
+omit [Fintype J] [Nonempty J] in
+theorem grow_deficit_exact (S : ∀ j, Submodule (K j) (V j))
+    (j : J) (v : V j) (hn : v ∉ S j) :
+    deficit (grow S j v) = dec (deficit S) j := sorry
+
+omit [Fintype J] [Nonempty J] in
+theorem good_deficit_positive (u : ∀ j, X → V j)
+    (S : ∀ j, Submodule (K j) (V j)) (x : X) (hg : Good u S x) :
+    ∀ j, 0 < deficit S j := sorry
+
+omit [Nonempty J] in
+theorem mixed_field_sieve_exact_budget {Cost : Type*} [LinearOrder Cost]
+    (u : ∀ j, X → V j) (c : X → Cost) (bound : (J → ℕ) → ℕ)
+    (hbound : ∀ d, (∀ j, 0 < d j) →
+        1 + ∑ j, bound (dec d j) ≤ bound d) :
+    ∀ n (S : ∀ j, Submodule (K j) (V j)) (C : Finset X), room S = n →
+      ∃ R : Finset X, R ⊆ C ∧ R.card ≤ bound (deficit S) ∧ Preserves u S c C R := sorry
+
+omit [Fintype J] [Nonempty J] [∀ j, FiniteDimensional (K j) (V j)] in
+theorem initial_deficit :
+    deficit (K := K) (V := V) (fun _ => ⊥) =
+      fun j => Module.finrank (K j) (V j) := sorry
+
+omit [Nonempty J] in
+theorem mixed_field_actual_records {Cost : Type*} [LinearOrder Cost]
+    (u : ∀ j, X → V j) (c : X → Cost) (C : Finset X)
+    (bound : (J → ℕ) → ℕ)
+    (hbound : ∀ d, (∀ j, 0 < d j) →
+        1 + ∑ j, bound (dec d j) ≤ bound d) :
+    ∃ R : Finset X, R ⊆ C ∧ R.card ≤ bound (fun j => Module.finrank (K j) (V j)) ∧
+      ∀ f : ∀ j, V j →ₗ[K j] K j, ∀ x ∈ C, Passes u f x →
+        ∃ r ∈ R, Passes u f r ∧ c r ≤ c x := sorry
+
+end ExactSieveBudget
+
+section FactorComparison
+
+def pairDot {K I : Type*} [Field K] [Fintype I] (u v : I → K) : K :=
+  ∑ i, u i * v i
+
+theorem common_field_tensor_pair {K I J : Type*}
+    [Field K] [Fintype I] [Fintype J]
+    (u v : I → K) (x y : J → K) :
+    pairDot (fun (p : I × J) => u p.1*x p.2) (fun p => v p.1*y p.2) =
+      pairDot u v * pairDot x y := sorry
+
+theorem common_field_tensor_nonzero {K I J : Type*}
+    [Field K] [Fintype I] [Fintype J]
+    (u v : I → K) (x y : J → K) :
+    pairDot (fun (p : I × J) => u p.1*x p.2) (fun p => v p.1*y p.2) ≠ 0 ↔
+      pairDot u v ≠ 0 ∧ pairDot x y ≠ 0 := sorry
+
+theorem positive_product_slot_iff {S : Type*} [Fintype S] (u v : S → ℝ)
+    (hu : ∀ s, 0 ≤ u s) (hv : ∀ s, 0 ≤ v s) :
+    0 < ∑ s, u s * v s ↔ ∃ s, 0 < u s ∧ 0 < v s := sorry
+
+theorem positive_factor_gram_width {P H S : Type*}
+    [Fintype P] [Fintype H] [Fintype S]
+    [DecidableEq P] [DecidableEq H] [Nonempty P] [Nonempty H]
+    (Z : P → H → ℝ) (C : Finset (P × H))
+    (A : P → S → ℝ) (B : H → S → ℝ) (d l a : ℝ)
+    (hcol : ∀ h, ∑ p, Z p h = d) (hrow : ∀ p, ∑ h, Z p h = d)
+    (hg : ∀ p p', ∑ h, Z p h * Z p' h =
+      l * (if p = p' then 1 else 0) + a)
+    (hl : 0 ≤ l) (hA : ∀ p s, 0 ≤ A p s) (hB : ∀ h s, 0 ≤ B h s)
+    (hTrue : ∀ ph ∈ C, Z ph.1 ph.2 = 0)
+    (hex : ∀ p h, Z p h = 0 ↔ 0 < ∑ s, A p s * B h s) :
+    d^2 * (C.card : ℝ) ≤ (Fintype.card S : ℝ) * l * (Fintype.card P : ℝ)^2 := sorry
+
+end FactorComparison
+
+end CoupledRepresentation

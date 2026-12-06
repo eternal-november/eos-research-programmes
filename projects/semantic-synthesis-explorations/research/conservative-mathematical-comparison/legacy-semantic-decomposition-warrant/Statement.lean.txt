@@ -1,0 +1,331 @@
+import Mathlib
+set_option linter.unusedSectionVars false
+
+namespace SemanticDecompositionWarrant
+open Set
+open scoped BigOperators Classical
+
+section Support
+variable {I : Type*} {X : I → Type*}
+abbrev Assignment (X : I → Type*) := (i : I) → X i
+
+def Agrees (S : Set I) (x y : Assignment X) : Prop :=
+  ∀ i ∈ S, x i = y i
+
+def Detects (R : Set (Assignment X)) (S : Set I) (x : Assignment X) : Prop :=
+  ¬ ∃ y ∈ R, Agrees S x y
+
+def ProjectedJoin (R : Set (Assignment X)) (C : Set (Set I)) :
+    Set (Assignment X) :=
+  {x | ∀ S ∈ C, ∃ y ∈ R, Agrees S x y}
+
+theorem agrees_refl (S : Set I) (x : Assignment X) : Agrees S x x := by
+  sorry
+
+theorem agrees_symm {S : Set I} {x y : Assignment X} (h : Agrees S x y) :
+    Agrees S y x := by
+  sorry
+
+theorem agrees_trans {S : Set I} {x y z : Assignment X}
+    (h : Agrees S x y) (h' : Agrees S y z) : Agrees S x z := by
+  sorry
+
+theorem agrees_mono {S T : Set I} (h : S ⊆ T) {x y : Assignment X}
+    (a : Agrees T x y) : Agrees S x y := by
+  sorry
+
+theorem agrees_union (S T : Set I) (x y : Assignment X) :
+    Agrees (S ∪ T) x y ↔ Agrees S x y ∧ Agrees T x y := by
+  sorry
+
+theorem agrees_univ (x y : Assignment X) : Agrees univ x y ↔ x = y := by
+  sorry
+
+theorem detects_iff_disagreement (R : Set (Assignment X)) (S : Set I)
+    (x : Assignment X) :
+    Detects R S x ↔ ∀ y ∈ R, ∃ i ∈ S, x i ≠ y i := by
+  sorry
+
+theorem detects_mono {R : Set (Assignment X)} {S T : Set I}
+    {x : Assignment X} (h : S ⊆ T) (d : Detects R S x) :
+    Detects R T x := by
+  sorry
+
+theorem detects_sound {R : Set (Assignment X)} {S : Set I}
+    {x : Assignment X} (h : Detects R S x) : x ∉ R := by
+  sorry
+
+theorem detects_full_iff (R : Set (Assignment X)) (x : Assignment X) :
+    Detects R univ x ↔ x ∉ R := by
+  sorry
+
+theorem projectedJoin_extensive (R : Set (Assignment X)) (C : Set (Set I)) :
+    R ⊆ ProjectedJoin R C := by
+  sorry
+
+theorem projectedJoin_rel_mono {R R' : Set (Assignment X)} (h : R ⊆ R')
+    (C : Set (Set I)) : ProjectedJoin R C ⊆ ProjectedJoin R' C := by
+  sorry
+
+theorem projectedJoin_scope_antitone (R : Set (Assignment X)) {C D : Set (Set I)}
+    (h : C ⊆ D) : ProjectedJoin R D ⊆ ProjectedJoin R C := by
+  sorry
+
+theorem projectedJoin_idem (R : Set (Assignment X)) (C : Set (Set I)) :
+    ProjectedJoin (ProjectedJoin R C) C = ProjectedJoin R C := by
+  sorry
+
+theorem projectedJoin_exact_iff (R : Set (Assignment X)) (C : Set (Set I)) :
+    ProjectedJoin R C = R ↔ ∀ x ∉ R, ∃ S ∈ C, Detects R S x := by
+  sorry
+
+theorem exact_iff_disagreement_cover (R : Set (Assignment X)) (C : Set (Set I)) :
+    ProjectedJoin R C = R ↔
+    ∀ x ∉ R, ∃ S ∈ C, ∀ y ∈ R, ∃ i ∈ S, x i ≠ y i := by
+  sorry
+
+theorem projectedJoin_univ (R : Set (Assignment X)) :
+    ProjectedJoin R ({univ} : Set (Set I)) = R := by
+  sorry
+
+def LocalOn (S : Set I) (P : Set (Assignment X)) : Prop :=
+  ∀ x y, Agrees S x y → (x ∈ P ↔ y ∈ P)
+
+theorem projection_is_local (R : Set (Assignment X)) (S : Set I) :
+    LocalOn S {x | ∃ y ∈ R, Agrees S x y} := by
+  sorry
+
+theorem projected_support_strongest {R P : Set (Assignment X)} {S : Set I}
+    (hl : LocalOn S P) (h : R ⊆ P) :
+    {x | ∃ y ∈ R, Agrees S x y} ⊆ P := by
+  sorry
+
+theorem any_local_join_contains_projectedJoin {K : Type*}
+    (R : Set (Assignment X)) (S : K → Set I) (P : K → Set (Assignment X))
+    (hp : ∀ k, LocalOn (S k) (P k)) (hs : ∀ k, R ⊆ P k) :
+    ProjectedJoin R (range S) ⊆ {x | ∀ k, x ∈ P k} := by
+  sorry
+
+theorem local_join_exists_iff {K : Type*}
+    (R : Set (Assignment X)) (S : K → Set I) :
+    (∃ P : K → Set (Assignment X), (∀ k, LocalOn (S k) (P k)) ∧
+      {x | ∀ k, x ∈ P k} = R) ↔ ProjectedJoin R (range S) = R := by
+  sorry
+
+def MinimalDetecting (R : Set (Assignment X)) (x : Assignment X) (S : Set I) : Prop :=
+  Detects R S x ∧ ∀ T ⊆ S, Detects R T x → T = S
+
+theorem exists_minimal_detecting [Finite I] {R : Set (Assignment X)}
+    {x : Assignment X} {S : Set I} (h : Detects R S x) :
+    ∃ T ⊆ S, MinimalDetecting R x T := by
+  sorry
+
+theorem exact_join_iff_minimal_transversal_cover [Finite I]
+    (R : Set (Assignment X)) (C : Set (Set I)) :
+    ProjectedJoin R C = R ↔ ∀ x ∉ R, ∃ S ∈ C, ∃ T ⊆ S, MinimalDetecting R x T := by
+  sorry
+
+theorem exact_all_partial_single_scope_tests_iff [Finite I]
+    (R : Set (Assignment X)) (C : Set (Set I)) :
+    (∀ x S, Detects R S x → ∃ T ∈ C, Detects R (S ∩ T) x) ↔
+    (∀ x S, MinimalDetecting R x S → ∃ T ∈ C, S ⊆ T) := by
+  sorry
+
+end Support
+
+section NativeHull
+variable {A : Type*}
+
+def NativeHull (P : Set (Set A)) (R : Set A) : Set A :=
+  {x | ∀ Q ∈ P, R ⊆ Q → x ∈ Q}
+
+theorem nativeHull_extensive (P : Set (Set A)) (R : Set A) :
+    R ⊆ NativeHull P R := by
+  sorry
+
+theorem nativeHull_rel_mono (P : Set (Set A)) {R T : Set A} (h : R ⊆ T) :
+    NativeHull P R ⊆ NativeHull P T := by
+  sorry
+
+theorem nativeHull_type_antitone {P Q : Set (Set A)} (h : P ⊆ Q) (R : Set A) :
+    NativeHull Q R ⊆ NativeHull P R := by
+  sorry
+
+theorem nativeHull_idem (P : Set (Set A)) (R : Set A) :
+    NativeHull P (NativeHull P R) = NativeHull P R := by
+  sorry
+
+theorem nativeHull_eq_iff_separates (P : Set (Set A)) (R : Set A) :
+    NativeHull P R = R ↔ ∀ x ∉ R, ∃ Q ∈ P, R ⊆ Q ∧ x ∉ Q := by
+  sorry
+
+theorem nativeHull_union (P Q : Set (Set A)) (R : Set A) :
+    NativeHull (P ∪ Q) R = NativeHull P R ∩ NativeHull Q R := by
+  sorry
+
+theorem finite_native_representation {P : Set (Set A)} {R : Set A}
+    (hfinite : Rᶜ.Finite) (h : NativeHull P R = R) :
+    ∃ F : Finset (Set A), (∀ Q ∈ F, Q ∈ P ∧ R ⊆ Q) ∧
+      {x | ∀ Q ∈ F, x ∈ Q} = R := by
+  sorry
+
+end NativeHull
+
+section ScalarGrade
+variable {k V U : Type*} [Field k] [AddCommGroup V] [Module k V]
+  [AddCommGroup U] [Module k U]
+
+theorem factor_linear_iff (A : V →ₗ[k] U) (J : V →ₗ[k] k) :
+    (∃ f : U →ₗ[k] k, f.comp A = J) ↔ A.ker ≤ J.ker := by
+  sorry
+
+theorem factor_linear_obstruction (A : V →ₗ[k] U) (J : V →ₗ[k] k) :
+    (¬ ∃ f : U →ₗ[k] k, f.comp A = J) ↔ ∃ v, A v = 0 ∧ J v ≠ 0 := by
+  sorry
+
+theorem factor_linear_unique_on_range (A : V →ₗ[k] U) (J : V →ₗ[k] k)
+    (f g : U →ₗ[k] k) (hf : f.comp A = J) (hg : g.comp A = J)
+    (y : U) (hy : y ∈ A.range) : f y = g y := by
+  sorry
+
+end ScalarGrade
+
+section Marginal
+variable {k W K : Type*} [Field k] [Fintype K] {Y : K → Type*}
+
+noncomputable def marginalMap (p : (i : K) → W → Y i) :
+    (W →₀ k) →ₗ[k] ((Σ i, Y i) →₀ k) :=
+  Finsupp.linearCombination k (fun w =>
+    ∑ i, Finsupp.single ⟨i,p i w⟩ (1 : k))
+
+noncomputable def costMap (J : W → k) : (W →₀ k) →ₗ[k] k :=
+  Finsupp.linearCombination k J
+
+theorem marginal_single (p : (i : K) → W → Y i) (w : W) :
+    marginalMap (k:=k) p (Finsupp.single w 1) =
+      ∑ i, Finsupp.single ⟨i,p i w⟩ (1:k) := by
+  sorry
+
+theorem cost_single (J : W → k) (w : W) :
+    costMap J (Finsupp.single w 1) = J w := by
+  sorry
+
+theorem costMap_eval (J : W → k) (a : W →₀ k) :
+    costMap J a = a.sum (fun w c => c * J w) := by
+  sorry
+
+theorem linear_factor_gives_potentials (p : (i : K) → W → Y i) (J : W → k)
+    (f : ((Σ i,Y i) →₀ k) →ₗ[k] k) (hf : f.comp (marginalMap p) = costMap J) :
+    ∃ u : (i : K) → Y i → k, ∀ w, J w = ∑ i, u i (p i w) := by
+  sorry
+
+theorem potentials_give_linear_factor (p : (i : K) → W → Y i) (J : W → k)
+    (u : (i : K) → Y i → k) (hu : ∀ w, J w = ∑ i, u i (p i w)) :
+    ∃ f : ((Σ i,Y i) →₀ k) →ₗ[k] k, f.comp (marginalMap p) = costMap J := by
+  sorry
+
+theorem exact_additive_iff (p : (i : K) → W → Y i) (J : W → k) :
+    (∃ u : (i : K) → Y i → k, ∀ w, J w = ∑ i, u i (p i w)) ↔
+    ∀ a : W →₀ k, marginalMap p a = 0 → costMap J a = 0 := by
+  sorry
+
+theorem additive_obstruction_iff (p : (i : K) → W → Y i) (J : W → k) :
+    (¬ ∃ u : (i : K) → Y i → k, ∀ w, J w = ∑ i, u i (p i w)) ↔
+    ∃ a : W →₀ k, marginalMap p a = 0 ∧ costMap J a ≠ 0 := by
+  sorry
+
+theorem potential_difference (p : (i : K) → W → Y i) (J : W → k)
+    (u v : (i : K) → Y i → k)
+    (hu : ∀ w, J w = ∑ i, u i (p i w))
+    (hv : ∀ w, J w = ∑ i, v i (p i w)) :
+    ∀ w, ∑ i, (u i (p i w) - v i (p i w)) = 0 := by
+  sorry
+
+theorem marginalMap_coordinate (p : (i : K) → W → Y i) (a : W →₀ k)
+    (i : K) (y : Y i) :
+    marginalMap p a ⟨i,y⟩ = a.sum (fun w c => if p i w = y then c else 0) := by
+  sorry
+
+theorem marginal_zero_iff (p : (i : K) → W → Y i) (a : W →₀ k) :
+    marginalMap p a = 0 ↔
+      ∀ i y, a.sum (fun w c => if p i w = y then c else 0) = 0 := by
+  sorry
+
+theorem local_marginal_cycle_iff (p : (i : K) → W → Y i) (J : W → k) :
+    (∃ u : (i : K) → Y i → k, ∀ w, J w = ∑ i, u i (p i w)) ↔
+    ∀ a : W →₀ k,
+      (∀ i y, a.sum (fun w c => if p i w = y then c else 0) = 0) →
+      a.sum (fun w c => c * J w) = 0 := by
+  sorry
+
+end Marginal
+
+section Intrinsic
+variable {W G : Type*}
+
+def ObjectiveInvariant (J : W → G) (E : W → W → Prop) : Prop :=
+  ∀ e : Equiv.Perm W, (∀ w, J (e w) = J w) →
+    ∀ x y, E x y ↔ E (e x) (e y)
+
+theorem swap_preserves_grade (J : W → G) (x y : W) (h : J x = J y) :
+    ∀ w, J (Equiv.swap x y w) = J w := by
+  sorry
+
+theorem objectiveInvariant_same_fibre_pair (J : W → G) (E : W → W → Prop)
+    (hinv : ObjectiveInvariant J E) {x y u v : W}
+    (hxy : x ≠ y) (huv : u ≠ v)
+    (hJxy : J x = J y) (hJxu : J x = J u) (hJxv : J x = J v) :
+    E x y ↔ E u v := by
+  sorry
+
+theorem objectiveInvariant_cross_fibre_pair (J : W → G) (E : W → W → Prop)
+    (hinv : ObjectiveInvariant J E) {x y u v : W}
+    (hxy : J x ≠ J y) (hxu : J x = J u) (hyv : J y = J v) :
+    E x y ↔ E u v := by
+  sorry
+
+theorem invariant_relation_fibre_dichotomy (J : W → G) (E : W → W → Prop)
+    (hinv : ObjectiveInvariant J E) (hE : Reflexive E) (g : G) :
+    (∀ x y, J x = g → J y = g → E x y) ∨
+    (∀ x y, J x = g → J y = g → (E x y ↔ x = y)) := by
+  sorry
+
+theorem invariant_equiv_cross_forces_entire_fibres (J : W → G) (E : W → W → Prop)
+    (hinv : ObjectiveInvariant J E) (hE : Equivalence E) {x y : W}
+    (hxy : J x ≠ J y) (hExy : E x y) :
+    (∀ u v, J u = J x → J v = J y → E u v) ∧
+    (∀ u v, J u = J x → J v = J x → E u v) ∧
+    (∀ u v, J u = J y → J v = J y → E u v) := by
+  sorry
+
+theorem product_adjacency_not_permutation_invariant {A B : Type*}
+    (a a' : A) (b b' : B) (ha : a ≠ a') (hb : b ≠ b') :
+    ¬ ObjectiveInvariant (fun _ : A × B => ())
+      (fun x y : A × B => x.1 = y.1 ∨ x.2 = y.2) := by
+  sorry
+
+theorem objective_factors_only_through_kernel {Y : Type*}
+    (p : W → Y) (J : W → G) :
+    (∃ f : range p → G, ∀ w, f ⟨p w, ⟨w,rfl⟩⟩ = J w) ↔
+      ∀ x y, p x = p y → J x = J y := by
+  sorry
+
+end Intrinsic
+
+section Joint
+variable {I : Type*} {X : I → Type*} {k K L : Type*}
+  [Field k] [Fintype L] {Y : L → Type*}
+
+theorem joint_support_additive_classification (R : Set (Assignment X))
+    (S : K → Set I) (p : (i : L) → R → Y i) (J : R → k) :
+    ((∃ P : K → Set (Assignment X), (∀ i, LocalOn (S i) (P i)) ∧
+      {x | ∀ i, x ∈ P i} = R) ∧
+    (∃ u : (i : L) → Y i → k, ∀ w, J w = ∑ i, u i (p i w))) ↔
+    (∀ x ∉ R, ∃ T ∈ range S, ∀ y ∈ R, ∃ i ∈ T, x i ≠ y i) ∧
+    (∀ a : R →₀ k,
+      (∀ i y, a.sum (fun w c => if p i w = y then c else 0) = 0) →
+      a.sum (fun w c => c * J w) = 0) := by
+  sorry
+
+end Joint
+end SemanticDecompositionWarrant
