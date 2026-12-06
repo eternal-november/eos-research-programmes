@@ -1,0 +1,407 @@
+import Mathlib
+namespace ExactHigherComparison
+
+section RelationalSeam
+variable {A B C D : Type*}
+
+def Comp (R : A → B → Prop) (S : B → C → Prop) : A → C → Prop :=
+  fun a c => ∃ b, R a b ∧ S b c
+
+def UniqueMiddle (R : A → B → Prop) (S : B → C → Prop) : Prop :=
+  ∀ a b b' c, R a b → S b c → R a b' → S b' c → b = b'
+
+abbrev Seam (R : A → B → Prop) (S : B → C → Prop) :=
+  {p : A × B × C // R p.1 p.2.1 ∧ S p.2.1 p.2.2}
+
+abbrev ArrowRecord (T : A → C → Prop) := {p : A × C // T p.1 p.2}
+
+def outer {R : A → B → Prop} {S : B → C → Prop}
+    {T : A → C → Prop} (h : ∀ a c, Comp R S a c → T a c)
+    (p : Seam R S) : ArrowRecord T :=
+  ⟨(p.1.1, p.1.2.2), h _ _ ⟨p.1.2.1,p.2⟩⟩
+
+theorem seam_outer_endpoints {R : A → B → Prop} {S : B → C → Prop}
+    {T : A → C → Prop} (h : ∀ a c, Comp R S a c → T a c)
+    (p : Seam R S) : (outer h p).1 = (p.1.1,p.1.2.2) := by
+  sorry
+
+theorem outer_surj_iff {R : A → B → Prop} {S : B → C → Prop}
+    {T : A → C → Prop} (h : ∀ a c, Comp R S a c → T a c) :
+    Function.Surjective (outer h) ↔ ∀ a c, T a c → Comp R S a c := by
+  sorry
+
+theorem outer_inj_iff {R : A → B → Prop} {S : B → C → Prop}
+    {T : A → C → Prop} (h : ∀ a c, Comp R S a c → T a c) :
+    Function.Injective (outer h) ↔ UniqueMiddle R S := by
+  sorry
+
+theorem outer_bij_iff {R : A → B → Prop} {S : B → C → Prop}
+    {T : A → C → Prop} (h : ∀ a c, Comp R S a c → T a c) :
+    Function.Bijective (outer h) ↔
+      UniqueMiddle R S ∧ (∀ a c, T a c ↔ Comp R S a c) := by
+  sorry
+
+theorem unique_middle_is_unique_witness {R : A → B → Prop} {S : B → C → Prop}
+    {T : A → C → Prop} (h : ∀ a c, T a c ↔ Comp R S a c)
+    (U : UniqueMiddle R S) (a : A) (c : C) (hc : T a c) :
+    ∃! b, R a b ∧ S b c := by
+  sorry
+
+theorem comp_assoc (R : A → B → Prop) (S : B → C → Prop) (T : C → D → Prop)
+    (a : A) (d : D) :
+    Comp (Comp R S) T a d ↔ Comp R (Comp S T) a d := by
+  sorry
+
+def Diag (A : Type*) : A → A → Prop := Eq
+
+theorem diag_comp (R : A → B → Prop) (a : A) (b : B) :
+    Comp (Diag A) R a b ↔ R a b := by
+  sorry
+
+theorem comp_diag (R : A → B → Prop) (a : A) (b : B) :
+    Comp R (Diag B) a b ↔ R a b := by
+  sorry
+
+theorem diag_unique (R : A → B → Prop) : UniqueMiddle (Diag A) R := by
+  sorry
+
+theorem unique_diag (R : A → B → Prop) : UniqueMiddle R (Diag B) := by
+  sorry
+
+theorem comp_unique_chain (R : A → B → Prop) (S : B → C → Prop) (T : C → D → Prop)
+    (h₁ : UniqueMiddle R S) (h₂ : UniqueMiddle (Comp R S) T)
+    (a : A) (d : D) (h : Comp (Comp R S) T a d) :
+    ∃! p : B × C, R a p.1 ∧ S p.1 p.2 ∧ T p.2 d := by
+  sorry
+
+theorem triple_composition_law (R : A → B → Prop) (S : B → C → Prop)
+    (T : C → D → Prop) (U : A → C → Prop) (V : A → D → Prop)
+    (h₁ : ∀ a c, U a c ↔ Comp R S a c)
+    (h₂ : ∀ a d, V a d ↔ Comp U T a d) (a : A) (d : D) :
+    V a d ↔ ∃ b c, R a b ∧ S b c ∧ T c d := by
+  sorry
+
+theorem arrow_map_forced (R : A → B → Prop) {A' B' : Type*}
+    (R' : A' → B' → Prop) (u : A → A') (v : B → B')
+    (f g : ArrowRecord R → ArrowRecord R')
+    (hf : ∀ p, (f p).1 = (u p.1.1,v p.1.2))
+    (hg : ∀ p, (g p).1 = (u p.1.1,v p.1.2)) : f=g := by
+  sorry
+
+theorem arrow_map_iff (R : A → B → Prop) {A' B' : Type*}
+    (R' : A' → B' → Prop) (u : A → A') (v : B → B') :
+    (∀ a b, R a b → R' (u a) (v b)) ↔
+    (∃ f : ArrowRecord R → ArrowRecord R', ∀ p, (f p).1=(u p.1.1,v p.1.2)) := by
+  sorry
+
+theorem support_noncompatible (R : A → B → Prop) (S : B → C → Prop)
+    (h : ∀ a b c, R a b → ¬ S b c) (a : A) (c : C) : ¬ Comp R S a c := by
+  sorry
+
+end RelationalSeam
+
+section BasicGrades
+variable {A B C : Type*}
+def diag (x : A) : A × A := (x,x)
+
+theorem diagonal_bij_iff : Function.Bijective (diag : A → A×A) ↔ Subsingleton A := by
+  sorry
+
+theorem map_to_subsingleton_inj_iff [Subsingleton B] (f : A → B) :
+    Function.Injective f ↔ Subsingleton A := by
+  sorry
+
+theorem map_to_subterminal_no_retention [Subsingleton B] (f : A → B)
+    (h : ∃ a a' : A, a ≠ a') : ¬ Function.Injective f := by
+  sorry
+
+theorem bij_to_subsingleton [Subsingleton B] (f : A → B)
+    (h : Function.Bijective f) : Subsingleton A := by
+  sorry
+
+theorem endpoint_subsingleton [Subsingleton B] [Subsingleton C]
+    (f : A → B × C) (h : Function.Injective f) : Subsingleton A := by
+  sorry
+
+theorem full_endpoint_exists (f : A → B × C) (h : Function.Surjective f) :
+    Nonempty A ↔ Nonempty B ∧ Nonempty C := by
+  sorry
+
+abbrev Pull (f : A → C) (g : B → C) :=
+  {p : A × B // f p.1 = g p.2}
+
+def graph (f : A → B) : A → A × B := fun a => (a,f a)
+
+theorem graph_injective (f : A → B) : Function.Injective (graph f) := by
+  sorry
+
+theorem pull_endpoint_injective (f : A → C) (g : B → C) :
+    Function.Injective (Subtype.val : Pull f g → A × B) := by
+  sorry
+
+theorem pull_endpoint_image (f : A → C) (g : B → C) (a : A) (b : B) :
+    (∃ p : Pull f g, p.1=(a,b)) ↔ f a=g b := by
+  sorry
+
+theorem graph_seam (f : A → C) (g : B → C) (a : A) (b : B) :
+    Comp (fun a c => f a=c) (fun c b => c=g b) a b ↔ f a=g b := by
+  sorry
+
+theorem graph_seam_unique (f : A → C) (g : B → C) :
+    UniqueMiddle (fun a c => f a=c) (fun c b => c=g b) := by
+  sorry
+
+theorem normalized_endpoint_mono {D : Type*} (f : A → D) (g : B → D)
+    (h : C → Pull f g) (hh : Function.Injective h) :
+    Function.Injective (fun c => (h c).1) := by
+  sorry
+
+theorem normalized_endpoint_full [Subsingleton C] (f : A → C) (g : B → C) :
+    Function.Bijective (Subtype.val : Pull f g → A×B) := by
+  sorry
+
+theorem literal_factor (f : A → B) :
+    ∃ i : A → A×B, Function.Injective i ∧ ∀ a, (i a).2=f a := by
+  sorry
+
+theorem actual_target_merge_persists (f : A → C) (i : A → B) (g : B → C)
+    (h : ∀ a, g (i a)=f a) {a b : A} (he : f a=f b) : g (i a)=g (i b) := by
+  sorry
+
+end BasicGrades
+
+
+section SupportClosure
+variable {E : Type*}
+variable (Tri : E → E → E → Prop)
+
+def Closed (S : Set E) : Prop :=
+  (∀ f g h, Tri f g h → h ∈ S → f ∈ S ∧ g ∈ S) ∧
+    (∀ f g h, Tri f g h → f ∈ S → g ∈ S → h ∈ S)
+
+inductive Force (S : Set E) : E → Prop
+  | seed {x} : x ∈ S → Force S x
+  | left {f g h} : Tri f g h → Force S h → Force S f
+  | right {f g h} : Tri f g h → Force S h → Force S g
+  | long {f g h} : Tri f g h → Force S f → Force S g → Force S h
+
+def close (S : Set E) : Set E := {x | Force Tri S x}
+
+theorem close_extensive (S : Set E) : S ⊆ close Tri S := by
+  sorry
+
+theorem close_closed (S : Set E) : Closed Tri (close Tri S) := by
+  sorry
+
+theorem close_least {S U : Set E} (hU : Closed Tri U) (hS : S ⊆ U) :
+    close Tri S ⊆ U := by
+  sorry
+
+theorem close_mono {S U : Set E} (h : S ⊆ U) : close Tri S ⊆ close Tri U := by
+  sorry
+
+theorem close_idem (S : Set E) : close Tri (close Tri S) = close Tri S := by
+  sorry
+
+theorem close_fixed_iff (S : Set E) : close Tri S=S ↔ Closed Tri S := by
+  sorry
+
+theorem close_avoids_iff (S N : Set E) :
+    Disjoint (close Tri S) N ↔
+    ∃ U : Set E, S ⊆ U ∧ Closed Tri U ∧ Disjoint U N := by
+  sorry
+
+theorem forced_forbidden (S U N : Set E) (hU : Closed Tri U) (hS : S ⊆ U)
+    {x : E} (hx : x ∈ close Tri S) (hn : x ∈ N) : ¬ Disjoint U N := by
+  sorry
+
+def step (S : Set E) : Set E :=
+  {x | x ∈ S ∨ (∃ g h, Tri x g h ∧ h∈S) ∨
+      (∃ f h, Tri f x h ∧ h∈S) ∨ (∃ f g, Tri f g x ∧ f∈S ∧ g∈S)}
+
+theorem step_extensive (S : Set E) : S ⊆ step Tri S := by
+  sorry
+
+theorem step_mono {S U : Set E} (hs : S ⊆ U) : step Tri S ⊆ step Tri U := by
+  sorry
+
+theorem step_le_closed {S U : Set E} (hs : S ⊆ U) (hu : Closed Tri U) :
+    step Tri S ⊆ U := by
+  sorry
+
+def stage (S : Set E) : ℕ → Set E
+  | 0 => S
+  | n+1 => step Tri (stage S n)
+
+theorem stage_succ (S : Set E) (n : ℕ) : stage Tri S n ⊆ stage Tri S (n+1) := by
+  sorry
+
+theorem stage_mono (S : Set E) : Monotone (stage Tri S) := by
+  sorry
+
+theorem stage_subset_close (S : Set E) (n : ℕ) : stage Tri S n ⊆ close Tri S := by
+  sorry
+
+theorem force_has_finite_stage (S : Set E) {x : E} (hx : Force Tri S x) :
+    ∃ n, x ∈ stage Tri S n := by
+  sorry
+
+theorem close_omega (S : Set E) (x : E) :
+    x ∈ close Tri S ↔ ∃ n, x ∈ stage Tri S n := by
+  sorry
+
+end SupportClosure
+
+section ConvexHull
+variable {V : Type*} [Preorder V]
+
+def Convex (U : Set V) : Prop :=
+  ∀ a b c : V, a ∈ U → c ∈ U → a ≤ b → b ≤ c → b ∈ U
+
+def Hull (U : Set V) : Set V :=
+  {y | ∃ a c, a ∈ U ∧ c ∈ U ∧ a ≤ y ∧ y ≤ c}
+
+theorem hull_extensive (U : Set V) : U ⊆ Hull U := by
+  sorry
+
+theorem hull_convex (U : Set V) : Convex (Hull U) := by
+  sorry
+
+theorem hull_least {U W : Set V} (hw : Convex W) (h : U ⊆ W) :
+    Hull U ⊆ W := by
+  sorry
+
+theorem hull_mono {U W : Set V} (h : U ⊆ W) : Hull U ⊆ Hull W := by
+  sorry
+
+theorem hull_idem (U : Set V) : Hull (Hull U)=Hull U := by
+  sorry
+
+theorem convex_fixed_iff (U : Set V) : Convex U ↔ Hull U=U := by
+  sorry
+
+theorem forbidden_convex_iff (U N : Set V) :
+    Disjoint (Hull U) N ↔ ∃ W : Set V, U ⊆ W ∧ Convex W ∧ Disjoint W N := by
+  sorry
+
+theorem hull_empty : Hull (∅ : Set V)=∅ := by
+  sorry
+
+def Cover {J : Type*} (U : J → Set V) : Set V := {x | ∃ j, x∈U j}
+
+omit [Preorder V] in
+theorem chart_in_cover {J : Type*} (U : J→Set V) (j : J) : U j ⊆ Cover U := by
+  sorry
+
+theorem pair_cover_convex {J : Type*} (U : J → Set V)
+    (hc : ∀ j, Convex (U j))
+    (hp : ∀ a c : V, a∈Cover U → c∈Cover U → a≤c →
+          ∃ j, a∈U j ∧ c∈U j) : Convex (Cover U) := by
+  sorry
+
+theorem chart_triangle_support {J : Type*} (U : J→Set V) (hc : ∀ j, Convex (U j))
+    (a b c : V) (hab : a≤b) (hbc : b≤c) (j : J) :
+    (a∈U j ∧ c∈U j) → (a∈U j ∧ b∈U j) ∧ (b∈U j ∧ c∈U j) := by
+  sorry
+
+theorem convex_preimage {W : Type*} [Preorder W] (f : W→V) (hf : Monotone f)
+    {U : Set V} (hu : Convex U) : Convex (f ⁻¹' U) := by
+  sorry
+
+end ConvexHull
+
+
+section ShapeBoundary
+variable {J : Type*} {j : J}
+
+def Upward (Rel : J→J→Prop) (U : Set J) : Prop :=
+  ∀ {i j}, Rel i j → i∈U → j∈U
+
+theorem up_inter (Rel : J→J→Prop) {U V : Set J}
+    (hu : Upward Rel U) (hv : Upward Rel V) : Upward Rel (U ∩ V) := by
+  sorry
+
+theorem up_union (Rel : J→J→Prop) {U V : Set J}
+    (hu : Upward Rel U) (hv : Upward Rel V) : Upward Rel (U ∪ V) := by
+  sorry
+
+theorem disjoint_cosieves_no_arrow (Rel : J→J→Prop) {U V : Set J}
+    (hu : Upward Rel U) (hv : Upward Rel V) (hd : Disjoint U V)
+    {x y : J} (hx : x∈U) (hy : y∈V) : ¬ Rel x y ∧ ¬ Rel y x := by
+  sorry
+
+theorem principal_upward [Preorder J] (x : J) :
+    Upward (fun i j : J=>i≤j) {j | x≤j} := by
+  sorry
+
+theorem no_arrow_outside (Rel : J→J→Prop) {U : Set J} (h : Upward Rel U)
+    {i j : J} (hi : i∈U) (hj : j∉U) : ¬ Rel i j := by
+  sorry
+
+theorem support_pair_eq {X : Type*} (U : J→Set X) (x z : X) :
+    {j | x∈U j ∧ z∈U j} = {j | x∈U j} ∩ {j | z∈U j} := by
+  sorry
+
+theorem pair_chart_nonempty_iff {X : Type*} (U : J→Set X) (x z : X) :
+    Nonempty {j : J // x∈U j ∧ z∈U j} ↔ ∃ j, x∈U j ∧ z∈U j := by
+  sorry
+
+inductive RightZero
+  | one
+  | a
+  | b
+  deriving DecidableEq
+
+def RightZero.mul (x y : RightZero) : RightZero :=
+  match y with
+  | .one => x
+  | .a => .a
+  | .b => .b
+
+theorem rz_left_unit (x : RightZero) : RightZero.mul .one x=x := by
+  sorry
+
+theorem rz_right_unit (x : RightZero) : RightZero.mul x .one=x := by
+  sorry
+
+theorem rz_assoc (x y z : RightZero) :
+    RightZero.mul (RightZero.mul x y) z= RightZero.mul x (RightZero.mul y z) := by
+  sorry
+
+theorem rz_rightzero_a (x : RightZero) : RightZero.mul x .a=.a := by
+  sorry
+
+theorem rz_rightzero_b (x : RightZero) : RightZero.mul x .b=.b := by
+  sorry
+
+theorem rz_not_equalizable : ¬ ∃ h : RightZero, RightZero.mul h .a=RightZero.mul h .b := by
+  sorry
+
+end ShapeBoundary
+
+section SieveZero
+variable {V : Type*} [Preorder V]
+def VertexArrow (U : Set V) (a b : V) : Prop := a∈U ∧ b∈U ∧ a≤b
+
+theorem convex_factor_sieve {U : Set V} (h : Convex U)
+    (x a b z : V) (hxz : VertexArrow U x z) (hxa : x≤a)
+    (hab : a≤b) (hbz : b≤z) : VertexArrow U a b := by
+  sorry
+
+theorem sieve_condition_convex {U : Set V}
+    (h : ∀ x a b z, VertexArrow U x z → x≤a → a≤b → b≤z → VertexArrow U a b) :
+    Convex U := by
+  sorry
+
+theorem convex_iff_factor_sieve (U : Set V) :
+    Convex U ↔
+    ∀ x a b z, VertexArrow U x z → x≤a → a≤b → b≤z → VertexArrow U a b := by
+  sorry
+
+theorem empty_extension_seam {U : Set V} (h : Convex U) (a b c : V)
+    (hab : a≤b) (hbc : b≤c) :
+    VertexArrow U a c ↔ VertexArrow U a b ∧ VertexArrow U b c := by
+  sorry
+
+end SieveZero
+end ExactHigherComparison

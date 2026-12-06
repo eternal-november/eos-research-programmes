@@ -1,0 +1,494 @@
+import Mathlib
+namespace DependentHigherRecords
+universe u v w x
+
+section DependentSections
+variable {A : Type u} {B : Type v}
+variable {F : B → Type w}
+def Compatible (p : A → B) (s : (a : A) → F (p a)) : Prop :=
+  ∀ a a' (h : p a = p a'), h ▸ s a = s a'
+
+theorem transport_eq_path {b c : B} (h h' : b = c) (z : F b) :
+    h ▸ z = h' ▸ z := by
+  sorry
+
+theorem dependent_transport_apply (s : (b : B) → F b) (b c : B) (h : b = c) :
+    h ▸ s b = s c := by
+  sorry
+
+theorem compatible_restriction (p : A → B) (s : (b : B) → F b) :
+    Compatible p (fun a => s (p a)) := by
+  sorry
+
+noncomputable def descend (p : A → B) (hp : Function.Surjective p)
+    (s : (a : A) → F (p a)) : (b : B) → F b :=
+  fun b => (Classical.choose_spec (hp b)) ▸ s (Classical.choose (hp b))
+
+theorem descend_rec (p : A → B) (hp : Function.Surjective p)
+    (s : (a : A) → F (p a)) (hs : Compatible p s) (a : A) :
+    descend p hp s (p a) = s a := by
+  sorry
+
+theorem dependent_restrict_injective (p : A → B) (hp : Function.Surjective p)
+    {s t : (b : B) → F b} (h : ∀ a, s (p a) = t (p a)) : s = t := by
+  sorry
+
+theorem dependent_descent (p : A → B) (hp : Function.Surjective p)
+    (s : (a : A) → F (p a)) :
+    Compatible p s ↔ ∃! t : (b : B) → F b, ∀ a, t (p a) = s a := by
+  sorry
+
+variable {E : Type u} {X Y : E → Type v}
+def UnionSection (U V : E → Prop) (s : (e : E) → U e → X e)
+    (t : (e : E) → V e → X e) : Prop :=
+  ∀ e (hu : U e) (hv : V e), s e hu = t e hv
+
+noncomputable def patch (U V : E → Prop) (s : (e : E) → U e → X e)
+    (t : (e : E) → V e → X e) (e : E) (h : U e ∨ V e) : X e :=
+  by
+    classical
+    exact if hu : U e then s e hu else t e (h.resolve_left hu)
+
+theorem patch_left (U V : E → Prop) (s : (e : E) → U e → X e)
+    (t : (e : E) → V e → X e) (e : E) (hu : U e) :
+    patch U V s t e (.inl hu) = s e hu := by
+  sorry
+
+theorem patch_right (U V : E → Prop) (s : (e : E) → U e → X e)
+    (t : (e : E) → V e → X e) (h : UnionSection U V s t)
+    (e : E) (hv : V e) : patch U V s t e (.inr hv) = t e hv := by
+  sorry
+
+theorem union_section_unique (U V : E → Prop)
+    (s : (e : E) → U e → X e) (t : (e : E) → V e → X e)
+    {w w' : (e : E) → U e ∨ V e → X e}
+    (h1 : ∀ e hu, w e (.inl hu) = s e hu)
+    (h2 : ∀ e hv, w e (.inr hv) = t e hv)
+    (h3 : ∀ e hu, w' e (.inl hu) = s e hu)
+    (h4 : ∀ e hv, w' e (.inr hv) = t e hv) : w = w' := by
+  sorry
+
+theorem union_section_iff (U V : E → Prop)
+    (s : (e : E) → U e → X e) (t : (e : E) → V e → X e) :
+    UnionSection U V s t ↔
+    ∃! w : (e : E) → U e ∨ V e → X e,
+      (∀ e hu, w e (.inl hu) = s e hu) ∧ (∀ e hv, w e (.inr hv) = t e hv) := by
+  sorry
+
+def RelativeLift (q : (e : E) → X e → Y e) (K : E → Prop)
+    (y : (e : E) → Y e) (old : (e : E) → K e → X e) : Prop :=
+  ∃ s : (e : E) → X e, (∀ e, q e (s e) = y e) ∧ (∀ e he, s e = old e he)
+
+theorem relative_lift_necessary (q : (e : E) → X e → Y e) (K : E → Prop)
+    (y : (e : E) → Y e) (old : (e : E) → K e → X e)
+    (h : RelativeLift q K y old) :
+    (∀ e he, q e (old e he) = y e) ∧ (∀ e, ¬ K e → ∃ x, q e x = y e) := by
+  sorry
+
+theorem relative_lift_sufficient (q : (e : E) → X e → Y e) (K : E → Prop)
+    (y : (e : E) → Y e) (old : (e : E) → K e → X e)
+    (h : (∀ e he, q e (old e he) = y e) ∧ (∀ e, ¬ K e → ∃ x, q e x = y e)) :
+    RelativeLift q K y old := by
+  sorry
+
+theorem relative_lift_iff (q : (e : E) → X e → Y e) (K : E → Prop)
+    (y : (e : E) → Y e) (old : (e : E) → K e → X e) :
+    RelativeLift q K y old ↔
+      (∀ e he, q e (old e he) = y e) ∧ (∀ e, ¬ K e → ∃ x, q e x = y e) := by
+  sorry
+
+theorem relative_lift_of_surjective (q : (e : E) → X e → Y e)
+    (hq : ∀ e, Function.Surjective (q e)) (K : E → Prop)
+    (y : (e : E) → Y e) (old : (e : E) → K e → X e)
+    (h : ∀ e he, q e (old e he) = y e) : RelativeLift q K y old := by
+  sorry
+
+end DependentSections
+
+section ActualDegeneracy
+variable {E : Type u} {E' : Type v} {I : Type w}
+def NewPair (K : E → Prop) (D : E → I → Prop) (T : I → Prop) (e : E) : Prop :=
+  ¬ K e ∧ ∀ i, T i → ¬ D e i
+
+def MarkReflect (K : E → Prop) (K' : E' → Prop) (f : E → E') : Prop :=
+  ∀ e, ¬ K e → ¬ K' (f e)
+
+def RelativeDegReflect (K : E → Prop) (D : E → I → Prop) (D' : E' → I → Prop)
+    (BD : E → I → Prop) (f : E → E') : Prop :=
+  ∀ e i, ¬ K e → BD e i → D' (f e) i → D e i
+
+def NewPairStable (K : E → Prop) (K' : E' → Prop)
+    (D : E → I → Prop) (D' : E' → I → Prop) (BD : E → I → Prop)
+    (f : E → E') : Prop :=
+  ∀ e (T : I → Prop), (∀ i, T i → BD e i) → NewPair K D T e →
+    NewPair K' D' T (f e)
+
+theorem newpair_empty (K : E → Prop) (D : E → I → Prop) (e : E) :
+    NewPair K D (fun _ => False) e ↔ ¬ K e := by
+  sorry
+
+theorem newpair_singleton (K : E → Prop) (D : E → I → Prop) (e : E) (i : I) :
+    NewPair K D (fun j => j=i) e ↔ ¬ K e ∧ ¬ D e i := by
+  sorry
+
+theorem stable_implies_mark (K : E → Prop) (K' : E' → Prop)
+    (D : E → I → Prop) (D' : E' → I → Prop) (BD : E → I → Prop)
+    (f : E → E') (h : NewPairStable K K' D D' BD f) : MarkReflect K K' f := by
+  sorry
+
+theorem stable_implies_relative_degeneracy (K : E → Prop) (K' : E' → Prop)
+    (D : E → I → Prop) (D' : E' → I → Prop) (BD : E → I → Prop)
+    (f : E → E') (h : NewPairStable K K' D D' BD f) :
+    RelativeDegReflect K D D' BD f := by
+  sorry
+
+theorem newpair_stable_of_two (K : E → Prop) (K' : E' → Prop)
+    (D : E → I → Prop) (D' : E' → I → Prop) (BD : E → I → Prop)
+    (f : E → E') (hm : MarkReflect K K' f)
+    (hd : RelativeDegReflect K D D' BD f) : NewPairStable K K' D D' BD f := by
+  sorry
+
+theorem exact_new_pair_criterion (K : E → Prop) (K' : E' → Prop)
+    (D : E → I → Prop) (D' : E' → I → Prop) (BD : E → I → Prop)
+    (f : E → E') :
+    NewPairStable K K' D D' BD f ↔
+      MarkReflect K K' f ∧ RelativeDegReflect K D D' BD f := by
+  sorry
+
+theorem newpair_refine (K : E → Prop) (D : E → I → Prop)
+    (T S : I → Prop) (h : ∀ i, T i → S i) (e : E)
+    (hn : NewPair K D S e) : NewPair K D T e := by
+  sorry
+
+theorem oldpair_stable (K : E → Prop) (K' : E' → Prop)
+    (D : E → I → Prop) (D' : E' → I → Prop) (T : I → Prop)
+    (f : E → E') (hm : ∀ e, K e → K' (f e))
+    (hd : ∀ e i, D e i → D' (f e) i)
+    (e : E) (h : ¬ NewPair K D T e) : ¬ NewPair K' D' T (f e) := by
+  sorry
+
+theorem newpair_iff_transport (K : E → Prop) (K' : E' → Prop)
+    (D : E → I → Prop) (D' : E' → I → Prop) (BD : E → I → Prop)
+    (f : E → E') (hm : ∀ e, K e → K' (f e))
+    (hd : ∀ e i, D e i → D' (f e) i)
+    (hs : NewPairStable K K' D D' BD f)
+    (e : E) (T : I → Prop) (hT : ∀ i, T i → BD e i) :
+    NewPair K D T e ↔ NewPair K' D' T (f e) := by
+  sorry
+
+theorem marks_reflect_comp {E'' : Type x} (K : E → Prop) (K' : E' → Prop)
+    (K'' : E'' → Prop) (f : E → E') (g : E' → E'')
+    (hf : MarkReflect K K' f) (hg : MarkReflect K' K'' g) :
+    MarkReflect K K'' (g ∘ f) := by
+  sorry
+
+theorem degeneracy_reflect_comp {E'' : Type x}
+    (K : E → Prop) (K' : E' → Prop) (D : E → I → Prop) (D' : E' → I → Prop)
+    (D'' : E'' → I → Prop) (BD : E → I → Prop) (BD' : E' → I → Prop)
+    (f : E → E') (g : E' → E'') (hm : MarkReflect K K' f)
+    (hb : ∀ e i, BD e i → BD' (f e) i)
+    (hf : RelativeDegReflect K D D' BD f) (hg : RelativeDegReflect K' D' D'' BD' g) :
+    RelativeDegReflect K D D'' BD (g ∘ f) := by
+  sorry
+
+theorem degree_zero_mark_only {E : Type u} {E' : Type v}
+    (K : E → Prop) (K' : E' → Prop) (f : E → E') :
+    NewPairStable K K' (fun _ (_ : Empty) => False) (fun _ _ => False)
+      (fun _ _ => False) f ↔ MarkReflect K K' f := by
+  sorry
+
+theorem degeneracy_reflect_vacuous (K : E → Prop) (D : E → I → Prop)
+    (D' : E' → I → Prop) (f : E → E') :
+    RelativeDegReflect K D D' (fun _ _ => False) f := by
+  sorry
+
+theorem mark_and_deg_independent_1 :
+    MarkReflect (fun _ : Unit => False) (fun _ : Unit => False) id ∧
+      ¬ RelativeDegReflect (fun _ : Unit => False) (fun _ (_ : Unit) => False)
+        (fun _ _ => True) (fun _ _ => True) id := by
+  sorry
+
+theorem mark_and_deg_independent_2 :
+    ¬ MarkReflect (fun _ : Unit => False) (fun _ : Unit => True) id ∧
+      RelativeDegReflect (fun _ : Unit => False) (fun _ (_ : Unit) => False)
+        (fun _ _ => True) (fun _ _ => False) id := by
+  sorry
+
+theorem collapsing_pair_creates_degeneracy :
+    ¬ (fun (x : Bool × Bool) => x.1=x.2) (false,true) ∧
+      (fun (x : Bool × Bool) => x.1=x.2) ((fun _ : Bool × Bool => (false,false)) (false,true)) := by
+  sorry
+
+end ActualDegeneracy
+
+section DiagramProjectivity
+variable {I : Type u} {H : I → I → Type v}
+
+structure Dia (I : Type u) (H : I → I → Type v) where
+  obj : I → Type w
+  act : {i j : I} → H i j → obj i → obj j
+
+structure DMap (F G : Dia.{u,v,w} I H) where
+  app : (i : I) → F.obj i → G.obj i
+  nat : ∀ {i j} (h : H i j) (x : F.obj i), app j (F.act h x) = G.act h (app i x)
+
+def dId (F : Dia.{u,v,w} I H) : DMap F F where
+  app := fun _ x => x
+  nat := by intros; rfl
+
+def dComp {F G K : Dia.{u,v,w} I H} (f : DMap F G) (g : DMap G K) :
+    DMap F K where
+  app := fun i x => g.app i (f.app i x)
+  nat := by intro i j h x; rw [f.nat,g.nat]
+
+def dSurj {F G : Dia.{u,v,w} I H} (f : DMap F G) : Prop :=
+  ∀ i, Function.Surjective (f.app i)
+
+def Projective (F : Dia.{u,v,w} I H) : Prop :=
+  ∀ (Y Z : Dia.{u,v,w} I H) (q : DMap Y Z), dSurj q →
+    ∀ f : DMap F Z, ∃ l : DMap F Y, ∀ i x, q.app i (l.app i x) = f.app i x
+
+theorem projective_retract {F G : Dia.{u,v,w} I H}
+    (s : DMap F G) (r : DMap G F)
+    (hr : ∀ i x, r.app i (s.app i x) = x) (hG : Projective G) : Projective F := by
+  sorry
+
+def dPlus (F G : Dia.{u,v,w} I H) : Dia.{u,v,w} I H where
+  obj i := F.obj i ⊕ G.obj i
+  act h := Sum.map (F.act h) (G.act h)
+
+def plusMap {F G F' G' : Dia.{u,v,w} I H}
+    (f : DMap F F') (g : DMap G G') : DMap (dPlus F G) (dPlus F' G') where
+  app i := Sum.map (f.app i) (g.app i)
+  nat := by
+    intro i j h x
+    cases x with
+    | inl x => simp only [dPlus,Sum.map_inl,f.nat]
+    | inr x => simp only [dPlus,Sum.map_inr,g.nat]
+
+theorem plus_surj {F G F' G' : Dia.{u,v,w} I H}
+    (f : DMap F F') (g : DMap G G') (hf : dSurj f) (hg : dSurj g) :
+    dSurj (plusMap f g) := by
+  sorry
+
+theorem dId_surj (F : Dia.{u,v,w} I H) : dSurj (dId F) := by
+  sorry
+
+theorem projective_plus {F G : Dia.{u,v,w} I H}
+    (hF : Projective F) (hG : Projective G) : Projective (dPlus F G) := by
+  sorry
+
+theorem projective_summand_left {F G : Dia.{u,v,w} I H}
+    (h : Projective (dPlus F G)) : Projective F := by
+  sorry
+
+theorem projective_summand_right {F G : Dia.{u,v,w} I H}
+    (h : Projective (dPlus F G)) : Projective G := by
+  sorry
+
+def Stable (F : Dia.{u,v,w} I H) (P : (i : I) → F.obj i → Prop) : Prop :=
+  ∀ {i j} (h : H i j) (x : F.obj i), P i x → P j (F.act h x)
+
+def subD (F : Dia.{u,v,w} I H) (P : (i : I) → F.obj i → Prop) (hP : Stable F P) :
+    Dia.{u,v,w} I H where
+  obj i := {x : F.obj i // P i x}
+  act h x := ⟨F.act h x.1,hP h x.1 x.2⟩
+
+def subJoin (F : Dia.{u,v,w} I H) (P : (i : I) → F.obj i → Prop)
+    (hP : Stable F P) (hN : Stable F (fun i x => ¬ P i x)) :
+    DMap (dPlus (subD F P hP) (subD F (fun i x => ¬ P i x) hN)) F :=
+  ⟨fun _ x => Sum.elim Subtype.val Subtype.val x,by
+    intro i j a x
+    cases x <;> rfl⟩
+
+noncomputable def subSplit (F : Dia.{u,v,w} I H) (P : (i : I) → F.obj i → Prop)
+    (hP : Stable F P) (hN : Stable F (fun i x => ¬ P i x)) :
+    DMap F (dPlus (subD F P hP) (subD F (fun i x => ¬ P i x) hN)) := by
+  classical
+  refine ⟨fun i x => if hp : P i x then Sum.inl ⟨x,hp⟩ else Sum.inr ⟨x,hp⟩,?_⟩
+  intro i j a x
+  by_cases hp : P i x
+  · simp [hp,hP a x hp,dPlus,subD]
+  · simp [hp,hN a x hp,dPlus,subD]
+
+theorem subJoin_split (F : Dia.{u,v,w} I H) (P : (i : I) → F.obj i → Prop)
+    (hP : Stable F P) (hN : Stable F (fun i x => ¬ P i x)) (i : I) (x : F.obj i) :
+    (subJoin F P hP hN).app i ((subSplit F P hP hN).app i x) = x := by
+  sorry
+
+theorem subSplit_join (F : Dia.{u,v,w} I H) (P : (i : I) → F.obj i → Prop)
+    (hP : Stable F P) (hN : Stable F (fun i x => ¬ P i x))
+    (i : I) (x : (dPlus (subD F P hP) (subD F (fun i x => ¬ P i x) hN)).obj i) :
+    (subSplit F P hP hN).app i ((subJoin F P hP hN).app i x) = x := by
+  sorry
+
+theorem split_predicate_projective (F : Dia.{u,v,w} I H) (P : (i : I) → F.obj i → Prop)
+    (hP : Stable F P) (hN : Stable F (fun i x => ¬ P i x))
+    (hF : Projective F) : Projective (subD F P hP) := by
+  sorry
+
+theorem split_complement_projective (F : Dia.{u,v,w} I H) (P : (i : I) → F.obj i → Prop)
+    (hP : Stable F P) (hN : Stable F (fun i x => ¬ P i x))
+    (hF : Projective F) : Projective (subD F (fun i x => ¬ P i x) hN) := by
+  sorry
+
+theorem relative_complement_stable_projective (F : Dia.{u,v,w} I H)
+    (P : (i : I) → F.obj i → Prop)
+    (hP : Stable F P) (hN : Stable F (fun i x => ¬ P i x))
+    (hF : Projective F) :
+    Projective (subD F P hP) ∧ Projective (subD F (fun i x => ¬ P i x) hN) := by
+  sorry
+
+end DiagramProjectivity
+
+section ArrowProjectivity
+variable {X Y : Type u}
+
+def Square {X Y U V : Type u} (f : X → Y) (g : U → V)
+    (a : X → U) (b : Y → V) : Prop := ∀ x, b (f x) = g (a x)
+
+def ArrowProjective (f : X → Y) : Prop :=
+  ∀ (U V U' V' : Type u) (g : U → V) (g' : U' → V')
+    (q : U → U') (r : V → V'), Function.Surjective q → Function.Surjective r →
+    Square g g' q r → ∀ (a : X → U') (b : Y → V'), Square f g' a b →
+      ∃ c : X → U, ∃ d : Y → V, Square f g c d ∧
+        (∀ x, q (c x) = a x) ∧ (∀ y, r (d y) = b y)
+
+theorem arrow_projective_injective (f : X → Y) (h : ArrowProjective f) :
+    Function.Injective f := by
+  sorry
+
+theorem injective_arrow_projective (f : X → Y) (hf : Function.Injective f) :
+    ArrowProjective f := by
+  sorry
+
+theorem arrow_projective_iff (f : X → Y) :
+    ArrowProjective f ↔ Function.Injective f := by
+  sorry
+
+theorem merging_arrow_not_projective :
+    ¬ ArrowProjective (fun _ : Bool => ()) := by
+  sorry
+
+end ArrowProjectivity
+
+section NewSubdiagrams
+variable {J : Type u} {H : J → J → Type v} {I : Type x}
+
+theorem stable_unmarked (F : Dia.{u,v,w} J H) (K : (j : J) → F.obj j → Prop)
+    (h : ∀ {j j'} (a : H j j'), MarkReflect (K j) (K j') (F.act a)) :
+    Stable F (fun j x => ¬ K j x) := by
+  sorry
+
+theorem stable_newpair_diagram (F : Dia.{u,v,w} J H)
+    (K : (j : J) → F.obj j → Prop) (D BD : (j : J) → F.obj j → I → Prop)
+    (T : I → Prop)
+    (hT : ∀ j e i, T i → BD j e i)
+    (hm : ∀ {j j'} (a : H j j'), MarkReflect (K j) (K j') (F.act a))
+    (hd : ∀ {j j'} (a : H j j'), RelativeDegReflect (K j) (D j) (D j') (BD j) (F.act a)) :
+    Stable F (fun j e => NewPair (K j) (D j) T e) := by
+  sorry
+
+theorem stable_oldpair_diagram (F : Dia.{u,v,w} J H)
+    (K : (j : J) → F.obj j → Prop) (D : (j : J) → F.obj j → I → Prop)
+    (T : I → Prop)
+    (hm : Stable F K)
+    (hd : ∀ {j j'} (a : H j j') e i, D j e i → D j' (F.act a e) i) :
+    Stable F (fun j e => ¬ NewPair (K j) (D j) T e) := by
+  sorry
+
+theorem newpart_projective_of_unmarked
+    (F : Dia.{u,v,w} J H) (K : (j : J) → F.obj j → Prop)
+    (D BD : (j : J) → F.obj j → I → Prop) (T : I → Prop)
+    (hT : ∀ j e i, T i → BD j e i)
+    (hm : ∀ {j j'} (a : H j j'), MarkReflect (K j) (K j') (F.act a))
+    (hdr : ∀ {j j'} (a : H j j'), RelativeDegReflect (K j) (D j) (D j') (BD j) (F.act a))
+    (hdp : ∀ {j j'} (a : H j j') e i, D j e i → D j' (F.act a e) i)
+    (hproj : Projective (subD F (fun j e => ¬ K j e) (stable_unmarked F K hm))) :
+    ∃ hs : Stable F (fun j e => NewPair (K j) (D j) T e),
+      Projective (subD F (fun j e => NewPair (K j) (D j) T e) hs) := by
+  sorry
+
+end NewSubdiagrams
+
+section RelativeRetracts
+variable {I : Type u} {H : I → I → Type v}
+
+theorem reflect_old_of_split {F G : Dia.{u,v,w} I H}
+    (s : DMap F G) (r : DMap G F) (hr : ∀ j x, r.app j (s.app j x) = x)
+    (P : (j : I) → F.obj j → Prop) (Q : (j : I) → G.obj j → Prop)
+    (hs : ∀ j x, P j x → Q j (s.app j x))
+    (hR : ∀ j y, Q j y → P j (r.app j y)) (j : I) (x : F.obj j) :
+    P j x ↔ Q j (s.app j x) := by
+  sorry
+
+theorem retract_complement_stable {F G : Dia.{u,v,w} I H}
+    (s : DMap F G) (r : DMap G F) (hr : ∀ j x, r.app j (s.app j x) = x)
+    (P : (j : I) → F.obj j → Prop) (Q : (j : I) → G.obj j → Prop)
+    (hs : ∀ j x, P j x → Q j (s.app j x))
+    (hR : ∀ j y, Q j y → P j (r.app j y))
+    (hN : Stable G (fun j y => ¬ Q j y)) :
+    Stable F (fun j x => ¬ P j x) := by
+  sorry
+
+theorem relative_old_retract_projective {F G : Dia.{u,v,w} I H}
+    (s : DMap F G) (r : DMap G F) (hr : ∀ j x, r.app j (s.app j x) = x)
+    (P : (j : I) → F.obj j → Prop) (Q : (j : I) → G.obj j → Prop)
+    (hs : ∀ j x, P j x → Q j (s.app j x))
+    (hR : ∀ j y, Q j y → P j (r.app j y))
+    (hp : Stable F P)
+    (hN : Stable G (fun j y => ¬ Q j y))
+    (hproj : Projective (subD G (fun j y => ¬ Q j y) hN)) :
+    ∃ hNF : Stable F (fun j x => ¬ P j x),
+      Projective (subD F (fun j x => ¬ P j x) hNF) := by
+  sorry
+
+end RelativeRetracts
+
+section FlatAtomObstruction
+inductive Flat (A : Type u) where
+  | bottom
+  | atom : A → Flat A
+  | top
+deriving DecidableEq
+variable {A : Type u}
+def below : Flat A → Flat A → Prop
+  | .bottom, _ => True
+  | _, .top => True
+  | .atom a, .atom b => a = b
+  | _, _ => False
+
+def joinFlat [DecidableEq A] : Flat A → Flat A → Flat A
+  | .bottom, y => y
+  | x, .bottom => x
+  | .atom a,.atom b => if a=b then .atom a else .top
+  | _,_ => .top
+
+theorem atom_below_atom (a b : A) : below (Flat.atom a) (Flat.atom b) ↔ a=b := by
+  sorry
+
+theorem below_atom_cases (a : A) (x : Flat A) :
+    below x (.atom a) ↔ x = .bottom ∨ x = .atom a := by
+  sorry
+
+theorem joining_atom_test [DecidableEq A] (b c : A) (h : b≠c) (x : Flat A) :
+    below (.atom c) (joinFlat (.atom b) x) ↔
+      x = .top ∨ ∃ a, a≠b ∧ x=.atom a := by
+  sorry
+
+theorem good_atom_minimal [DecidableEq A] (b c a : A) (hbc : b≠c)
+    (x : Flat A) (hx : below x (.atom a))
+    (hg : below (.atom c) (joinFlat (.atom b) x)) : x = .atom a := by
+  sorry
+
+theorem generator_contains_every_good_atom [DecidableEq A] (b c : A) (hbc : b≠c)
+    (G : Set (Flat A))
+    (hgood : ∀ g ∈ G, below (.atom c) (joinFlat (.atom b) g))
+    (hcover : ∀ x, below (.atom c) (joinFlat (.atom b) x) →
+      ∃ g ∈ G, below g x) (a : A) (ha : a≠b) :
+    Flat.atom a ∈ G := by
+  sorry
+
+end FlatAtomObstruction
+
+end DependentHigherRecords
