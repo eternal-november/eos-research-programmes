@@ -1,0 +1,1519 @@
+=== PDF page 1 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Large language models in
+controller synthesis
+
+A scoping review and evidence map
+
+
+This scoping review maps 124 studies that build, repair, tune or experimentally assess the
+construction of a feedback controller. Another 31 investigate components of synthesis
+without establishing the corresponding end-to-end result. The evidence workbook links
+these studies, 18 boundary cases or technical comparators, and 17 background sources to
+their original publications. It also preserves the row-level screen of two independent
+discovery catalogues. Counts refer to this review’s records through 4 December 2026.
+
+
+Abstract
+
+The literature divides over which part of synthesis can benefit from a language model. In
+control engineering, the model often chooses a controller structure, formulates a numerical
+optimization, or proposes a feedback program. In formal methods it translates
+requirements, proposes a reactive implementation, or discovers an invariant and controller
+together. In industrial automation it writes executable logic for a cyclic controller. In robot
+learning it writes programs, rewards or constraints from which another algorithm obtains
+the policy. Some systems invoke the language model during operation. Others remove it
+after synthesis. Those systems face different timing, verification and recovery obligations.
+
+S013 S064 S058 S057 S071 S074
+
+The strongest evidence concerns particular computational contributions. A language model
+can propose a useful symbolic structure beyond a fixed template, write a program that an
+independent checker accepts, or locate a promising region of a policy search space.
+Parameter optimization, model checking and reinforcement learning still perform
+substantial work. Comparative evidence is sensitive to how the policy is represented, which
+primitives an engineer supplies, the budget for testing candidates and the definition of
+success. The review consequently compares architectures within each research tradition
+and follows the guarantee through to the implemented controller. S035 S025 S113 S026
+
+
+Reading the review
+
+The next two sections define the inclusion rule and establish the classical comparators.
+Subsequent sections cover requirements and reactive synthesis, industrial control logic,
+numerical feedback design, certificates, sector applications, robot programs and learned
+policies. The closing sections compare disputed results and identify experiments that would
+distinguish competing explanations. The reference register and workbook use the same
+study IDs.
+
+
+
+
+
+Large language models in controller synthesis                                                                 1
+
+=== PDF page 2 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+How the literature was collected
+
+
+Unit of inclusion
+
+A direct record describes, repairs, tunes or benchmarks the construction of an executable policy
+that can respond to new observations. The output may be a physical feedback law, a reactive
+software strategy, a supervisory behavior tree, PLC logic, a configured receding-horizon controller
+or policy parameters learned by an inner algorithm. A reward-generation study qualifies when the
+pipeline actually derives or evaluates the resulting feedback policy. Generating training scenes
+alone is enabling even if a separate learner later consumes them. Building a new policy through
+task-specific rewards or corrective supervision qualifies as direct. A study of a mixed benchmark
+qualifies if an identifiable subset does this. Counts measure studies, so distinct follow-ups on the
+same framework can appear. Versions of the same paper are consolidated.
+
+An enabling record constructs an input to synthesis, such as a temporal-logic formula, cost, model or
+certificate, without demonstrating the corresponding controller synthesis under review. Adjacent
+records include fixed action generators, deployment of general-purpose policies, and specialized
+neural or symbolic baselines. Context covers review seeds and historical foundations. Embodied
+digital and discrete controller benchmarks qualify. Negotiation-only analogues and language
+encoders used solely as a policy-network layer are adjacent. A configuration decides borderline
+cases. Optimizing a sequence once for a fixed initial state gives a trajectory. Synthesizing a cost and
+a receding-horizon optimizer that reads fresh measurements gives a policy. A specialized
+transformer trained on symbolic equations is separately identifiable from a pretrained language
+model. S129 S074 S164
+
+Discovery and screening
+
+All 123 bibliography rows in the retrieved LLM4Control list and all 221 system rows in From
+Planner to Policy were screened at catalogue level. Those 344 rows include duplicates, incomplete
+citations, non-LLM approaches and systems that only execute actions. The workbook provides every
+row’s disposition. In the robotics catalogue, 81 entries received primary-source follow-up and 140
+were screened on titles and interface metadata. Additional searches crossed formal methods,
+control engineering, process systems, robotics, reinforcement learning, industrial automation and
+networked control. Search routes included venue-targeted queries, scholarly web indexing,
+proceedings, publisher and author records, and citation tracing. The workbook logs 292 discovery
+and verification queries and 16 individually traced citation links. Following a citation from the 2026
+reactive-synthesis comparison recovered a 2023 CodeT5 study missed in the keyword search.
+Candidate sources were checked against bibliographic records, abstracts or full text as needed for
+the claim. S187 S188 S190 S189 S045
+
+Search results depend on indexing, language and access. The fixed seed inventories are
+reproducible snapshots. The supplementary searches are ranked discovery searches. The method
+supplies neither a field-wide recall estimate nor independent double screening, and failure to
+retrieve a study cannot establish novelty. Quantitative results below are author-reported and
+specific to the population, budget and comparator stated.
+
+
+
+
+
+Large language models in controller synthesis                                                                 2
+
+=== PDF page 3 ===
+
+CONTROL SYSTEMS   / EVIDENCE MAP                                                     4 December 2026
+
+Distribution of the direct studies
+
+Each direct study has one primary integration mechanism for counting. A gain-tuning
+component, a solver, and a repair loop can coexist in a single design. The workbook retains
+those secondary operations in the descriptions of the method and artifact.
+
+
+ 32  Embodied policy programs,     Builds executable behaviors or skill compositions that
+          skills and behavior trees       read observations, retain state, branch, or react to
+                                                     failure.
+
+ 23   Controller architecture and    Chooses or configures control structures, gains, or
+        gain design                     adjustments. A tuning result applies to a particular
+                                                controller class and plant.
+
+ 17   Learning policies via          Changes the training signal, corrective supervision, or
+        rewards, data or corrections   environment through which a distinct feedback policy
+                                                          is learned.
+
+ 16   Industrial logic and PLC        Produces or assesses cyclic logic, retained-state
+        synthesis                     programs or block connections. Both scan semantics
+                                     and plant behavior matter.
+
+ 15   Search or distillation of        Searches reusable state-to-action expressions or
+       feedback programs            programs. Cost includes simulation and any numerical
+                                                       fitting or teacher training.
+
+ 11   Formal strategy or certified    Constructs or repairs a reactive strategy or a controller
+       feedback synthesis             with a certificate. Domain assumptions and
+                                                specification provenance determine its reach.
+
+ 10   Cost, constraints and           Configures a cost, model, or constraints that an
+        receding-horizon synthesis     optimizer uses at run time. Recursive feasibility is a
+                                          separate obligation.
+
+
+
+Sensitivity to scope
+
+A review restricted to formal strategy or certified feedback synthesis would retain 11 primary
+studies in that group. Including PLCs adds a separate industrial literature. Including policy
+training adds a different class of computational contributions. This accounting describes the
+mapped records. Search coverage and the choice of one primary role influence the
+distribution.
+
+
+
+
+
+Large language models in controller synthesis                                                                 3
+
+=== PDF page 4 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+What synthesis has to deliver
+
+
+A feedback law and its contract
+
+Let a plant have state x, disturbance w, control input u and available observation y. A
+controller chooses u at time t from the observation history available by t, together with its
+own memory. State feedback presupposes access to the state or an adequate estimate. A
+robust safety claim requires one implementable policy whose closed-loop trajectories
+remain inside the safe set for every admitted initial condition and disturbance. Choosing a
+different sequence after seeing each complete disturbance history reverses the order of the
+quantifiers and can make an impossible control problem look solvable. A stochastic policy
+requirement instead specifies a probability law, horizon and allowable risk. An
+expected-return objective expresses yet another condition. S175 S181 S026
+
+In a reactive game, the environment chooses inputs and the controller chooses outputs
+under an explicit observation and move order. The question of realizability is whether one
+causal strategy satisfies the specification against every admissible environment. In
+supervisory control, a supervisor may disable only controllable events. In abstraction-based
+synthesis the plant must admit the refinement relation used to carry the abstract strategy
+back to the physical dynamics. These three obligations survive the introduction of a
+language model. A proposal that assumes control over an exogenous event can make a
+specification falsely appear realizable. S174 S175 S179 S181
+
+
+Where the computational work moves
+
+A language model can change the distribution of proposed designs, the language used to
+express them, the search over numerical coefficients, the objective being optimized, or the
+proof witness available to a checker. These are separable interventions. Programmatically
+interpretable reinforcement learning already searched policy programs using a neural
+oracle. Differentiable predictive control already optimized closed-loop policies by
+propagating derivatives through a model. Counterexample-guided control already
+alternated a learner and a verifier. The experimental question is which operation is
+improved when the language model is introduced, keeping the rest of the procedure
+comparable. S182 S186 S183 S184
+
+When a sound independent checker accepts a candidate, the generator can be unreliable
+while the accepted result remains sound for the encoded model. A finite generation budget
+can still miss every solution. Completeness can survive in a portfolio if an applicable
+complete procedure retains the resources it needs to finish. Informal feedback from an
+evaluator does not supply a progress theorem. A branch that loops on substantially identical
+failed candidates illustrates what such a theorem would have to rule out. S165 S064 S060
+
+
+
+
+
+Large language models in controller synthesis                                                                 4
+
+=== PDF page 5 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+From a human requirement to a
+winning strategy
+
+
+Grounding the symbols
+
+“Visit both rooms and avoid the wet floor” leaves consequential choices open. Does a room
+count as visited when the robot enters it or when a sensor confirms entry? Can the floor
+become wet after the route starts? A temporal-logic formula needs propositions with defined
+interpretations and a model of who controls each transition. Lang2LTL separates references
+to landmarks from reusable temporal structure. GraFT constrains the decoder’s permissible
+tokens. Neither mechanism can ensure that a fluent, well-formed formula matches the
+operator’s intent. In Bayat et al.’s Dionysos implementation, the solver constructs a
+controller on a finite abstraction and refines it to the physical model. Its guarantee assumes
+a valid abstraction relation and a correct labeling of physical states. Translation accuracy
+declined with temporal depth, formula size and automaton size, even when variation in
+instruction length was considered. S133 S138 S061
+
+
+Ambiguity, unrealizability and repair
+
+There are three different failures. A translation can express the wrong requirement. A
+faithful requirement can be unrealizable against the permitted environment. An
+environment initially modeled correctly can change. NL2RCtrl addresses the first by
+sampling several translations, grouping logically equivalent formulas, and calibrating how
+many alternatives to conjoin. If every trace of the conjunction meets the intended formula, a
+controller for the conjunction suffices. The stronger demand can shrink the winning set or
+cause abstention. Its conformal bound concerns the marginal risk of issuing a controller that
+violates intent under exchangeable calibration and deployment examples. Abstention
+contributes zero loss, so a useful comparison must report the issuance rate alongside risk.
+
+S065
+
+For unrealizable requirements, SpecRepair uses an environment counterstrategy to explain
+which assumption or guarantee would have to change. It repaired 16 of 25 originally
+unrealizable cases, against seven for direct translation. The person responsible for the
+requirement must still judge whether the proposed change is permissible. INPROVF instead
+responds to an observed assumption violation by proposing new abstract skills, checking
+syntax and game realizability, and resynthesizing the high-level strategy. Its 12 violation
+cases test this search mechanism. Executability of the proposed skills on the physical robot
+remains an independent obligation. S142 S052
+
+
+
+
+
+Large language models in controller synthesis                                                                 5
+
+=== PDF page 6 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Searching for a strategy with a
+model checker or theorem
+prover
+
+
+Circuit synthesis and counterstrategies
+
+In an LTL synthesis game, a successful output can be either a circuit that chooses system
+outputs as inputs arrive or an environment strategy proving that no such circuit can win.
+Producing either witness can be substantially easier than constructing the full game. Early
+work trained circuit generators and repair models on formula patterns. A 2023 study
+compared fine-tuned CodeT5 with training a circuit generator from scratch. NeuroSynt ran
+a learned proposer alongside symbolic solvers and checked its proposals. The portfolio can
+inherit soundness from the checker and completeness from a complete solver allowed to
+finish. Those properties do not attach to the proposal distribution itself. S162 S163 S045 S165
+
+Egolf et al. compared repeatedly sampled, verifier-filtered Qwen outputs and one-shot
+GPT-5 outputs against domain solvers. Symbolic methods solved more problems than Qwen
+and matched or beat GPT-5 across their synthesis domains. Schmitt et al. reported a
+different ordering. Their reasoning model wrote Verilog implementations or environment
+counterstrategies, received model-checker feedback and attempted repair. On 1,586
+competition instances GPT-5.5 solved 1,392 initially and 1,467 after two rounds, compared
+with 1,297 for ltlsynt. The numerator includes proofs of unrealizability. Differences in
+artifact language, model, eligibility of counterstrategies and compute budget preclude
+attributing the change between papers to feedback alone. In Schmitt et al.’s separate
+parameterized experiment, finite instances of generated templates were checked. Arbitrary
+population sizes would require a parametric proof. S060 S064
+
+
+Hybrid games and proof search
+
+For discrete choices interleaved with continuous flow, an input/output circuit alone cannot
+establish the necessary invariants. Kabra et al. use an LLM to propose a formula for each
+subgame in differential game logic. Together the formulas constrain the controller’s choices
+to a nondeterministic policy, which KeYmaera X verifies. Across five selected hybrid-system
+and game cases, the authors verified all five and synthesized control solutions for four. The
+proof reaches the formal dynamics, admitted initial states and choices in each game. The
+remaining case illustrates the gap between proving existence of a winning strategy and
+constructing the desired policy. Five selected problems supply case evidence for this
+procedure. S063
+
+
+
+
+
+Large language models in controller synthesis                                                                 6
+
+=== PDF page 7 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Industrial control logic as an
+executable controller
+
+
+The semantics of a scan
+
+A programmable logic controller samples sensor inputs, updates retained state and issues
+actuator commands in a recurring scan. The plant then evolves, and its next sensor readings
+depend on those commands. A timer that uses the previous scan’s value or an interlock that
+re-enables a motor one scan early can compile successfully. Recording the scan period,
+initialization, I/O bindings and plant update model is therefore part of evaluating generated
+control logic. PLCWorld makes these choices explicit in a simulator. Across 100 tasks and
+473 task-condition pairs, direct GPT-5.5 task success ranged from 82.70% in the easy group
+to 25.10% in the hard group. The evaluators also record safety violations separately from
+completion. S066
+
+
+What gets generated, and what gets checked
+
+Several papers change the representation available to the generator. Koziolek and
+colleagues retrieve standard function blocks, and a separate study reads piping and
+instrumentation diagrams. MetaIndux-PLC adapts the model to industrial control logic.
+Spec2Control generates connections among graphical control strategies from plant
+narratives. Its 98.6% figure counts correct connections across the authors’ evaluation, so it
+can coexist with an incorrect program containing one crucial misconnection. AutoPLC
+combines vendor-specific API retrieval with IDE feedback and reports compilation above
+90% on 914 tasks spanning ordinary functions and process control. These studies address
+diagram interpretation, component selection, wiring and vendor compatibility at different
+points in the engineering process. S049 S050 S056 S068 S051
+
+LLM4PLC adds user feedback and checks on a design model. Agents4PLC introduces checks
+on generated code and specialized generation, validation and repair roles with
+human-checked formal specifications. A model checker establishes a property of the
+program model precisely to the extent that scan semantics, timers, I/O and environmental
+assumptions are represented. Trace2ST demonstrates the converse difficulty when only
+executions are available. Recovered programs exactly matched the recorded scans for 43 of
+47 programs, yet branches absent from the recordings accounted for much of the
+subsequent disagreement. Evaluating different sensor histories or coupling the generated
+program to a simulated plant tests consequences that matching the original trace cannot
+expose. S048 S057 S069 S066
+
+
+
+
+
+Large language models in controller synthesis                                                                 7
+
+=== PDF page 8 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Feedback design as a search
+problem
+
+
+Gains, loop structure and architecture
+
+A PID design has a small number of numerical parameters. Choosing which measured
+output should drive which actuator in a multivariable plant is a different search, as is
+deciding whether a controller should contain an integrator, a feedforward path or a
+switching law. These decisions have different comparators. SmartControl makes PID design
+interactive. ControlAgent classifies the plant, routes it to a specialist equipped with control
+knowledge, and uses Python to evaluate proposed designs. Its 500 ControlEval tasks cover
+structured families of plants and response requirements. It outperformed its tested
+baselines in most plant classes. A conventional alternative still led on first-order plants with
+delay. Ares-Milian et al. report over 97% agreement with expert decisions on input–output
+pairing and stages for multivariable tanks. That is a structural decision score. closed-loop
+regulation is a downstream outcome. S013 S001 S125
+
+
+Separating program structure from numerical fitting
+
+Bosio and Mueller let a language model vary Python programs that map observations to
+actions. Simulation ranks candidates and successful programs seed further generations. The
+original experiments cover pendulum swing-up and ball-in-cup. The follow-up extracts
+numerical constants from a proposed program and gives their optimization to a
+derivative-free solver. Two programs with the same structure can have radically different
+returns at different gains. Comparing structures after local fitting reduces the risk of
+discarding an effective law because its first constants were poor. This adds simulator calls
+inside each structural evaluation. Cui et al. use the same division of labor with particle
+swarm optimization on a boost-converter model. Ahmed et al. evaluate parameterized
+reactive programs across Atari, Flappy Bird and MuJoCo. These are three implementations
+of a common computational idea. S014 S025 S008 S024
+
+
+What counts as an improvement
+
+AgenticControl evaluates architectures and gains under escalating scenarios. Across six
+example systems its authors report 7–47 simulation evaluations and a separate 25-trial
+physical optimization. It required fewer evaluations than genetic algorithms and was
+competitive with Bayesian optimization and CMA-ES. ControlHarbor changes the
+comparison by grading independent design sessions and held-out disturbances. Agents
+reached the reinforcement-learning return on every parity task in at least one session, yet
+this occurred in a minority of sessions. Controllers meeting a return target frequently failed
+under perturbation. These results support reporting search reliability and perturbation
+performance alongside the best controller found. S016 S026
+
+
+
+
+Large language models in controller synthesis                                                                 8
+
+=== PDF page 9 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+What a control certificate
+establishes
+
+
+Disturbance attenuation from a modeled plant
+
+For a linear plant with measured state, a bounded-real linear matrix inequality can jointly
+yield a state-feedback gain and a quadratic certificate that bounds the induced
+disturbance-to-output gain of the resulting closed loop. This gives an explicit division of
+labor. S2C uses agents to translate requirements, configure an optimization, interpret
+frequency- and time-domain checks, and revise the specification. An LMI solver supplies the
+numerical witness. The authors report convergence within six design iterations on all 14
+selected COMPleib problems. The distinction between the requested and final disturbance
+bound is material. The adaptation logic can relax specifications when synthesis fails. A
+certificate for the final bound is evidence about that bound on that plant. fidelity to the
+original request requires comparing the two specifications. S007
+
+
+Finding a law and its invariant together
+
+A barrier certificate separates initial from unsafe states and satisfies an evolution condition
+preventing passage to the unsafe side. In a controlled system that condition depends on the
+chosen feedback law. A valid barrier for one controller and a high-performing policy from
+another search need not compose. FOSSIL 2.0 provides a pre-LLM design precedent. A
+neural learner proposes certificates and controllers, an SMT solver verifies obligations, and
+counterexamples return to the learner. BarrierBench places an LLM at the
+template-discovery step. Of its 100 benchmarks, 68 require barrier–controller co-synthesis.
+Its reported valid-certificate rate above 90% is for the combined benchmark. The
+experiment supports searching over symbolic templates, with correctness established
+separately for each accepted witness under the stated dynamics and sets. S157 S058
+
+
+Which part of verification improves
+
+SLyM proposes the structure of a Lyapunov function and fits coefficients by convex
+optimization. Alfarano et al. instead train a specialized symbolic transformer on generated
+differential systems with known witnesses. Both address certificate discovery for supplied
+dynamics. LLM2Cert isolates a further bottleneck by holding candidates fixed and changing
+the verification machinery. Across 105 stability, invariance and safety problems it verifies
+81. For those 81 fixed certificates, 22 cases remained unresolved with SMT alone. Routing
+obligations to Lean contributed to coverage independently of candidate quality. None of
+these aggregate counts measures how frequently a feedback law was synthesized. S144 S164
+
+S141
+
+
+
+
+
+Large language models in controller synthesis                                                                 9
+
+=== PDF page 10 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Application domains change the
+synthesis problem
+
+
+Physical process and building controllers
+
+In a gas-preheater study, agents constructed plant interfaces, paired inputs and outputs,
+generated a decentralized proportional–integral controller with feedforward action, and
+generated the simulation environment for Bayesian tuning. The reported 26.5% improvement
+in tracking and disturbance-rejection objective is relative to the workflow’s initial controller.
+This isolates the benefit of the tuning stage on that process. Wen et al. compared an LLM
+issuing commands with an LLM adjusting the gains of a PID loop in water-tank co-simulation.
+The standalone controller failed to regulate stably in the reported experiment. In power
+electronics, Cui et al. place LLM-driven structural search outside the feedback loop altogether,
+installing the tuned algorithm in a model of the converter. S020 S019 S008
+
+Building studies expose a different interface. AutoControl uses a Brick model of building
+equipment to generate control logic. AutoControl-MPC uses templates to identify models and
+generate MPC code, tested on residential and commercial BOPTEST virtual buildings.
+Independently, AgentiControl-MPC evaluates six coordinated agents on one BOPTEST
+hydronic-heat-pump case. Its 93.3% controller-generation success against 66.7% for a single
+agent measures repeated builds on that case. Reuse of the same testbed across publications
+aids comparison and reduces independence as evidence of generalization across building
+models. S005 S022 S017
+
+Networked control and industrial scheduling
+
+At road intersections, EvoSignal evolves runnable functions for extracting demand features,
+prioritizing phases and optionally adjusting for neighboring congestion. PPL-TSC fits
+phase-utility functions against an existing reinforcement-learning teacher and tests them on
+traffic objectives. The former searches directly against network performance. The latter must
+reconcile performance with behavioral imitation. Both install programs that operate without
+per-decision language-model inference. Related work in communications generates transport
+feedback rules. NECC separates code admissibility checks from evaluation of throughput,
+delays and competing requirements on emulated networks. S028 S027 S015
+
+Hot rolling supplies a practical limit on certification. Siboni et al. studied 52 independent
+policy-search runs and audited 174 resulting programs for specified safety properties. A policy
+could satisfy the checked properties and still stall under an unfamiliar operating condition.
+Safe operation and eventual completion require different obligations, even for a deterministic,
+inspectable controller. Selecting from a small portfolio after per-job simulation improved
+performance, at the cost of assuming that simulation is available before deployment. S029
+
+
+
+
+
+Large language models in controller synthesis                                                                10
+
+=== PDF page 11 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Robot policy programs, behavior
+trees and reusable skills
+
+
+What the generated program controls
+
+In Code as Policies, a language model writes Python that calls perception and action APIs. It
+can recursively fill in missing helper functions. Two outputs in that language have different
+control semantics. A function that queries an object detector once and returns waypoints
+commits to a trajectory. A loop that reads a new observation and changes an impedance
+command supplies feedback. If every timestep calls a pre-existing torque controller, the
+synthesized artifact governs its references. Its operating envelope still depends on that
+controller, the sensor update rate and the semantics of each API call. S071
+
+GenCHiP shows why the action vocabulary belongs in the experimental comparison. Burns
+et al. exposed compliant motion primitives that accept force and stiffness settings, alongside
+pose estimation. Across contact-rich subtasks drawn from the Functional Manipulation
+Benchmark and NIST assembly boards, they reported more than threefold and fourfold
+improvements over non-compliant interfaces. Those primitives give generated code a way to
+tolerate pose error at contact. CaP-X subsequently varied the abstraction available to 12
+models. Their task success declined as human-crafted abstractions were removed. An
+evaluation that counts completed insertions but omits the supplied compliance controller
+obscures where the improvement arose. S085 S113
+
+
+What survives a failed episode
+
+A behavior tree can retain a recovery decision for future runs. Styrud et al. combine
+conventional tree expansion with LLM assistance when planning or execution encounters a
+failure. A repaired subtree becomes part of the policy and can handle the same failure
+again. Another path to persistence is to learn a new skill. In BOSS, an LLM identifies useful
+skill combinations, and interaction trains an expanding skill library. In ARCHITECT, a
+human identifies an error in a physical trial, execution traces tie the correction to code, and
+the corrected program can enter a reusable library. The strongest test distinguishes these
+products: freeze the revised tree, learned skill or program, change the initial state, and
+measure success without further corrections. A successful retry measures recovery in the
+current episode. S097 S070 S109
+
+
+
+
+
+Large language models in controller synthesis                                                                11
+
+=== PDF page 12 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Objectives as inputs to learning
+and control
+
+
+The same reward can drive different algorithms
+
+In Language to Rewards, the model translates an instruction into a motion description and
+then into code over available reward terms. MuJoCo model predictive control repeatedly
+optimizes against that objective using the current state. In Eureka, an outer search
+proposes reward programs, a separate reinforcement learner trains a policy for each
+candidate, and training statistics inform the next proposals. The latter spends simulator
+interactions during design and yields a feedback policy that can subsequently execute
+without reward search. DrEureka also chooses ranges for randomizing simulator physics, so
+the distribution on which the policy learns becomes part of the design. Physical quadruped
+and dexterous-manipulation experiments test transfer on the studied apparatus. S074 S084
+
+S083
+
+Different observations support different reward interfaces. ReKep represents a visual
+instruction as costs on relations between tracked 3D keypoints and solves for motion as the
+scene changes. RL-VLM-F asks a vision-language model to compare pairs of images and
+learns a reward from those preferences before optimizing a policy. A keypoint tracker can
+lose the object during contact. A preference model can misrank two visually similar states
+whose contact forces differ. State representation determines which distinctions each
+objective can express. S090 S091
+
+
+Which policy does the reward actually favor?
+
+For bounded potential Φ and discount 0 < γ < 1, adding γΦ(s′) − Φ(s) to each reward in an
+infinite-horizon discounted Markov decision process changes return by −Φ(s₀). The sum
+telescopes, preserving the ranking of policies from the same initial state. Free-form
+generated reward code has no such general invariance. This matters even when the task has
+an independent binary success test. In a package-delivery experiment, a policy trained with
+a Eureka-generated reward threw the package to the target despite a request to push it.
+With matched compute, model and training hyperparameters, RDA added visual trajectory
+feedback. Across four HumanoidBench tasks, its normalized instruction-alignment rating
+rose from Eureka’s 0.47 to 0.70 while binary task success fell slightly. GPT-4.1 rated rollout
+videos for alignment. this metric measures a model’s judgment of the requested motion. S176
+
+S118
+
+
+
+
+
+Large language models in controller synthesis                                                                12
+
+=== PDF page 13 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Where the search actually
+improves
+
+
+Distinguishing semantic priors from more trials
+
+Programmatic reinforcement learning offers an unusually informative experiment. Sadmine,
+Baier and Lelis use the model to propose initial programs. Local search refines them.
+Changing meaningful names in the policy language to arbitrary names sharply reduces the
+benefit, even though the operations remain available. The intervention preserves what the
+language can express while changing the information accessible to the proposer. It
+identifies one route by which pretraining contributes. A familiar action name and a task
+description jointly provide evidence about which expression to try. It leaves open how much
+benefit survives on a newly introduced plant interface. S035 S182
+
+Liu et al. attack a different bottleneck. They ask the model to generate Python and translate
+it to a restricted domain-specific language before scheduled hill climbing in Karel. Hu et al.
+supply visual trajectory evidence to an evolutionary policy search. Bosio et al. separate the
+numerical fit from the program’s structure. Sketching and syntax-guided synthesis supply
+older counterparts to these choices. An implementation language specifies what can be
+expressed, and a finite search or solver determines which expressions are reachable on a
+budget. Describing all four methods as model-generated code would conceal which
+component to replace in a controlled comparison. S106 S041 S025 S180 S177
+
+
+The cost of obtaining one accepted design
+
+If independent proposals each have probability p of satisfying a fixed acceptance test, B
+attempts succeed with probability 1 − (1 − p)^B. The independence hypothesis is a
+reference case. Proposals from one prompt can repeat a failure, and adaptive search
+intentionally changes their distribution. A best-of-many result cannot reveal the one-attempt
+probability. The experimental unit could be an LLM call, one complete policy-training run,
+one proof attempt or one physical trial. Charging each as one iteration makes incompatible
+systems appear equally expensive. S064 S084 S029
+
+The cost also falls at different times. Installing a small fixed law amortizes design and
+verification over future control periods. A policy that requests new code after each
+observation pays recurrent inference latency and must specify what happens while awaiting
+it. A library of synthesized skills can amortize cost across tasks only if later tasks can reuse
+the skills without equivalent retuning. S096 S123 S107
+
+
+
+
+
+Large language models in controller synthesis                                                                13
+
+=== PDF page 14 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Evidence, failure and transfer
+
+
+Evidence is indexed by what could have failed
+
+A checked strategy quantifies over the environment moves encoded in a game. A Lyapunov
+or barrier certificate applies on its stated set under its model and inequality conventions. A
+statistically calibrated guarantee averages over a specified data-generating process and a
+rule for issuing or withholding designs. A hardware trial establishes performance on a
+particular physical episode. Each result removes a different source of doubt. For example,
+the theorem for an abstract controller cannot compensate for an observation map that
+identifies two states requiring incompatible actions. Extra hardware trials cannot establish
+an unbounded liveness property on every permitted trace. S181 S058 S065 S085
+
+A direct comparison across studies requires a shared endpoint. In ControlHarbor, 42 of the
+115 unsuccessful sessions achieved the threshold on five visible seeds, then fell below it on
+the 40 held-out seeds. In PLCWorld, the unit is a complete generated program evaluated in
+simulated conditions. Spec2Control scores wiring decisions, while the evaluators in reactive
+synthesis count validated controllers and validated counterstrategies. Combining these into
+a single success percentage would erase the very failures a user cares about. Multiple
+papers can also share a plant simulator, task suite, or proof engine. In particular,
+Agents4PLC and SemaPLC reuse a benchmark family. Agreement on shared cases adds less
+evidence about other plants than agreement across independent testbeds. S026 S066 S068 S064
+
+S057 S067
+
+
+What remains after a successful run
+
+When an agent may revise a requirement, retain the original and accepted versions. If the
+original forbids an overshoot and the final contract merely minimizes tracking error, a
+feasible controller answers a changed problem. When a behavior tree invokes a skill, its
+proof at the task level requires an implementation that terminates with the advertised
+postcondition under the allowed sensing and contacts. When a model writes a reward,
+evaluate the chosen policy on outcomes independent of that reward. Finally, if an agent
+proposes and judges its own output, establish what independent observation distinguishes
+success from a mutually consistent mistake. Each intervention tests a specific break in the
+inference from local acceptance to closed-loop behavior. S007 S086 S118 S114
+
+
+
+
+
+Large language models in controller synthesis                                                                14
+
+=== PDF page 15 ===
+
+CONTROL SYSTEMS   / SCOPING REVIEW                                                   4 December 2026
+
+Research questions that the
+evidence can discriminate
+
+
+Does the model discover a better representation?
+
+Hold sensor information, primitives, solver and rollout budget fixed. Compare hand-designed
+structures, grammar-based or evolutionary search, and LLM proposals. Vary whether primitive
+names describe their behavior. Evaluate on held-out plant families and objectives that require
+a genuinely different law. If gains survive only with descriptive names on familiar APIs,
+linguistic priors explain more than general-purpose discovery. If coupled state variables,
+controller memory or new invariant templates permit previously unreachable solutions under
+the matched budget, the representation itself contributes. S035 S113 S058 S038
+
+Can a solver-backed search preserve the user’s objective?
+
+Log rejected candidates, counterexamples, unknown solver outcomes, requirement edits, and
+cases where no controller is issued. Report verified successes separately from correctly
+established infeasibility. For language-derived contracts, test competing readings on traces
+that satisfy one and violate the other. For nominal and robust control, test actuator saturation,
+delay or partial observation only if these are claimed within the design envelope. Compare two
+systems at the same issuance rate when one can abstain. These experiments separate
+proposing useful designs, translating intentions correctly, and certifying what was translated.
+
+S065 S064 S007 S026
+
+
+Can the cost be justified across deployments?
+
+Compare fully specified alternatives that an engineer could actually deploy. Suitable
+comparisons include a complete game solver or its portfolio, Bayesian tuning with an initial
+safe set, symbolic or gradient-based policy search, and straightforward independent sampling
+with identical evaluator access. Publish independent design sessions, absolute simulator and
+hardware budgets, the final observation and actuation interfaces, the evaluation horizon and
+failure frequencies. Simulation cost during design and deadlines during operation answer
+different questions. New sites, sensor configurations and later tasks test whether an expensive
+design process bought reusable knowledge. S185 S165 S186 S029
+
+The evidence supports a positive conclusion with a precise scope. Language models have
+produced executable feedback laws, validated reactive implementations, controller–certificate
+pairs and reusable industrial logic. Their advantage is conditional on the representation,
+independent evaluator and comparison budget. Establishing which of those conditions transfer
+across plants remains a substantive research problem. S058 S057 S035 S026
+
+
+
+
+
+Large language models in controller synthesis                                                                15
+
+=== PDF page 16 ===
+
+REFERENCE REGISTER   /  DIRECT                                                          4 December 2026
+
+Direct studies
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S001   ControlAgent: Automating Control System Design via Novel Integration of LLM Agents and
+      Domain Expertise. Guo et al.. arXiv preprint (2024).
+
+S002   Electromechanical Design and Control Using a Large Language Model. Gashi, Chacin and
+        Tang. IEEE ICCMA (2024).
+
+S003   Optimal Control Synthesis from Natural Language: Opportunities and Challenges. Mower et
+            al.. Author technical report (2024).
+
+S004   A Large Language Model based Multi-agent Framework for Goal Oriented Controller
+       Design in Power Electronics. Liu et al.. IEEE CEEPE (2025).
+
+S005   AutoControl: An end-to-end fully automated workflow for control design of building energy
+        systems. Hu et al.. Energy (2025).
+
+S006   Congestion Control System Optimization with Large Language Models. He et al.. arXiv
+         preprint (2025).
+
+S007   From Natural Language to Certified H-infinity Controllers: Integrating LLM Agents with
+       LMI-Based Synthesis. Li et al.. arXiv preprint (2025).
+
+S008   GenControl: Generative AI-Driven Autonomous Design of Control Algorithms. Cui et al..
+        arXiv preprint (2025).
+
+S009   Heating, Ventilation, and Air Conditioning (HVAC) Temperature and Humidity Control
+       Optimization Based on Large Language Models (LLMs). Zhu and Li. Energies (2025).
+
+S010   LLM-Agent-Controller: A Universal Multi-Agent Large Language Model System as a Control
+        Engineer. Zahedifar et al.. arXiv preprint (2025).
+
+S011   LLM-based PID controller optimization. Kamenko, Ilić and Čongradac. IEEE SpliTech (2025).
+
+S012   LLM-controller: Dynamic robot control adaptation using large language models. Zahedifar,
+        Soleymani Baghshah and Taheri. Robotics and Autonomous Systems (2025).
+
+S013   SmartControl: Interactive PID controller design powered by LLM agents and control
+       system expertise. Tohma et al.. SoftwareX (2025).
+
+S014   Synthesizing Interpretable Control Policies through Large Language Model Guided Search.
+        Bosio and Mueller. American Control Conference (2025).
+
+S015   Toward Non-Expert Customized Congestion Control: Large Language Model
+       (LLM)-Assisted CCA Code Generation with eBPF Deployment. Zhang, Bagheri and Xu. IEEE
+       ICC (2025).
+
+S016   AgenticControl: An automated control design framework using large language models.
+        Narimani, Tavakoli and Emami. Robotics and Autonomous Systems, online 2026, issue 2027 (2026).
+
+S017   AgentiControl-MPC: Automated model predictive control for buildings using large
+       language model-based multi-agent system. Ren, Hong and Tang. Advanced Engineering
+         Informatics (2026).
+
+S018   AI Control Scientist: LLM-driven Agentic System for Automated Control Design. Wang et al..
+        arXiv preprint (2026).
+
+
+
+
+Large language models in controller synthesis                                                                16
+
+=== PDF page 17 ===
+
+REFERENCE REGISTER   /  DIRECT                                                          4 December 2026
+
+Direct studies continued
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S019   An experiment of using a large language model to control a water tank system. Wen et al..
+       Computers & Chemical Engineering (2026).
+
+S020   An LLM-Driven Workflow for Automated Process Control Strategy Generation and Tuning
+       from Dynamic Process Models. Luna Rueda et al.. IEEE conference publication (2026).
+
+S021   A Physics-Informed Framework for PID Tuning of Chemical Processes Using Large
+       Language Model Agents. Shou et al.. arXiv preprint (2026).
+
+S022   AutoControl-MPC: An automated model predictive control development framework based
+      on large language models for HVAC systems. Hu et al.. Energy and Buildings (2026).
+
+S023   Code Evolution for Control: Synthesizing Policies via LLM-Driven Evolutionary Search. Guo
+         et al.. arXiv preprint (2026).
+
+S024   Code to Control: Synthesizing Parameterized Reactive Controllers. Ahmed et al.. arXiv
+         preprint (2026).
+
+S025   Combining Large Language Models and Gradient-Free Optimization for Automatic Control
+        Policy Synthesis. Bosio et al.. American Control Conference (2026).
+
+S026   ControlHarbor: A Benchmark for Control Design by Coding Agents. Wei et al.. arXiv preprint
+         (2026).
+
+S027   Discovering Programmatic Policies from Reinforcement Learning-Based Traffic Signal
+        Controllers. Xie et al.. arXiv preprint (2026).
+
+S028   EvoSignal: LLM-Guided Evolutionary Design of Modular Traffic Signal Control Programs.
+      Wang et al.. arXiv preprint (2026).
+
+S029   From Language Models to Control Policies: Search, Selection, and Verification. Siboni et al..
+        arXiv preprint (2026).
+
+S030    Intelligent Tuning of PID Controllers Based on AI Agents and LLM Models Applied to a
+       Water Distribution System. Mangueira et al.. IEEE International Conference on Intelligent
+       Systems (2026).
+
+S031   Large language model-driven automated design and adaptive optimization of sliding mode
+        controllers. Zhang et al.. Applied Mathematical Modelling, online 2026, issue 2027 (2026).
+
+S032   LLM-Guided Adaptive Compensator: Bringing Adaptivity to Robotic Feedback Control With
+       Large Language Model. Zhou et al.. IEEE Transactions on Automation Science and Engineering
+         (2026).
+
+S033   Sensory-motor control with large language models via iterative policy refinement. Carvalho
+       and Nolfi. Scientific Reports (2026).
+
+S034    Utility Function is All You Need: LLM-based Congestion Control. Rozen-Schiff, Schiff and
+        Schmid. arXiv preprint (2026).
+
+S035   Language models speed up local search for finding programmatic policies. Sadmine, Baier
+       and Lelis. Transactions on Machine Learning Research (2024).
+
+
+
+
+
+Large language models in controller synthesis                                                                17
+
+=== PDF page 18 ===
+
+REFERENCE REGISTER   /  DIRECT                                                          4 December 2026
+
+Direct studies continued
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S036   AuDeRe: Automated Strategy Decision and Realization in Robot Planning and Control via
+       LLMs. Meng et al.. arXiv public version (2025).
+
+S037   Crucible: Quantifying the Potential of Control Algorithms through LLM Agents. Jia et al..
+        arXiv public version (2025).
+
+S038   Meta-Control: Automatic Model-based Control Synthesis for Heterogeneous Robot Skills.
+       Wei et al.. CoRL 2024, PMLR proceedings 2025 (2025).
+
+S039   Auto-tuning PI Gain System in Power Converters via Large Language Model. Kodaka, Ota
+       and Wada. IEEJ Transactions on Industry Applications (2026).
+
+S040   Large Language Model-Based Method for HVAC System Control Code Automatic
+        Generation. Jiang et al.. Buildings (2026).
+
+S041   Multimodal LLM-assisted Evolutionary Search for Programmatic Control Policies. Hu et al..
+       ICLR (2026).
+
+S042   Natural Language-Guided Multi-Objective Reinforcement Learning for Occupancy-Aware
+       Building HVAC Control. Huynh, Nguyen and Ahn. ICAE 2026 conference contribution,
+        proceedings issue labelled 2027 (2026).
+
+S043   SignalClaw: LLM-Guided Evolutionary Synthesis of Interpretable Traffic Signal Control
+         Skills. Lei et al.. arXiv preprint (2026).
+
+S044   ChatGPT for PLC/DCS Control Logic Generation. Heiko Koziolek, Sten Grüner and Virendra
+        Ashiwal. IEEE ETFA (2023).
+
+S045   Neural Circuit Synthesis with Pre-trained Language Models. Frederik Schmitt, Matthias
+        Cosler and Bernd Finkbeiner. Deep Learning-aided Verification workshop (extended abstract)
+         (2023).
+
+S046   Combining LLM Code Generation with Formal Specifications and Reactive Program
+        Synthesis. William Murphy et al.. arXiv preprint (2024).
+
+S047   Generating PLC Code with Universal Large Language Models. Kilian Tran et al.. IEEE ETFA
+         (2024).
+
+S048   LLM4PLC: Harnessing Large Language Models for Verifiable Programming of PLCs in
+        Industrial Control Systems. Mohamad Fakih et al.. ICSE Software Engineering in Practice (2024).
+
+S049   LLM-based and Retrieval-Augmented Control Code Generation. Heiko Koziolek et al..
+      LLM4Code workshop (2024).
+
+S050   LLM-based Control Code Generation using Image Recognition. Heiko Koziolek and Anne
+         Koziolek. LLM4Code workshop (2024).
+
+S051   AutoPLC: Generating Vendor-Aware Structured Text for Programmable Logic Controllers.
+       Donghao Yang et al.. ASE Industry Showcase (2025).
+
+S052   INPROVF: Leveraging Large Language Models to Repair High-level Robot Controllers from
+       Assumption Violations. Qian Meng et al.. VerifAI workshop / arXiv (2025).
+
+
+
+
+
+Large language models in controller synthesis                                                                18
+
+=== PDF page 19 ===
+
+REFERENCE REGISTER   /  DIRECT                                                          4 December 2026
+
+Direct studies continued
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S053   LLM-based Iterative Refinement of Finite-State Machines with STPA Controller
+        Constraints and Generation of IEC 61499 Code. Akira King and Valeriy Vyatkin. IEEE ETFA
+         (2025).
+
+S054   LLM-based Iterative Requirements Refinement in FSM with IEC 61499 Code Generation.
+         Valeriy Vyatkin et al.. IEEE INDIN (2025).
+
+S055   LLM-Enhanced Symbolic Control for Safety-Critical Applications. Amir Bayat et al..
+        IFAC-PapersOnLine (2025).
+
+S056   MetaIndux-PLC: A Control Logic-Guided LLM for PLC code generation in industrial control
+        systems. Lei Ren et al.. Applied Soft Computing (2025).
+
+S057   Agents4PLC: Automating Closed-Loop PLC Code Generation and Verification in Industrial
+       Control Systems Using LLM-Based Agents. Zihan Liu et al.. IEEE Transactions on Software
+        Engineering (2026).
+
+S058   BarrierBench: Evaluating Large Language Models for Safety Verification in Dynamical
+       Systems. Ali Taheri et al.. Learning for Dynamics and Control (2026).
+
+S059   Benchmarking and validation of prompting techniques for AI-assisted industrial PLC
+       programming. Ketut Adnyana and Andreas Schwung. Machine Learning with Applications (2026).
+
+S060   Can LLMs Perform Synthesis?. Derek Egolf, Yuhao Zhou and Stavros Tripakis. FMCAD (2026).
+
+S061   End-to-End Abstraction-Based Control with LLM-Enhanced NL-to-LTL Translation. Amir
+        Bayat et al.. IEEE Control Systems Letters (accepted) (2026).
+
+S062   Integrating domain knowledge and large language models for automatic generation of
+        function block-based PLC logic in maritime systems. Hyoseong Hwang, Jonggu Kang and
+       Inwhee Joe. Journal of Systems and Software (2026).
+
+S063   LLM-Powered Automatic Theorem Proving and Synthesis for Hybrid Systems and Games.
+         Aditi Kabra et al.. FMCAD (2026).
+
+S064   Natural Synthesis: Outperforming Reactive Synthesis Tools with Large Reasoning Models.
+        Frederik Schmitt et al.. SYNT workshop / arXiv (2026).
+
+S065   NL2RCtrl: Risk-Controlled Controller Synthesis from Natural Language Requirements.
+       Amir Bayat and Raphaël M. Jungers. arXiv preprint (2026).
+
+S066   PLCWorld: Benchmarking LLM-Generated PLC Programs in Closed-Loop Plant Simulation.
+         Yunji Kim et al.. arXiv preprint (2026).
+
+S067   SemaPLC: A Project-Grounded, Verification-Gated Agent Harness for PLC Code Generation.
+        Yanlun Tu et al.. arXiv preprint (2026).
+
+S068   Spec2Control: Automating PLC/DCS Control-Logic Engineering from Natural Language
+       Requirements with LLMs - A Multi-Plant Evaluation. Heiko Koziolek et al.. ICSE Software
+        Engineering in Practice (2026).
+
+S069   Trace2ST: Recovering PLC Structured Text from I/O Traces with LLM Generation and
+        Verification. Hsi Chang and Irfan Khan. arXiv preprint (2026).
+
+
+
+
+
+Large language models in controller synthesis                                                                19
+
+=== PDF page 20 ===
+
+REFERENCE REGISTER   /  DIRECT                                                          4 December 2026
+
+Direct studies continued
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S070   Bootstrap Your Own Skills: Learning to Solve New Tasks with Large Language Model
+       Guidance. Zhang et al.. CoRL (2023).
+
+S071   Code as Policies: Language Model Programs for Embodied Control. Liang et al.. ICRA (2023).
+
+S072   Demo2Code: From Summarizing Demonstrations to Synthesizing Code via Extended
+       Chain-of-Thought. Wang et al.. NeurIPS (2023).
+
+S073   Instruct2Act: Mapping Multi-modality Instructions to Robotic Actions with Large
+       Language Model. Huang et al.. arXiv (2023).
+
+S074   Language to Rewards for Robotic Skill Synthesis. Yu et al.. CoRL (2023).
+
+S075   ProgPrompt: Generating Situated Robot Task Plans using Large Language Models. Singh et
+            al.. ICRA (2023).
+
+S076   Robot Behavior-Tree-Based Task Generation with Large Language Models. Cao and Lee.
+       AAAI Spring Symposium (2023).
+
+S077   Self-Refined Large Language Model as Automated Reward Function Designer for Deep
+       Reinforcement Learning in Robotics. Song et al.. arXiv (2023).
+
+S078   VoxPoser: Composable 3D Value Maps for Robotic Manipulation with Language Models.
+       Huang et al.. CoRL (2023).
+
+S079   BTGenBot: Behavior Tree Generation for Robotic Tasks with Lightweight LLMs. Izzo,
+        Bardaro and Matteucci. IROS (2024).
+
+S080   ChatGPT for Robotics: Design Principles and Model Abilities. Vemprala et al.. IEEE Access
+         (2024).
+
+S081   Deploying and Evaluating LLMs to Program Service Mobile Robots. Hu et al.. IEEE Robotics
+       and Automation Letters (2024).
+
+S082    Distilling and Retrieving Generalizable Knowledge for Robot Manipulation via Language
+        Corrections. Zha et al.. ICRA (2024).
+
+S083   DrEureka: Language Model Guided Sim-To-Real Transfer. Ma et al.. RSS (2024).
+
+S084   Eureka: Human-Level Reward Design via Coding Large Language Models. Ma et al.. ICLR
+         (2024).
+
+S085   GenCHiP: Generating Robot Policy Code for High-Precision and Contact-Rich Manipulation
+        Tasks. Burns et al.. IROS (2024).
+
+S086   Integrating Intent Understanding and Optimal Behavior Planning for Behavior Tree
+       Generation from Human Instructions. Chen et al.. IJCAI (2024).
+
+S087   Learning to Learn Faster from Human Feedback with Language Model Predictive Control.
+        Liang et al.. RSS (2024).
+
+S088   LLM-BRAIn: AI-driven Fast Generation of Robot Behaviour Tree based on Large Language
+       Model. Lykov and Tsetserukou. FLLM (2024).
+
+
+
+
+
+Large language models in controller synthesis                                                                20
+
+=== PDF page 21 ===
+
+REFERENCE REGISTER   /  DIRECT                                                          4 December 2026
+
+Direct studies continued
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S089   Plan-Seq-Learn: Language Model Guided RL for Solving Long Horizon Robotics Tasks. Dalal
+         et al.. ICLR (2024).
+
+S090   ReKep: Spatio-Temporal Reasoning of Relational Keypoint Constraints for Robotic
+       Manipulation. Huang et al.. CoRL 2024 (proceedings 2025) (2024).
+
+S091   RL-VLM-F: Reinforcement Learning from Vision Language Foundation Model Feedback.
+      Wang et al.. ICML (2024).
+
+S092   RoboCodeX: Multimodal Code Generation for Robotic Behavior Synthesis. Mu et al.. ICML
+         (2024).
+
+S093   RoboGen: Towards Unleashing Infinite Data for Automated Robot Learning via Generative
+        Simulation. Wang et al.. ICML (2024).
+
+S094   RoboScript: Code Generation for Free-Form Manipulation Tasks across Real and
+        Simulation. Chen et al.. arXiv (2024).
+
+S095   Text2Reward: Reward Shaping with Language Models for Reinforcement Learning. Xie et
+            al.. ICLR (2024).
+
+S096   Voyager: An Open-Ended Embodied Agent with Large Language Models. Wang et al..
+        Transactions on Machine Learning Research (2024).
+
+S097   Automatic Behavior Tree Expansion with LLMs for Robotic Manipulation. Styrud et al.. ICRA
+         (2025).
+
+S098   A Vision-Language-Action-Critic Model for Robotic Real-World Reinforcement Learning.
+        Zhai et al.. arXiv (2025).
+
+S099   Code-BT: A Code-Driven Approach to Behavior Tree Generation for Robot Tasks Planning
+       with Large Language Models. Zhang et al.. IJCAI (2025).
+
+S100   Embodied large language models enable robots to complete complex tasks in
+       unpredictable environments. Mon-Williams et al.. Nature Machine Intelligence (2025).
+
+S101   GeoManip: Geometric Constraints as General Interfaces for Robot Manipulation. Tang et al..
+        arXiv (2025).
+
+S102   HyCodePolicy: Hybrid Language Controllers for Multimodal Monitoring and Decision in
+      Embodied Agents. Liu et al.. arXiv (2025).
+
+S103  LLM as BT-Planner: Leveraging LLMs for Behavior Tree Generation in Robot Task
+        Planning. Ao et al.. ICRA (2025).
+
+S104   OmniManip: Towards General Robotic Manipulation via Object-Centric Interaction
+        Primitives as Spatial Constraints. Pan et al.. CVPR (2025).
+
+S105   Phoenix: A Motion-based Self-Reflection Framework for Fine-grained Robotic Action
+        Correction. Xia et al.. CVPR (2025).
+
+S106   Synthesizing Programmatic Reinforcement Learning Policies with Large Language Model
+       Guided Search. Liu et al.. ICLR (2025).
+
+
+
+
+
+Large language models in controller synthesis                                                                21
+
+=== PDF page 22 ===
+
+REFERENCE REGISTER   /  DIRECT                                                          4 December 2026
+
+Direct studies continued
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S107   ACE-CaP-0: Real-World Code-as-Policies in the Era of Experience. ACE-CaP Team et al.. arXiv
+         (2026).
+
+S108   Act-Observe-Rewrite: Multimodal Coding Agents as In-Context Policy Learners for Robot
+       Manipulation. Kumar. arXiv (2026).
+
+S109   A Few Words Go a Long Way: Language Guided Robot Policy Synthesis. Chen et al.. arXiv
+         (2026).
+
+S110   A robot operating system framework for using large language models in embodied AI.
+      Mower et al.. Nature Machine Intelligence (2026).
+
+S111   ASPIRE: Agentic /Skills Discovery for Robotics. Lu et al.. arXiv (2026).
+
+S112   BTGenBot-2: Efficient Behavior Tree Generation with Small Language Models. Izzo, Bardaro
+       and Matteucci. arXiv (2026).
+
+S113   CaP-X: A Framework for Benchmarking and Improving Coding Agents for Robot
+       Manipulation. Fu et al.. ICML (2026).
+
+S114   Contract-Grounded Behavior Tree Synthesis via Coding Agents. Salfity, Anderson and Pryor.
+        arXiv (2026).
+
+S115   EmbodiedSWE: Coding Agents for Long Horizon Dexterous Robotics. Shen et al.. arXiv
+         (2026).
+
+S116   FLARE: A Failure-Aware Framework for Autonomous Correction and Recovery in
+       Visual-Language Robotic Manipulation. Zhao et al.. CVPR (2026).
+
+S117   General Process Reward Modeling for Robotic Reinforcement Learning. Tan et al.. CVPR
+         (2026).
+
+S118   RDA: Reward Design Agent for Reinforcement Learning. Lee et al.. arXiv (2026).
+
+S119   ReCoVLA: VLM-Guided Reward Compilation for Failure Recovery in
+       Vision-Language-Action Policies. Hu et al.. arXiv (2026).
+
+S120   RHO: Your Coding Agent is Secretly a Roboticist. Elmaaroufi et al.. arXiv (2026).
+
+S121   Robometer: Scaling General-Purpose Robotic Reward Models via Trajectory Comparisons.
+        Liang et al.. RSS (2026).
+
+S122   RoboReward: General-Purpose Vision-Language Reward Models for Robotics. Lee et al..
+        arXiv version (2026).
+
+S123   VLCP: Vision Language Control Policy Closed-Loop Code Replanning for Robot
+       Manipulation. Naouali et al.. arXiv (2026).
+
+S124   What Can One Sentence Fix? A Failure Taxonomy and a Minimal Language Correction for
+       Frozen VLA Policies. Kwon et al.. arXiv (2026).
+
+
+
+
+
+Large language models in controller synthesis                                                                22
+
+=== PDF page 23 ===
+
+REFERENCE REGISTER   / ENABLING                                                       4 December 2026
+
+Enabling studies
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S125   Automating Control System Design: Using Language Models for Expert Knowledge in
+        Decentralized Controller Auto-Tuning. Ares-Milian, Provan and Quinones-Grueiro. DX, OASIcs
+         (2025).
+
+S126    Circuit-AI: A Self-Hosted AI-Agent Language Model Framework for Control Loop
+       Implementation and Simulation. Raval, Zeid and Enjeti. IEEE INTELEC (2025).
+
+S127   InstructMPC: A Human-LLM-in-the-Loop Framework for Context-Aware Control. Wu, Ai and
+          Li. IEEE CDC (2025).
+
+S128   LLM-Based Adaptive Distribution Voltage Regulation Under Frequent Topology Changes:
+      An In-Context MPC Framework. Jena et al.. IEEE Transactions on Smart Grid (2025).
+
+S129   PDE-Controller: LLMs for Autoformalization and Reasoning of PDEs. Soroco et al.. ICML
+         (2025).
+
+S130   Large language model-augmented model predictive control for marine vessels in uncertain
+       marine environments. Zeng and Zhang. Ocean Engineering (2026).
+
+S131  MRAC-LLM Toolbox: An interactive model reference adaptive control enhanced with large
+       language models. Aydın et al.. SoftwareX (2026).
+
+S132    Data-Efficient Learning of Natural Language to Linear Temporal Logic Translators for
+       Robot Task Specification. Jiayi Pan, Glen Chou and Dmitry Berenson. ICRA (2023).
+
+S133   Grounding Complex Natural Language Commands for Temporal Tasks in Unseen
+       Environments. Jason Xinyu Liu et al.. CoRL (2023).
+
+S134   nl2spec: Interactively Translating Unstructured Natural Language to Temporal Logics with
+       Large Language Models. Matthias Cosler et al.. CAV (2023).
+
+S135   NL2TL: Transforming Natural Languages to Temporal Logics using Large Language
+       Models. Yongchao Chen et al.. EMNLP (2023).
+
+S136   Guiding LLM Temporal Logic Generation with Explicit Separation of Data and Control.
+        William Murphy et al.. arXiv (2024).
+
+S137   Translating Natural Language to Temporal Logics with Large Language Models and Model
+       Checkers. Daniel Mendoza, Christopher Hahn and Caroline Trippel. FMCAD (2024).
+
+S138   Grammar-Forced Translation of Natural Language to Temporal Logic using LLMs. William
+        H. English et al.. ICML (2025).
+
+S139   LTLCodeGen: Code Generation of Syntactically Correct Temporal Logic for Robot Task
+        Planning. Behrad Rabiei et al.. IROS (2025).
+
+S140   NL2HLTL2PLAN: Scaling Up Natural Language Understanding for Multi-Robots Through
+        Hierarchical Temporal Logic Task Specifications. Shaojun Xu et al.. IEEE Robotics and
+        Automation Letters (2025).
+
+S141   LLM2Cert: LLM Synthesis of Certificates with SMT/Lean Verification. Zhipeng Cao et al..
+        arXiv preprint (2026).
+
+
+
+
+
+Large language models in controller synthesis                                                                23
+
+=== PDF page 24 ===
+
+REFERENCE REGISTER   / ENABLING                                                       4 December 2026
+
+Enabling studies continued
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S142    Realisability-Driven Repair of Natural-Language Requirements via Neuro-Symbolic
+       Reasoning. Tianhai Liu et al.. ISoLA (2026).
+
+S143   ReasonSTL: Bridging Natural Language and Signal Temporal Logic via Tool-Augmented
+       Process-Rewarded Learning. Bowen Ye et al.. arXiv preprint (2026).
+
+S144   SLyM: LLM-Driven Symbolic Lyapunov Function Discovery via Structure Proposal and
+        Coefficient Optimization. Zihao Fu, Xingchen Li and Keyou You. arXiv preprint (2026).
+
+S145   Creative Robot Tool Use with Large Language Models. Xu et al.. arXiv version (2023).
+
+S146   NL2LTL – A Python Package for Converting Natural Language (NL) Instructions to Linear
+       Temporal Logic (LTL) Formulas. Fuggitti and Chakraborti. AAAI (2023).
+
+S147   AutoTAMP: Autoregressive Task and Motion Planning with LLMs as Translators and
+       Checkers. Chen et al.. ICRA (2024).
+
+S148   CoPa: General Robotic Manipulation through Spatial Constraints of Parts with Foundation
+       Models. Huang et al.. IROS (2024).
+
+S149   GenSim2: Scaling Robot Data Generation with Multi-modal and Reasoning LLMs. Hua et al..
+      CoRL 2024 (proceedings 2025) (2024).
+
+S150   GenSim: Generating Robotic Simulation Tasks via Large Language Models. Wang et al.. ICLR
+         (2024).
+
+S151   Plug in the Safety Chip: Enforcing Constraints for LLM-driven Robot Agents. Yang et al..
+       ICRA (2024).
+
+S152   Code-as-Monitor: Constraint-aware Visual Programming for Reactive and Proactive
+       Robotic Failure Detection. Zhou et al.. CVPR (2025).
+
+S153   Safe LLM-Controlled Robots with Formal Guarantees via Reachability Analysis. Hafez et al..
+        arXiv (2025).
+
+S154   Safe Multi-Robot Coordination via VLM-LLM Reasoning and Reachability Analysis. Dwedar
+         et al.. arXiv (2026).
+
+S155   Safety Guardrails for LLM-Enabled Robots. Ravichandran et al.. IEEE Robotics and Automation
+         Letters (2026).
+
+
+
+
+
+Large language models in controller synthesis                                                                24
+
+=== PDF page 25 ===
+
+REFERENCE REGISTER   / ADJACENT                                                       4 December 2026
+
+Boundary cases and comparators
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S156    Capabilities of Large Language Models in Control Engineering: A Benchmark Study on
+       GPT-4, Claude 3 Opus, and Gemini 1.0 Ultra. Kevian et al.. arXiv version (2024).
+
+S157    Fossil 2.0: Formal Certificate Synthesis for the Verification and Control of Dynamical
+       Models. Edwards, Peruffo and Abate. HSCC (2024).
+
+S158   Large language models driven adaptive proximal policy optimization for clean energy
+       system frequency stability control. Yin. Sustainable Energy Technologies and Assessments
+         (2025).
+
+S159   Large Language Models for Control. Rasheed, Ravik and San. arXiv preprint (2025).
+
+S160   LLMPC: Large Language Model Predictive Control. Maher. Computers (2025).
+
+S161   EvolveSignal: A Large Language Model Powered Coding Agent for Discovering Traffic
+        Signal Control Algorithms. Wang et al.. arXiv preprint (2025).
+
+S162   Neural Circuit Synthesis from Specification Patterns. Frederik Schmitt et al.. NeurIPS (2021).
+
+S163    Iterative Circuit Repair Against Formal Specifications. Matthias Cosler et al.. ICLR (2023).
+
+S164   Global Lyapunov functions: a long-standing open problem in mathematics, with symbolic
+        transformers. Alberto Alfarano, François Charton and Amaury Hayat. NeurIPS (2024).
+
+S165   NeuroSynt: A Neuro-symbolic Portfolio Solver for Reactive Synthesis. Matthias Cosler et al..
+      TACAS (2024).
+
+S166   SemML: Enhancing Automata-Theoretic LTL Synthesis with Machine Learning. Jan
+        Křetínský et al.. TACAS (2025).
+
+S167    Efficient Natural Language to Temporal Logic Translation for Real-Time Physical AI. Oliver
+       Schön et al.. arXiv preprint (2026).
+
+S168   Do As I Can, Not As I Say: Grounding Language in Robotic Affordances. Ahn et al.. CoRL
+         (2022).
+
+S169   Reward Design with Language Models. Kwon et al.. ICLR (2023).
+
+S170   RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control. Brohan
+         et al.. CoRL (2023).
+
+S171   SayTap: Language to Quadrupedal Locomotion. Tang et al.. CoRL (2023).
+
+S172   VLMPC: Vision-Language Model Predictive Control for Robotic Manipulation. Zhao et al..
+      RSS (2024).
+
+S173   Fewer Tokens, Better Action: GPT-6 Astra Robot Agents with 14% Higher Success Rate but
+      65% Fewer Tokens. Si et al.. arXiv (2026).
+
+
+
+
+
+Large language models in controller synthesis                                                                25
+
+=== PDF page 26 ===
+
+REFERENCE REGISTER   / CONTEXT                                                        4 December 2026
+
+Foundations and discovery sources
+
+Study IDs match the evidence workbook. Each title links to the publication or public version.
+
+
+S174   Supervisory Control of a Class of Discrete Event Processes. Ramadge and Wonham. SIAM
+         Journal on Control and Optimization (1987).
+
+S175  On the synthesis of a reactive module. Pnueli and Rosner. POPL (1989).
+
+S176    Policy invariance under reward transformations: Theory and application to reward shaping.
+       Ng, Harada and Russell. ICML (1999).
+
+S177   Combinatorial sketching for finite programs. Solar-Lezama et al.. ASPLOS (2006).
+
+S178   Translating Structured English to Robot Controllers. Kress-Gazit, Fainekos and Pappas.
+       Advanced Robotics (2008).
+
+S179   Synthesis of Reactive(1) designs. Bloem et al.. Journal of Computer and System Sciences (2012).
+
+S180   Syntax-Guided Synthesis. Alur et al.. FMCAD (2013).
+
+S181   Feedback Refinement Relations for the Synthesis of Symbolic Controllers. Reissig, Weber
+       and Rungger. IEEE Transactions on Automatic Control (2017).
+
+S182   Programmatically Interpretable Reinforcement Learning. Verma et al.. ICML (2018).
+
+S183   Learning Control Lyapunov Functions from Counterexamples and Demonstrations.
+       Ravanbakhsh and Sankaranarayanan. Autonomous Robots (2019).
+
+S184   Neural Lyapunov Control. Chang, Roohi and Gao. NeurIPS (2019).
+
+S185   Bayesian optimization with safety constraints: safe and automatic parameter tuning in
+        robotics. Berkenkamp, Krause and Schoellig. Machine Learning, online 2021, issue 2023 (2021).
+
+S186   Learning Constrained Parametric Differentiable Predictive Control Policies With
+       Guarantees. Drgoňa, Tuor and Vrabie. IEEE Transactions on Systems, Man, and Cybernetics:
+       Systems (2024).
+
+S187   Awesome LLM for Control (LLM4Control). Cui, repository maintainer. Living bibliography,
+       December 2026 snapshot (2026).
+
+S188   From Planner to Policy: A Survey of Large Language Models for Robot Control. Tan. Public
+         project bibliography, manuscript listed as forthcoming (2026).
+
+S189   Using Large Language Models in Control System Design: A Systematic Literature Review.
+        Ouhib. Public manuscript, April 2026 (2026).
+
+S190  When control meets large language models: From words to dynamics. Nosrati et al..
+        Engineering Applications of Artificial Intelligence (2026).
+
+
+
+
+
+Large language models in controller synthesis                                                                26

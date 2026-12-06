@@ -26,6 +26,8 @@ The [relative interaction completion](research/Relative_Elaboration_Interaction_
 
 ## Background
 
+[LLMs in controller synthesis — scoping review and evidence map](background/llm-controller-synthesis/README.md) asks where language models enter controller construction and which correctness claims survive. Covers 190 indexed records through 4 December 2026, including 124 direct studies, with a 26-page review, an annotated evidence workbook, and searchable screening, search and citation-tracing tables. The corpus is a scoped evidence map; no field-wide recall or pooled performance estimate is established.
+
 [Controller synthesis under constrained interaction](background/controller-synthesis-under-constrained-interaction.md) explains the categorical synthesis judgment, the roles of observations and authority, and what must be preserved to reuse synthesis across substrates.
 
 [World modeling semantics for controller synthesis](background/world-modeling-semantics.md) preserves typed open-law, Markov, dynamical, assertion and evidence distinctions; gives a scoped electrothermal derivation and discriminating tests; and audits specific constructions by Rischel, Myers, Libkind, Baez–Fong, Modelica and Dijkstra monads with their hypotheses and limits. Background design note, not a completed language semantics.
@@ -133,3 +135,4 @@ The [relative interaction completion](research/Relative_Elaboration_Interaction_
 - [What must a summary preserve before a supplier report arrives?](research/report-qualified-moments/Report_Qualified_Moments.tex) Finite-horizon polynomial kernels with a persistent hidden parameter: retain report compatibility before taking a hull. The [exact replay](research/report-qualified-moments/check_report_moments.mjs) compares emitted policies with all 1,655 legal policy trees (`node check_report_moments.mjs` in that directory); this is a modeled inspection case, not physical validation. The same note derives the exact linear test space for budgeted adaptive evidence and links its [matched replay](research/report-qualified-moments/check_budgeted_evidence.mjs). The [timed-world replay](research/report-qualified-moments/check_timed_world.mjs) connects partial world bindings to emitted control and separates early from late evidence on the same inspection task.
 
 - [Synthesizing with measurements that change the plant](research/effectful-evidence/Effectful_Evidence.tex) A scoped robust certificate and modeled stationary supply where a diagnostic pulse changes the later feasible commands. The [replay](research/effectful-evidence/check_effectful_evidence.mjs) compares the emitted controller with nominal direct reasoning and independent numerical trajectories (`node check_effectful_evidence.mjs`).
+
