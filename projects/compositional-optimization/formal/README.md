@@ -1,6 +1,6 @@
 # Formal-check scope
 
-These exact Lean mathematical supporting cores preserve their independently checked declarations (terminal newline normalization only). They were accepted in historical independent strict uncached Lean 4.28.0 checks with literal imports, no permitted sorries or independent statement axioms, and no failed declarations, errors or warnings. Standard Lean/Mathlib axioms are used where applicable. **This is not a fresh proof-assistant check of the repository introduction or formal verification of an entire written manuscript.**
+The exact Lean mathematical supporting cores in the earlier table below preserve their independently checked declarations (terminal newline normalization only). They were accepted in historical independent strict uncached Lean 4.28.0 checks with literal imports, no permitted sorries or independent statement axioms, and no failed declarations, errors or warnings. Standard Lean/Mathlib axioms are used where applicable. **This is not a fresh proof-assistant check of the repository introduction or formal verification of an entire written manuscript.**
 
 Every file imports Mathlib. To recheck it, use a Lean 4.28.0 project with compatible Mathlib and invoke `lake env lean <file>` from that project. The exact external Mathlib lockfile beyond the historical checking environment is not supplied; no repository-local clean build was run.
 
@@ -26,3 +26,7 @@ Every file imports Mathlib. To recheck it, use a Lean 4.28.0 project with compat
 | **Total** | **655** | | Not distinct research theorems. |
 
 The exact mathematical statements are the declarations in the source files. Separate incomplete statement templates are not included. The whole incidence-tree theorem, algebraic degree/computability theorems, source qualification, joint convex/polytopal master, actual higher coherence and variational/SOS conductor theorem are separately written proofs. Consult the [result index](../RESULTS.md).
+
+## Typed-decomposition extension
+
+The [typed-decomposition subdirectory](typed-decomposition/README.md) contains seventeen additional independently rechecked source files, with 793 named declaration occurrences (714 in the second synthesis chapter's sixteen packages and 79 in the integrated relative theorem). The earlier table's total above is unchanged. Some additional sources have harmless linter warnings; no failed declarations or proof holes were reported in their independent historical verification. No new repository-local build is claimed.

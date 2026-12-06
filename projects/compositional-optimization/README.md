@@ -5,3 +5,5 @@ Investigating when independently presented mathematical optimization problems ca
 Start with the [result index](RESULTS.md) for precise results, hypotheses, written proofs and supporting Lean declarations. The [integrated overview](Overview.tex) explains how the mathematical parts fit together; the [coverage ledger](COVERAGE.md) distinguishes proved represented classes from the remaining research obligations.
 
 Written proofs and the [formal-check scope](formal/README.md) are distinct evidence. No implementation or full contract completion is claimed.
+
+For the next static mathematical research tranche, see [warranted heterogeneous mathematical decomposition](typed-decomposition/README.md): a second synthesis chapter across sixteen reviewed native recognition, exactness, and comparison results and the separate integrated structural relative theorem.
