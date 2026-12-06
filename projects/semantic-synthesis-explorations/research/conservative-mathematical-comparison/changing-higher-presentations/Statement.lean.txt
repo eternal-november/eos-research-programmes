@@ -1,0 +1,230 @@
+import Mathlib
+open CategoryTheory
+namespace GradeRect
+universe u v
+section Profiles
+variable {X : Type u} {G : Type v} [CompleteLattice G]
+def contrib (R : X→X→Prop) (g : X→G) (x : X) : Set G :=
+  {z | ∃ y, R x y ∧ g y=z}
+def classGrade (R : X→X→Prop) (g : X→G) (x : X) : G :=
+  sSup (contrib R g x)
+theorem grade_of_contributor (R : X→X→Prop) (g : X→G) {x y : X} (h : R x y) :
+    g y ≤ classGrade R g x := by sorry
+theorem grade_upper_bound (R : X→X→Prop) (g : X→G) (x : X) (m : G)
+    (h : ∀ y, R x y → g y ≤ m) : classGrade R g x ≤ m := by sorry
+theorem grade_eq_iff_no_inflation (R : X→X→Prop) (g : X→G) (x : X) (h : R x x) :
+    classGrade R g x = g x ↔ ∀ y, R x y → g y ≤ g x := by sorry
+theorem classGrade_congr (R : X→X→Prop) (g : X→G)
+    (he : Equivalence R) {x y : X} (h : R x y) : classGrade R g x = classGrade R g y := by sorry
+theorem mapped_class_grade_bound {Y : Type u} (R : X→X→Prop) (g : X→G)
+    (k : Y→G) (f : X→Y) (he : ∀ x y, R x y→f x=f y)
+    (hg : ∀ x, g x≤k (f x)) (x : X) :
+    classGrade R g x ≤ k (f x) := by sorry
+theorem protected_grade_factor_obstruction {A Y : Type u} (R : X→X→Prop)
+    (g : X→G) (ga : A→G) (k : Y→G) (ι : A→X) (f : X→Y)
+    (he : ∀ x y, R x y→f x=f y) (hg : ∀ x,g x≤k (f x))
+    (a : A) (y : X) (hy : R (ι a) y) (hstrict : ga a < g y) :
+    k (f (ι a)) ≠ ga a := by sorry
+theorem protected_identity_factor_obstruction {A Y : Type u} (R : X→X→Prop)
+    (ι : A→X) (f : X→Y) (he : ∀ x y,R x y→f x=f y)
+    {a b : A} (hn : a≠b) (h : R (ι a) (ι b)) : ¬ Function.Injective (f∘ι) := by sorry
+theorem exact_unit_on_protected_iff {A Y : Type u} (g : A→G) (h : Y→G)
+    (η : A→Y) (P : Set A) (hl : ∀ a,g a≤h (η a)) :
+    (∀ a∈P,h (η a)=g a) ↔ (∀ a∈P,h (η a)≤g a) := by sorry
+end Profiles
+section Cylinder
+variable {A B I : Type u}
+abbrev Fresh (A I : Type u) (H : A→Prop) (t : I) :=
+  {x : A×I // ¬H x.1 ∧ x.2≠t}
+abbrev Cyl (A B I : Type u) (H : A→Prop) (t : I) := B ⊕ Fresh A I H t
+variable (H : A→Prop) (a : A→B) (t : I)
+noncomputable def pairIn (x : A) (i : I) : Cyl A B I H t := by
+  classical
+  exact if h : ¬H x ∧ i≠t then Sum.inr ⟨(x,i),h⟩ else Sum.inl (a x)
+def targetIn (b : B) : Cyl A B I H t := Sum.inl b
+noncomputable def sourceIn (o : I) (x : A) : Cyl A B I H t := pairIn H a t x o
+def project : Cyl A B I H t → B := Sum.elim id (fun p => a p.val.1)
+theorem source_pair_old {x : A} (hx : H x) (i : I) :
+    pairIn H a t x i = targetIn H t (a x) := by sorry
+theorem source_pair_terminal (x : A) :
+    pairIn H a t x t = targetIn H t (a x) := by sorry
+theorem source_pair_fresh {x : A} {i : I} (hn : ¬H x) (hi : i≠t) :
+    pairIn H a t x i = Sum.inr ⟨(x,i),hn,hi⟩ := by sorry
+theorem project_pair (x : A) (i : I) :
+    project H a t (pairIn H a t x i) = a x := by sorry
+theorem project_target (b : B) : project H a t (targetIn H t b)=b := by sorry
+theorem center_target_inj : Function.Injective (targetIn (A:=A) (B:=B) H t) := by sorry
+theorem source_target_eq_iff (o : I) (ho : o≠t) (x : A) (b : B) :
+    sourceIn H a t o x = targetIn H t b ↔ H x ∧ a x=b := by sorry
+theorem sourceInj_iff (o : I) (ho : o≠t) :
+    Function.Injective (sourceIn H a t o) ↔ ∀ x y,H x→H y→a x=a y→x=y := by sorry
+variable {G : Type v} [PartialOrder G]
+def cylGrade (ga : A→G) (gb : B→G) : Cyl A B I H t→G :=
+  Sum.elim gb (fun p => ga p.val.1)
+omit [PartialOrder G] in
+theorem target_grade_exact (ga : A→G) (gb : B→G) (b : B) :
+    cylGrade H t ga gb (targetIn H t b)=gb b := by sorry
+theorem pair_grade_nondecreasing (ga : A→G) (gb : B→G) (ha : ∀ x,ga x≤gb (a x))
+    (x : A) (i : I) : ga x≤cylGrade H t ga gb (pairIn H a t x i) := by sorry
+theorem project_grade_nondecreasing (ga : A→G) (gb : B→G) (ha : ∀ x,ga x≤gb (a x))
+    (z : Cyl A B I H t) : cylGrade H t ga gb z≤gb (project H a t z) := by sorry
+omit [PartialOrder G] in
+theorem source_grade_exact_iff (ga : A→G) (gb : B→G) (o : I) (ho : o≠t) :
+    (∀ x, cylGrade H t ga gb (sourceIn H a t o x) = ga x) ↔
+      (∀ x, H x → gb (a x) = ga x) := by sorry
+theorem intersection_exact (o : I) (ho : o≠t) (b : B) :
+    (∃x,sourceIn H a t o x=targetIn H t b) ↔ ∃x,H x∧a x=b := by sorry
+noncomputable def contract (advance : I→I→I) (z : Cyl A B I H t) (s : I) :
+    Cyl A B I H t :=
+  Sum.elim (fun b => targetIn H t b)
+    (fun p => pairIn H a t p.val.1 (advance p.val.2 s)) z
+theorem contract_pair (advance : I→I→I)
+    (ht : ∀ s,advance t s=t) (x : A) (i s : I) :
+    contract H a t advance (pairIn H a t x i) s =
+      pairIn H a t x (advance i s) := by sorry
+theorem contract_bottom (advance : I→I→I) (o : I) (ho : ∀ i,advance i o=i)
+    (z : Cyl A B I H t) : contract H a t advance z o=z := by sorry
+theorem contract_top (advance : I→I→I) (ht : ∀ i,advance i t=t) (z : Cyl A B I H t) :
+    contract H a t advance z t = targetIn H t (project H a t z) := by sorry
+theorem contract_fixed_target (advance : I→I→I) (b : B) (s : I) :
+    contract H a t advance (targetIn H t b) s=targetIn H t b := by sorry
+theorem contract_grade (ga : A→G) (gb : B→G) (ha : ∀ x,ga x≤gb (a x))
+    (advance : I→I→I) (z : Cyl A B I H t) (s : I) :
+    cylGrade H t ga gb z ≤ cylGrade H t ga gb (contract H a t advance z s) := by sorry
+variable {Z : Type u}
+def descend (v : B→Z) (f : A→I→Z) : Cyl A B I H t → Z :=
+  Sum.elim v (fun p=>f p.val.1 p.val.2)
+theorem descend_target (v : B→Z) (f : A→I→Z) (b : B) :
+    descend H t v f (targetIn H t b)=v b := by sorry
+theorem descend_pair (v : B→Z) (f : A→I→Z)
+    (h1 : ∀ x,f x t=v (a x))
+    (hH : ∀ x,H x→∀ i,f x i=v (a x)) (x : A) (i : I) :
+    descend H t v f (pairIn H a t x i)=f x i := by sorry
+theorem descend_unique (l : Cyl A B I H t→Z) (v : B→Z) (f : A→I→Z)
+    (hv : ∀ b,l (targetIn H t b)=v b) (hf : ∀ x i,l (pairIn H a t x i)=f x i) :
+    l=descend H t v f := by sorry
+theorem descend_grade (ga : A→G) (gb : B→G) (gz : Z→G)
+    (v : B→Z) (f : A→I→Z)
+    (hv : ∀ b,gb b≤gz (v b)) (hf : ∀ x i,ga x≤gz (f x i))
+    (z : Cyl A B I H t) : cylGrade H t ga gb z≤gz (descend H t v f z) := by sorry
+theorem sourceInjOn_iff (o : I) (ho : o≠t) (P : Set A) :
+    Set.InjOn (sourceIn H a t o) P ↔
+      ∀ x y, x∈P→y∈P→H x→H y→a x=a y→x=y := by sorry
+omit [PartialOrder G] in
+theorem source_grade_exact_on_iff (ga : A→G) (gb : B→G) (o : I) (ho : o≠t) (P : Set A) :
+    (∀ x∈P, cylGrade H t ga gb (sourceIn H a t o x) = ga x) ↔
+      (∀ x∈P, H x → gb (a x)=ga x) := by sorry
+theorem cross_disequality_iff (o : I) (ho : o≠t) (x : A) (y : B) :
+    sourceIn H a t o x ≠ targetIn H t y ↔ ¬ (H x ∧ a x=y) := by sorry
+end Cylinder
+section Coends
+variable {X : Type u}
+inductive Bal (act : X→Nat→X) : X×ℤ → X×ℤ → Prop
+  | refl x : Bal act x x
+  | symm {x y} : Bal act x y → Bal act y x
+  | trans {x y z} : Bal act x y → Bal act y z → Bal act x z
+  | step (x : X) (n : Nat) (z : ℤ) : Bal act (act x n,z) (x,z+n)
+theorem add_bal_preserves_sum {x y : Nat×ℤ} (h : Bal (fun x n : Nat=>x+n) x y) :
+    (x.1:ℤ)+x.2=(y.1:ℤ)+y.2 := by sorry
+theorem add_bal_normal (x : Nat) (z : ℤ) :
+    Bal (fun x n:Nat=>x+n) (x,z) (0,z+x) := by sorry
+theorem add_bal_iff_sum {x y : Nat×ℤ} :
+    Bal (fun x n:Nat=>x+n) x y ↔ (x.1:ℤ)+x.2=(y.1:ℤ)+y.2 := by sorry
+theorem additive_unit_injective (x y : Nat)
+    (h : Bal (fun x n:Nat=>x+n) (x,0) (y,0)) : x=y := by sorry
+def collapseAct (x : Bool) (n : Nat) : Bool := if n=0 then x else false
+theorem collapse_unit_noninjective :
+    Bal collapseAct (false,0) (true,0) := by sorry
+theorem grade_inflation_same_class :
+    Bal (fun x n:Nat=>x+n) (0,0) (1,-1) := by sorry
+def twoGrade (p : Nat×ℤ) : Bool := decide (p.1≠0)
+theorem grade_inflation_zero_label : twoGrade (0,0)=false := by sorry
+theorem grade_inflation_positive_label : twoGrade (1,-1)=true := by sorry
+theorem additive_class_grade_strict :
+    classGrade (Bal (fun x n:Nat=>x+n)) twoGrade (0,0)=true := by sorry
+end Coends
+section SumUnits
+variable {I : Type u} {X Y : I→Type v}
+def indexedMap (f : ∀ i,X i→Y i) : (Σ i,X i) → (Σ i,Y i) := fun x=>⟨x.1,f x.1 x.2⟩
+theorem indexedMap_inj_iff (f : ∀ i,X i→Y i) :
+    Function.Injective (indexedMap f) ↔ ∀ i,Function.Injective (f i) := by sorry
+theorem indexedMap_grade_exact {G : Type u} (f : ∀i,X i→Y i)
+    (gx : ∀i,X i→G) (gy : ∀i,Y i→G) (he : ∀i x,gy i (f i x)=gx i x)
+    (x : Σi,X i) :
+    gy (indexedMap f x).1 (indexedMap f x).2=gx x.1 x.2 := by sorry
+end SumUnits
+
+section Shared
+variable {X Y Z : Type u}
+inductive Generated (R : X→X→Prop) (S : Set X) : X→Prop
+  | seed {x} : x∈S → Generated R S x
+  | next {x y} : Generated R S x → R x y → Generated R S y
+theorem generated_eliminate (R : X→X→Prop) (S : Set X) (P : X→Prop)
+    (hs : ∀ x∈S,P x) (hc : ∀ x y,P x→R x y→P y) {x : X}
+    (hx : Generated R S x) : P x := by sorry
+theorem shared_marks_propagate (R : X→X→Prop) (S : Set X)
+    (a : X→Y) (i : X→Z) (j : Y→Z)
+    (hs : ∀ x∈S,i x=j (a x))
+    (hc : ∀ x y,i x=j (a x)→R x y→i y=j (a y)) {x : X}
+    (hx : Generated R S x) : i x=j (a x) := by sorry
+theorem shared_protection_forces_inj (R : X→X→Prop) (S : Set X)
+    (a : X→Y) (i : X→Z) (j : Y→Z) (hi : Function.Injective i)
+    (hs : ∀ x∈S,i x=j (a x))
+    (hc : ∀ x y,i x=j (a x)→R x y→i y=j (a y))
+    {x y : X} (hx : Generated R S x) (hy : Generated R S y)
+    (he : a x=a y) : x=y := by sorry
+theorem shared_protection_forces_grade {G : Type v} (R : X→X→Prop) (S : Set X)
+    (gx : X→G) (gy : Y→G) (gz : Z→G)
+    (a : X→Y) (i : X→Z) (j : Y→Z)
+    (hi : ∀ x,gz (i x)=gx x) (hj : ∀ y,gz (j y)=gy y)
+    (hs : ∀ x∈S,i x=j (a x))
+    (hc : ∀ x y,i x=j (a x)→R x y→i y=j (a y))
+    {x : X} (hx : Generated R S x) : gx x=gy (a x) := by sorry
+inductive Zigzag (R : X→X→Prop) : X→X→Prop
+  | refl x : Zigzag R x x
+  | fwd {x y} : R x y → Zigzag R x y
+  | back {x y} : R y x → Zigzag R x y
+  | trans {x y z} : Zigzag R x y → Zigzag R y z → Zigzag R x z
+theorem constant_across_components (R : X→X→Prop) (f : X→Y)
+    (h : ∀ x y,R x y→f x=f y) {x y : X} (hz : Zigzag R x y) : f x=f y := by sorry
+end Shared
+section TransferIso
+variable {G H : Type u} [PartialOrder G] [PartialOrder H]
+theorem inverse_transfer_threshold (f : G→H) (g : H→G)
+    (hf : Monotone f) (hg : Monotone g) (hr : Function.LeftInverse f g)
+    (hl : Function.LeftInverse g f) (x : G) (y : H) :
+    f x≤y ↔ x≤g y := by sorry
+theorem inverse_transfer_order_iff (f : G→H) (g : H→G)
+    (hf : Monotone f) (hg : Monotone g) (hl : Function.LeftInverse g f)
+    (x y : G) : f x≤f y ↔ x≤y := by sorry
+end TransferIso
+section Retractions
+variable {A B X Y : Type u}
+theorem retract_arrow_injective (f : A→B) (g : X→Y)
+    (sA : A→X) (sB : B→Y) (rA : X→A)
+    (hs : ∀ a,sB (f a)=g (sA a))
+    (retA : Function.LeftInverse rA sA)
+    (hg : Function.Injective g) : Function.Injective f := by sorry
+theorem retract_arrow_exact_grade {G : Type v} [PartialOrder G]
+    (f : A→B) (g : X→Y)
+    (sA : A→X) (sB : B→Y) (rA : X→A) (rB : Y→B)
+    (ga : A→G) (gb : B→G) (gx : X→G) (gy : Y→G)
+    (hs : ∀ a,sB (f a)=g (sA a))
+    (retA : Function.LeftInverse rA sA) (retB : Function.LeftInverse rB sB)
+    (sag : ∀ a,ga a≤gx (sA a)) (rag : ∀ x,gx x≤ga (rA x))
+    (sbg : ∀ b,gb b≤gy (sB b)) (rbg : ∀ y,gy y≤gb (rB y))
+    (he : ∀ x,gy (g x)=gx x) (a : A) :
+    gb (f a)=ga a := by sorry
+end Retractions
+section WeakClass
+variable {C : Type u} [Category.{v} C]
+variable (W : ∀ {a b : C}, (a⟶b)→Prop)
+variable (hcomp : ∀ {a b c : C} (f : a⟶b) (g : b⟶c),
+    W g → (W (f≫g) ↔ W f))
+include hcomp in
+theorem cylinder_source_we_iff {K D V : C}
+    (i : K⟶D) (p : D⟶V) (a : K⟶V)
+    (he : i≫p=a) (hp : W p) : W i ↔ W a := by sorry
+end WeakClass
+
+end GradeRect
