@@ -1,0 +1,3 @@
+# Review and formal scope
+
+P11: effective mathematical presentations. The source records historical strict author-side verification in Lean 4.28.0 of all 28 standalone named declarations. A separate independent review receipt was not established in the preserved record. The proof source concerns partial-recursive certificate search, uniform extensional name choice, finite-support inference closure, and mathematical rule transport. This is actual pure mathematical computation/logic, not verification of a particular procedure or application. The discrete B5 written obstruction is reproduced at its declared mathematical scope; the mixed surrounding manuscript is not transferred.
