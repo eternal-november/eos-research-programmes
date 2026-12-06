@@ -1,0 +1,153 @@
+import Mathlib
+namespace TwoSidedAmalgam
+universe u v u' v'
+section Polarity
+variable {P : Type u} {T : Type v}
+variable (R : P → T → Prop)
+def Up (A : Set P) : Set T := {t | ∀ p ∈ A, R p t}
+def Down (B : Set T) : Set P := {p | ∀ t ∈ B, R p t}
+def CloseP (A : Set P) : Set P := Down R (Up R A)
+def CloseT (B : Set T) : Set T := Up R (Down R B)
+def Col (t : T) : Set P := {p | R p t}
+def Row (p : P) : Set T := {t | R p t}
+theorem galois (A : Set P) (B : Set T) : A ⊆ Down R B ↔ B ⊆ Up R A := by sorry
+theorem up_antitone {A B : Set P} (h : A ⊆ B) : Up R B ⊆ Up R A := by sorry
+theorem down_antitone {A B : Set T} (h : A ⊆ B) : Down R B ⊆ Down R A := by sorry
+theorem closeP_extensive (A : Set P) : A ⊆ CloseP R A := by sorry
+theorem closeT_extensive (B : Set T) : B ⊆ CloseT R B := by sorry
+theorem closeP_mono {A B : Set P} (h : A ⊆ B) : CloseP R A ⊆ CloseP R B := by sorry
+theorem closeT_mono {A B : Set T} (h : A ⊆ B) : CloseT R A ⊆ CloseT R B := by sorry
+theorem up_closeP (A : Set P) : Up R (CloseP R A) = Up R A := by sorry
+theorem down_closeT (B : Set T) : Down R (CloseT R B) = Down R B := by sorry
+theorem closeP_idem (A : Set P) : CloseP R (CloseP R A) = CloseP R A := by sorry
+theorem closeT_idem (B : Set T) : CloseT R (CloseT R B) = CloseT R B := by sorry
+theorem column_closed (t : T) : CloseP R (Col R t) = Col R t := by sorry
+theorem row_closed (p : P) : CloseT R (Row R p) = Row R p := by sorry
+theorem closed_bound {A X : Set P} (h : A ⊆ X) (hx : CloseP R X = X) :
+    CloseP R A ⊆ X := by sorry
+theorem empty_up : Up R ∅ = Set.univ := by sorry
+theorem empty_down : Down R ∅ = Set.univ := by sorry
+end Polarity
+
+section Conservativity
+variable {P : Type u} {T : Type v} {A : Type u'} {B : Type v'}
+variable (R : P → T → Prop) (i : A → P) (j : B → T)
+def Local : A → B → Prop := fun a b => R (i a) (j b)
+def LeftConservative : Prop := ∀ X : Set A,
+    i ⁻¹' CloseP R (i '' X) = CloseP (Local R i j) X
+def RightConservative : Prop := ∀ Y : Set B,
+    j ⁻¹' CloseT R (j '' Y) = CloseT (Local R i j) Y
+def StableColumns : Prop := ∀ t : T,
+    CloseP (Local R i j) (i ⁻¹' Col R t) = i ⁻¹' Col R t
+def StableRows : Prop := ∀ p : P,
+    CloseT (Local R i j) (j ⁻¹' Row R p) = j ⁻¹' Row R p
+theorem closeP_restrict_le (X : Set A) :
+    i ⁻¹' CloseP R (i '' X) ⊆ CloseP (Local R i j) X := by sorry
+theorem closeT_restrict_le (Y : Set B) :
+    j ⁻¹' CloseT R (j '' Y) ⊆ CloseT (Local R i j) Y := by sorry
+theorem conservative_iff_columns : LeftConservative R i j ↔ StableColumns R i j := by sorry
+theorem conservative_iff_rows : RightConservative R i j ↔ StableRows R i j := by sorry
+def Low (X : Set A) : Set P := CloseP R (i '' X)
+def High (X : Set A) : Set P := Down R (j '' Up (Local R i j) X)
+theorem low_le_high (X : Set A) : Low R i X ⊆ High R i j X := by sorry
+theorem high_closed (X : Set A) : CloseP R (High R i j X) = High R i j X := by sorry
+theorem high_restrict (X : Set A) :
+    i ⁻¹' High R i j X = CloseP (Local R i j) X := by sorry
+theorem low_restrict (h : LeftConservative R i j) {X : Set A}
+    (hx : CloseP (Local R i j) X = X) : i ⁻¹' Low R i X = X := by sorry
+theorem up_low_restrict (X : Set A) :
+    j ⁻¹' Up R (Low R i X) = Up (Local R i j) X := by sorry
+theorem up_high_restrict (h : RightConservative R i j) (X : Set A) :
+    j ⁻¹' Up R (High R i j X) = Up (Local R i j) X := by sorry
+def Seam (X : Set A) : Prop :=
+  ∀ p ∈ High R i j X, ∀ t ∈ Up R (i '' X), R p t
+theorem seam_iff_low_high (X : Set A) : Seam R i j X ↔ Low R i X = High R i j X := by sorry
+theorem extension_between {X : Set A} {Z : Set P}
+    (hz : CloseP R Z = Z) (h1 : i ⁻¹' Z = X)
+    (h2 : j ⁻¹' Up R Z = Up (Local R i j) X) :
+    Low R i X ⊆ Z ∧ Z ⊆ High R i j X := by sorry
+theorem between_has_exact_restrictions
+    (hL : LeftConservative R i j) (hR : RightConservative R i j)
+    {X : Set A} (hx : CloseP (Local R i j) X = X) {Z : Set P}
+    (hl : Low R i X ⊆ Z) (hu : Z ⊆ High R i j X) :
+    i ⁻¹' Z = X ∧ j ⁻¹' Up R Z = Up (Local R i j) X := by sorry
+end Conservativity
+
+section Context
+variable {P : Type u} {T : Type v}
+variable (R : P → T → Prop) (c : P → P) (d : T → T)
+variable (h : ∀ p t, R (c p) t ↔ R p (d t))
+include h
+theorem context_column (t : T) : c ⁻¹' Col R t = Col R (d t) := by sorry
+theorem context_down (B : Set T) : c ⁻¹' Down R B = Down R (d '' B) := by sorry
+theorem context_preimage_closed {X : Set P} (hx : CloseP R X = X) :
+    CloseP R (c ⁻¹' X) = c ⁻¹' X := by sorry
+theorem context_closure_image (A : Set P) :
+    CloseP R (c '' CloseP R A) = CloseP R (c '' A) := by sorry
+omit h in
+theorem context_adjoint {A X : Set P} (hx : CloseP R X = X) :
+    CloseP R (c '' A) ⊆ X ↔ A ⊆ c ⁻¹' X := by sorry
+end Context
+
+section Rules
+variable {X : Type u}
+structure Rule where
+  premise : Set X
+  conclusion : X
+def RuleClosed (S : Set (Rule (X := X))) (A : Set X) : Prop :=
+  ∀ r ∈ S, r.premise ⊆ A → r.conclusion ∈ A
+def Generated (S : Set (Rule (X := X))) (A : Set X) : Set X :=
+  {x | ∀ B : Set X, A ⊆ B → RuleClosed S B → x ∈ B}
+theorem generated_extensive (S : Set (Rule (X := X))) (A : Set X) :
+    A ⊆ Generated S A := by sorry
+theorem generated_closed (S : Set (Rule (X := X))) (A : Set X) :
+    RuleClosed S (Generated S A) := by sorry
+theorem generated_le {S : Set (Rule (X := X))} {A B : Set X}
+    (ha : A ⊆ B) (hb : RuleClosed S B) : Generated S A ⊆ B := by sorry
+theorem generated_idem (S : Set (Rule (X := X))) (A : Set X) :
+    Generated S (Generated S A) = Generated S A := by sorry
+theorem protected_feasibility (S : Set (Rule (X := X))) (A B : Set X) :
+    (∃ M : Set X, A ⊆ M ∧ M ⊆ B ∧ RuleClosed S M) ↔ Generated S A ⊆ B := by sorry
+theorem obstruction_from_forced_negative (S : Set (Rule (X := X))) (A B : Set X)
+    {x : X} (hx : x ∈ Generated S A) (hn : x ∉ B) :
+    ¬ ∃ M : Set X, A ⊆ M ∧ M ⊆ B ∧ RuleClosed S M := by sorry
+end Rules
+
+section AtomTuples
+variable {I : Type u} (U : I → Type v)
+def Cylinder (Ω : Set (∀ i, U i)) (i : I) (A : Set (U i)) : Set (∀ i,U i) :=
+  {x | x ∈ Ω ∧ x i ∈ A}
+def Covered (Ω : Set (∀ i, U i)) : Prop := ∀ i a, ∃ x ∈ Ω, x i = a
+theorem cylinder_order_reflect {Ω : Set (∀ i,U i)} (h : Covered U Ω) (i : I)
+    (A B : Set (U i)) : Cylinder U Ω i A ⊆ Cylinder U Ω i B ↔ A ⊆ B := by sorry
+theorem cylinder_injective {Ω : Set (∀ i,U i)} (h : Covered U Ω) (i : I) :
+    Function.Injective (Cylinder U Ω i) := by sorry
+theorem cylinder_cross_iff (Ω : Set (∀ i,U i)) (i j : I) (A : Set (U i)) (B : Set (U j)) :
+    Cylinder U Ω i A ⊆ Cylinder U Ω j B ↔ ∀ x ∈ Ω, x i ∈ A → x j ∈ B := by sorry
+theorem cylinder_negative_iff (Ω : Set (∀ i,U i)) (i j : I) (A : Set (U i)) (B : Set (U j)) :
+    (¬ Cylinder U Ω i A ⊆ Cylinder U Ω j B) ↔
+      ∃ x ∈ Ω, x i ∈ A ∧ x j ∉ B := by sorry
+theorem cylinder_union (Ω : Set (∀ i,U i)) (i : I) (A B : Set (U i)) :
+    Cylinder U Ω i (A ∪ B) = Cylinder U Ω i A ∪ Cylinder U Ω i B := by sorry
+theorem cylinder_inter (Ω : Set (∀ i,U i)) (i : I) (A B : Set (U i)) :
+    Cylinder U Ω i (A ∩ B) = Cylinder U Ω i A ∩ Cylinder U Ω i B := by sorry
+theorem cover_monotone {Ω Γ : Set (∀ i,U i)} (h : Ω ⊆ Γ)
+    (hc : Covered U Ω) : Covered U Γ := by sorry
+end AtomTuples
+
+section Chain
+variable {L : Type u} [Preorder L]
+theorem chain_le (a : Nat → L) (n : Nat) (h : ∀ k < n, a k ≤ a (k+1)) :
+    a 0 ≤ a n := by sorry
+theorem chain_negative_obstructs (a : Nat → L) (b : L) (n : Nat)
+    (h : ∀ k < n, a k ≤ a (k+1)) (hfinal : a n ≤ b) (hn : ¬ a 0 ≤ b) : False := by sorry
+end Chain
+
+section Witnesses
+theorem commute_preserves_fixed {X : Type u} (f g : X → X)
+    (hc : ∀ x, f (g x) = g (f x)) {x : X} (hx : g x = x) : g (f x) = f x := by sorry
+theorem swap_other_fixed (f : Fin 3 → Fin 3)
+    (h : ∀ (a b x : Fin 3), f (Equiv.swap a b x) = Equiv.swap a b (f x)) :
+    ∀ x, f x = x := by sorry
+end Witnesses
+end TwoSidedAmalgam

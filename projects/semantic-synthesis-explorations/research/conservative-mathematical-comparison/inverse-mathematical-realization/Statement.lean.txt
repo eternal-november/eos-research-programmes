@@ -1,0 +1,269 @@
+import Mathlib
+namespace InverseStatic
+universe u v w x
+section Closure
+variable {F : Type u} [CompleteLattice F]
+variable {Q : Type v} [Monoid Q]
+def MeetClosed (D : Set F) : Prop :=
+  ∀ s : Set F, s ⊆ D → sInf s ∈ D
+def ResClosed (res : Q → F → F) (D : Set F) : Prop :=
+  ∀ q z, z ∈ D → res q z ∈ D
+def Closed (res : Q → F → F) (D : Set F) : Prop :=
+  MeetClosed D ∧ ResClosed res D
+def j (D : Set F) (u : F) : F := sInf {z | z ∈ D ∧ u ≤ z}
+theorem j_extensive (D : Set F) (u : F) : u ≤ j D u := by sorry
+
+theorem j_below {D : Set F} {u z : F} (hz : z ∈ D) (huz : u ≤ z) :
+    j D u ≤ z := by sorry
+
+theorem j_mono (D : Set F) : Monotone (j D) := by sorry
+
+theorem j_mem {D : Set F} (hD : MeetClosed D) (u : F) : j D u ∈ D := by sorry
+
+theorem j_fixed {D : Set F} {z : F} (hz : z ∈ D) : j D z = z := by sorry
+
+theorem j_idem {D : Set F} (hD : MeetClosed D) (u : F) : j D (j D u) = j D u := by sorry
+
+theorem j_grade_refine {D E : Set F} (h : D ⊆ E) (u : F) : j E u ≤ j D u := by sorry
+
+theorem j_le_fixed_iff {D : Set F} {u z : F} (hz : z ∈ D) :
+    j D u ≤ z ↔ u ≤ z := by sorry
+
+theorem j_comp {D E : Set F} (hDE : E ⊆ D) (hE : MeetClosed E) (u : F) :
+    j E (j D u) = j E u := by sorry
+
+def Lower (D : Set F) (u v : F) : Prop := ∀ z ∈ D, v ≤ z → u ≤ z
+def Sep (u v : F) : Set F := {z | v ≤ z ∧ ¬ u ≤ z}
+theorem lower_iff_j {D : Set F} (hD : MeetClosed D) (u v : F) :
+    Lower D u v ↔ j D u ≤ j D v := by sorry
+
+theorem negative_separator (D : Set F) (u v : F) :
+    ¬ Lower D u v ↔ ∃ z ∈ D, z ∈ Sep u v := by sorry
+
+theorem literal_distinction {D : Set F} (hD : MeetClosed D) (u v : F) :
+    j D u ≠ j D v ↔ ∃ z ∈ D, z ∈ Sep u v ∪ Sep v u := by sorry
+
+variable (act res : Q → F → F)
+def Scaled (q : Q) (u v : F) : Set F :=
+  {z | ∀ a : Q, act a v ≤ z → act a (act q u) ≤ z}
+theorem scaled_meet_closed (q : Q) (u v : F) : MeetClosed (Scaled act q u v) := by sorry
+
+theorem scaled_res_closed
+    (hAdj : ∀ a : Q, GaloisConnection (act a) (res a))
+    (hAssoc : ∀ a b : Q, ∀ z : F, act a (act b z) = act (a*b) z)
+    (q : Q) (u v : F) : ResClosed res (Scaled act q u v) := by sorry
+
+theorem scaled_closed
+    (hAdj : ∀ a : Q, GaloisConnection (act a) (res a))
+    (hAssoc : ∀ a b : Q, ∀ z : F, act a (act b z) = act (a*b) z)
+    (q : Q) (u v : F) : Closed res (Scaled act q u v) := by sorry
+
+theorem scaled_iff_lower {D : Set F} (hD : ResClosed res D)
+    (hAdj : ∀ a : Q, GaloisConnection (act a) (res a))
+    (hUnit : ∀ z : F, act 1 z = z) (q : Q) (u v : F) :
+    D ⊆ Scaled act q u v ↔ Lower D (act q u) v := by sorry
+
+theorem j_action_exact (hAdj : ∀ a : Q, GaloisConnection (act a) (res a))
+    {D : Set F} (hD : Closed res D) (q : Q) (u : F) :
+    j D (act q (j D u)) = j D (act q u) := by sorry
+
+def Cl (X : Set F) : Set F := {z | ∀ D : Set F, Closed res D → X ⊆ D → z ∈ D}
+theorem cl_extensive (X : Set F) : X ⊆ Cl res X := by sorry
+
+theorem cl_least {X D : Set F} (hD : Closed res D) (hXD : X ⊆ D) :
+    Cl res X ⊆ D := by sorry
+
+theorem cl_closed (X : Set F) : Closed res (Cl res X) := by sorry
+
+theorem cl_mono {X Y : Set F} (h : X ⊆ Y) : Cl res X ⊆ Cl res Y := by sorry
+
+theorem cl_idem (X : Set F) : Cl res (Cl res X) = Cl res X := by sorry
+
+theorem closed_iInter {I : Type w} (D : I → Set F) (h : ∀ i, Closed res (D i)) :
+    Closed res (⋂ i, D i) := by sorry
+
+end Closure
+
+section Inverse
+variable {F : Type u} [CompleteLattice F]
+variable {Q : Type v} [Monoid Q]
+variable (res : Q → F → F)
+variable {I : Type w} {J : Type x}
+def Hits (K : J → Set F) (D : Set F) : Prop :=
+  ∀ j, ∃ z ∈ D, z ∈ K j
+def Admissible (D0 Dplus : Set F) (K : J → Set F) (D : Set F) : Prop :=
+  Closed res D ∧ D0 ⊆ D ∧ D ⊆ Dplus ∧ Hits K D
+theorem hits_mono {K : J → Set F} {D E : Set F} (h : D ⊆ E) :
+    Hits K D → Hits K E := by sorry
+
+theorem exact_feasibility {D0 Dplus : Set F} {K : J → Set F}
+    (hplus : Closed res Dplus) :
+    (∃ D, Admissible res D0 Dplus K D) ↔
+    D0 ⊆ Dplus ∧ Hits K Dplus := by sorry
+
+theorem finest_admissible {D0 Dplus : Set F} {K : J → Set F}
+    (hplus : Closed res Dplus) (h : ∃ D, Admissible res D0 Dplus K D) :
+    Admissible res D0 Dplus K Dplus ∧
+      ∀ D, Admissible res D0 Dplus K D → D ⊆ Dplus := by sorry
+
+theorem force_positive {D0 Dplus S : Set F} {K : J → Set F}
+    (hplus : Admissible res D0 Dplus K Dplus) :
+    (∀ D, Admissible res D0 Dplus K D → D ⊆ S) ↔ Dplus ⊆ S := by sorry
+
+theorem possible_positive {D0 Dplus S : Set F} {K : J → Set F}
+    (hp : Closed res Dplus) (hs : Closed res S) :
+    (∃ D, Admissible res D0 Dplus K D ∧ D ⊆ S) ↔
+      D0 ⊆ Dplus ∩ S ∧ Hits K (Dplus ∩ S) := by sorry
+
+theorem union_cl_admissible {D0 Dplus : Set F} {K : J → Set F}
+    (hplus : Closed res Dplus) (D : I → Set F) [Nonempty I]
+    (h : ∀ i, Admissible res D0 Dplus K (D i)) :
+    Admissible res D0 Dplus K (Cl res (⋃ i, D i)) := by sorry
+
+theorem union_cl_comparison {S : Set F} (hS : Closed res S) (D : I → Set F) :
+    Cl res (⋃ i, D i) ⊆ S ↔ ∀ i, D i ⊆ S := by sorry
+
+theorem least_iff_intersection {D0 Dplus : Set F} {K : J → Set F} :
+    (∃ E, Admissible res D0 Dplus K E ∧
+       ∀ D, Admissible res D0 Dplus K D → E ⊆ D) ↔
+    Admissible res D0 Dplus K (⋂ D : {D // Admissible res D0 Dplus K D}, D.val) := by sorry
+
+theorem chosen_separators_branch {D0 Dplus : Set F} {K : J → Set F}
+    (hplus : Closed res Dplus) (h0 : D0 ⊆ Dplus)
+    (s : J → F) (hs : ∀ i, s i ∈ Dplus ∧ s i ∈ K i) :
+    Admissible res D0 Dplus K (Cl res (D0 ∪ Set.range s)) := by sorry
+
+theorem every_model_has_branch {D0 Dplus : Set F} {K : J → Set F} {D : Set F}
+    (hD : Admissible res D0 Dplus K D) :
+    ∃ s : J → F, (∀ i, s i ∈ Dplus ∧ s i ∈ K i) ∧
+      Cl res (D0 ∪ Set.range s) ⊆ D := by sorry
+
+structure Horn (F : Type u) where
+  premise : Set (Set F)
+  conclusion : Set F
+def Satisfies (r : Horn F) (D : Set F) : Prop :=
+  (∀ S ∈ r.premise, D ⊆ S) → D ⊆ r.conclusion
+theorem horn_propagate {D E : Set F} {r : Horn F} (hDE : D ⊆ E)
+    (hD : Satisfies r D) (hE : ∀ S ∈ r.premise, E ⊆ S) :
+    D ⊆ r.conclusion := by sorry
+
+theorem horn_union_cl {r : Horn F} (hC : Closed res r.conclusion)
+    (D : I → Set F) (h : ∀ i, Satisfies r (D i)) :
+    Satisfies r (Cl res (⋃ i, D i)) := by sorry
+
+theorem horn_branch {r : Horn F} {D : Set F} :
+    Satisfies r D ↔
+      D ⊆ r.conclusion ∨ ∃ S ∈ r.premise, ∃ z ∈ D, z ∉ S := by sorry
+
+theorem greatest_horn {Dplus : Set F} (hp : Closed res Dplus)
+    (R : Set (Horn F)) (hr : ∀ r ∈ R, Closed res r.conclusion) :
+    ∃ G : Set F, Closed res G ∧ G ⊆ Dplus ∧ (∀ r ∈ R, Satisfies r G) ∧
+      ∀ D : Set F, Closed res D → D ⊆ Dplus →
+        (∀ r ∈ R, Satisfies r D) → D ⊆ G := by sorry
+
+end Inverse
+
+section Profiles
+variable {P : Type u} {T : Type v} {X : Type w}
+variable (R : P → T → Prop)
+def up (A : Set P) : Set T := {t | ∀ p ∈ A, R p t}
+def down (B : Set T) : Set P := {p | ∀ t ∈ B, R p t}
+theorem polarity (A : Set P) (B : Set T) :
+    A ⊆ down R B ↔ B ⊆ up R A := by sorry
+
+theorem up_anti : Antitone (up R) := by sorry
+
+theorem down_anti : Antitone (down R) := by sorry
+
+theorem polarity_extensive (A : Set P) : A ⊆ down R (up R A) := by sorry
+
+theorem polar_stable_down (B : Set T) :
+    down R (up R (down R B)) = down R B := by sorry
+
+theorem polar_interval (A c : Set P) (B : Set T) (hc : down R (up R c) = c) :
+    (A ⊆ c ∧ B ⊆ up R c) ↔
+      (down R (up R A) ⊆ c ∧ c ⊆ down R B) := by sorry
+
+theorem latent_upper_nonempty (A : Set P) (B : Set T) (h : A ⊆ down R B) :
+    down R (up R A) ⊆ down R B := by sorry
+
+variable (A : X → Set P) (B : X → Set T)
+def U (x y : X) : Prop := A x ⊆ A y ∧ B y ⊆ B x
+theorem U_refl (x : X) : U A B x x := by sorry
+
+theorem U_trans {x y z : X} (hxy : U A B x y) (hyz : U A B y z) : U A B x z := by sorry
+
+theorem profile_mutual (x y : X) :
+    U A B x y ∧ U A B y x ↔ A x = A y ∧ B x = B y := by sorry
+
+theorem U_separated_iff :
+    (∀ x y, U A B x y → U A B y x → x = y) ↔
+      Function.Injective (fun x => (A x,B x)) := by sorry
+
+def oneEdge (a b : X) (x y : X) : Prop := x = y ∨ (x = a ∧ y = b)
+theorem oneEdge_trans (a b : X) {x y z : X}
+    (hxy : oneEdge a b x y) (hyz : oneEdge a b y z) : oneEdge a b x z := by sorry
+
+theorem oneEdge_anti (a b : X) {x y : X}
+    (hxy : oneEdge a b x y) (hyx : oneEdge a b y x) : x = y := by sorry
+
+theorem oneEdge_under (a b : X) (hab : U A B a b) (x y : X)
+    (h : oneEdge a b x y) : U A B x y := by sorry
+
+theorem no_greatest_if_equal_profiles {a b : X} (hne : a ≠ b)
+    (ha : A a = A b) (hb : B a = B b)
+    (H : X → X → Prop)
+    (hanti : ∀ x y, H x y → H y x → x = y)
+    (hgreat : ∀ G : X → X → Prop,
+       (∀ x, G x x) →
+       (∀ x y z, G x y → G y z → G x z) →
+       (∀ x y, G x y → G y x → x = y) →
+       (∀ x y, G x y → U A B x y) → ∀ x y, G x y → H x y) : False := by sorry
+
+end Profiles
+
+section Fibers
+variable {M : Type u} {A : Type v} {B : Type w}
+variable [PartialOrder M] [PartialOrder A] [PartialOrder B]
+variable (left : M → A) (right : M → B)
+variable (hl : Monotone left) (hr : Antitone right)
+include hl hr in
+theorem fiber_convex {x y z : M} (hxy : x ≤ y) (hyz : y ≤ z)
+    (ha : left x = left z) (hb : right x = right z) :
+    left y = left x ∧ right y = right x := by sorry
+
+include hl hr in
+theorem saturated_fiber_interval (l u : M) (a : A) (b : B)
+    (hlu : l ≤ u) (hla : left l = a) (hua : left u = a)
+    (hlb : right l = b) (hub : right u = b)
+    (hbound : ∀ x, left x = a → right x = b → l ≤ x ∧ x ≤ u) :
+    ∀ x, (left x = a ∧ right x = b) ↔ (l ≤ x ∧ x ≤ u) := by sorry
+
+theorem singleton_interval_iff {l u : M} (hlu : l ≤ u) :
+    (∀ x y : M, l ≤ x → x ≤ u → l ≤ y → y ≤ u → x = y) ↔ l = u := by sorry
+
+end Fibers
+
+section Word
+variable {W : Type u} {Q : Type v} [CompleteLattice Q]
+variable (eqfine eqcoarse : W → W → Prop) (weight : W → Q)
+def envelope (eq : W → W → Prop) (w : W) : Q :=
+  sSup {q | ∃ w', eq w w' ∧ q = weight w'}
+theorem raw_below_envelope (p p' : W) (h : eqfine p p') :
+    weight p' ≤ envelope weight eqfine p := by sorry
+
+theorem envelope_mono (h : ∀ p p', eqfine p p' → eqcoarse p p') (p : W) :
+    envelope weight eqfine p ≤ envelope weight eqcoarse p := by sorry
+
+theorem envelope_upper_iff (p : W) (r : Q) :
+    envelope weight eqfine p ≤ r ↔ ∀ p', eqfine p p' → weight p' ≤ r := by sorry
+
+theorem protected_word_refines (h : ∀ p p', eqfine p p' → eqcoarse p p')
+    {p p' : W} (hdiff : ¬ eqcoarse p p') : ¬ eqfine p p' := by sorry
+
+theorem protected_bound_refines (h : ∀ p p', eqfine p p' → eqcoarse p p')
+    (p : W) (r : Q) (hb : envelope weight eqcoarse p ≤ r) :
+    envelope weight eqfine p ≤ r := by sorry
+
+end Word
+end InverseStatic
