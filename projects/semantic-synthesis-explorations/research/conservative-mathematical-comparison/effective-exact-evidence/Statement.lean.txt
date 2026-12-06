@@ -1,0 +1,369 @@
+import Mathlib
+
+open Set Filter Topology BigOperators
+namespace ExactOptimizerEvidence
+
+section FiniteEvidence
+variable {X I : Type*} [TopologicalSpace X] [CompactSpace X]
+
+def Remaining (U : I → Set X) : Set X := (⋃ i, U i)ᶜ
+
+def FiniteExclusion (U : I → Set X) (B : Set X) : Prop :=
+  ∃ T : Finset I, B ⊆ ⋃ i ∈ T, U i
+
+theorem finite_exclusion_exact (U : I → Set X)
+    (ho : ∀ i, IsOpen (U i)) (hc : ∀ i, IsClosed (U i))
+    (B : Set X) :
+    FiniteExclusion U B ↔ Disjoint (closure B) (Remaining U) := by sorry
+
+theorem finite_exclusion_closed (U : I → Set X)
+    (ho : ∀ i, IsOpen (U i)) (hc : ∀ i, IsClosed (U i))
+    (B : Set X) (hB : IsClosed B) :
+    FiniteExclusion U B ↔ Disjoint B (Remaining U) := by sorry
+
+theorem no_finite_exclusion_of_boundary (U : I → Set X)
+    (ho : ∀ i, IsOpen (U i)) (hc : ∀ i, IsClosed (U i))
+    (B : Set X) (x : X) (hx : x ∈ closure B) (hk : x ∈ Remaining U) :
+    ¬ FiniteExclusion U B := by sorry
+
+theorem strict_lower_finite_exclusion (U : I → Set X)
+    (ho : ∀ i, IsOpen (U i)) (hc : ∀ i, IsClosed (U i))
+    (f : X → ℝ) (hf : Continuous f) (r : ℝ)
+    (h : ∀ x ∈ Remaining U, r < f x) :
+    FiniteExclusion U {x | f x < r} := by sorry
+
+theorem exact_lower_if_no_boundary (U : I → Set X)
+    (ho : ∀ i, IsOpen (U i)) (hc : ∀ i, IsClosed (U i))
+    (f : X → ℝ) (r : ℝ) :
+    FiniteExclusion U {x | f x < r} ↔
+      ∀ x ∈ Remaining U, x ∉ closure {x | f x < r} := by sorry
+
+theorem finite_exclusion_implies_lower (U : I → Set X)
+    (f : X → ℝ) (r : ℝ) (h : FiniteExclusion U {x | f x < r}) :
+    ∀ x ∈ Remaining U, r ≤ f x := by sorry
+
+theorem finite_clause_consequence (C : I → Set X) (hC : ∀ i, IsClopen (C i))
+    (Q : Set X) (hQ : IsClopen Q) (h : (⋂ i, C i) ⊆ Q) :
+    ∃ T : Finset I, (⋂ i ∈ T, C i) ⊆ Q := by sorry
+
+end FiniteEvidence
+
+section Reflect
+variable {X Y : Type*}
+
+def AllTrue (S : Set X) (Q : Set X) : Prop := S ⊆ Q
+
+theorem actual_reduct_sound (A : Set X) (B : Set Y) (r : Y → X)
+    (hr : r '' B ⊆ A) (Q : Set X) (hQ : AllTrue A Q) :
+    AllTrue B (r ⁻¹' Q) := by sorry
+
+theorem actual_reduct_reflect_surjective (A : Set X) (B : Set Y) (r : Y → X)
+    (hr : r '' B = A) (Q : Set X) (hQ : AllTrue B (r ⁻¹' Q)) :
+    AllTrue A Q := by sorry
+
+theorem finite_grade_reflection_counterexample (A : Set X) (B : Set Y) (r : Y → X)
+    (Q : Set X) (x : X) (hx : x ∈ A) (hnot : x ∉ Q)
+    (hQ : r '' B ⊆ Q) :
+    AllTrue B (r ⁻¹' Q) ∧ ¬ AllTrue A Q := by sorry
+
+theorem compact_open_coverage_iff [TopologicalSpace X] [T2Space X]
+    [TopologicalSpace Y] (A : Set X) (B : Set Y) (r : Y → X)
+    (hB : IsCompact B) (hr : Continuous r) (hle : r '' B ⊆ A) :
+    r '' B = A ↔
+      ∀ O : Set X, IsOpen O → (O ∩ A).Nonempty → (O ∩ r '' B).Nonempty := by sorry
+
+end Reflect
+
+section Minima
+variable {X Y : Type*}
+
+def IsOpt (S : Set X) (f : X → ℝ) (x : X) : Prop :=
+  x ∈ S ∧ ∀ y ∈ S, f x ≤ f y
+
+def OptSet (S : Set X) (f : X → ℝ) : Set X := {x | IsOpt S f x}
+
+theorem compact_attains [TopologicalSpace X] (S : Set X) (f : X → ℝ)
+    (hS : IsCompact S) (hne : S.Nonempty) (hf : Continuous f) :
+    (OptSet S f).Nonempty := by sorry
+
+theorem optimizer_same_value (S : Set X) (f : X → ℝ)
+    (x y : X) (hx : IsOpt S f x) (hy : IsOpt S f y) :
+    f x = f y := by sorry
+
+theorem lifted_optimizer (A : Set X) (B : Set Y) (r : Y → X)
+    (f : X → ℝ) (g : Y → ℝ) (hr : r '' B ⊆ A)
+    (hcost : ∀ y∈B, g y = f (r y)) (y : Y)
+    (hy : y∈B) (hopt : IsOpt A f (r y)) :
+    IsOpt B g y := by sorry
+
+theorem optimum_value_mono (A : Set X) (B : Set Y) (r : Y → X)
+    (f : X → ℝ) (g : Y → ℝ) (hr : r '' B ⊆ A)
+    (hcost : ∀ y∈B, g y = f (r y)) (x : X) (y : Y)
+    (hx : IsOpt A f x) (hy : IsOpt B g y) :
+    f x ≤ g y := by sorry
+
+theorem equal_values_opt_coverage (A : Set X) (B : Set Y) (r : Y → X)
+    (f : X → ℝ) (g : Y → ℝ) (hr : r '' B ⊆ A)
+    (hcost : ∀ y∈B, g y = f (r y)) (x : X) (y : Y)
+    (hx : IsOpt A f x) (hy : IsOpt B g y) :
+    f x = g y ↔ ∃ z∈B, IsOpt A f (r z) := by sorry
+
+theorem exact_opt_image_when_value_equal (A : Set X) (B : Set Y) (r : Y → X)
+    (f : X → ℝ) (g : Y → ℝ) (hr : r '' B ⊆ A)
+    (hcost : ∀ y∈B, g y = f (r y)) (x : X) (y : Y)
+    (hx : IsOpt A f x) (hy : IsOpt B g y) (hval : f x = g y) :
+    r '' OptSet B g = OptSet A f ∩ r '' B := by sorry
+
+theorem optset_closed [TopologicalSpace X] (S : Set X) (f : X → ℝ)
+    (hS : IsClosed S) (hf : Continuous f) (x : X) (hx : IsOpt S f x) :
+    IsClosed (OptSet S f) := by sorry
+
+noncomputable def BinaryCost (D : Set X) (x : X) : ℝ := by
+  classical
+  exact if x ∈ D then 0 else 1
+
+theorem binary_prefix_min_zero_iff (S D : Set X) :
+    (∃ x, IsOpt S (BinaryCost D) x ∧ BinaryCost D x = 0) ↔ (S∩D).Nonempty := by sorry
+
+end Minima
+
+section Slices
+variable {A X : Type*} [PartialOrder A]
+
+def SliceDomain (a : A) (R : A → X → Prop) : Set (A×X) :=
+  {v | a ≤ v.1 ∧ R v.1 v.2}
+
+theorem minimal_slice_exact (a : A) (R : A → X → Prop) (f : A → ℝ)
+    (hf : StrictMono f) (h : ∃ x, R a x) :
+    OptSet (SliceDomain a R) (fun v => f v.1) =
+      {v | v.1 = a ∧ R a v.2} := by sorry
+
+end Slices
+
+section Residual
+variable {A : Type*} {W : Type*}
+
+def ResidualEq (T : Set (List A)) (w : List A → A → W)
+    (u v : List A) : Prop :=
+  (∀ z, u++z∈T ↔ v++z∈T) ∧
+  (∀ z a, (u++z)++[a]∈T → w (u++z) a = w (v++z) a)
+
+theorem residual_refl (T : Set (List A)) (w : List A → A → W) (u : List A) :
+    ResidualEq T w u u := by sorry
+
+theorem residual_symm (T : Set (List A)) (w : List A → A → W) {u v : List A}
+    (h : ResidualEq T w u v) : ResidualEq T w v u := by sorry
+
+theorem residual_trans (T : Set (List A)) (w : List A → A → W) {u v z : List A}
+    (h : ResidualEq T w u v) (h' : ResidualEq T w v z) :
+    ResidualEq T w u z := by sorry
+
+theorem residual_current_membership (T : Set (List A)) (w : List A → A → W)
+    {u v : List A} (h : ResidualEq T w u v) : u∈T ↔ v∈T := by sorry
+
+theorem residual_next_membership (T : Set (List A)) (w : List A → A → W)
+    {u v : List A} (h : ResidualEq T w u v) (a : A) :
+    u++[a]∈T ↔ v++[a]∈T := by sorry
+
+theorem residual_weight (T : Set (List A)) (w : List A → A → W)
+    {u v : List A} (h : ResidualEq T w u v) (a : A) (ha : u++[a]∈T) :
+    w u a = w v a := by sorry
+
+theorem residual_right_congruence (T : Set (List A)) (w : List A → A → W)
+    {u v : List A} (h : ResidualEq T w u v) (l : List A) :
+    ResidualEq T w (u++l) (v++l) := by sorry
+
+def ResidualSetoid (T : Set (List A)) (w : List A → A → W) : Setoid (List A) where
+  r := ResidualEq T w
+  iseqv := ⟨residual_refl T w,residual_symm T w,residual_trans T w⟩
+
+def ResidualStep (T : Set (List A)) (w : List A → A → W) (a : A) :
+    Quotient (ResidualSetoid T w) → Quotient (ResidualSetoid T w) :=
+  Quotient.lift (fun u => Quotient.mk _ (u++[a]))
+    (fun u v h => Quotient.sound (residual_right_congruence T w h [a]))
+
+theorem residual_step_exact (T : Set (List A)) (w : List A → A → W)
+    (u : List A) (a : A) :
+    ResidualStep T w a (Quotient.mk _ u) = Quotient.mk _ (u++[a]) := by sorry
+
+end Residual
+
+section Discount
+
+def Discount (g : ℕ → ℝ) (n : ℕ) : ℝ :=
+  ∏ i ∈ Finset.range n, g i
+
+def Slack (g c v : ℕ → ℝ) (n : ℕ) : ℝ :=
+  c n + g n * v (n+1) - v n
+
+theorem discount_zero (g : ℕ → ℝ) : Discount g 0 = 1 := by sorry
+
+theorem discount_succ (g : ℕ → ℝ) (n : ℕ) :
+    Discount g (n+1) = Discount g n * g n := by sorry
+
+theorem discount_nonnegative (g : ℕ → ℝ) (hg : ∀ i, 0 ≤ g i) (n : ℕ) :
+    0 ≤ Discount g n := by sorry
+
+theorem discount_positive (g : ℕ → ℝ) (hg : ∀ i, 0 < g i) (n : ℕ) :
+    0 < Discount g n := by sorry
+
+theorem discount_le_pow (g : ℕ → ℝ) (d : ℝ)
+    (hg : ∀ i, 0 ≤ g i ∧ g i ≤ d) (n : ℕ) :
+    Discount g n ≤ d^n := by sorry
+
+theorem bounded_tail_zero (g v : ℕ → ℝ) (d M : ℝ) (hd : d < 1)
+    (hg : ∀ i, 0 ≤ g i ∧ g i ≤ d) (hM : 0 ≤ M) (hv : ∀ i, |v i| ≤ M) :
+    Tendsto (fun n => Discount g n * v n) atTop (nhds 0) := by sorry
+
+theorem bounded_discount_summable (g c : ℕ → ℝ) (d M : ℝ) (hd : d < 1)
+    (hg : ∀ i, 0 ≤ g i ∧ g i ≤ d) (hM : 0 ≤ M) (hc : ∀ i, |c i| ≤ M) :
+    Summable fun n => Discount g n * c n := by sorry
+
+theorem finite_discount_telescoping (g c v : ℕ → ℝ) (n : ℕ) :
+    (∑ i ∈ Finset.range n, Discount g i * c i) =
+      v 0 - Discount g n * v n +
+        ∑ i ∈ Finset.range n, Discount g i * Slack g c v i := by sorry
+
+theorem finite_prefix_lower (g c v : ℕ → ℝ) (n : ℕ)
+    (hg : ∀ i, 0 ≤ g i) (hs : ∀ i, 0 ≤ Slack g c v i) :
+    v 0 - Discount g n * v n ≤ ∑ i ∈ Finset.range n, Discount g i * c i := by sorry
+
+theorem finite_prefix_strict_slack (g c v : ℕ → ℝ) (n j : ℕ) (hj : j<n)
+    (hg : ∀ i, 0 ≤ g i) (hs : ∀ i, 0 ≤ Slack g c v i) :
+    v 0 - Discount g n * v n + Discount g j * Slack g c v j
+      ≤ ∑ i ∈ Finset.range n, Discount g i * c i := by sorry
+
+theorem infinite_discount_identity (g c v : ℕ → ℝ) (C S : ℝ)
+    (hc : HasSum (fun i => Discount g i * c i) C)
+    (hs : HasSum (fun i => Discount g i * Slack g c v i) S)
+    (ht : Tendsto (fun i => Discount g i * v i) atTop (nhds 0)) :
+    C = v 0 + S := by sorry
+
+theorem slack_summable_of_bound (g c v : ℕ → ℝ) (d M V : ℝ)
+    (hd : d<1) (hg : ∀ i, 0≤g i ∧ g i≤d)
+    (hM : 0≤M) (hV : 0≤V) (hc : ∀ i, |c i|≤M) (hv : ∀ i, |v i|≤V) :
+    Summable fun n => Discount g n * Slack g c v n := by sorry
+
+theorem infinite_potential_lower (g c v : ℕ → ℝ) (d M V : ℝ)
+    (hd : d<1) (hg : ∀ i, 0≤g i ∧ g i≤d)
+    (hM : 0≤M) (hV : 0≤V) (hc : ∀ i, |c i|≤M) (hv : ∀ i, |v i|≤V)
+    (hs : ∀ i, 0≤Slack g c v i) :
+    v 0 ≤ ∑' i, Discount g i * c i := by sorry
+
+theorem exact_optimum_iff_all_tight (g c v : ℕ → ℝ) (d M V : ℝ)
+    (hd : d<1) (hg : ∀ i, 0<g i ∧ g i≤d)
+    (hM : 0≤M) (hV : 0≤V) (hc : ∀ i, |c i|≤M) (hv : ∀ i, |v i|≤V)
+    (hs : ∀ i, 0≤Slack g c v i) :
+    (∑' i, Discount g i * c i) = v 0 ↔ ∀ i, Slack g c v i = 0 := by sorry
+
+theorem tight_cycle_formula (g c v : ℕ → ℝ) (n : ℕ) (hn : 0<n)
+    (hloop : v n = v 0) (hs : ∀ j<n, Slack g c v j=0)
+    (hd : Discount g n < 1) :
+    v 0 = (∑ i ∈ Finset.range n, Discount g i * c i) / (1-Discount g n) := by sorry
+
+end Discount
+
+
+section FiniteWitnessCode
+variable {X : Type*}
+
+def SentinelFeasible (R : X → Prop) (x₀ : X) : Set (Bool × X) :=
+  {p | (p.1 = true ∧ p.2 = x₀) ∨ (p.1 = false ∧ R p.2)}
+
+def SentinelCost (p : Bool × X) : ℝ := if p.1 then 1 else 0
+
+theorem sentinel_feasible (R : X → Prop) (x₀ : X) :
+    (true,x₀) ∈ SentinelFeasible R x₀ := by sorry
+
+theorem sentinel_optimal_iff (R : X → Prop) (x₀ : X) :
+    (true,x₀) ∈ OptSet (SentinelFeasible R x₀) SentinelCost ↔ ¬ ∃ x,R x := by sorry
+
+theorem sentinel_zero_optimal (R : X → Prop) (x₀ x : X) (hx : R x) :
+    (false,x) ∈ OptSet (SentinelFeasible R x₀) SentinelCost := by sorry
+
+theorem sentinel_attains (R : X → Prop) (x₀ : X) :
+    (OptSet (SentinelFeasible R x₀) SentinelCost).Nonempty := by sorry
+
+end FiniteWitnessCode
+
+section GraphEvidence
+variable {S E : Type*}
+
+def Path (src dst : E → S) (s : S) (a : ℕ → E) : Prop :=
+  src (a 0) = s ∧ ∀ i, dst (a i) = src (a (i+1))
+
+def Potential (src dst : E → S) (g c : E → ℝ) (v : S → ℝ) : Prop :=
+  ∀ e, v (src e) ≤ c e + g e * v (dst e)
+
+def Tight (src dst : E → S) (g c : E → ℝ) (v : S → ℝ) (e : E) : Prop :=
+  v (src e) = c e + g e * v (dst e)
+
+noncomputable def PathCost (g c : E → ℝ) (a : ℕ → E) : ℝ :=
+  ∑' i, Discount (fun j => g (a j)) i * c (a i)
+
+theorem actual_path_slack_nonnegative (src dst : E → S) (g c : E → ℝ) (v : S → ℝ)
+    (s : S) (a : ℕ → E) (ha : Path src dst s a)
+    (hp : Potential src dst g c v) (i : ℕ) :
+    0 ≤ Slack (fun j => g (a j)) (fun j => c (a j)) (fun j => v (src (a j))) i := by sorry
+
+theorem actual_path_slack_zero_iff (src dst : E → S) (g c : E → ℝ) (v : S → ℝ)
+    (s : S) (a : ℕ → E) (ha : Path src dst s a) (i : ℕ) :
+    Slack (fun j => g (a j)) (fun j => c (a j)) (fun j => v (src (a j))) i = 0 ↔
+      Tight src dst g c v (a i) := by sorry
+
+theorem actual_path_lower (src dst : E → S) (g c : E → ℝ) (v : S → ℝ)
+    (s : S) (a : ℕ → E) (ha : Path src dst s a) (hp : Potential src dst g c v)
+    (d M V : ℝ) (hd : d<1) (hM : 0≤M) (hV : 0≤V)
+    (hg : ∀ e, 0≤g e ∧ g e≤d) (hc : ∀ e, |c e|≤M) (hv : ∀ t, |v t|≤V) :
+    v s ≤ PathCost g c a := by sorry
+
+theorem graph_exact_path_iff_tight (src dst : E → S) (g c : E → ℝ) (v : S → ℝ)
+    (s : S) (a : ℕ → E) (ha : Path src dst s a) (hp : Potential src dst g c v)
+    (d M V : ℝ) (hd : d<1) (hM : 0≤M) (hV : 0≤V)
+    (hg : ∀ e, 0<g e ∧ g e≤d) (hc : ∀ e, |c e|≤M) (hv : ∀ t, |v t|≤V) :
+    PathCost g c a = v s ↔ ∀ i,Tight src dst g c v (a i) := by sorry
+
+def SelectorPath (dst : E → S) (chooseEdge : S → E) (s : S) (n : ℕ) : E :=
+  chooseEdge ((dst ∘ chooseEdge)^[n] s)
+
+theorem selector_path_actual (src dst : E → S) (chooseEdge : S → E)
+    (hc : ∀ s,src (chooseEdge s)=s) (s : S) :
+    Path src dst s (SelectorPath dst chooseEdge s) := by sorry
+
+theorem selector_path_tight (src dst : E → S) (g c : E → ℝ) (v : S → ℝ)
+    (chooseEdge : S → E) (ht : ∀ s,Tight src dst g c v (chooseEdge s))
+    (s : S) (i : ℕ) : Tight src dst g c v (SelectorPath dst chooseEdge s i) := by sorry
+
+theorem finite_orbit_repeats [Fintype S] (f : S → S) (s : S) :
+    ∃ i j : ℕ, i<j ∧ j≤Fintype.card S ∧ f^[i] s = f^[j] s := by sorry
+
+theorem orbit_repeat_persists (f : S → S) (s : S) (i j : ℕ)
+    (h : f^[i] s = f^[j] s) (k : ℕ) :
+    f^[k+i] s = f^[k+j] s := by sorry
+
+theorem finite_selector_periodic [Fintype S] (dst : E → S) (chooseEdge : S → E)
+    (s : S) : ∃ i j : ℕ, i<j ∧ j≤Fintype.card S ∧
+      ∀ k,SelectorPath dst chooseEdge s (k+i)=SelectorPath dst chooseEdge s (k+j) := by sorry
+
+theorem graph_certificate_reconstructs (src dst : E → S) (g c : E → ℝ) (v : S → ℝ)
+    (hp : Potential src dst g c v) (chooseEdge : S → E)
+    (hsrc : ∀ s,src (chooseEdge s)=s)
+    (ht : ∀ s,Tight src dst g c v (chooseEdge s))
+    (d M V : ℝ) (hd : d<1) (hM : 0≤M) (hV : 0≤V)
+    (hg : ∀ e,0<g e ∧ g e≤d) (hc : ∀ e,|c e|≤M) (hv : ∀ s,|v s|≤V)
+    (s : S) :
+    SelectorPath dst chooseEdge s ∈ OptSet {a | Path src dst s a} (PathCost g c) := by sorry
+
+theorem graph_certificate_all_optimizers (src dst : E → S) (g c : E → ℝ) (v : S → ℝ)
+    (hp : Potential src dst g c v) (chooseEdge : S → E)
+    (hsrc : ∀ s,src (chooseEdge s)=s)
+    (ht : ∀ s,Tight src dst g c v (chooseEdge s))
+    (d M V : ℝ) (hd : d<1) (hM : 0≤M) (hV : 0≤V)
+    (hg : ∀ e,0<g e ∧ g e≤d) (hc : ∀ e,|c e|≤M) (hv : ∀ s,|v s|≤V)
+    (s : S) :
+    OptSet {a | Path src dst s a} (PathCost g c) =
+      {a | Path src dst s a ∧ ∀ i,Tight src dst g c v (a i)} := by sorry
+
+end GraphEvidence
+
+end ExactOptimizerEvidence

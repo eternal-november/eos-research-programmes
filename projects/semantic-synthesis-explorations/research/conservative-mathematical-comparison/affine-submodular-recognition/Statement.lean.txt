@@ -1,0 +1,402 @@
+import Mathlib
+
+namespace AffineSubmodularRecognition
+open Classical
+open scoped BigOperators
+noncomputable section
+
+section Projection
+variable {K U H W : Type*} [Field K] [AddCommGroup U] [Module K U]
+  [AddCommGroup H] [Module K H] [AddCommGroup W] [Module K W]
+
+def projected (A : U→ₗ[K] W) (B : H→ₗ[K] W) :
+    U→ₗ[K] (W ⧸ LinearMap.range B) :=
+  (LinearMap.range B).mkQ.comp A
+
+theorem projection_apply (A : U→ₗ[K] W) (B : H→ₗ[K] W) (u : U) :
+    projected A B u=(LinearMap.range B).mkQ (A u) := by sorry
+
+theorem projection_exact (A : U→ₗ[K] W) (B : H→ₗ[K] W) (b : W) (u : U) :
+    projected A B u=(LinearMap.range B).mkQ b ↔ ∃h:H,A u+B h=b := by sorry
+
+theorem projection_kernel (A : U→ₗ[K] W) (B : H→ₗ[K] W) :
+    LinearMap.ker (projected A B)=Submodule.comap A (LinearMap.range B) := by sorry
+
+theorem quotient_kills_hidden (B : H→ₗ[K] W) (h : H) :
+    (LinearMap.range B).mkQ (B h)=0 := by sorry
+
+theorem projection_same_boundary (A : U→ₗ[K] W) (B : H→ₗ[K] W) (u v : U) :
+    projected A B u=projected A B v ↔ ∃h:H,A u+B h=A v := by sorry
+
+theorem range_mkQ_sup (A : U→ₗ[K] W) (B : H→ₗ[K] W) :
+    ((LinearMap.range B).mkQ.domRestrict (LinearMap.range A⊔LinearMap.range B)).range=
+      (projected A B).range := by sorry
+
+theorem projection_rank [FiniteDimensional K W] (A : U→ₗ[K] W) (B : H→ₗ[K] W) :
+    Module.finrank K (projected A B).range + Module.finrank K B.range =
+      Module.finrank K (A.coprod B).range := by sorry
+
+theorem same_fiber_same_kernel {Z Z' : Type*} [AddCommGroup Z] [Module K Z]
+    [AddCommGroup Z'] [Module K Z']
+    (P : U→ₗ[K] Z) (Q : U→ₗ[K] Z') (u0 : U)
+    (he : ∀ u,P u=P u0 ↔ Q u=Q u0) : P.ker=Q.ker := by sorry
+
+theorem rank_minimum_interface [FiniteDimensional K U]
+    {Z : Type*} [AddCommGroup Z] [Module K Z]
+    (P : U→ₗ[K] Z) (k : ℕ) (Q : U→ₗ[K] (Fin k→K)) (u0 : U)
+    (he : ∀u,P u=P u0 ↔ Q u=Q u0) :
+    Module.finrank K P.range≤k := by sorry
+
+def hiddenFiber (B : H→ₗ[K] W) (w : W) := {h:H // B h=w}
+
+def fiberEquiv (B : H→ₗ[K] W) (w : W) (h0 : H) (hh0 : B h0=w) :
+    B.ker ≃ hiddenFiber B w where
+  toFun k:=⟨h0+k.val,by simp [map_add,hh0,LinearMap.mem_ker.mp k.property]⟩
+  invFun h:=⟨h.val-h0,by rw [LinearMap.mem_ker,map_sub,h.property,hh0,sub_self]⟩
+  left_inv k:=by apply Subtype.ext; simp
+  right_inv h:=by apply Subtype.ext; simp
+
+theorem fiberEquiv_forward (B : H→ₗ[K] W) (w : W) (h0 : H)
+    (hh0 : B h0=w) (z : B.ker) : (fiberEquiv B w h0 hh0 z).val=h0+z.val := by sorry
+
+theorem fiberEquiv_backward (B : H→ₗ[K] W) (w : W) (h0 : H)
+    (hh0 : B h0=w) (z : hiddenFiber B w) :
+    ((fiberEquiv B w h0 hh0).symm z).val=z.val-h0 := by sorry
+
+def Active (A : U→ₗ[K] W) (B : H→ₗ[K] W) (b : W) :=
+    {u : U // projected A B u=(LinearMap.range B).mkQ b}
+def Original (A : U→ₗ[K] W) (B : H→ₗ[K] W) (b : W) :=
+    {x : U×H // A x.1+B x.2=b}
+
+def chooseLift (A : U→ₗ[K] W) (B : H→ₗ[K] W) (b : W)
+    (u : Active A B b) : H := Classical.choose ((projection_exact A B b u.val).1 u.property)
+
+theorem chooseLift_spec (A : U→ₗ[K] W) (B : H→ₗ[K] W) (b : W)
+    (u : Active A B b) : A u.val+B (chooseLift A B b u)=b := by sorry
+
+def fullEquiv (A : U→ₗ[K] W) (B : H→ₗ[K] W) (b : W) :
+    Active A B b × B.ker ≃ Original A B b where
+  toFun q:=⟨(q.1.val,chooseLift A B b q.1+q.2.val),by
+    rw [map_add,LinearMap.mem_ker.mp q.2.property,add_zero,chooseLift_spec]⟩
+  invFun x:=let u:Active A B b:=⟨x.val.1,(projection_exact A B b x.val.1).2 ⟨x.val.2,x.property⟩⟩
+    (u,⟨x.val.2-chooseLift A B b u,by
+       rw [LinearMap.mem_ker,map_sub]
+       have h1:=x.property
+       have h2:=chooseLift_spec A B b u
+       change A x.val.1+B (chooseLift A B b u)=b at h2
+       have h3 : B x.val.2=B (chooseLift A B b u):=add_left_cancel (h1.trans h2.symm)
+       rw [h3,sub_self]⟩)
+  left_inv q:=by
+    have he : (⟨q.1.val,(projection_exact A B b q.1.val).2
+           ⟨chooseLift A B b q.1+q.2.val, (by
+              rw [map_add,LinearMap.mem_ker.mp q.2.property,add_zero,chooseLift_spec])⟩⟩ : Active A B b)=q.1:=Subtype.ext rfl
+    apply Prod.ext
+    · exact he
+    · apply Subtype.ext
+      change chooseLift A B b q.1+q.2.val-chooseLift A B b _=q.2.val
+      rw [he]
+      abel
+  right_inv x:=by
+    apply Subtype.ext
+    apply Prod.ext
+    · rfl
+    · change chooseLift A B b _+(x.val.2-chooseLift A B b _)=x.val.2
+      abel
+
+theorem fullEquiv_active_id (A : U→ₗ[K] W) (B : H→ₗ[K] W) (b : W)
+    (q : Active A B b × B.ker) : (fullEquiv A B b q).val.1=q.1.val := by sorry
+
+theorem fullEquiv_cost (A : U→ₗ[K] W) (B : H→ₗ[K] W) (b : W)
+    {C : Type*} (f : U→C) (q : Active A B b × B.ker) :
+    f ((fullEquiv A B b q).val.1)=f q.1.val := by sorry
+
+theorem optimum_projection (A : U→ₗ[K] W) (B : H→ₗ[K] W) (b : W)
+    {C : Type*} [Preorder C] (f : U→C) (u : Active A B b) (h : B.ker) :
+    (∀ v:Active A B b, f u.val≤f v.val) ↔
+      (∀x:Original A B b,f (fullEquiv A B b (u,h)).val.1≤f x.val.1) := by sorry
+
+end Projection
+
+
+section Essential
+variable {I : Type*} [Fintype I] [DecidableEq I]
+variable {C : Type*} [AddCommGroup C]
+
+def mobEval (c : Finset I→C) (S : Finset I) : C := ∑ T∈S.powerset,c T
+
+theorem mob_insert (c : Finset I→C) {S : Finset I} {i : I} (hi : i∉S) :
+    mobEval c (insert i S)=mobEval c S+∑ T∈S.powerset,c (insert i T) := by sorry
+
+def Inert (f : Finset I→C) (i : I) : Prop := ∀S:Finset I,i∉S→f (insert i S)=f S
+
+theorem inert_zero_monomials (c : Finset I→C) (i : I)
+    (h : ∀T : Finset I,i∈T→c T=0) : Inert (mobEval c) i := by sorry
+
+theorem inert_insertion_coeff (c : Finset I→C) (i : I)
+    (h : Inert (mobEval c) i) (S : Finset I) (hi : i∉S) :
+    c (insert i S)=0 := by sorry
+
+theorem inert_coeff_iff (c : Finset I→C) (i : I) :
+    Inert (mobEval c) i ↔ ∀T:Finset I,i∈T→c T=0 := by sorry
+
+def ObjectiveSupport (c : Finset I→C) : Finset I :=
+    Finset.univ.filter (fun i=>∃T:Finset I, i∈T ∧ c T≠0)
+
+theorem support_exact (c : Finset I→C) (i : I) :
+    i∉ObjectiveSupport c ↔ Inert (mobEval c) i := by sorry
+
+theorem support_contains_nonzero (c : Finset I→C) (T : Finset I) (hc : c T≠0) :
+    T⊆ObjectiveSupport c := by sorry
+
+theorem objective_prune (c : Finset I→C) (S : Finset I) :
+    mobEval c S=mobEval c (S∩ObjectiveSupport c) := by sorry
+
+end Essential
+
+section BooleanCommon
+variable {I : Type*} [Fintype I] [DecidableEq I]
+
+def sameCoord (R : Set (Finset I)) (i j : I) := ∀ S∈R, (i∈S ↔ j∈S)
+
+theorem sameCoord_refl (R : Set (Finset I)) (i : I) : sameCoord R i i := by sorry
+
+theorem sameCoord_symm {R : Set (Finset I)} {i j : I} (h : sameCoord R i j) :
+    sameCoord R j i := by sorry
+
+theorem sameCoord_trans {R : Set (Finset I)} {i j k : I}
+    (h : sameCoord R i j) (h' : sameCoord R j k) :
+    sameCoord R i k := by sorry
+
+def finiteIntersection (F : Finset (Finset I)) : Finset I :=
+  Finset.univ.filter (fun i=>∀S∈F,i∈S)
+
+theorem finiteIntersection_empty :
+    (finiteIntersection (I:=I) ∅)=Finset.univ := by sorry
+
+theorem finiteIntersection_insert (F : Finset (Finset I)) (S : Finset I) :
+    finiteIntersection (insert S F)=S∩finiteIntersection F := by sorry
+
+theorem intersection_member (R : Set (Finset I)) (hU : Finset.univ∈R)
+    (hI : ∀A∈R,∀B∈R,A∩B∈R) (F : Finset (Finset I))
+    (hF : ∀S∈F,S∈R) : finiteIntersection F∈R := by sorry
+
+def atomClass (R : Set (Finset I)) (i : I) : Finset I :=
+    Finset.univ.filter (sameCoord R i)
+
+theorem atom_member (R : Set (Finset I)) (hU : Finset.univ∈R)
+    (hI : ∀A∈R,∀B∈R,A∩B∈R) (hC : ∀S∈R,Sᶜ∈R) (i : I) :
+    atomClass R i∈R := by sorry
+
+theorem finite_union_member (R : Set (Finset I)) (h0 : (∅:Finset I)∈R)
+    (hU : ∀A∈R,∀B∈R,A∪B∈R) {J : Type*} (F : Finset J) (g : J→Finset I)
+    (hF : ∀j∈F,g j∈R) : F.biUnion g∈R := by sorry
+
+theorem boolean_blocks (R : Set (Finset I)) (h0 : (∅:Finset I)∈R)
+    (h1 : Finset.univ∈R) (hi : ∀A∈R,∀B∈R,A∩B∈R)
+    (hu : ∀A∈R,∀B∈R,A∪B∈R) (hc : ∀A∈R,Aᶜ∈R) (S : Finset I) :
+    S∈R ↔ ∀i j,sameCoord R i j→(i∈S↔j∈S) := by sorry
+
+end BooleanCommon
+
+section Uncross
+variable {I : Type*} [Fintype I] [DecidableEq I]
+
+def atMass (A : Finset I) (r : ℚ) : Finset I→ℚ := fun S=>if S=A then r else 0
+
+def weightEval (w f : Finset I→ℚ) : ℚ := ∑S,w S*f S
+
+theorem weight_add (u w f : Finset I→ℚ) :
+    weightEval (u+w) f=weightEval u f+weightEval w f := by sorry
+
+theorem weight_sub (u w f : Finset I→ℚ) :
+    weightEval (u-w) f=weightEval u f-weightEval w f := by sorry
+
+theorem weight_single (A : Finset I) (r : ℚ) (f : Finset I→ℚ) :
+    weightEval (atMass A r) f=r*f A := by sorry
+
+def repairMass (w : Finset I→ℚ) (A B : Finset I) (r : ℚ) : Finset I→ℚ :=
+    w+atMass (A∩B) r+atMass (A∪B) r-atMass A r-atMass B r
+
+theorem repair_weight (w f : Finset I→ℚ) (A B : Finset I) (r : ℚ) :
+    weightEval (repairMass w A B r) f=
+      weightEval w f+r*(f (A∩B)+f (A∪B)-f A-f B) := by sorry
+
+theorem repair_total (w : Finset I→ℚ) (A B : Finset I) (r : ℚ) :
+    weightEval (repairMass w A B r) (fun _=>1)=weightEval w (fun _=>1) := by sorry
+
+theorem indicator_modular (A B : Finset I) (i : I) :
+    (if i∈A∩B then 1 else 0 : ℚ)+(if i∈A∪B then 1 else 0) =
+      (if i∈A then 1 else 0)+(if i∈B then 1 else 0) := by sorry
+
+theorem repair_marginal (w : Finset I→ℚ) (A B : Finset I) (r : ℚ) (i : I) :
+    weightEval (repairMass w A B r) (fun S=>if i∈S then 1 else 0)=
+      weightEval w (fun S=>if i∈S then 1 else 0) := by sorry
+
+def Submodular (f : Finset I→ℚ) : Prop :=
+    ∀A B, f (A∩B)+f (A∪B)≤f A+f B
+
+theorem repair_cost (f w : Finset I→ℚ) (hf : Submodular f) (A B : Finset I) (r : ℚ)
+    (hr : 0≤r) : weightEval (repairMass w A B r) f≤weightEval w f := by sorry
+
+theorem notComparable_distinct {A B : Finset I} (h1 : ¬A⊆B) (h2 : ¬B⊆A) : A≠B := by sorry
+
+theorem repair_nonnegative (w : Finset I→ℚ) (hw : ∀S,0≤w S)
+    (A B : Finset I) (r : ℚ) (hr : 0≤r) (hA : r≤w A) (hB : r≤w B) (hab:A≠B) :
+    ∀S,0≤repairMass w A B r S := by sorry
+
+def squarePotential (S : Finset I) : ℚ := (S.card:ℚ)^2
+
+theorem potential_strict (A B : Finset I) (hA : ¬A⊆B) (hB : ¬B⊆A) :
+    squarePotential A+squarePotential B<
+      squarePotential (A∩B)+squarePotential (A∪B) := by sorry
+
+theorem repair_potential_strict (w : Finset I→ℚ) (A B : Finset I) (r : ℚ)
+    (hr:0<r) (hA:¬A⊆B) (hB:¬B⊆A) :
+    weightEval w squarePotential<weightEval (repairMass w A B r) squarePotential := by sorry
+
+end Uncross
+
+section CutMoment
+variable {V E : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
+
+def cut (s t : E→V) (U : Finset V) : Finset E :=
+    Finset.univ.filter (fun e=>(s e∈U)≠(t e∈U))
+
+theorem cut_empty (s t : E→V) : cut s t ∅=∅ := by sorry
+
+theorem cut_complement (s t : E→V) (U : Finset V) : cut s t Uᶜ=cut s t U := by sorry
+
+theorem cut_xor (s t : E→V) (U W : Finset V) :
+    cut s t (symmDiff U W)=symmDiff (cut s t U) (cut s t W) := by sorry
+
+theorem xor_card_le {I : Type*} [DecidableEq I] (A B : Finset I) :
+    (symmDiff A B).card≤A.card+B.card := by sorry
+
+def ConnectedKernel (s t : E→V) := ∀ U:Finset V,cut s t U=∅→U=∅∨U=Finset.univ
+
+theorem cut_small_unique (s t : E→V) (hc : ConnectedKernel s t)
+    {U W : Finset V} (hu : 2*U.card<Fintype.card V) (hw : 2*W.card<Fintype.card V)
+    (he : cut s t U=cut s t W) : U=W := by sorry
+
+theorem small_cut_bounded (s t : E→V) (D L : ℕ)
+    (hbound : ∀U:Finset V,2*U.card≤Fintype.card V→(cut s t U).card≤D→U.card≤L)
+    {S : Finset E} (hS:S.card≤D) (hex:∃U:Finset V,cut s t U=S) :
+    ∃U:Finset V, cut s t U=S ∧ U.card≤L := by sorry
+
+def phase (c : V→ℚ) (U : Finset V) : ℚ :=
+    ∏ v,if v∈U then c v else 1
+
+theorem phase_empty (c : V→ℚ) : phase c ∅=1 := by sorry
+
+theorem phase_singleton (c : V→ℚ) (v : V) : phase c {v}=c v := by sorry
+
+theorem phase_sq (c : V→ℚ) (hc : ∀v,c v*c v=1) (U : Finset V) :
+    phase c U*phase c U=1 := by sorry
+
+theorem phase_nonzero (c : V→ℚ) (hc : ∀v,c v*c v=1) (U : Finset V) : phase c U≠0 := by sorry
+
+theorem phase_xor (c : V→ℚ) (hc : ∀v,c v*c v=1) (U W : Finset V) :
+    phase c (symmDiff U W)=phase c U*phase c W := by sorry
+
+def SmallRep (s t : E→V) (S : Finset E) :=
+    ∃ U : Finset V, cut s t U=S ∧ 2*U.card<Fintype.card V
+
+def moment (s t : E→V) (c : V→ℚ) (S : Finset E) : ℚ :=
+    if h:SmallRep s t S then phase c (Classical.choose h) else 0
+
+theorem moment_actual (s t : E→V) (hc : ConnectedKernel s t) (c : V→ℚ)
+    (U : Finset V) (hU : 2*U.card<Fintype.card V) :
+    moment s t c (cut s t U)=phase c U := by sorry
+
+theorem moment_empty (s t : E→V) (hc:ConnectedKernel s t) (c : V→ℚ)
+    (hn:0<Fintype.card V) : moment s t c ∅=1 := by sorry
+
+theorem moment_noncut (s t : E→V) (c : V→ℚ) (S : Finset E)
+    (h:¬∃U:Finset V,cut s t U=S) : moment s t c S=0 := by sorry
+
+theorem moment_nonzero_cut (s t : E→V) (c : V→ℚ) (S : Finset E)
+    (h:moment s t c S≠0) : ∃U:Finset V,cut s t U=S := by sorry
+
+theorem moment_small_value (s t : E→V) (hk:ConnectedKernel s t) (c : V→ℚ)
+    (hc:∀v,c v*c v=1) (D L : ℕ) (hN:2*L<Fintype.card V)
+    (hbound : ∀U:Finset V,2*U.card≤Fintype.card V→(cut s t U).card≤D→U.card≤L)
+    {S:Finset E} (hS:S.card≤D) (hex:∃U:Finset V,cut s t U=S) :
+    moment s t c S≠0 := by sorry
+
+theorem moment_xor_of_cuts (s t : E→V) (hk:ConnectedKernel s t) (c : V→ℚ)
+    (hc:∀v,c v*c v=1) (D L : ℕ) (hN:4*L<Fintype.card V)
+    (hbound : ∀U:Finset V,2*U.card≤Fintype.card V→(cut s t U).card≤D→U.card≤L)
+    {A B:Finset E} (hA:A.card≤D) (hB:B.card≤D)
+    (ha:∃U:Finset V,cut s t U=A) (hb:∃U:Finset V,cut s t U=B) :
+    moment s t c (symmDiff A B)=moment s t c A*moment s t c B := by sorry
+
+theorem moment_row_equation (s t : E→V) (hk:ConnectedKernel s t) (c : V→ℚ)
+    (hc:∀v,c v*c v=1) (D L : ℕ) (hN:4*L<Fintype.card V)
+    (hN1:2*(L+1)<Fintype.card V)
+    (hbound : ∀U:Finset V,2*U.card≤Fintype.card V→(cut s t U).card≤D→U.card≤L)
+    (S:Finset E) (hS:S.card≤D) (v:V) :
+    moment s t c (symmDiff S (cut s t {v}))=moment s t c S*c v := by sorry
+
+def CutRel (s t : E→V) (A B : Finset E) :=
+    ∃U:Finset V,cut s t U=symmDiff A B
+
+theorem cutRel_refl (s t : E→V) (A : Finset E) : CutRel s t A A := by sorry
+
+theorem cutRel_symm (s t : E→V) {A B : Finset E} (h:CutRel s t A B) :
+    CutRel s t B A := by sorry
+
+theorem cutRel_trans (s t : E→V) {A B C : Finset E}
+    (ha:CutRel s t A B) (hb:CutRel s t B C) : CutRel s t A C := by sorry
+
+end CutMoment
+
+section PSD
+variable {J K : Type*} [Fintype J] [Fintype K] [DecidableEq K]
+
+theorem gram_quadratic (g : J→K→ℚ) (a : J→ℚ) :
+    (∑i,∑j,a i*a j*(∑k,g i k*g j k)) =
+      ∑k,(∑i,a i*g i k)^2 := by sorry
+
+theorem gram_psd (g : J→K→ℚ) (a : J→ℚ) :
+    0≤∑i,∑j,a i*a j*(∑k,g i k*g j k) := by sorry
+
+def classVector (cls : J→K) (sign : J→ℚ) (i:J) (k:K) : ℚ :=
+    if cls i=k then sign i else 0
+
+theorem class_gram (cls : J→K) (sign : J→ℚ) (i j:J) :
+    (∑k,classVector cls sign i k*classVector cls sign j k)=
+      if cls i=cls j then sign i*sign j else 0 := by sorry
+
+theorem class_psd (cls : J→K) (sign : J→ℚ) (a:J→ℚ) :
+    0≤∑i,∑j,a i*a j*(if cls i=cls j then sign i*sign j else 0) := by sorry
+
+end PSD
+
+section CutPSD
+variable {V E J K : Type*} [Fintype V] [Fintype E] [Fintype J] [Fintype K]
+  [DecidableEq V] [DecidableEq E] [DecidableEq K]
+
+theorem cut_moment_factor (s t : E→V) (hk:ConnectedKernel s t) (c:V→ℚ)
+    (hc:∀v,c v*c v=1) (D L d : ℕ) (hN:4*L<Fintype.card V)
+    (hbound : ∀U:Finset V,2*U.card≤Fintype.card V→(cut s t U).card≤D→U.card≤L)
+    (hD:2*d≤D) (idx:J→Finset E) (hidx:∀i,(idx i).card≤d)
+    (cls:J→K) (rep:K→J) (hr:∀i,cls (rep (cls i))=cls i)
+    (hcls:∀i j,cls i=cls j ↔ CutRel s t (idx i) (idx j)) (i j:J) :
+    moment s t c (symmDiff (idx i) (idx j)) =
+      if cls i=cls j then
+        moment s t c (symmDiff (idx i) (idx (rep (cls i)))) *
+        moment s t c (symmDiff (idx j) (idx (rep (cls j))))
+      else 0 := by sorry
+
+theorem cut_moment_psd (s t : E→V) (hk:ConnectedKernel s t) (c:V→ℚ)
+    (hc:∀v,c v*c v=1) (D L d : ℕ) (hN:4*L<Fintype.card V)
+    (hbound : ∀U:Finset V,2*U.card≤Fintype.card V→(cut s t U).card≤D→U.card≤L)
+    (hD:2*d≤D) (idx:J→Finset E) (hidx:∀i,(idx i).card≤d)
+    (cls:J→K) (rep:K→J) (hr:∀i,cls (rep (cls i))=cls i)
+    (hcls:∀i j,cls i=cls j ↔ CutRel s t (idx i) (idx j)) (a:J→ℚ) :
+    0≤ ∑i,∑j,a i*a j*moment s t c (symmDiff (idx i) (idx j)) := by sorry
+
+end CutPSD
+
+end
+end AffineSubmodularRecognition

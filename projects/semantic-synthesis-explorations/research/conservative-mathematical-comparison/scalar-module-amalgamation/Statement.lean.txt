@@ -1,0 +1,184 @@
+import Mathlib
+open CategoryTheory
+namespace CommonScalar
+universe u v w z
+section Cover
+variable {S : Type u} [Category.{v} S]
+abbrev Words (a b : S) := Set (a ⟶ b)
+structure Coverage (S : Type u) [Category.{v} S] where
+  cov : ∀ {a b : S}, (a⟶b) → Words a b → Prop
+  mem : ∀ {a b} {p : a⟶b} {T}, p∈T → cov p T
+  cut : ∀ {a b} {p : a⟶b} {U T}, cov p U → (∀ q∈U,cov q T) → cov p T
+  pre : ∀ {a b c} (f : a⟶b) {p : b⟶c} {T}, cov p T →
+       cov (f≫p) ((fun q => f≫q) '' T)
+  post : ∀ {a b c} (g : b⟶c) {p : a⟶b} {T}, cov p T →
+       cov (p≫g) ((fun q => q≫g) '' T)
+variable (R : Coverage S)
+def j {a b : S} (T : Words a b) : Words a b := {p | R.cov p T}
+def prod {a b c : S} (G : Words b c) (F : Words a b) : Words a c :=
+  {p | ∃ f∈F,∃ g∈G,p=f≫g}
+theorem j_ext {a b : S} (T : Words a b) : T⊆j R T := by sorry
+theorem j_mono {a b : S} {U T : Words a b} (h : U⊆T) : j R U⊆j R T := by sorry
+theorem j_idem {a b : S} (T : Words a b) : j R (j R T)=j R T := by sorry
+theorem j_of_subset_fixed {a b : S} {U T : Words a b}
+    (ht : j R T=T) (h : U⊆T) : j R U⊆T := by sorry
+theorem j_cut {a b : S} {U T : Words a b} (h : U⊆j R T) : j R U⊆j R T := by sorry
+theorem j_cmp_iff {a b : S} {U T : Words a b} :
+    j R U⊆j R T ↔ U⊆j R T := by sorry
+theorem j_meets_fixed {I : Type z} {a b : S} (T : I→Words a b)
+    (h : ∀ i, j R (T i)=T i) :
+    j R (⋂ i,T i)=⋂ i,T i := by sorry
+theorem prod_mono {a b c : S} {G G' : Words b c} {F F' : Words a b}
+    (hg : G⊆G') (hf : F⊆F') : prod G F⊆prod G' F' := by sorry
+theorem scalar_nucleus {a b c : S} (G : Words b c) (F : Words a b) :
+    prod (j R G) (j R F) ⊆ j R (prod G F) := by sorry
+theorem scalar_product_quotient {a b c : S} (G : Words b c) (F : Words a b) :
+    j R (prod (j R G) (j R F)) = j R (prod G F) := by sorry
+theorem scalar_join_quotient {I : Type z} {a b : S} (T : I→Words a b) :
+    j R (⋃ i,j R (T i))=j R (⋃ i,T i) := by sorry
+theorem exact_meet {I : Type z} {a b : S} (f : I→(a⟶b)) (m : a⟶b)
+    (hlo : ∀ i,R.cov m {f i})
+    (hup : ∀ p : a⟶b, (∀ i,R.cov p {f i}) → R.cov p {m}) :
+    j R {m}=⋂ i,j R {f i} := by sorry
+theorem right_intro_bound {a b c : S} (f : a⟶b) (h : a⟶c) (r : b⟶c)
+    (hintro : ∀ p : b⟶c,R.cov (f≫p) {h} → R.cov p {r})
+    (U : Words b c) (hu : j R (prod U (j R {f}))⊆j R {h}) :
+    U⊆j R {r} := by sorry
+theorem left_intro_bound {a b c : S} (g : b⟶c) (h : a⟶c) (r : a⟶b)
+    (hintro : ∀ p : a⟶b,R.cov (p≫g) {h} → R.cov p {r})
+    (U : Words a b) (hu : j R (prod (j R {g}) U)⊆j R {h}) :
+    U⊆j R {r} := by sorry
+theorem right_existing_bound {a b c : S} (f : a⟶b) (h : a⟶c) (r : b⟶c)
+    (hm : R.cov (f≫r) {h}) :
+    j R (prod (j R {r}) (j R {f}))⊆j R {h} := by sorry
+theorem left_existing_bound {a b c : S} (g : b⟶c) (h : a⟶c) (r : a⟶b)
+    (hm : R.cov (r≫g) {h}) :
+    j R (prod (j R {g}) (j R {r}))⊆j R {h} := by sorry
+theorem right_exact {a b c : S} (f : a⟶b) (h : a⟶c) (r : b⟶c)
+    (hintro : ∀ p : b⟶c,R.cov (f≫p) {h} → R.cov p {r})
+    (hm : R.cov (f≫r) {h}) (U : Words b c) :
+    j R (prod (j R U) (j R {f}))⊆j R {h} ↔ j R U⊆j R {r} := by sorry
+theorem left_exact {a b c : S} (g : b⟶c) (h : a⟶c) (r : a⟶b)
+    (hintro : ∀ p : a⟶b,R.cov (p≫g) {h} → R.cov p {r})
+    (hm : R.cov (r≫g) {h}) (U : Words a b) :
+    j R (prod (j R {g}) (j R U))⊆j R {h} ↔ j R U⊆j R {r} := by sorry
+theorem native_join_exact {a b : S} (f : a⟶b) (A : Words a b)
+    (h1 : R.cov f A) (h2 : ∀ g∈A,R.cov g {f}) : j R {f}=j R A := by sorry
+end Cover
+
+section Module
+variable {S : Type u} [Category.{v} S] (R : Coverage S)
+variable {M : S→Type w}
+variable (act : ∀ {a b : S}, (a⟶b) → M a → M b)
+structure ModuleCoverage (R : Coverage S) (M : S→Type w)
+    (act : ∀ {a b : S}, (a⟶b) → M a → M b) where
+  cov : ∀ {a : S}, M a → Set (M a) → Prop
+  mem : ∀ {a} {x : M a} {T}, x∈T → cov x T
+  cut : ∀ {a} {x : M a} {U T}, cov x U → (∀ y∈U,cov y T) → cov x T
+  action : ∀ {a b} (f : a⟶b) {x : M a} {T}, cov x T →
+      cov (act f x) ((fun y=>act f y) '' T)
+  scalar : ∀ {a b} {f : a⟶b} {F}, R.cov f F → (x : M a) →
+      cov (act f x) ((fun g=>act g x) '' F)
+variable (P : ModuleCoverage R M act)
+def mJ {a : S} (T : Set (M a)) := {x | P.cov x T}
+def imageAct {a b : S} (F : Words a b) (T : Set (M a)) : Set (M b) :=
+  {y | ∃ f∈F,∃ x∈T,y=act f x}
+theorem m_ext {a : S} (T : Set (M a)) : T⊆mJ R act P T := by sorry
+theorem m_mono {a : S} {U T : Set (M a)} (h : U⊆T) :
+    mJ R act P U⊆mJ R act P T := by sorry
+theorem m_cut {a : S} {U T : Set (M a)} (h : U⊆mJ R act P T) :
+    mJ R act P U⊆mJ R act P T := by sorry
+theorem m_idem {a : S} (T : Set (M a)) : mJ R act P (mJ R act P T)=mJ R act P T := by sorry
+theorem imageAct_mono {a b : S} {F F' : Words a b} {T T' : Set (M a)}
+    (hf : F⊆F') (ht : T⊆T') :
+    imageAct act F T⊆imageAct act F' T' := by sorry
+theorem mixed_nucleus {a b : S} (F : Words a b) (T : Set (M a)) :
+    imageAct act (j R F) (mJ R act P T) ⊆ mJ R act P (imageAct act F T) := by sorry
+theorem mixed_quotient {a b : S} (F : Words a b) (T : Set (M a)) :
+    mJ R act P (imageAct act (j R F) (mJ R act P T)) =
+    mJ R act P (imageAct act F T) := by sorry
+theorem native_grade_bound {a b : S} (x : M a) (y : M b) (h : a⟶b)
+    (hintro : ∀ f : a⟶b, P.cov (act f x) {y}→R.cov f {h})
+    (F : Words a b)
+    (hF : mJ R act P (imageAct act F (mJ R act P {x}))⊆mJ R act P {y}) :
+    F⊆j R {h} := by sorry
+theorem native_grade_existing {a b : S} (x : M a) (y : M b) (h : a⟶b)
+    (hy : P.cov (act h x) {y}) :
+    mJ R act P (imageAct act (j R {h}) (mJ R act P {x}))⊆mJ R act P {y} := by sorry
+theorem native_grade_exact {a b : S} (x : M a) (y : M b) (h : a⟶b)
+    (hintro : ∀ f : a⟶b, P.cov (act f x) {y}→R.cov f {h})
+    (hy : P.cov (act h x) {y}) (F : Words a b) :
+    mJ R act P (imageAct act (j R F) (mJ R act P {x}))⊆mJ R act P {y} ↔
+    j R F⊆j R {h} := by sorry
+theorem native_weighted_meet_bound {I : Type z} {a : S}
+    (b : I→S) (f : ∀ i,a⟶b i) (y : ∀ i,M (b i)) (m : M a)
+    (hintro : ∀ x : M a, (∀ i,P.cov (act (f i) x) {y i})→P.cov x {m})
+    (U : Set (M a))
+    (hu : ∀ i,mJ R act P (imageAct act (j R {f i}) U)⊆mJ R act P {y i}) :
+    U⊆mJ R act P {m} := by sorry
+theorem native_weighted_meet_existing {I : Type z} {a : S}
+    (b : I→S) (f : ∀ i,a⟶b i) (y : ∀ i,M (b i)) (m : M a)
+    (hy : ∀ i,P.cov (act (f i) m) {y i}) :
+    ∀ i,mJ R act P (imageAct act (j R {f i}) (mJ R act P {m}))⊆mJ R act P {y i} := by sorry
+theorem native_weighted_meet_exact {I : Type z} {a : S}
+    (b : I→S) (f : ∀ i,a⟶b i) (y : ∀ i,M (b i)) (m : M a)
+    (hintro : ∀ x : M a, (∀ i,P.cov (act (f i) x) {y i})→P.cov x {m})
+    (hy : ∀ i,P.cov (act (f i) m) {y i}) (U : Set (M a)) :
+    (∀ i,mJ R act P (imageAct act (j R {f i}) (mJ R act P U))⊆mJ R act P {y i}) ↔
+    mJ R act P U⊆mJ R act P {m} := by sorry
+theorem shared_grade_forced {a b : S} (x : M a) (y : M b) (h k : a⟶b)
+    (hi : ∀ f : a⟶b,P.cov (act f x) {y}→R.cov f {h})
+    (ki : ∀ f : a⟶b,P.cov (act f x) {y}→R.cov f {k})
+    (hh : P.cov (act h x) {y}) (hk : P.cov (act k x) {y}) :
+    j R {h}=j R {k} := by sorry
+end Module
+
+section Semantics
+variable {A : Type u} {L : Type v} [CompleteLattice L]
+variable (C : A→Set A→Prop) (val : A→L)
+variable (memC : ∀ {a T},a∈T→C a T)
+variable (cutC : ∀ {a U T},C a U→(∀ b∈U,C b T)→C a T)
+variable (sound : ∀ {a T}, C a T→val a≤sSup (val '' T))
+def ev (T : Set A) : L := sSup (val '' T)
+def cls (T : Set A) : Set A := {a|C a T}
+include memC sound in
+theorem evaluation_factor (T : Set A) : ev val (cls C T)=ev val T := by sorry
+include sound in
+theorem forbidden_not_derived {a b : A} (h : ¬ val a≤val b) :
+    ¬ C a {b} := by sorry
+include memC cutC in
+theorem cls_order_iff {U T : Set A} : cls C U⊆cls C T ↔ U⊆cls C T := by sorry
+include memC sound in
+theorem comparison_sound {U T : Set A} (h : cls C U⊆cls C T) :
+    ev val U≤ev val T := by sorry
+end Semantics
+
+section FiniteSupport
+variable {A : Type u} (C : A→Set A→Prop)
+def cf (a : A) (S : Set A) := ∃ T : Set A, T.Finite ∧ T⊆S ∧ C a T
+theorem cf_mem (hmem : ∀ a : A,C a {a}) {a : A} {S : Set A} (h : a∈S) :
+    cf C a S := by sorry
+theorem cf_mono {a : A} {S T : Set A} (h : S⊆T) :
+    cf C a S → cf C a T := by sorry
+theorem cf_cut (hcut : ∀ {a : A} {U T : Set A}, U.Finite→T.Finite→
+    C a U→(∀ b∈U,C b T)→C a T)
+    (hmono : ∀ {a : A} {U T : Set A}, U.Finite→T.Finite→U⊆T→C a U→C a T)
+    {a : A} {S T : Set A} (h : cf C a S) (hall : ∀ b∈S,cf C b T) :
+    cf C a T := by sorry
+end FiniteSupport
+
+section Obstructions
+variable {L : Type u} [CompleteLattice L]
+theorem full_join_collapse {I : Type v} (a : I→L) (x : L)
+    (hcover : (⨆ i,a i)=⊤) (hx : ∀ i,a i≤x) : x=⊤ := by sorry
+theorem forbidden_full_join {I : Type v} (a : I→L) (x : L)
+    (hcover : (⨆ i,a i)=⊤) (hne : x≠⊤) : ¬ (∀ i,a i≤x) := by sorry
+variable {S : Type*} [Category S] [∀ a b : S, Bot (a⟶b)]
+theorem invertible_bottom_collapse {a b : S} (f : a⟶b) (g : b⟶a)
+    (hfg : f≫g=𝟙 a) (hbot : (⊥ : a⟶b)≫g=⊥)
+    (hf : f=⊥) : 𝟙 a=⊥ := by sorry
+theorem no_invertible_bottom {a b : S} (f : a⟶b) (g : b⟶a)
+    (hfg : f≫g=𝟙 a) (hbot : (⊥ : a⟶b)≫g=⊥)
+    (hne : 𝟙 a≠⊥) : f≠⊥ := by sorry
+end Obstructions
+end CommonScalar

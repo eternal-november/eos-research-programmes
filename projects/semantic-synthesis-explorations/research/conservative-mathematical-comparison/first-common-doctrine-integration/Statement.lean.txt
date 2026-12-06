@@ -1,0 +1,203 @@
+import Mathlib
+
+namespace IntegratedDoctrine
+open Set Classical
+open scoped BigOperators
+noncomputable section
+
+section Linear
+variable {k V G Q:Type*} [Field k]
+  [AddCommGroup V] [Module k V] [AddCommGroup G] [Module k G]
+  [AddCommGroup Q] [Module k Q]
+
+def NativeJoint (C:Set V) (F:V→ₗ[k]Q) (d:G→ₗ[k]Q) : Set (V×G) :=
+  {p|p.1∈C∧d p.2=F p.1}
+def K (C:Set V) (F:V→ₗ[k]Q) (d:G→ₗ[k]Q) : Set V :=
+  {x|x∈C∧F x∈d.range}
+
+theorem quotient_residual_iff (F:V→ₗ[k]Q) (d:G→ₗ[k]Q) (x:V) :
+    d.range.mkQ (F x)=0 ↔ ∃g,d g=F x := by sorry
+
+theorem joint_projection_iff (C:Set V) (F:V→ₗ[k]Q) (d:G→ₗ[k]Q) (x:V) :
+    x∈K C F d ↔ ∃g,(x,g)∈NativeJoint C F d := by sorry
+
+theorem actual_projection_eq (C:Set V) (F:V→ₗ[k]Q) (d:G→ₗ[k]Q) :
+    Prod.fst '' NativeJoint C F d=K C F d := by sorry
+
+theorem native_joint_residual_eq (C:Set V) (F:V→ₗ[k]Q) (d:G→ₗ[k]Q) :
+    K C F d={x|x∈C∧(d.range.mkQ.comp F) x=0} := by sorry
+
+theorem potential_fiber (F:V→ₗ[k]Q) (d:G→ₗ[k]Q) (x:V) (g0 g:G)
+    (h:d g0=F x) : d g=F x ↔ g-g0∈d.ker := by sorry
+
+theorem affine_potential_fiber (F:V→ₗ[k]Q) (d:G→ₗ[k]Q) (x:V) (g0:G)
+    (h:d g0=F x) :
+    {g|d g=F x}={g|∃y∈d.ker,g=g0+y} := by sorry
+
+theorem linear_dual_exact (d:G→ₗ[k]Q) (b:Q) :
+    b∈d.range ↔ ∀l:Q→ₗ[k]k,(∀g,l (d g)=0)→l b=0 := by sorry
+
+theorem combined_dual_test (C:Set V) (F:V→ₗ[k]Q) (d:G→ₗ[k]Q) (x:V) :
+    x∈K C F d ↔ x∈C∧∀l:Q→ₗ[k]k,(∀g,l (d g)=0)→l (F x)=0 := by sorry
+
+theorem compressed_test_not_assume_reconstruction
+    {Y:Type*} [AddCommGroup Y] [Module k Y]
+    (D:Set V) (L:V→ₗ[k]Q) (T:Q→ₗ[k]Y)
+    (h:∀x∈D,T (L x)=0→L x=0) :
+    ∀x∈D,T (L x)=0↔L x=0 := by sorry
+
+end Linear
+
+section LiteralMaps
+variable {V E G:Type*} [AddCommGroup G]
+
+def diff (g:V→G) (u v:V) : G := g v-g u
+
+theorem literal_change_iff (g k:V→G) (u v:V) :
+    diff (g+k) u v=diff g u v ↔ k v=k u := by sorry
+
+theorem actual_edge_identity (tail head:E→V) (g g':V→G) :
+    (∀e,diff g' (tail e) (head e)=diff g (tail e) (head e)) ↔
+    (∀e,(g'-g) (head e)=(g'-g) (tail e)) := by sorry
+
+end LiteralMaps
+
+section Profile
+variable {k Q:Type*} [Field k] [AddCommGroup Q] [Module k Q]
+
+def ConstantMatch (D:Set Q) : Prop := ∀x∈D,∀y∈D,(x=0↔y=0)
+
+theorem unmatched_cell_constant (D:Set Q) (h:(0:Q)∉D) :
+    ConstantMatch D := by sorry
+
+theorem matched_span_constant_iff (D:Set Q) (S:Submodule k Q)
+    (h:D=(S:Set Q)) : ConstantMatch D ↔ S=⊥ := by sorry
+
+theorem matched_nontrivial_same_profile_obstruction (D:Set Q) (S:Submodule k Q)
+    (h:D=(S:Set Q)) (hne:S≠⊥) :
+    (0:Q)∈D∧∃y∈D,y≠0 := by sorry
+
+end Profile
+
+section Cones
+variable {V G Q U I:Type*} [AddCommGroup V] [Module ℝ V]
+  [AddCommGroup G] [Module ℝ G] [AddCommGroup Q] [Module ℝ Q]
+  [AddCommGroup U] [Module ℝ U] [Fintype I]
+
+def ConicClosed (C:Set V) : Prop :=
+  (0:V)∈C∧(∀x∈C,∀y∈C,x+y∈C)∧(∀r:ℝ,0≤r→∀x∈C,r•x∈C)
+
+theorem conic_sum (C:Set V) (h:ConicClosed C) {J:Type*} (s:Finset J)
+    (x:J→V) (hx:∀j∈s,x j∈C) : (∑j∈s,x j)∈C := by sorry
+
+theorem conic_joint (C:Set V) (F:V→ₗ[ℝ]Q) (d:G→ₗ[ℝ]Q)
+    (h:ConicClosed C) :
+    ConicClosed (NativeJoint C F d) := by sorry
+
+theorem conic_eliminated (C:Set V) (F:V→ₗ[ℝ]Q) (d:G→ₗ[ℝ]Q)
+    (h:ConicClosed C) : ConicClosed (K C F d) := by sorry
+
+def GenCone (a:I→U) : Set U :=
+  {x|∃b:I→ℝ,(∀i,0≤b i)∧∑i,b i•a i=x}
+
+theorem generators_mem (a:I→U) (i:I) : a i∈GenCone a := by sorry
+
+theorem every_point_lift_from_generators (a:I→U) (C:Set V)
+    (π:V→ₗ[ℝ]U) (hC:ConicClosed C)
+    (h:∀i,a i∈π '' C) :
+    GenCone a⊆π '' C := by sorry
+
+theorem generator_conservation_iff (a:I→U) (C:Set V)
+    (π:V→ₗ[ℝ]U) (hC:ConicClosed C) (hle:π '' C⊆GenCone a) :
+    π '' C=GenCone a ↔ ∀i,a i∈π '' C := by sorry
+
+theorem joint_generator_projection (a:I→U) (C:Set V)
+    (π:V→ₗ[ℝ]U) (F:V→ₗ[ℝ]Q) (d:G→ₗ[ℝ]Q)
+    (hC:ConicClosed C) (hle:π '' K C F d⊆GenCone a) :
+    π '' K C F d=GenCone a ↔
+      ∀i,∃x∈C,∃g,π x=a i∧d g=F x := by sorry
+
+end Cones
+
+section PositiveMarks
+variable {V E:Type*} {I:E→Type*}
+
+theorem positive_difference (a:ℝ) :
+    ∃p n:ℝ,0<p∧0<n∧p-n=a := by sorry
+
+def PosMarks (x:V→(e:E)→I e→ℝ) : Prop :=
+  ∀v e r,0<x v e r
+def MarkLabels (tail head:E→V) (x:V→(e:E)→I e→ℝ) : (e:E)→I e→ℝ :=
+  fun e r=>x (head e) e r-x (tail e) e r
+
+theorem positive_mark_labels_surjective (tail head:E→V)
+    (h:∀e,tail e≠head e) (a:(e:E)→I e→ℝ) :
+    ∃x:V→(e:E)→I e→ℝ,PosMarks x∧MarkLabels tail head x=a := by sorry
+
+theorem constant_marks_zero_labels (tail head:E→V) (old:(e:E)→I e→ℝ)
+    (i:V) :
+    ∃x:V→(e:E)→I e→ℝ,x i=old∧MarkLabels tail head x=0 := by sorry
+
+theorem exact_nonnegative_old_marks (tail head:E→V) (old:(e:E)→I e→ℝ)
+    (i:V) (h:∀e r,0≤old e r) :
+    ∃x:V→(e:E)→I e→ℝ,x i=old∧(∀v e r,0≤x v e r)∧
+                                  MarkLabels tail head x=0 := by sorry
+
+theorem incompatible_labels_with_positive_supply (tail head:E→V)
+    (h:∀e,tail e≠head e)
+    {P:Type*} (F:P→((e:E)→I e→ℝ)) (a:(e:E)→I e→ℝ)
+    (hbad:∀g,F g≠a) :
+    ∃x:V→(e:E)→I e→ℝ,PosMarks x∧∀g,F g≠MarkLabels tail head x := by sorry
+
+end PositiveMarks
+
+section FullPosProfile
+variable {I:Type*} [Fintype I] [DecidableEq I]
+
+theorem positive_point_zero_test (x a:I→ℝ)
+    (hx:∀i,0<x i) (ha:∀i,0≤a i) :
+    (∑i,a i*x i)=0 ↔ ∀i,a i=0 := by sorry
+
+theorem identical_full_positive_tests (x y a:I→ℝ)
+    (hx:∀i,0<x i) (hy:∀i,0<y i) (ha:∀i,0≤a i) :
+    (∑i,a i*x i)=0 ↔ (∑i,a i*y i)=0 := by sorry
+
+end FullPosProfile
+
+section Countermodels
+theorem three_line_label_inconsistent :
+    ¬∃h:ℝ×ℝ,h.1=0∧h.2=0∧h.1+h.2=1 := by sorry
+
+theorem first_two_line_match : ∃h:ℝ×ℝ,h.1=0∧h.2=0 := by sorry
+
+theorem first_last_line_match : ∃h:ℝ×ℝ,h.1=0∧h.1+h.2=1 := by sorry
+
+theorem second_last_line_match : ∃h:ℝ×ℝ,h.2=0∧h.1+h.2=1 := by sorry
+
+theorem correlated_mark_iff (x y:ℝ) :
+    (∃h:ℝ,h=y-x∧h=2*y-x) ↔ y=0 := by sorry
+
+theorem old_first_retained (x:ℝ) :
+    ∃y:ℝ,0≤y∧∃h:ℝ,h=y-x∧h=2*y-x := by sorry
+
+theorem positive_second_not_retained (y:ℝ) (hy:0<y) :
+    ¬∃x:ℝ,∃h:ℝ,h=y-x∧h=2*y-x := by sorry
+
+def Diag : Set (ℝ×ℝ):={p|0≤p.1∧p.1=p.2}
+def Orth : Set (ℝ×ℝ):={p|0≤p.1∧0≤p.2}
+
+theorem diagonal_coordinate_marginals :
+    (∃p∈Diag,p.1=0)∧(∃p∈Diag,0<p.1)∧
+    (∃p∈Diag,p.2=0)∧(∃p∈Diag,0<p.2) := by sorry
+
+theorem orthant_coordinate_marginals :
+    (∃p∈Orth,p.1=0)∧(∃p∈Orth,0<p.1)∧
+    (∃p∈Orth,p.2=0)∧(∃p∈Orth,0<p.2) := by sorry
+
+theorem conjunction_fails_one_cone :
+    (∃p∈Orth,0<p.1∧p.2=0)∧¬∃p∈Diag,0<p.1∧p.2=0 := by sorry
+
+end Countermodels
+
+end
+end IntegratedDoctrine

@@ -1,0 +1,238 @@
+import Mathlib
+
+open Set Classical
+namespace CommonDoctrineSecondIntegration
+
+section LiftFlags
+variable {F E R : Type*} [Field F]
+  [AddCommGroup E] [Module F E] [AddCommGroup R] [Module F R]
+
+def heightFlag (q : E →ₗ[F] R) (N : E →ₗ[F] E) (n : ℕ) : Submodule F R :=
+  (LinearMap.ker (N ^ (n+1))).map (q.comp (N ^ n))
+
+theorem mem_heightFlag (q : E →ₗ[F] R) (N : E →ₗ[F] E) (n : ℕ) (s : R) :
+    s ∈ heightFlag q N n ↔ ∃ x, (N ^ (n+1)) x = 0 ∧ q ((N ^ n) x) = s := by sorry
+
+theorem heightFlag_succ_le (q : E →ₗ[F] R) (N : E →ₗ[F] E) (n : ℕ) :
+    heightFlag q N (n+1) ≤ heightFlag q N n := by sorry
+
+theorem heightFlag_antitone (q : E →ₗ[F] R) (N : E →ₗ[F] E) :
+    Antitone (heightFlag q N) := by sorry
+
+theorem pow_intertwine (q : E →ₗ[F] R) (N : E →ₗ[F] E) (M : R →ₗ[F] R)
+    (h : ∀ x, q (N x) = M (q x)) (n : ℕ) (x : E) :
+    q ((N ^ n) x) = (M ^ n) (q x) := by sorry
+
+theorem projected_flag_le (q : E →ₗ[F] R) (N : E →ₗ[F] E) (M : R →ₗ[F] R)
+    (h : ∀ x, q (N x) = M (q x)) (n : ℕ) :
+    heightFlag q N n ≤ heightFlag LinearMap.id M n := by sorry
+
+theorem torsion_lift_flag_eq (q : E →ₗ[F] R) (N : E →ₗ[F] E) (M : R →ₗ[F] R)
+    (h : ∀ x, q (N x) = M (q x)) (n : ℕ)
+    (hl : ∀ y, (M ^ (n+1)) y = 0 → ∃ x, (N ^ (n+1)) x = 0 ∧ q x = y) :
+    heightFlag q N n = heightFlag LinearMap.id M n := by sorry
+
+theorem lifted_bottom_exact (q : E →ₗ[F] R) (N : E →ₗ[F] E) (M : R →ₗ[F] R)
+    (h : ∀ x, q (N x) = M (q x)) {n : ℕ} {s : R}
+    (hs : s ∈ heightFlag q N n) (hne : s ≠ 0) :
+    ∃ x, (N ^ (n+1)) x = 0 ∧ (N ^ n) x ≠ 0 ∧
+      (M ^ (n+1)) (q x) = 0 ∧ (M ^ n) (q x) = s := by sorry
+
+def nilStep : (F × F) →ₗ[F] (F × F) :=
+  (LinearMap.inl F F F).comp (LinearMap.snd F F F)
+
+theorem nilStep_apply (x : F × F) :
+    nilStep x = (x.2, (0 : F)) := by sorry
+
+theorem nilStep_projected_intertwine (x : F × F) :
+    LinearMap.snd F F F (nilStep x) = (0 : F →ₗ[F] F) (LinearMap.snd F F F x) := by sorry
+
+theorem nilStep_height0 :
+    heightFlag (LinearMap.snd F F F) (nilStep : F × F →ₗ[F] F × F) 0 = ⊥ := by sorry
+
+theorem zero_end_height0 :
+    heightFlag (LinearMap.id : F →ₗ[F] F) (0 : F →ₗ[F] F) 0 = ⊤ := by sorry
+
+end LiftFlags
+
+section Sections
+variable {B E R : Type*} [Ring B]
+  [AddCommGroup E] [Module B E] [AddCommGroup R] [Module B R]
+
+def IsSection (q : E →ₗ[B] R) (H : Submodule B R) (s : H →ₗ[B] E) : Prop :=
+  ∀ x, q (s x) = (x : R)
+
+theorem section_injective (q : E →ₗ[B] R) (H : Submodule B R) (s : H →ₗ[B] E)
+    (hs : IsSection q H s) : Function.Injective s := by sorry
+
+theorem section_range_map (q : E →ₗ[B] R) (H : Submodule B R) (s : H →ₗ[B] E)
+    (hs : IsSection q H s) : (LinearMap.range s).map q = H := by sorry
+
+theorem section_range_injective (q : E →ₗ[B] R) (H : Submodule B R) (s : H →ₗ[B] E)
+    (hs : IsSection q H s) : Set.InjOn q (LinearMap.range s) := by sorry
+
+theorem range_section_from_inj (q : E →ₗ[B] R) (L : Submodule B E)
+    (hi : Set.InjOn q L) :
+    ∃ s : (L.map q) →ₗ[B] E, IsSection q (L.map q) s ∧ LinearMap.range s = L := by sorry
+
+theorem section_iff_actual_submodule (q : E →ₗ[B] R) (H : Submodule B R) :
+    (∃ s : H →ₗ[B] E, IsSection q H s) ↔
+      ∃ L : Submodule B E, L.map q = H ∧ Set.InjOn q L := by sorry
+
+variable {I U : Type*} [AddCommGroup U] [Module B U]
+
+theorem faithful_section_range (q : E →ₗ[B] R) (H : Submodule B R) (s : H →ₗ[B] E)
+    (hs : IsSection q H s) (v : I → R →ₗ[B] U)
+    (hv : ∀ i, Set.InjOn (v i) H) :
+    ∀ i, Set.InjOn ((v i).comp q) (LinearMap.range s) := by sorry
+
+theorem section_range_le_iff (q : E →ₗ[B] R) (H H' : Submodule B R)
+    (s : H →ₗ[B] E) (s' : H' →ₗ[B] E)
+    (hs : IsSection q H s) (hs' : IsSection q H' s') :
+    LinearMap.range s ≤ LinearMap.range s' ↔
+      ∀ x : H, ∃ y : H', (y : R) = (x : R) ∧ s' y = s x := by sorry
+
+theorem section_range_determines (q : E →ₗ[B] R) (H : Submodule B R)
+    (s s' : H →ₗ[B] E) (hs : IsSection q H s) (hs' : IsSection q H s')
+    (hr : LinearMap.range s = LinearMap.range s') : s = s' := by sorry
+
+theorem faithful_composites_imply_unique_projection [Nonempty I]
+    (q : E →ₗ[B] R) (L : Submodule B E) (v : I → R →ₗ[B] U)
+    (hv : ∀ i, Set.InjOn ((v i).comp q) L) : Set.InjOn q L := by sorry
+
+theorem faithful_composites_imply_faithful_image
+    (q : E →ₗ[B] R) (L : Submodule B E) (v : I → R →ₗ[B] U)
+    (hv : ∀ i, Set.InjOn ((v i).comp q) L) :
+    ∀ i, Set.InjOn (v i) (L.map q) := by sorry
+
+end Sections
+
+section FiniteSupport
+variable {S : Type*} [Preorder S] {A : S → Type*}
+
+abbrev Tables (A : S → Type*) := (s : S) → Set (A s)
+abbrev Restriction (A : S → Type*) := ∀ {s t : S}, s ≤ t → A t → A s
+
+def trim (r : Restriction A) (T : Tables A) : Tables A :=
+  fun s => {a | a ∈ T s ∧ (∀ d (h : d ≤ s), r h a ∈ T d) ∧
+    ∀ t (h : s ≤ t), ∃ b ∈ T t, r h b = a }
+
+def Supported (r : Restriction A) (T : Tables A) : Prop :=
+  ∀ s (a : A s), a ∈ T s →
+    (∀ d (h : d ≤ s), r h a ∈ T d) ∧
+    ∀ t (h : s ≤ t), ∃ b ∈ T t, r h b = a
+
+theorem trim_le (r : Restriction A) (T : Tables A) : trim r T ≤ T := by sorry
+
+theorem trim_monotone (r : Restriction A) : Monotone (trim r) := by sorry
+
+theorem trim_eq_iff (r : Restriction A) (T : Tables A) :
+    trim r T = T ↔ Supported r T := by sorry
+
+def stage (r : Restriction A) (T : Tables A) : ℕ → Tables A
+  | 0 => T
+  | n+1 => trim r (stage r T n)
+
+theorem stage_succ (r : Restriction A) (T : Tables A) (n : ℕ) :
+    stage r T (n+1) = trim r (stage r T n) := by sorry
+
+theorem stage_antitone (r : Restriction A) (T : Tables A) :
+    Antitone (stage r T) := by sorry
+
+def omegaTable (r : Restriction A) (T : Tables A) : Tables A :=
+  fun s => {a | ∀ n, a ∈ stage r T n s}
+
+theorem omega_le_stage (r : Restriction A) (T : Tables A) (n : ℕ) :
+    omegaTable r T ≤ stage r T n := by sorry
+
+theorem supported_le_stage (r : Restriction A) (T U : Tables A)
+    (hu : Supported r U) (hUT : U ≤ T) (n : ℕ) :
+    U ≤ stage r T n := by sorry
+
+theorem supported_le_omega (r : Restriction A) (T U : Tables A)
+    (hu : Supported r U) (hUT : U ≤ T) :
+    U ≤ omegaTable r T := by sorry
+
+theorem omega_restrict (r : Restriction A) (T : Tables A)
+    {s d : S} (h : d ≤ s) {a : A s} (ha : a ∈ omegaTable r T s) :
+    r h a ∈ omegaTable r T d := by sorry
+
+theorem finite_uniform_disappearance {B : Type*} [Fintype B] (T : ℕ → Set B)
+    (hT : Antitone T) (P : B → Prop)
+    (h : ∀ b, P b → ∃ n, b ∉ T n) :
+    ∃ n, ∀ b, P b → b ∉ T n := by sorry
+
+theorem omega_extend (r : Restriction A) (T : Tables A)
+    {s t : S} (h : s ≤ t) [Fintype (A t)] {a : A s}
+    (ha : a ∈ omegaTable r T s) :
+    ∃ b ∈ omegaTable r T t, r h b = a := by sorry
+
+theorem omega_supported (r : Restriction A) (T : Tables A) [∀ s, Fintype (A s)] :
+    Supported r (omegaTable r T) := by sorry
+
+theorem omega_fixed (r : Restriction A) (T : Tables A) [∀ s, Fintype (A s)] :
+    trim r (omegaTable r T) = omegaTable r T := by sorry
+
+theorem omega_greatest (r : Restriction A) (T : Tables A) [∀ s, Fintype (A s)] :
+    Supported r (omegaTable r T) ∧ omegaTable r T ≤ T ∧
+      ∀ U, Supported r U → U ≤ T → U ≤ omegaTable r T := by sorry
+
+inductive Bad (r : Restriction A) (T : Tables A) : (s : S) → A s → Prop
+  | initial {s : S} {a : A s} : a ∉ T s → Bad r T s a
+  | restrict {s d : S} {a : A s} (h : d ≤ s) : Bad r T d (r h a) → Bad r T s a
+  | unsupported {s t : S} {a : A s} (h : s ≤ t) :
+      (∀ b : A t, r h b = a → Bad r T t b) → Bad r T s a
+
+theorem bad_sound (r : Restriction A) (T U : Tables A)
+    (hu : Supported r U) (hut : U ≤ T) {s : S} {a : A s}
+    (ha : Bad r T s a) : a ∉ U s := by sorry
+
+theorem bad_complete_stage (r : Restriction A) (T : Tables A) (n : ℕ)
+    {s : S} {a : A s} (h : ¬Bad r T s a) : a ∈ stage r T n s := by sorry
+
+theorem bad_iff_not_surviving (r : Restriction A) (T : Tables A) [∀ s, Fintype (A s)]
+    {s : S} {a : A s} : Bad r T s a ↔ a ∉ omegaTable r T s := by sorry
+
+theorem bad_has_finite_stage (r : Restriction A) (T : Tables A) [∀ s, Fintype (A s)]
+    {s : S} {a : A s} : Bad r T s a ↔ ∃ n, a ∉ stage r T n s := by sorry
+
+section Charts
+variable {C W : Type*} [∀ s, Fintype (A s)]
+
+theorem exact_chart_lift_iff
+    (r : Restriction A) (T : C → Tables A) (Q : Set C)
+    (D : C → Finset S) (x : (c : C) → (s : S) → A s)
+    (K : C → Set W) (Anchor : C → W → Prop)
+    (hl : ∀ c ∈ Q, (∃ w ∈ K c, Anchor c w) ↔
+       ∀ s ∈ D c, x c s ∈ omegaTable r (T c) s) :
+    (∃ c ∈ Q, ∃ w ∈ K c, Anchor c w) ↔
+      ∃ c ∈ Q, ∀ s ∈ D c, ¬Bad r (T c) s (x c s) := by sorry
+
+theorem exact_chart_exclusion_iff
+    (r : Restriction A) (T : C → Tables A) (Q : Set C)
+    (D : C → Finset S) (x : (c : C) → (s : S) → A s)
+    (K : C → Set W) (Anchor : C → W → Prop)
+    (hl : ∀ c ∈ Q, (∃ w ∈ K c, Anchor c w) ↔
+       ∀ s ∈ D c, x c s ∈ omegaTable r (T c) s) :
+    (¬∃ c ∈ Q, ∃ w ∈ K c, Anchor c w) ↔
+       ∀ c ∈ Q, ∃ s ∈ D c, Bad r (T c) s (x c s) := by sorry
+
+end Charts
+end FiniteSupport
+
+section PenaltyFiber
+variable {Y X : Type*}
+
+def Opt (K : Set (Y × X)) (f : Y × X → ℝ) : Set (Y × X) :=
+  {a | a ∈ K ∧ ∀ b ∈ K, f a ≤ f b}
+
+theorem penalty_minimum_fiber (KY : Set Y) (y₀ : Y) (C : Set X) (base : Y → ℝ)
+    (pen : Y × X → ℝ) (hn : C.Nonempty) (hy : y₀ ∈ KY)
+    (hb : ∀ y ∈ KY, y ≠ y₀ → base y₀ < base y)
+    (hp : ∀ yx, 0 ≤ pen yx)
+    (hz : ∀ x, pen (y₀,x) = 0 ↔ x ∈ C) :
+    Opt (KY ×ˢ (univ : Set X)) (fun yx => base yx.1 + pen yx) = {y₀} ×ˢ C := by sorry
+
+end PenaltyFiber
+
+end CommonDoctrineSecondIntegration

@@ -1,0 +1,402 @@
+import Mathlib
+open Set BigOperators
+namespace GradedFibreFlattening
+
+def fibImg {A B C : Type*} (p : A → B) (r : A → C) (b : B) : Set C :=
+  {c | ∃ a, p a = b ∧ r a = c}
+
+def compSet {A B C : Type*} (m : A → B → C) (S : Set A) (T : Set B) : Set C :=
+  {c | ∃ a ∈ S, ∃ b ∈ T, m a b = c}
+
+theorem native_covered {A B C : Type*} (p : A → B) (r : A → C) (a : A) :
+    r a ∈ fibImg p r (p a) := by
+  sorry
+
+theorem fib_least {A B C : Type*} (p : A → B) (r : A → C) (F : B → Set C) :
+    (∀ b, fibImg p r b ⊆ F b) ↔ (∀ a, r a ∈ F (p a)) := by
+  sorry
+
+theorem fib_nonempty_iff {A B C : Type*} (p : A → B) (r : A → C) (b : B) :
+    (fibImg p r b).Nonempty ↔ ∃ a, p a = b := by
+  sorry
+
+theorem compSet_mono {A B C : Type*} (m : A → B → C) {S S' : Set A} {T T' : Set B}
+    (hS : S ⊆ S') (hT : T ⊆ T') : compSet m S T ⊆ compSet m S' T' := by
+  sorry
+
+theorem typed_lax {A₁ A₂ A₃ B₁ B₂ B₃ C₁ C₂ C₃ : Type*}
+    (mA : A₁ → A₂ → A₃) (mB : B₁ → B₂ → B₃) (mC : C₁ → C₂ → C₃)
+    (p₁ : A₁ → B₁) (p₂ : A₂ → B₂) (p₃ : A₃ → B₃)
+    (r₁ : A₁ → C₁) (r₂ : A₂ → C₂) (r₃ : A₃ → C₃)
+    (hp : ∀ x y, p₃ (mA x y) = mB (p₁ x) (p₂ y))
+    (hr : ∀ x y, r₃ (mA x y) = mC (r₁ x) (r₂ y)) (u : B₁) (v : B₂) :
+    compSet mC (fibImg p₁ r₁ u) (fibImg p₂ r₂ v) ⊆ fibImg p₃ r₃ (mB u v) := by
+  sorry
+
+def liftsFact {A₁ A₂ A₃ B₁ B₂ B₃ : Type*}
+    (mA : A₁ → A₂ → A₃) (mB : B₁ → B₂ → B₃)
+    (p₁ : A₁ → B₁) (p₂ : A₂ → B₂) (p₃ : A₃ → B₃) (u : B₁) (v : B₂) : Prop :=
+  ∀ a, p₃ a = mB u v → ∃ x y, p₁ x = u ∧ p₂ y = v ∧ mA x y = a
+
+theorem typed_strict_of_lift {A₁ A₂ A₃ B₁ B₂ B₃ C₁ C₂ C₃ : Type*}
+    (mA : A₁ → A₂ → A₃) (mB : B₁ → B₂ → B₃) (mC : C₁ → C₂ → C₃)
+    (p₁ : A₁ → B₁) (p₂ : A₂ → B₂) (p₃ : A₃ → B₃)
+    (r₁ : A₁ → C₁) (r₂ : A₂ → C₂) (r₃ : A₃ → C₃)
+    (hp : ∀ x y, p₃ (mA x y) = mB (p₁ x) (p₂ y))
+    (hr : ∀ x y, r₃ (mA x y) = mC (r₁ x) (r₂ y))
+    (u : B₁) (v : B₂) (hl : liftsFact mA mB p₁ p₂ p₃ u v) :
+    compSet mC (fibImg p₁ r₁ u) (fibImg p₂ r₂ v) = fibImg p₃ r₃ (mB u v) := by
+  sorry
+
+theorem typed_strict_reflects_lift {A₁ A₂ A₃ B₁ B₂ B₃ : Type*}
+    (mA : A₁ → A₂ → A₃) (mB : B₁ → B₂ → B₃)
+    (p₁ : A₁ → B₁) (p₂ : A₂ → B₂) (p₃ : A₃ → B₃) (u : B₁) (v : B₂)
+    (h : fibImg p₃ id (mB u v) ⊆ compSet mA (fibImg p₁ id u) (fibImg p₂ id v)) :
+    liftsFact mA mB p₁ p₂ p₃ u v := by
+  sorry
+
+theorem typed_strict_iff_lift {A₁ A₂ A₃ B₁ B₂ B₃ : Type*}
+    (mA : A₁ → A₂ → A₃) (mB : B₁ → B₂ → B₃)
+    (p₁ : A₁ → B₁) (p₂ : A₂ → B₂) (p₃ : A₃ → B₃)
+    (hp : ∀ x y, p₃ (mA x y) = mB (p₁ x) (p₂ y)) (u : B₁) (v : B₂) :
+    compSet mA (fibImg p₁ id u) (fibImg p₂ id v) = fibImg p₃ id (mB u v) ↔
+    liftsFact mA mB p₁ p₂ p₃ u v := by
+  sorry
+
+theorem identity_fibre_iff {A B : Type*} [One A] [One B]
+    (p : A → B) (hp : p 1 = 1) :
+    fibImg p id 1 = {1} ↔ ∀ a, p a = 1 → a = 1 := by
+  sorry
+
+theorem cap_fibre_iff {A B C : Type*} (p : A → B) (r : A → C)
+    (b : B) (K : Set C) :
+    fibImg p r b ⊆ K ↔ ∀ a, p a = b → r a ∈ K := by
+  sorry
+
+theorem failed_cap_has_native_witness {A B C : Type*} (p : A → B) (r : A → C)
+    (b : B) (K : Set C) (bad : ¬ fibImg p r b ⊆ K) :
+    ∃ a, p a = b ∧ r a ∉ K := by
+  sorry
+
+def gradeJoin {A B L : Type*} [CompleteLattice L] (p : A → B) (ρ : A → L) (b : B) : L :=
+  sSup (fibImg p ρ b)
+
+theorem gradeJoin_ge_native {A B L : Type*} [CompleteLattice L]
+    (p : A → B) (ρ : A → L) (a : A) :
+    ρ a ≤ gradeJoin p ρ (p a) := by
+  sorry
+
+theorem gradeJoin_least {A B L : Type*} [CompleteLattice L]
+    (p : A → B) (ρ : A → L) (F : B → L) :
+    (∀ b, gradeJoin p ρ b ≤ F b) ↔ ∀ a, ρ a ≤ F (p a) := by
+  sorry
+
+theorem gradeJoin_cap {A B L : Type*} [CompleteLattice L]
+    (p : A → B) (ρ : A → L) (b : B) (cap : L) :
+    gradeJoin p ρ b ≤ cap ↔ ∀ a, p a = b → ρ a ≤ cap := by
+  sorry
+
+theorem gradeJoin_bad_native {A B L : Type*} [CompleteLattice L]
+    (p : A → B) (ρ : A → L) (b : B) (cap : L)
+    (h : ¬ gradeJoin p ρ b ≤ cap) : ∃ a, p a = b ∧ ¬ ρ a ≤ cap := by
+  sorry
+
+theorem typed_grade_lax {A₁ A₂ A₃ B₁ B₂ B₃ L₁ L₂ L₃ : Type*}
+    [CompleteLattice L₁] [CompleteLattice L₂] [CompleteLattice L₃]
+    (mA : A₁ → A₂ → A₃) (mB : B₁ → B₂ → B₃) (mL : L₁ → L₂ → L₃)
+    (p₁ : A₁ → B₁) (p₂ : A₂ → B₂) (p₃ : A₃ → B₃)
+    (r₁ : A₁ → L₁) (r₂ : A₂ → L₂) (r₃ : A₃ → L₃)
+    (hp : ∀ x y, p₃ (mA x y) = mB (p₁ x) (p₂ y))
+    (hr : ∀ x y, mL (r₁ x) (r₂ y) ≤ r₃ (mA x y))
+    (hs : ∀ (S : Set L₁) (T : Set L₂), mL (sSup S) (sSup T) ≤ sSup (compSet mL S T))
+    (u : B₁) (v : B₂) :
+    mL (gradeJoin p₁ r₁ u) (gradeJoin p₂ r₂ v) ≤ gradeJoin p₃ r₃ (mB u v) := by
+  sorry
+
+theorem typed_grade_strict {A₁ A₂ A₃ B₁ B₂ B₃ L₁ L₂ L₃ : Type*}
+    [CompleteLattice L₁] [CompleteLattice L₂] [CompleteLattice L₃]
+    (mA : A₁ → A₂ → A₃) (mB : B₁ → B₂ → B₃) (mL : L₁ → L₂ → L₃)
+    (p₁ : A₁ → B₁) (p₂ : A₂ → B₂) (p₃ : A₃ → B₃)
+    (r₁ : A₁ → L₁) (r₂ : A₂ → L₂) (r₃ : A₃ → L₃)
+    (hp : ∀ x y, p₃ (mA x y) = mB (p₁ x) (p₂ y))
+    (hr : ∀ x y, mL (r₁ x) (r₂ y) = r₃ (mA x y))
+    (hs : ∀ (S : Set L₁) (T : Set L₂), mL (sSup S) (sSup T) = sSup (compSet mL S T))
+    (u : B₁) (v : B₂) (hl : liftsFact mA mB p₁ p₂ p₃ u v) :
+    mL (gradeJoin p₁ r₁ u) (gradeJoin p₂ r₂ v) = gradeJoin p₃ r₃ (mB u v) := by
+  sorry
+
+theorem grade_change_exact {A B L K : Type*} [CompleteLattice L] [CompleteLattice K]
+    (p : A → B) (r : A → L) (q : L → K) (b : B)
+    (h : ∀ S : Set L, q (sSup S) = sSup (q '' S)) :
+    q (gradeJoin p r b) = gradeJoin p (q ∘ r) b := by
+  sorry
+
+theorem grade_change_lax {A B L K : Type*} [CompleteLattice L] [CompleteLattice K]
+    (p : A → B) (r : A → L) (q : L → K) (b : B) (h : Monotone q) :
+    gradeJoin p (q ∘ r) b ≤ q (gradeJoin p r b) := by
+  sorry
+
+theorem single_value_iff {A B C : Type*} (p : A → B) (r : A → C)
+    (b : B) (c : C) :
+    fibImg p r b = {c} ↔ (∃ a, p a = b) ∧ ∀ a, p a = b → r a = c := by
+  sorry
+
+theorem fibrewise_factor_unique {A B C : Type*} (p : A → B) (r : A → C)
+    (hp : Function.Surjective p) (f g : B → C)
+    (hf : ∀ a, f (p a) = r a) (hg : ∀ a, g (p a) = r a) : f = g := by
+  sorry
+
+theorem quotient_factor_monoid {A B C : Type*} [Monoid A] [Monoid B] [Monoid C]
+    (p : A →* B) (r : A →* C) (hp : Function.Surjective p)
+    (f : B → C) (hf : ∀ a, f (p a) = r a) :
+    ∃ g : B →* C, ∀ b, g b = f b := by
+  sorry
+
+theorem closure_cap {A : Type*} (H : Set A → Set A)
+    (he : ∀ S, S ⊆ H S) (hm : Monotone H)
+    {S K : Set A} (hk : H K = K) : H S ⊆ K ↔ S ⊆ K := by
+  sorry
+
+theorem closure_bad_raw {A : Type*} (H : Set A → Set A)
+    (he : ∀ S, S ⊆ H S) (hm : Monotone H)
+    {S K : Set A} (hk : H K = K) (h : ¬ H S ⊆ K) : ∃ a ∈ S, a ∉ K := by
+  sorry
+
+def boundProfile {A T : Type*} (test : T → A → ℝ) (K : Set A) (t : T) (v : ℝ) : Prop :=
+  ∀ x ∈ K, test t x ≤ v
+
+def testHull {A T : Type*} (test : T → A → ℝ) (K : Set A) : Set A :=
+  {x | ∀ t v, boundProfile test K t v → test t x ≤ v}
+
+theorem testHull_extensive {A T : Type*} (test : T → A → ℝ) (K : Set A) :
+    K ⊆ testHull test K := by
+  sorry
+
+theorem testHull_monotone {A T : Type*} (test : T → A → ℝ) :
+    Monotone (testHull test) := by
+  sorry
+
+theorem testHull_bound_exact {A T : Type*} (test : T → A → ℝ) (K : Set A) (t : T) (v : ℝ) :
+    boundProfile test (testHull test K) t v ↔ boundProfile test K t v := by
+  sorry
+
+theorem testHull_idempotent {A T : Type*} (test : T → A → ℝ) (K : Set A) :
+    testHull test (testHull test K) = testHull test K := by
+  sorry
+
+theorem testHull_same_iff {A T : Type*} (test : T → A → ℝ) (K L : Set A) :
+    testHull test K = testHull test L ↔
+      ∀ t v, boundProfile test K t v ↔ boundProfile test L t v := by
+  sorry
+
+theorem testHull_greatest_same {A T : Type*} (test : T → A → ℝ) (K L : Set A)
+    (h : ∀ t v, boundProfile test K t v ↔ boundProfile test L t v) :
+    L ⊆ testHull test K := by
+  sorry
+
+theorem testHull_bound_union {A T I : Type*} (test : T → A → ℝ)
+    (K : I → Set A) (t : T) (v : ℝ) :
+    boundProfile test (⋃ i, K i) t v ↔ ∀ i, boundProfile test (K i) t v := by
+  sorry
+
+theorem testHull_join_congruence {A T I : Type*} (test : T → A → ℝ)
+    (K L : I → Set A) (h : ∀ i, testHull test (K i) = testHull test (L i)) :
+    testHull test (⋃ i, K i) = testHull test (⋃ i, L i) := by
+  sorry
+
+theorem testHull_nucleus {A T : Type*} (m : A → A → A) (test : T → A → ℝ)
+    (left : ∀ t a, ∃ t', ∀ x, test t' x = test t (m a x))
+    (right : ∀ t b, ∃ t', ∀ x, test t' x = test t (m x b))
+    (K L : Set A) :
+    compSet m (testHull test K) (testHull test L) ⊆ testHull test (compSet m K L) := by
+  sorry
+
+theorem testHull_comp_exact_after_closure {A T : Type*} (m : A → A → A) (test : T → A → ℝ)
+    (left : ∀ t a, ∃ t', ∀ x, test t' x = test t (m a x))
+    (right : ∀ t b, ∃ t', ∀ x, test t' x = test t (m x b))
+    (K L : Set A) :
+    testHull test (compSet m (testHull test K) (testHull test L)) =
+      testHull test (compSet m K L) := by
+  sorry
+
+theorem testHull_comp_congruence {A T : Type*} (m : A → A → A) (test : T → A → ℝ)
+    (left : ∀ t a, ∃ t', ∀ x, test t' x = test t (m a x))
+    (right : ∀ t b, ∃ t', ∀ x, test t' x = test t (m x b))
+    (K K' L L' : Set A) (hK : testHull test K = testHull test K')
+    (hL : testHull test L = testHull test L') :
+    testHull test (compSet m K L) = testHull test (compSet m K' L') := by
+  sorry
+
+def contextTest {A T : Type*} [Monoid A] (test : T → A → ℝ)
+    (t : A × T × A) (x : A) : ℝ := test t.2.1 (t.1 * x * t.2.2)
+
+theorem contextTest_left {A T : Type*} [Monoid A] (test : T → A → ℝ)
+    (t : A × T × A) (a : A) :
+    ∃ t', ∀ x, contextTest test t' x = contextTest test t (a*x) := by
+  sorry
+
+theorem contextTest_right {A T : Type*} [Monoid A] (test : T → A → ℝ)
+    (t : A × T × A) (a : A) :
+    ∃ t', ∀ x, contextTest test t' x = contextTest test t (x*a) := by
+  sorry
+
+theorem contextTest_refines_original {A T : Type*} [Monoid A] (test : T → A → ℝ)
+    (K L : Set A) (h : testHull (contextTest test) K = testHull (contextTest test) L) :
+    testHull test K = testHull test L := by
+  sorry
+
+def sandwich {A : Type*} [Monoid A] (l r : A) (K : Set A) : Set A :=
+  (fun x => l*x*r) '' K
+
+theorem contextTest_bound_iff {A T : Type*} [Monoid A] (test : T → A → ℝ)
+    (K : Set A) (l : A) (t : T) (r : A) (v : ℝ) :
+    boundProfile (contextTest test) K (l,t,r) v ↔ boundProfile test (sandwich l r K) t v := by
+  sorry
+
+theorem coarsest_context_congruence {A T : Type*} [Monoid A] (test : T → A → ℝ)
+    (E : Set A → Set A → Prop)
+    (href : ∀ K L, E K L → testHull test K = testHull test L)
+    (hcon : ∀ K L, E K L → ∀ l r, E (sandwich l r K) (sandwich l r L))
+    (K L : Set A) (h : E K L) :
+    testHull (contextTest test) K = testHull (contextTest test) L := by
+  sorry
+
+theorem testHull_context_congruence {A T : Type*} [Monoid A] (test : T → A → ℝ)
+    (K K' L L' : Set A)
+    (hK : testHull (contextTest test) K = testHull (contextTest test) K')
+    (hL : testHull (contextTest test) L = testHull (contextTest test) L') :
+    testHull (contextTest test) (compSet (·*·) K L) =
+      testHull (contextTest test) (compSet (·*·) K' L') := by
+  sorry
+
+def diagonal : Set (ℝ × ℝ) := {p | p.1 = p.2 ∧ 0 ≤ p.1 ∧ p.1 ≤ 1}
+def unitSquare : Set (ℝ × ℝ) := {p | 0 ≤ p.1 ∧ p.1 ≤ 1 ∧ 0 ≤ p.2 ∧ p.2 ≤ 1}
+
+theorem diag_subset_square : diagonal ⊆ unitSquare := by
+  sorry
+
+theorem same_positive_affine_bounds (a b v : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    (∀ x ∈ diagonal, a*x.1+b*x.2 ≤ v) ↔
+      (∀ x ∈ unitSquare, a*x.1+b*x.2 ≤ v) := by
+  sorry
+
+theorem same_negative_affine_bounds (a b v : ℝ) (ha : a ≤ 0) (hb : b ≤ 0) :
+    (∀ x ∈ diagonal, a*x.1+b*x.2 ≤ v) ↔
+      (∀ x ∈ unitSquare, a*x.1+b*x.2 ≤ v) := by
+  sorry
+
+theorem tagged_test_separates :
+    (∀ x ∈ diagonal, x.1-x.2 ≤ 0) ∧
+    ¬ (∀ x ∈ unitSquare, x.1-x.2 ≤ 0) := by
+  sorry
+
+theorem rank_one_2row_bounds_same (p f₀ f₁ v : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    (∀ x ∈ diagonal, p*(x.1*f₀+(1-x.1)*f₁)+(1-p)*(x.2*f₀+(1-x.2)*f₁) ≤ v) ↔
+    (∀ x ∈ unitSquare, p*(x.1*f₀+(1-x.1)*f₁)+(1-p)*(x.2*f₀+(1-x.2)*f₁) ≤ v) := by
+  sorry
+
+theorem sum_positive_iff {I : Type*} [Fintype I] (a b : I → ℝ)
+    (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i) :
+    0 < ∑ i, a i*b i ↔ ∃ i, 0 < a i ∧ 0 < b i := by
+  sorry
+
+theorem probability_domination_eq {I : Type*} [Fintype I] (a b : I → ℝ)
+    (h : ∀ i, a i ≤ b i) (hs : ∑ i,a i = ∑ i,b i) : a = b := by
+  sorry
+
+theorem no_common_distinct_probability_upper {I : Type*} [Fintype I] (a b c : I → ℝ)
+    (ha : ∑ i,a i = 1) (hb : ∑ i,b i = 1) (hc : ∑ i,c i = 1)
+    (hac : ∀ i, a i ≤ c i) (hbc : ∀ i, b i ≤ c i) : a = b := by
+  sorry
+
+theorem exact_evaluation_detects_dirac {I : Type*} [Fintype I] [DecidableEq I]
+    (a : I → ℝ) (j : I)
+    (h : ∀ f : I → ℝ, (∑ i, a i*f i) = f j) :
+    ∀ i, a i = if i=j then 1 else 0 := by
+  sorry
+
+theorem row_support_composition {I J K : Type*} [Fintype J]
+    (P : I → J → ℝ) (Q : J → K → ℝ) (hP : ∀ i j, 0 ≤ P i j)
+    (hQ : ∀ j k, 0 ≤ Q j k) (i : I) (k : K) :
+    0 < ∑ j, P i j*Q j k ↔ ∃ j, 0 < P i j ∧ 0 < Q j k := by
+  sorry
+
+theorem support_union_composition {I J K P Q : Type*} [Fintype J]
+    (p : P → I → J → ℝ) (q : Q → J → K → ℝ)
+    (hp : ∀ a i j,0 ≤ p a i j) (hq : ∀ b j k,0 ≤ q b j k) (S : Set P) (T : Set Q)
+    (i : I) (k : K) :
+    (∃ a ∈ S, ∃ b ∈ T, 0 < ∑ j,p a i j*q b j k) ↔
+      ∃ j, (∃ a ∈ S,0 < p a i j) ∧ (∃ b ∈ T,0 < q b j k) := by
+  sorry
+
+def wordEval {A : Type*} {M : Type*} [Monoid M] (ρ : A → M) (w : List A) : M :=
+  (w.map ρ).prod
+
+theorem wordEval_append {A M : Type*} [Monoid M] (ρ : A → M) (u v : List A) :
+    wordEval ρ (u++v) = wordEval ρ u * wordEval ρ v := by
+  sorry
+
+theorem prefix_splice {A B C : Type*} [Monoid B] [Monoid C]
+    (p : A → B) (r : A → C) (u v s : List A)
+    (hp : wordEval p u = wordEval p (u++v)) (hr : wordEval r u = wordEval r (u++v)) :
+    wordEval p (u++s) = wordEval p ((u++v)++s) ∧
+    wordEval r (u++s) = wordEval r ((u++v)++s) := by
+  sorry
+
+theorem exact_word_cap_equiv {A B : Type*} (p : List A → B) (w : List A) (b : B)
+    (r : List A → ℝ) (h : ∀ v, 0 < r v ↔ v=w) :
+    (∃ v, p v=b ∧ 0 < r v) ↔ p w=b := by
+  sorry
+
+theorem repair_quotient_forces_collapse {A B : Type*}
+    (q : A → B) (factorizable : A → Prop) (f : A) (hf : ¬ factorizable f)
+    (repair : ∃ g, factorizable g ∧ q g = q f) :
+    ∃ g, g ≠ f ∧ q g = q f := by
+  sorry
+
+theorem proof_identity_not_repaired_if_injective {A B : Type*}
+    (q : A → B) (factorizable : A → Prop) (f : A) (hf : ¬ factorizable f)
+    (hinj : Function.Injective q) : ¬ ∃ g, factorizable g ∧ q g = q f := by
+  sorry
+
+def consume {A : Type*} [DecidableEq A] (st : Option (List A)) (a : A) : Option (List A) :=
+  match st with
+  | some (b::bs) => if a=b then some bs else none
+  | _ => none
+
+theorem consume_none {A : Type*} [DecidableEq A] (v : List A) :
+    v.foldl consume none = none := by
+  sorry
+
+theorem consume_exact_suffix {A : Type*} [DecidableEq A] (v w r : List A) :
+    v.foldl consume (some w) = some r ↔ w = v ++ r := by
+  sorry
+
+theorem consume_detects_word {A : Type*} [DecidableEq A] (v w : List A) :
+    v.foldl consume (some w) = some [] ↔ v = w := by
+  sorry
+
+theorem finite_missing_factor_word {A B : Type*} [DecidableEq A] [Monoid B]
+    (p : A → B) (w : List A) (u v : B)
+    (hw : wordEval p w = u*v)
+    (hn : ¬ ∃ x y, x++y=w ∧ wordEval p x=u ∧ wordEval p y=v) :
+    (∃ z, wordEval p z=u*v ∧ z.foldl consume (some w)=some []) ∧
+      ¬ (∃ x y, wordEval p x=u ∧ wordEval p y=v ∧ (x++y).foldl consume (some w)=some []) := by
+  sorry
+
+theorem normalized_upper_forces_all_values {A : Type*} (K : Set A)
+    (val : A → ℝ → ℝ) (U : ℝ → ℝ)
+    (hv : ∀ a ∈ K, ∀ f, val a f ≤ U f)
+    (hneg : ∀ a ∈ K, ∀ f, val a (-f) = -val a f)
+    (huneg : ∀ f, U (-f) = -U f) :
+    ∀ a ∈ K, ∀ f, val a f = U f := by
+  sorry
+
+theorem exact_linear_upper_kernel_unique {I : Type*} [Fintype I] [DecidableEq I]
+    (K : Set (I → ℝ)) (U : (I → ℝ) → ℝ)
+    (hv : ∀ a ∈ K, ∀ f, ∑ i,a i*f i ≤ U f)
+    (hneg : ∀ f, U (fun i => -f i) = -U f) :
+    ∀ a ∈ K, ∀ b ∈ K, a=b := by
+  sorry
+
+end GradedFibreFlattening

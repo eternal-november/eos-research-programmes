@@ -1,0 +1,378 @@
+import Mathlib
+
+namespace ReusableNative
+open Classical
+open scoped BigOperators
+noncomputable section
+
+section Incidence
+universe u v
+variable {V : Type u} {E : Type v} {G H : Type*} [Fintype V] [Fintype E]
+  [DecidableEq V] [DecidableEq E] [AddCommGroup G] [AddCommGroup H]
+
+def single {I : Type*} [DecidableEq I] (i : I) (a : G) : I → G :=
+  fun j => if j = i then a else 0
+
+theorem single_same {I : Type*} [DecidableEq I] (i : I) (a : G) :
+    single i a i = a := by sorry
+
+theorem single_other {I : Type*} [DecidableEq I] {i j : I} (h : j ≠ i) (a : G) :
+    single i a j = 0 := by sorry
+
+theorem single_zero {I : Type*} [DecidableEq I] (i : I) : single i (0:G) = 0 := by sorry
+
+theorem single_add {I : Type*} [DecidableEq I] (i : I) (a b : G) :
+    single i (a+b) = single i a + single i b := by sorry
+
+theorem single_neg {I : Type*} [DecidableEq I] (i : I) (a : G) :
+    single i (-a) = -(single i a) := by sorry
+
+theorem single_map {I : Type*} [DecidableEq I] (f : G →+ H) (i : I) (a : G) :
+    (fun j => f (single i a j)) = single i (f a) := by sorry
+
+theorem sum_single_cut {I : Type*} [DecidableEq I] (S : Finset I) (i : I) (a : G) :
+    (∑ j∈S, single i a j) = if i∈S then a else 0 := by sorry
+
+theorem sum_single_recover {I : Type*} [Fintype I] [DecidableEq I] (x : I→G) :
+    (∑ i,single i (x i)) = x := by sorry
+
+def bd (s t : E → V) : (E→G) →+ (V→G) where
+  toFun x v := ∑ e, (single (t e) (x e) v - single (s e) (x e) v)
+  map_zero' := by ext v; simp [single]
+  map_add' x y := by
+    ext v
+    change (∑ e,(single (t e) (x e+y e) v-single (s e) (x e+y e) v)) =
+      (∑ e,(single (t e) (x e) v-single (s e) (x e) v))+
+      ∑ e,(single (t e) (y e) v-single (s e) (y e) v)
+    rw [←Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro e he
+    rw [single_add,single_add,Pi.add_apply,Pi.add_apply]
+    abel
+
+theorem bd_apply (s t : E→V) (x : E→G) (v : V) :
+    bd s t x v = ∑e,(single (t e) (x e) v-single (s e) (x e) v) := by sorry
+
+theorem bd_single (s t : E→V) (e : E) (a : G) :
+    bd s t (single e a) = single (t e) a-single (s e) a := by sorry
+
+theorem bd_cut (s t : E→V) (C : Finset V) (x : E→G) :
+    (∑v∈C,bd s t x v) =
+      ∑e,((if t e∈C then x e else 0)-(if s e∈C then x e else 0)) := by sorry
+
+theorem bd_total (s t : E→V) (x : E→G) : (∑v,bd s t x v)=0 := by sorry
+
+def deposit (root : V→V) : (V→G) →+ (V→G) where
+  toFun x v := ∑ i,single (root i) (x i) v
+  map_zero' := by ext v; simp [single]
+  map_add' x y := by
+    ext v
+    change (∑ i,single (root i) (x i+y i) v) =
+      (∑ i,single (root i) (x i) v)+∑ i,single (root i) (y i) v
+    rw [←Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [single_add,Pi.add_apply]
+
+theorem deposit_apply (root : V→V) (x : V→G) (v : V) :
+    deposit root x v = ∑ i,single (root i) (x i) v := by sorry
+
+theorem deposit_single (root : V→V) (v : V) (a : G) :
+    deposit root (single v a)=single (root v) a := by sorry
+
+theorem deposit_bd (s t : E→V) (root : V→V)
+    (hr : ∀e, root (s e)=root (t e)) (x : E→G) :
+    deposit root (bd s t x)=0 := by sorry
+
+theorem bd_map (s t : E→V) (f : G→+H) (x : E→G) :
+    (fun v=>f (bd s t x v))=bd s t (fun e=>f (x e)) := by sorry
+
+theorem deposit_map (root : V→V) (f : G→+H) (x : V→G) :
+    (fun v=>f (deposit root x v))=deposit root (fun v=>f (x v)) := by sorry
+
+inductive Walk (s t : E→V) : V→V→Type (max u v)
+  | nil (v : V) : Walk s t v v
+  | forward {u : V} (e : E) (p : Walk s t u (s e)) : Walk s t u (t e)
+  | backward {u : V} (e : E) (p : Walk s t u (t e)) : Walk s t u (s e)
+
+variable {s t : E→V}
+def walkFlow : {u v : V} → Walk s t u v → G → E→G
+  | _,_,.nil _,_ => 0
+  | _,_,.forward e p,a => walkFlow p a + single e a
+  | _,_,.backward e p,a => walkFlow p a - single e a
+
+theorem bd_walk {u v : V} (p : Walk s t u v) (a : G) :
+    bd s t (walkFlow p a)=single v a-single u a := by sorry
+
+def walkWithin (T : Finset E) : {u v : V} → Walk s t u v → Prop
+  | _,_,.nil _ => True
+  | _,_,.forward e p => e∈T ∧ walkWithin T p
+  | _,_,.backward e p => e∈T ∧ walkWithin T p
+
+def supported (T : Finset E) (x : E→G) : Prop := ∀e, e∉T → x e=0
+
+theorem supported_zero (T : Finset E) : supported T (0:E→G) := by sorry
+
+theorem supported_add {T : Finset E} {x y : E→G}
+    (hx : supported T x) (hy : supported T y) : supported T (x+y) := by sorry
+
+theorem supported_sub {T : Finset E} {x y : E→G}
+    (hx : supported T x) (hy : supported T y) : supported T (x-y) := by sorry
+
+theorem supported_single {T : Finset E} {e : E} (he : e∈T) (a : G) :
+    supported T (single e a) := by sorry
+
+theorem walk_supported {T : Finset E} {u v : V} (p : Walk s t u v)
+    (h : walkWithin T p) (a : G) : supported T (walkFlow p a) := by sorry
+
+theorem walk_map {u v : V} (p : Walk s t u v) (f : G→+H) (a : G) :
+    (fun e=>f (walkFlow p a e))=walkFlow p (f a) := by sorry
+
+def sectionFlow (root : V→V) (p : ∀v,Walk s t (root v) v) (c : V→G) : E→G :=
+  ∑v,walkFlow (p v) (c v)
+
+theorem section_boundary (root : V→V) (p : ∀v,Walk s t (root v) v) (c : V→G) :
+    bd s t (sectionFlow root p c)=c-deposit root c := by sorry
+
+theorem section_supported (T : Finset E) (root : V→V)
+    (p : ∀v,Walk s t (root v) v) (hp : ∀v,walkWithin T (p v)) (c : V→G) :
+    supported T (sectionFlow root p c) := by sorry
+
+theorem section_correct (root : V→V) (p : ∀v,Walk s t (root v) v)
+    (c : V→G) (hc : deposit root c=0) :
+    bd s t (sectionFlow root p c)=c := by sorry
+
+theorem section_map (root : V→V) (p : ∀v,Walk s t (root v) v)
+    (f : G→+H) (c : V→G) :
+    (fun e=>f (sectionFlow root p c e))=sectionFlow root p (fun v=>f (c v)) := by sorry
+
+def crosses (C : Finset V) (e : E) : Prop := (s e∈C) ≠ (t e∈C)
+
+theorem tree_injective (T : Finset E)
+    (hcut : ∀e∈T,∃C : Finset V, crosses (s:=s) (t:=t) C e ∧
+       (∀j∈T,j≠e→¬crosses (s:=s) (t:=t) C j))
+    {x : E→G} (hx : supported T x) (hz : bd s t x=0) : x=0 := by sorry
+
+theorem tree_unique (T : Finset E)
+    (hcut : ∀e∈T,∃C : Finset V, crosses (s:=s) (t:=t) C e ∧
+       (∀j∈T,j≠e→¬crosses (s:=s) (t:=t) C j))
+    {x y : E→G} (hx : supported T x) (hy : supported T y)
+    (h : bd s t x=bd s t y) : x=y := by sorry
+
+def restrictOff (T : Finset E) (x : E→G) : E→G :=
+  fun e=>if e∈T then 0 else x e
+
+theorem restrictOff_tree (T : Finset E) (x : E→G) {e : E} (h : e∈T) :
+    restrictOff T x e=0 := by sorry
+
+theorem restrictOff_free (T : Finset E) (x : E→G) {e : E} (h : e∉T) :
+    restrictOff T x e=x e := by sorry
+
+theorem restrictOff_idem (T : Finset E) (x : E→G) :
+    restrictOff T (restrictOff T x)=restrictOff T x := by sorry
+
+theorem restrictOff_supported (T : Finset E) (x : E→G) (h : supported T x) :
+    restrictOff T x=0 := by sorry
+
+theorem residual_supported (T : Finset E) (x : E→G) :
+    supported T (x-restrictOff T x) := by sorry
+
+theorem restrictOff_add (T : Finset E) (x y : E→G) :
+    restrictOff T (x+y)=restrictOff T x+restrictOff T y := by sorry
+
+theorem restrictOff_map (T : Finset E) (x : E→G) (f : G→+H) :
+    (fun e=>f (restrictOff T x e))=restrictOff T (fun e=>f (x e)) := by sorry
+
+def assemble (root : V→V) (p : ∀v,Walk s t (root v) v)
+    (c : V→G) (z : E→G) : E→G :=
+  sectionFlow root p (c-bd s t z)+z
+
+theorem assemble_boundary (root : V→V) (p : ∀v,Walk s t (root v) v)
+    (hr : ∀e,root (s e)=root (t e)) (c : V→G)
+    (hc : deposit root c=0) (z : E→G) :
+    bd s t (assemble root p c z)=c := by sorry
+
+theorem assemble_free (T : Finset E) (root : V→V) (p : ∀v,Walk s t (root v) v)
+    (hp : ∀v,walkWithin T (p v)) (c : V→G) (z : E→G) :
+    restrictOff T (assemble root p c z)=restrictOff T z := by sorry
+
+theorem assemble_original (T : Finset E) (root : V→V) (p : ∀v,Walk s t (root v) v)
+    (hp : ∀v,walkWithin T (p v)) (hr : ∀e,root (s e)=root (t e))
+    (hcut : ∀e∈T,∃C : Finset V, crosses (s:=s) (t:=t) C e ∧
+       (∀j∈T,j≠e→¬crosses (s:=s) (t:=t) C j))
+    (c : V→G) (x : E→G) (hx : bd s t x=c) :
+    assemble root p c (restrictOff T x)=x := by sorry
+
+theorem assemble_map (root : V→V) (p : ∀v,Walk s t (root v) v)
+    (f : G→+H) (c : V→G) (z : E→G) :
+    (fun e=>f (assemble root p c z e))=assemble root p (fun v=>f (c v)) (fun e=>f (z e)) := by sorry
+
+def Solutions (s t : E→V) (c : V→G) := {x : E→G // bd s t x=c}
+def Free (T : Finset E) (G : Type*) [AddCommGroup G] :=
+  {z : E→G // restrictOff T z=z}
+
+def solutionEquiv (T : Finset E) (root : V→V) (p : ∀v,Walk s t (root v) v)
+    (hp : ∀v,walkWithin T (p v)) (hr : ∀e,root (s e)=root (t e))
+    (hcut : ∀e∈T,∃C : Finset V, crosses (s:=s) (t:=t) C e ∧
+       (∀j∈T,j≠e→¬crosses (s:=s) (t:=t) C j))
+    (c : V→G) (hc : deposit root c=0) : Free T G ≃ Solutions s t c where
+  toFun z:=⟨assemble root p c z.val,assemble_boundary root p hr c hc z.val⟩
+  invFun x:=⟨restrictOff T x.val,restrictOff_idem T x.val⟩
+  left_inv z:=by apply Subtype.ext; exact (assemble_free T root p hp c z.val).trans z.property
+  right_inv x:=by apply Subtype.ext; exact assemble_original T root p hp hr hcut c x.val x.property
+
+theorem incidence_exists_iff (root : V→V) (p : ∀v,Walk s t (root v) v)
+    (hr : ∀e,root (s e)=root (t e)) (c : V→G) :
+    (∃x : E→G,bd s t x=c) ↔ deposit root c=0 := by sorry
+
+end Incidence
+
+
+section ClauseLogic
+variable {I : Type*} [DecidableEq I]
+abbrev Lit (I : Type*) := I × Bool
+abbrev Clause (I : Type*) := Finset (Lit I)
+
+def ltrue (v : I→Bool) (l : Lit I) : Prop := v l.1=l.2
+def sat (v : I→Bool) (C : Clause I) : Prop := ∃ l∈C,ltrue v l
+def models (F : Set (Clause I)) (v : I→Bool) : Prop := ∀C∈F,sat v C
+
+theorem sat_mono {v : I→Bool} {C D : Clause I} (h : C⊆D) :
+    sat v C→sat v D := by sorry
+
+theorem sat_empty (v : I→Bool) : ¬sat v ∅ := by sorry
+
+theorem sat_unit (v : I→Bool) (i : I) (b : Bool) :
+    sat v ({(i,b)}:Clause I) ↔ v i=b := by sorry
+
+theorem sat_union (v : I→Bool) (C D : Clause I) :
+    sat v (C∪D) ↔ sat v C ∨ sat v D := by sorry
+
+theorem resolve_sound (v : I→Bool) (i : I) (C D : Clause I)
+    (hc : sat v (insert (i,true) C)) (hd : sat v (insert (i,false) D)) :
+    sat v (C∪D) := by sorry
+
+inductive Derives (F : Set (Clause I)) : Clause I→Prop
+  | premise {C} : C∈F→Derives F C
+  | weaken {C D} : Derives F C→C⊆D→Derives F D
+  | resolve (i : I) {C D} : Derives F (insert (i,true) C) →
+      Derives F (insert (i,false) D) → Derives F (C∪D)
+
+theorem derives_sound {F : Set (Clause I)} {C : Clause I}
+    (h : Derives F C) (v : I→Bool) (hv : models F v) : sat v C := by sorry
+
+theorem derives_refutes (F : Set (Clause I)) (h : Derives F ∅) : ¬∃v,models F v := by sorry
+
+theorem derives_monotone {F H : Set (Clause I)} (h : F⊆H)
+    {C : Clause I} (d : Derives F C) : Derives H C := by sorry
+
+theorem derives_cut {F H : Set (Clause I)}
+    (h : ∀ C∈H,Derives F C) {C : Clause I} (d : Derives H C) :
+    Derives F C := by sorry
+
+def block (s : Finset I) (v : I→Bool) : Clause I :=
+  s.image (fun i=>(i,!v i))
+
+theorem block_empty (v : I→Bool) : block ∅ v=∅ := by sorry
+
+theorem block_insert (s : Finset I) (i : I) (v : I→Bool) :
+    block (insert i s) v=insert (i,!v i) (block s v) := by sorry
+
+theorem block_congr {a b : I→Bool} {s : Finset I} (h : ∀i∈s,a i=b i) :
+    block s a=block s b := by sorry
+
+theorem block_false (s : Finset I) (v : I→Bool) : ¬sat v (block s v) := by sorry
+
+theorem false_lit_sign (v : I→Bool) (l : Lit I) (h : ¬ltrue v l) :
+    l.2= !v l.1 := by sorry
+
+theorem false_clause_subset_block [Fintype I] (v : I→Bool)
+    (C : Clause I) (h : ¬sat v C) :
+    C⊆block Finset.univ v := by sorry
+
+theorem cube_eliminate (F : Set (Clause I)) (fixed : Clause I)
+    (s : Finset I) (h : ∀v : I→Bool,Derives F (fixed∪block s v)) :
+    Derives F fixed := by sorry
+
+theorem derives_complete [Fintype I] (F : Set (Clause I))
+    (h : ¬∃v,models F v) : Derives F ∅ := by sorry
+
+theorem refutation_iff [Fintype I] (F : Set (Clause I)) :
+    Derives F ∅ ↔ ¬∃v,models F v := by sorry
+
+theorem derives_unit_complete [Fintype I] (F : Set (Clause I)) (i : I) (b : Bool)
+    (h : ∀ v : I→Bool,models F v→v i=b) :
+    Derives F ({(i,b)}:Clause I) := by sorry
+
+def renameLit {J : Type*} (u : I→J) (l : Lit I) : Lit J := (u l.1,l.2)
+def renameClause {J : Type*} [DecidableEq J] (u : I→J) (C : Clause I) : Clause J :=
+  C.image (renameLit u)
+
+theorem rename_clause_insert {J : Type*} [DecidableEq J] (u : I→J)
+    (i : I) (b : Bool) (C : Clause I) :
+    renameClause u (insert (i,b) C)=insert (u i,b) (renameClause u C) := by sorry
+
+theorem rename_clause_union {J : Type*} [DecidableEq J] (u : I→J) (C D : Clause I) :
+    renameClause u (C∪D)=renameClause u C∪renameClause u D := by sorry
+
+theorem rename_clause_comp {J K : Type*} [DecidableEq J] [DecidableEq K]
+    (u : I→J) (v : J→K) (C : Clause I) :
+    renameClause v (renameClause u C)=renameClause (v∘u) C := by sorry
+
+theorem rename_sat {J : Type*} [DecidableEq J] (u : I→J)
+    (v : J→Bool) (C : Clause I) :
+    sat v (renameClause u C) ↔ sat (v∘u) C := by sorry
+
+theorem rename_derives {J : Type*} [DecidableEq J] (u : I→J)
+    {F : Set (Clause I)} {C : Clause I} (h : Derives F C) :
+    Derives (renameClause u '' F) (renameClause u C) := by sorry
+
+theorem fragment_apply {J : Type*} [DecidableEq J] (u : I→J)
+    {F : Set (Clause I)} {C : Clause I} (d : Derives F C)
+    {H : Set (Clause J)} (h : ∀ D∈F,Derives H (renameClause u D)) :
+    Derives H (renameClause u C) := by sorry
+
+theorem family_refutation_iff [Fintype I] {X : Type*}
+    (F : ℕ→Set (Clause I)) (bad : ℕ→X→Prop)
+    (hf : ∀n,(∃v,models (F n) v) ↔ ∃x,bad n x) :
+    (∀n,Derives (F n) ∅) ↔ ∀n x,¬bad n x := by sorry
+
+end ClauseLogic
+
+section GateGraph
+
+def trace (g : (n : ℕ)→(Fin n→Bool)→Bool) (n : ℕ) : Bool :=
+  g n (fun i=>trace g i.val)
+termination_by n
+decreasing_by exact i.isLt
+
+def TraceLaw (g : (n : ℕ)→(Fin n→Bool)→Bool) (t : ℕ→Bool) :=
+  ∀n,t n=g n (fun i=>t i.val)
+
+theorem trace_law (g : (n : ℕ)→(Fin n→Bool)→Bool) : TraceLaw g (trace g) := by sorry
+
+theorem trace_unique {g : (n : ℕ)→(Fin n→Bool)→Bool} {a b : ℕ→Bool}
+    (ha : TraceLaw g a) (hb : TraceLaw g b) : a=b := by sorry
+
+theorem trace_exists_unique (g : (n : ℕ)→(Fin n→Bool)→Bool) :
+    ∃! t,TraceLaw g t := by sorry
+
+theorem trace_prefix {g h : (n : ℕ)→(Fin n→Bool)→Bool} (k : ℕ)
+    (hh : ∀n<k,g n=h n) : ∀n<k,trace g n=trace h n := by sorry
+
+theorem and_exact (a b z : Bool) :
+    z=(a&&b) ↔ ((!(z)||a)=true ∧ (!(z)||b)=true ∧ (!a||!b||z)=true) := by sorry
+
+theorem or_exact (a b z : Bool) :
+    z=(a||b) ↔ ((!a||z)=true ∧ (!b||z)=true ∧ (a||b||!z)=true) := by sorry
+
+theorem not_exact (a z : Bool) :
+    z=(!a) ↔ ((a||z)=true ∧ (!a||!z)=true) := by sorry
+
+theorem alias_exact (a z : Bool) :
+    z=a ↔ ((!a||z)=true ∧ (a||!z)=true) := by sorry
+
+end GateGraph
+
+end
+end ReusableNative

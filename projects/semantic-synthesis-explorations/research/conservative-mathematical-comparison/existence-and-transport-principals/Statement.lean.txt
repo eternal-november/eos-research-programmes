@@ -1,0 +1,375 @@
+import Mathlib
+open CategoryTheory
+namespace PrincipalExistence
+universe u v w u' v' w'
+structure PS (C : Type u) [Category.{v} C] where
+  obj : C → Type w
+  act : {x y : C} → (x ⟶ y) → obj y → obj x
+  act_id : ∀ (x : C) (p : obj x), act (𝟙 x) p = p
+  act_comp : ∀ {x y z : C} (f : x ⟶ y) (g : y ⟶ z) (p : obj z),
+    act (f ≫ g) p = act f (act g p)
+section Native
+variable {C : Type u} [Category.{v} C]
+structure Selector (P : PS C) (x : C) (p : P.obj x) where
+  pick : ∀ z : C, P.obj z → (z ⟶ x)
+  evaluate : ∀ z q, P.act (pick z q) p = q
+  natural : ∀ {z y : C} (f : z ⟶ y) (q : P.obj y),
+    pick z (P.act f q) = f ≫ pick y q
+def NativeRepresentable (P : PS C) : Prop :=
+  ∃ (x : C) (p : P.obj x), ∀ z : C,
+    Function.Bijective (fun f : z ⟶ x => P.act f p)
+def Cauchy (P : PS C) : Prop :=
+  ∃ (x : C) (p : P.obj x), Nonempty (Selector P x p)
+def NormalRecord (P : PS C) (x : C) (p : P.obj x) (e : x ⟶ x) : Prop :=
+  P.act e p = p ∧
+  (∀ (z : C) (q : P.obj z), ∃ f : z ⟶ x, P.act f p = q) ∧
+  ∀ {z : C} (f g : z ⟶ x), P.act f p = P.act g p → f ≫ e = g ≫ e
+theorem selector_normal (P : PS C) {x : C} {p : P.obj x} (s : Selector P x p) :
+    NormalRecord P x p (s.pick x p) := by sorry
+theorem normal_idempotent (P : PS C) {x : C} {p : P.obj x} {e : x ⟶ x}
+    (h : NormalRecord P x p e) : e ≫ e = e := by sorry
+noncomputable def normalSelector (P : PS C) {x : C} {p : P.obj x} {e : x ⟶ x}
+    (h : NormalRecord P x p e) : Selector P x p where
+  pick z q := Classical.choose (h.2.1 z q) ≫ e
+  evaluate z q := by
+    rw [P.act_comp]
+    exact (congrArg (P.act (Classical.choose (h.2.1 z q))) h.1).trans (Classical.choose_spec (h.2.1 z q))
+  natural {z y} f q := by
+    rw [← Category.assoc]
+    apply h.2.2
+    rw [Classical.choose_spec (h.2.1 z (P.act f q)),P.act_comp,Classical.choose_spec (h.2.1 y q)]
+theorem cauchy_iff_normal (P : PS C) :
+    Cauchy P ↔ ∃ (x : C) (p : P.obj x) (e : x ⟶ x), NormalRecord P x p e := by sorry
+def NormalHom (x z : C) (e : x ⟶ x) := {f : z ⟶ x // f ≫ e = f}
+theorem normal_hom_bijective (P : PS C) {x : C} {p : P.obj x} {e : x ⟶ x}
+    (h : NormalRecord P x p e) (z : C) :
+    Function.Bijective (fun f : NormalHom x z e => P.act f.1 p) := by sorry
+theorem normal_selector_value (P : PS C) {x : C} {p : P.obj x} {e : x ⟶ x}
+    (h : NormalRecord P x p e) :
+    (normalSelector P h).pick x p = e := by sorry
+theorem selector_implies_normalized (P : PS C) {x : C} {p : P.obj x} (s : Selector P x p)
+    (y : C) (q : P.obj y) :
+    s.pick y q ≫ s.pick x p = s.pick y q := by sorry
+theorem split_normal_is_represented (P : PS C) {x z : C} {p : P.obj x} {e : x ⟶ x}
+    (h : NormalRecord P x p e) (r : x ⟶ z) (s : z ⟶ x)
+    (hrs : r ≫ s = e) (hsr : s ≫ r = 𝟙 z) :
+    ∀ y : C, Function.Bijective (fun f : y ⟶ z => P.act f (P.act s p)) := by sorry
+theorem represented_normal_splits (P : PS C) {x z : C} {p : P.obj x} {q : P.obj z}
+    {e : x ⟶ x} (h : NormalRecord P x p e)
+    (hq : ∀ y : C, Function.Bijective (fun f : y ⟶ z => P.act f q)) :
+    ∃ (r : x ⟶ z) (s : z ⟶ x), r ≫ s = e ∧ s ≫ r = 𝟙 z := by sorry
+theorem native_iff_normal_split (P : PS C) {x : C} {p : P.obj x} {e : x ⟶ x}
+    (h : NormalRecord P x p e) :
+    NativeRepresentable P ↔ ∃ (z : C) (r : x ⟶ z) (s : z ⟶ x),
+      r ≫ s = e ∧ s ≫ r = 𝟙 z := by sorry
+theorem represented_is_cauchy (P : PS C) (h : NativeRepresentable P) : Cauchy P := by sorry
+theorem mono_normal_is_principal (P : PS C) {x : C} {p : P.obj x}
+    {e : x ⟶ x} (h : NormalRecord P x p e) [Mono e] :
+    NativeRepresentable P := by sorry
+end Native
+section Transport
+variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D]
+abbrev LanRep (U : C ⥤ D) (P : PS C) (y : D) :=
+  Σ x : C, (y ⟶ U.obj x) × P.obj x
+inductive LanRel (U : C ⥤ D) (P : PS C) (y : D) :
+    LanRep U P y → LanRep U P y → Prop
+  | step {x z : C} (f : x ⟶ z) (a : y ⟶ U.obj x) (p : P.obj z) :
+    LanRel U P y ⟨x,a,P.act f p⟩ ⟨z,a ≫ U.map f,p⟩
+def LanObj (U : C ⥤ D) (P : PS C) (y : D) :=
+  Quotient (Relation.EqvGen.setoid (LanRel U P y))
+def lanMk (U : C ⥤ D) (P : PS C) {y : D} (r : LanRep U P y) :
+    LanObj U P y := Quotient.mk _ r
+theorem lanMk_eq_iff (U : C ⥤ D) (P : PS C) {y : D} (a b : LanRep U P y) :
+    lanMk U P a = lanMk U P b ↔ Relation.EqvGen (LanRel U P y) a b := by sorry
+theorem lanMk_rel (U : C ⥤ D) (P : PS C) {y : D} {a b : LanRep U P y}
+    (h : LanRel U P y a b) : lanMk U P a = lanMk U P b := by sorry
+def preLanRep {U : C ⥤ D} {P : PS C} {y z : D} (f : y ⟶ z) :
+    LanRep U P z → LanRep U P y
+  | ⟨x,a,p⟩ => ⟨x,f ≫ a,p⟩
+theorem preLanRep_rel {U : C ⥤ D} {P : PS C} {y z : D}
+    (f : y ⟶ z) {a b : LanRep U P z} (h : LanRel U P z a b) :
+    LanRel U P y (preLanRep f a) (preLanRep f b) := by sorry
+theorem preLanRep_eqv {U : C ⥤ D} {P : PS C} {y z : D}
+    (f : y ⟶ z) {a b : LanRep U P z} (h : Relation.EqvGen (LanRel U P z) a b) :
+    Relation.EqvGen (LanRel U P y) (preLanRep f a) (preLanRep f b) := by sorry
+def lanAct {U : C ⥤ D} {P : PS C} {y z : D} (f : y ⟶ z) :
+    LanObj U P z → LanObj U P y :=
+  Quotient.lift (fun r => lanMk U P (preLanRep f r)) (fun _ _ h => Quotient.sound (preLanRep_eqv f h))
+theorem lanAct_mk {U : C ⥤ D} {P : PS C} {y z : D} (f : y ⟶ z)
+    (a : LanRep U P z) : lanAct f (lanMk U P a) = lanMk U P (preLanRep f a) := by sorry
+def Lan (U : C ⥤ D) (P : PS C) : PS D where
+  obj := LanObj U P
+  act := lanAct
+  act_id y q := by
+    refine Quotient.inductionOn q ?_
+    rintro ⟨x,a,p⟩
+    change lanMk U P ⟨x,𝟙 y ≫ a,p⟩ = lanMk U P ⟨x,a,p⟩
+    rw [Category.id_comp]
+  act_comp f g q := by
+    refine Quotient.inductionOn q ?_
+    rintro ⟨x,a,p⟩
+    change lanMk U P ⟨x,(f ≫ g) ≫ a,p⟩ = lanMk U P ⟨x,f ≫ (g ≫ a),p⟩
+    rw [Category.assoc]
+def lanUnit (U : C ⥤ D) (P : PS C) (x : C) (p : P.obj x) :
+    (Lan U P).obj (U.obj x) := lanMk U P ⟨x,𝟙 (U.obj x),p⟩
+theorem lanUnit_natural (U : C ⥤ D) (P : PS C) {x z : C} (f : x ⟶ z) (p : P.obj z) :
+    lanUnit U P x (P.act f p) = (Lan U P).act (U.map f) (lanUnit U P z p) := by sorry
+theorem lanRep_from_unit (U : C ⥤ D) (P : PS C) {y : D} (x : C) (a : y ⟶ U.obj x) (p : P.obj x) :
+    (Lan U P).act a (lanUnit U P x p) = lanMk U P ⟨x,a,p⟩ := by sorry
+section Comparison
+variable {U : C ⥤ D} {P : PS C} {K : PS D}
+structure PSComparison (U : C ⥤ D) (P : PS C) (K : PS D) where
+  τ : ∀ x : C, P.obj x → K.obj (U.obj x)
+  natural : ∀ {x z : C} (f : x ⟶ z) (p : P.obj z),
+    τ x (P.act f p) = K.act (U.map f) (τ z p)
+def repValue (c : PSComparison U P K) {y : D} : LanRep U P y → K.obj y
+  | ⟨x,a,p⟩ => K.act a (c.τ x p)
+theorem repValue_rel (c : PSComparison U P K) {y : D} {a b : LanRep U P y}
+    (h : LanRel U P y a b) : repValue c a = repValue c b := by sorry
+theorem repValue_eqv (c : PSComparison U P K) {y : D} {a b : LanRep U P y}
+    (h : Relation.EqvGen (LanRel U P y) a b) : repValue c a = repValue c b := by sorry
+def comparison (c : PSComparison U P K) (y : D) : (Lan U P).obj y → K.obj y :=
+  Quotient.lift (repValue c) (fun _ _ h => repValue_eqv c h)
+theorem compare_unit (c : PSComparison U P K) (x : C) (p : P.obj x) :
+    comparison c (U.obj x) (lanUnit U P x p) = c.τ x p := by sorry
+theorem compare_natural (c : PSComparison U P K) {y z : D} (f : y ⟶ z) (q : (Lan U P).obj z) :
+    comparison c y ((Lan U P).act f q) = K.act f (comparison c z q) := by sorry
+theorem compare_surj_iff_actual_rep (c : PSComparison U P K) (y : D) :
+    Function.Surjective (comparison c y) ↔ ∀ q : K.obj y, ∃ r : LanRep U P y, repValue c r = q := by sorry
+theorem compare_inj_iff_native_zigzag (c : PSComparison U P K) (y : D) :
+    Function.Injective (comparison c y) ↔ ∀ (a b : LanRep U P y),
+      repValue c a = repValue c b → Relation.EqvGen (LanRel U P y) a b := by sorry
+theorem compare_bij_iff_exact_reps (c : PSComparison U P K) (y : D) :
+    Function.Bijective (comparison c y) ↔
+    (∀ q : K.obj y, ∃ r : LanRep U P y, repValue c r = q) ∧
+    ∀ a b : LanRep U P y, repValue c a = repValue c b →
+      Relation.EqvGen (LanRel U P y) a b := by sorry
+end Comparison
+end Transport
+section Components
+variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D]
+abbrev Elem (P : PS C) := Σ x : C, P.obj x
+inductive ElemRel (P : PS C) : Elem P → Elem P → Prop
+  | step {x z : C} (f : x ⟶ z) (p : P.obj z) :
+    ElemRel P ⟨x,P.act f p⟩ ⟨z,p⟩
+def Comp (P : PS C) := Quotient (Relation.EqvGen.setoid (ElemRel P))
+def compMk (P : PS C) (x : C) (p : P.obj x) : Comp P :=
+  Quotient.mk _ ⟨x,p⟩
+theorem compMk_action (P : PS C) {x z : C} (f : x ⟶ z) (p : P.obj z) :
+    compMk P x (P.act f p) = compMk P z p := by sorry
+theorem compMk_eq_iff (P : PS C) (x z : C) (p : P.obj x) (q : P.obj z) :
+    compMk P x p = compMk P z q ↔ Relation.EqvGen (ElemRel P) ⟨x,p⟩ ⟨z,q⟩ := by sorry
+variable (U : C ⥤ D) (P : PS C)
+def repComp {y : D} (r : LanRep U P y) : Comp P := compMk P r.1 r.2.2
+theorem repComp_rel {y : D} {r s : LanRep U P y} (h : LanRel U P y r s) :
+    repComp U P r = repComp U P s := by sorry
+theorem repComp_eqv {y : D} {r s : LanRep U P y}
+    (h : Relation.EqvGen (LanRel U P y) r s) : repComp U P r = repComp U P s := by sorry
+def lanCompAt (y : D) : (Lan U P).obj y → Comp P :=
+  Quotient.lift (repComp U P) (fun _ _ h => repComp_eqv U P h)
+theorem lanCompAt_action {y z : D} (f : y ⟶ z) (p : (Lan U P).obj z) :
+    lanCompAt U P y ((Lan U P).act f p) = lanCompAt U P z p := by sorry
+def elemBack (r : Elem (Lan U P)) : Comp P := lanCompAt U P r.1 r.2
+theorem elemBack_eqv {r s : Elem (Lan U P)}
+    (h : Relation.EqvGen (ElemRel (Lan U P)) r s) :
+    elemBack U P r = elemBack U P s := by sorry
+def compBack : Comp (Lan U P) → Comp P :=
+  Quotient.lift (elemBack U P) (fun _ _ h => elemBack_eqv U P h)
+def elemFwd (r : Elem P) : Comp (Lan U P) :=
+  compMk (Lan U P) (U.obj r.1) (lanUnit U P r.1 r.2)
+theorem elemFwd_eqv {r s : Elem P} (h : Relation.EqvGen (ElemRel P) r s) :
+    elemFwd U P r = elemFwd U P s := by sorry
+def compFwd : Comp P → Comp (Lan U P) :=
+  Quotient.lift (elemFwd U P) (fun _ _ h => elemFwd_eqv U P h)
+theorem comp_back_fwd (q : Comp P) : compBack U P (compFwd U P q) = q := by sorry
+theorem comp_fwd_back (q : Comp (Lan U P)) :
+    compFwd U P (compBack U P q) = q := by sorry
+def lanComponentsEquiv : Comp P ≃ Comp (Lan U P) where
+  toFun := compFwd U P
+  invFun := compBack U P
+  left_inv := comp_back_fwd U P
+  right_inv := comp_fwd_back U P
+theorem any_selector_connected (P : PS C) {x : C} {p : P.obj x}
+    (s : Selector P x p) (y : C) (q : P.obj y) :
+    compMk P y q = compMk P x p := by sorry
+end Components
+section SelectorTransport
+variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D]
+variable (U : C ⥤ D) (P : PS C) {x : C} {p : P.obj x}
+def selectRep (s : Selector P x p) {y : D} (r : LanRep U P y) : y ⟶ U.obj x :=
+  r.2.1 ≫ U.map (s.pick r.1 r.2.2)
+theorem selectRep_rel (s : Selector P x p) {y : D} {a b : LanRep U P y}
+    (h : LanRel U P y a b) : selectRep U P s a = selectRep U P s b := by sorry
+theorem selectRep_eqv (s : Selector P x p) {y : D} {a b : LanRep U P y}
+    (h : Relation.EqvGen (LanRel U P y) a b) : selectRep U P s a = selectRep U P s b := by sorry
+def selectLanAt (s : Selector P x p) (y : D) : (Lan U P).obj y → (y ⟶ U.obj x) :=
+  Quotient.lift (selectRep U P s) (fun _ _ h => selectRep_eqv U P s h)
+def lanSelector (s : Selector P x p) : Selector (Lan U P) (U.obj x) (lanUnit U P x p) where
+  pick := selectLanAt U P s
+  evaluate y q := by
+    refine Quotient.inductionOn q ?_
+    rintro ⟨z,a,t⟩
+    change (Lan U P).act (a ≫ U.map (s.pick z t)) (lanUnit U P x p) = lanMk U P ⟨z,a,t⟩
+    rw [lanRep_from_unit]
+    have he := lanMk_rel U P (LanRel.step (s.pick z t) a p)
+    rw [s.evaluate] at he
+    exact he.symm
+  natural {y z} f q := by
+    refine Quotient.inductionOn q ?_
+    rintro ⟨s',a,t⟩
+    change (f ≫ a) ≫ U.map (s.pick s' t) = f ≫ a ≫ U.map (s.pick s' t)
+    exact Category.assoc _ _ _
+theorem lan_cauchy_preserved (h : Cauchy P) : Cauchy (Lan U P) := by sorry
+section FullFaithful
+variable [U.Full] [U.Faithful]
+noncomputable def preimageRep (z : C) (r : LanRep U P (U.obj z)) : P.obj z :=
+  P.act (U.preimage r.2.1) r.2.2
+theorem preimageRep_rel (z : C) {a b : LanRep U P (U.obj z)}
+    (h : LanRel U P (U.obj z) a b) : preimageRep U P z a = preimageRep U P z b := by sorry
+theorem preimageRep_eqv (z : C) {a b : LanRep U P (U.obj z)}
+    (h : Relation.EqvGen (LanRel U P (U.obj z)) a b) :
+    preimageRep U P z a = preimageRep U P z b := by sorry
+noncomputable def unitInv (z : C) : (Lan U P).obj (U.obj z) → P.obj z :=
+  Quotient.lift (preimageRep U P z) (fun _ _ h => preimageRep_eqv U P z h)
+theorem unitInv_unit (z : C) (q : P.obj z) :
+    unitInv U P z (lanUnit U P z q) = q := by sorry
+theorem unit_unitInv (z : C) (q : (Lan U P).obj (U.obj z)) :
+    lanUnit U P z (unitInv U P z q) = q := by sorry
+noncomputable def lanUnitEquiv (z : C) : P.obj z ≃ (Lan U P).obj (U.obj z) where
+  toFun := lanUnit U P z
+  invFun := unitInv U P z
+  left_inv := unitInv_unit U P z
+  right_inv := unit_unitInv U P z
+noncomputable def reflectSelector (s : Selector (Lan U P) (U.obj x) (lanUnit U P x p)) :
+    Selector P x p where
+  pick z q := U.preimage (s.pick (U.obj z) (lanUnit U P z q))
+  evaluate z q := by
+    apply (lanUnitEquiv U P z).injective
+    change lanUnit U P z (P.act (U.preimage (s.pick (U.obj z) (lanUnit U P z q))) p) =
+      lanUnit U P z q
+    rw [lanUnit_natural,U.map_preimage,s.evaluate]
+  natural {z y} f q := by
+    apply U.map_injective
+    rw [U.map_comp,U.map_preimage,U.map_preimage,lanUnit_natural,s.natural]
+omit [U.Full] [U.Faithful] in
+theorem selector_through_record {y : D} {q : (Lan U P).obj y}
+    (s : Selector (Lan U P) y q) (a : y ⟶ U.obj x)
+    (ha : (Lan U P).act a (lanUnit U P x p) = q) :
+    Nonempty (Selector (Lan U P) (U.obj x) (lanUnit U P x p)) := by sorry
+theorem lan_cauchy_reflected (h : Cauchy (Lan U P)) : Cauchy P := by sorry
+theorem lan_cauchy_iff (U : C ⥤ D) [U.Full] [U.Faithful] (P : PS C) :
+    Cauchy (Lan U P) ↔ Cauchy P := by sorry
+end FullFaithful
+end SelectorTransport
+section Families
+universe i
+variable {C : Type u} [Category.{v} C] (P : PS C)
+def Component (c : Comp P) : PS C where
+  obj x := {p : P.obj x // compMk P x p = c}
+  act f p := ⟨P.act f p.1, (compMk_action P f p.1).trans p.2⟩
+  act_id x p := Subtype.ext (P.act_id x p.1)
+  act_comp f g p := Subtype.ext (P.act_comp f g p.1)
+structure PrincipalFamily (P : PS C) (I : Type i) where
+  grade : I → C
+  label : ∀ i, P.obj (grade i)
+  complete : ∀ z : C,
+    Function.Bijective (fun t : Σ i : I, (z ⟶ grade i) => P.act t.2 (label t.1))
+variable {P}
+noncomputable def familyEquiv {I : Type i} (F : PrincipalFamily P I) (z : C) :
+    (Σ i : I, z ⟶ F.grade i) ≃ P.obj z := Equiv.ofBijective _ (F.complete z)
+noncomputable def familyIndex {I : Type i} (F : PrincipalFamily P I) (z : C) (q : P.obj z) : I :=
+  ((familyEquiv F z).symm q).1
+theorem familyRep_natural {I : Type i} (F : PrincipalFamily P I) {x z : C}
+    (f : x ⟶ z) (q : P.obj z) :
+    (familyEquiv F x).symm (P.act f q) =
+      ⟨((familyEquiv F z).symm q).1,f ≫ ((familyEquiv F z).symm q).2⟩ := by sorry
+theorem familyIndex_action {I : Type i} (F : PrincipalFamily P I) {x z : C}
+    (f : x ⟶ z) (q : P.obj z) :
+    familyIndex F x (P.act f q) = familyIndex F z q := by sorry
+theorem familyIndex_label {I : Type i} (F : PrincipalFamily P I) (a : I) :
+    familyIndex F (F.grade a) (F.label a) = a := by sorry
+theorem familyIndex_eqv {I : Type i} (F : PrincipalFamily P I) {a b : Elem P}
+    (h : Relation.EqvGen (ElemRel P) a b) :
+    familyIndex F a.1 a.2 = familyIndex F b.1 b.2 := by sorry
+noncomputable def componentIndex {I : Type i} (F : PrincipalFamily P I) :
+    Comp P → I :=
+  Quotient.lift (fun a => familyIndex F a.1 a.2) (fun _ _ h => familyIndex_eqv F h)
+theorem family_label_component_index {I : Type i} (F : PrincipalFamily P I) (a : I) :
+    componentIndex F (compMk P (F.grade a) (F.label a)) = a := by sorry
+theorem family_component_label {I : Type i} (F : PrincipalFamily P I) (c : Comp P) :
+    compMk P (F.grade (componentIndex F c)) (F.label (componentIndex F c)) = c := by sorry
+noncomputable def familyComponentEquiv {I : Type i} (F : PrincipalFamily P I) :
+    Comp P ≃ I where
+  toFun := componentIndex F
+  invFun a := compMk P (F.grade a) (F.label a)
+  left_inv := family_component_label F
+  right_inv := family_label_component_index F
+theorem family_component_represented {I : Type i} (F : PrincipalFamily P I) (c : Comp P) :
+    NativeRepresentable (Component P c) := by sorry
+noncomputable def componentsFamily (h : ∀ c : Comp P, NativeRepresentable (Component P c)) :
+    PrincipalFamily P (Comp P) where
+  grade c := Classical.choose (h c)
+  label c := (Classical.choose (Classical.choose_spec (h c))).1
+  complete z := by
+    let x := fun c : Comp P => Classical.choose (h c)
+    let p := fun c : Comp P => Classical.choose (Classical.choose_spec (h c))
+    have hb : ∀ c : Comp P, Function.Bijective (fun f : z ⟶ x c => (Component P c).act f (p c)) :=
+      fun c => Classical.choose_spec (Classical.choose_spec (h c)) z
+    have hc : ∀ c, compMk P (x c) (p c).1 = c := fun c => (p c).2
+    constructor
+    · rintro ⟨a,f⟩ ⟨b,g⟩ hab
+      change P.act f (p a).1 = P.act g (p b).1 at hab
+      have he : a = b := by
+        rw [← hc a, ← hc b, ← compMk_action P f (p a).1, ← compMk_action P g (p b).1,hab]
+      subst b
+      have hfg : f = g := (hb a).1 (Subtype.ext hab)
+      cases hfg
+      rfl
+    · intro q
+      let c := compMk P z q
+      obtain ⟨f,hf⟩ := (hb c).2 ⟨q,rfl⟩
+      refine ⟨⟨c,f⟩,?_⟩
+      exact congrArg Subtype.val hf
+theorem family_iff_components (P : PS C) :
+    Nonempty (PrincipalFamily P (Comp P)) ↔
+      ∀ c : Comp P, NativeRepresentable (Component P c) := by sorry
+end Families
+section ExactTransport
+variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D]
+variable (U : C ⥤ D) (P : PS C)
+theorem lan_native_preserved (h : NativeRepresentable P) : NativeRepresentable (Lan U P) := by sorry
+section Isomorphism
+variable {U P} {K : PS D} (c : PSComparison U P K)
+variable (h : ∀ y : D, Function.Bijective (comparison c y))
+noncomputable def exactAt (y : D) : (Lan U P).obj y ≃ K.obj y :=
+  Equiv.ofBijective _ (h y)
+theorem exactAt_natural {y z : D} (f : y ⟶ z) (q : (Lan U P).obj z) :
+    exactAt c h y ((Lan U P).act f q) = K.act f (exactAt c h z q) := by sorry
+theorem exactAt_inv_natural {y z : D} (f : y ⟶ z) (q : K.obj z) :
+    (exactAt c h y).symm (K.act f q) = (Lan U P).act f ((exactAt c h z).symm q) := by sorry
+noncomputable def sendSelector {y : D} {p : (Lan U P).obj y} (s : Selector (Lan U P) y p) :
+    Selector K y (exactAt c h y p) where
+  pick z q := s.pick z ((exactAt c h z).symm q)
+  evaluate z q := by
+    rw [← exactAt_natural c h,s.evaluate,Equiv.apply_symm_apply]
+  natural {_ _} f q := by
+    rw [exactAt_inv_natural c h,s.natural]
+noncomputable def receiveSelector {y : D} {p : K.obj y} (s : Selector K y p) :
+    Selector (Lan U P) y ((exactAt c h y).symm p) where
+  pick z q := s.pick z (exactAt c h z q)
+  evaluate z q := by
+    rw [← exactAt_inv_natural c h,s.evaluate,Equiv.symm_apply_apply]
+  natural {_ _} f q := by
+    rw [exactAt_natural c h,s.natural]
+include c h in
+theorem exact_cauchy_invariant : Cauchy (Lan U P) ↔ Cauchy K := by sorry
+include c h in
+theorem exact_native_invariant : NativeRepresentable (Lan U P) ↔ NativeRepresentable K := by sorry
+include c h in
+theorem exact_native_transport (hp : NativeRepresentable P) : NativeRepresentable K := by sorry
+include c h in
+theorem exact_full_faithful_reflection [U.Full] [U.Faithful] (hp : NativeRepresentable K) :
+    Cauchy P := by sorry
+end Isomorphism
+end ExactTransport
+end PrincipalExistence

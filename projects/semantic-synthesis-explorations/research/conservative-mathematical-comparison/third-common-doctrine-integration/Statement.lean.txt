@@ -1,0 +1,513 @@
+import Mathlib
+
+open Set
+namespace GradedFailure
+universe u v w
+variable {A : Type u}
+
+structure CloseOp (A : Type u) where
+  cl : Set A→Set A
+  ext : ∀ S,S⊆cl S
+  mono : ∀ {S T},S⊆T→cl S⊆cl T
+  idem : ∀ S,cl (cl S)=cl S
+
+def Fixed (K : CloseOp A) (S : Set A) : Prop := K.cl S=S
+
+def MonoBad (bad : Set A→Prop) : Prop := ∀ S T,S⊆T→bad S→bad T
+def InvariantBad (K : CloseOp A) (bad : Set A→Prop) : Prop :=
+  ∀ S,bad (K.cl S)↔bad S
+def FiniteBad (bad : Set A→Prop) : Prop :=
+  ∀ S,bad S→∃ T : Finset A,(T : Set A)⊆S ∧ bad T
+
+def SafeFix (K : CloseOp A) (bad : Set A→Prop) (S : Set A) : Prop :=
+  Fixed K S ∧ ¬bad S
+
+def DirectedFamily {I : Type*} (C : I→Set A) : Prop :=
+  ∀ i j,∃ k,C i⊆C k∧C j⊆C k
+
+theorem fixed_closure (K : CloseOp A) (S : Set A) : Fixed K (K.cl S) := by sorry
+
+theorem fixed_least (K : CloseOp A) (S T : Set A) (h : S⊆T) (ht : Fixed K T) :
+    K.cl S⊆T := by sorry
+
+theorem closed_join_least (K : CloseOp A) {I : Type*} (C : I→Set A)
+    (T : Set A) (ht : Fixed K T) :
+    K.cl (⋃ i,C i)⊆T ↔ ∀ i,C i⊆T := by sorry
+
+theorem finite_in_directed {I : Type*} [Nonempty I]
+    (C : I→Set A) (hdir : DirectedFamily C)
+    (T : Finset A) (hT : (T : Set A)⊆⋃ i,C i) : ∃ i,(T : Set A)⊆C i := by sorry
+
+theorem finite_bad_directed_safe (K : CloseOp A) (bad : Set A→Prop)
+    (hm : MonoBad bad) (hi : InvariantBad K bad) (hf : FiniteBad bad)
+    {I : Type*} [Nonempty I] (C : I→Set A) (hdir : DirectedFamily C)
+    (hC : ∀ i,SafeFix K bad (C i)) :
+    SafeFix K bad (K.cl (⋃ i,C i)) := by sorry
+
+def FinSeeds (S : Set A) := {T : Finset A // (T : Set A)⊆S}
+
+instance (S : Set A) : Nonempty (FinSeeds S) := ⟨⟨∅,by simp⟩⟩
+
+theorem finite_seed_closures_directed (K : CloseOp A) (S : Set A) :
+    DirectedFamily (fun T : FinSeeds S=>K.cl T.val) := by sorry
+
+theorem finite_seed_closures_generate (K : CloseOp A) (S : Set A) :
+    K.cl (⋃ T : FinSeeds S,K.cl T.val)=K.cl S := by sorry
+
+theorem directed_safe_finite_bad (K : CloseOp A) (bad : Set A→Prop)
+    (hi : InvariantBad K bad)
+    (hD : ∀ C : FinSeeds (Set.univ : Set A)→Set A, DirectedFamily C →
+      (∀ i,SafeFix K bad (C i))→SafeFix K bad (K.cl (⋃ i,C i))) :
+    FiniteBad bad := by sorry
+
+theorem finite_bad_iff_directed_closed (K : CloseOp A) (bad : Set A→Prop)
+    (hm : MonoBad bad) (hi : InvariantBad K bad) :
+    FiniteBad bad ↔
+      ∀ C : FinSeeds (Set.univ : Set A)→Set A,DirectedFamily C →
+        (∀ i,SafeFix K bad (C i))→SafeFix K bad (K.cl (⋃ i,C i)) := by sorry
+
+def Conflict (bad : Set A→Prop) (T : Finset A) : Prop :=
+  bad T ∧ ∀ V : Finset A,V⊂T→¬bad V
+
+theorem conflict_minimal_inside (bad : Set A→Prop) (T : Finset A) (h : bad T) :
+    ∃ V : Finset A,V⊆T ∧ Conflict bad V := by sorry
+
+theorem conflict_antichain (bad : Set A→Prop) (T U : Finset A)
+    (hT : Conflict bad T) (hU : Conflict bad U) (h : T⊆U) : T=U := by sorry
+
+theorem bad_iff_contains_conflict (bad : Set A→Prop) (hm : MonoBad bad)
+    (hf : FiniteBad bad) (S : Set A) :
+    bad S ↔ ∃ T : Finset A,Conflict bad T ∧ (T : Set A)⊆S := by sorry
+
+def Hits (bad : Set A→Prop) (K : Set A) : Prop :=
+  ∀ F : Finset A,Conflict bad F→∃ a∈F,a∈K
+
+theorem safe_iff_complement_hits (bad : Set A→Prop) (hm : MonoBad bad)
+    (hf : FiniteBad bad) (S : Set A) :
+    ¬ bad S ↔ Hits bad Sᶜ := by sorry
+
+def MaxRaw (bad : Set A→Prop) (S : Set A) : Prop :=
+  ¬bad S ∧ ∀ T,S⊆T→¬bad T→T=S
+def MaxFixed (K : CloseOp A) (bad : Set A→Prop) (S : Set A) : Prop :=
+  SafeFix K bad S∧∀ T,S⊆T→SafeFix K bad T→T=S
+
+theorem max_raw_is_fixed (K : CloseOp A) (bad : Set A→Prop)
+    (hi : InvariantBad K bad) (S : Set A) (h : MaxRaw bad S) : Fixed K S := by sorry
+
+theorem max_fixed_iff_max_raw (K : CloseOp A) (bad : Set A→Prop)
+    (hi : InvariantBad K bad) (S : Set A) :
+    MaxFixed K bad S ↔ MaxRaw bad S := by sorry
+
+def MinHits (bad : Set A→Prop) (K : Set A) : Prop :=
+  Hits bad K ∧ ∀ J,J⊆K→Hits bad J→J=K
+
+theorem maximal_complement_minimal_hits (bad : Set A→Prop) (hm : MonoBad bad)
+    (hf : FiniteBad bad) (S : Set A) :
+    MaxRaw bad S ↔ MinHits bad Sᶜ := by sorry
+
+def IndividuallyGood (bad : Set A→Prop) : Set A :=
+  {a | ¬ bad ({a} : Set A)}
+def GreatestRaw (bad : Set A→Prop) (S : Set A) : Prop :=
+  ¬ bad S ∧ ∀ T,¬bad T→T⊆S
+
+theorem all_safe_subset_singletons (bad : Set A→Prop) (hm : MonoBad bad)
+    (S : Set A) (h : ¬bad S) : S⊆IndividuallyGood bad := by sorry
+
+theorem greatest_raw_eq_individual (bad : Set A→Prop) (hm : MonoBad bad)
+    (S : Set A) (h : GreatestRaw bad S) : S=IndividuallyGood bad := by sorry
+
+theorem greatest_raw_iff_individual_safe (bad : Set A→Prop) (hm : MonoBad bad) :
+    (∃ S,GreatestRaw bad S) ↔ ¬bad (IndividuallyGood bad) := by sorry
+
+theorem greatest_raw_fixed (K : CloseOp A) (bad : Set A→Prop)
+    (hi : InvariantBad K bad) (S : Set A) (h : GreatestRaw bad S) : Fixed K S := by sorry
+
+theorem greatest_iff_only_singleton_conflicts (bad : Set A→Prop) (hm : MonoBad bad)
+    (hf : FiniteBad bad) (hEmpty : ¬bad ∅) :
+    (∃ S,GreatestRaw bad S) ↔ ∀ T : Finset A,Conflict bad T→T.card=1 := by sorry
+
+section GradeAssembly
+variable {I : Type v}
+
+def AllFail (B : I→Set A→Prop) (S : Set A) : Prop := ∀ i,B i S
+def AnyFail (B : I→Set A→Prop) (S : Set A) : Prop := ∃ i,B i S
+
+def RankBound (bad : Set A→Prop) (k : ℕ) : Prop :=
+  ∀ S,bad S→∃ T : Finset A,(T : Set A)⊆S∧T.card≤k∧bad T
+
+theorem any_fail_mono (B : I→Set A→Prop) (hm : ∀ i,MonoBad (B i)) :
+    MonoBad (AnyFail B) := by sorry
+
+theorem all_fail_mono (B : I→Set A→Prop) (hm : ∀ i,MonoBad (B i)) :
+    MonoBad (AllFail B) := by sorry
+
+theorem any_fail_invariant (K : CloseOp A) (B : I→Set A→Prop)
+    (hi : ∀ i,InvariantBad K (B i)) : InvariantBad K (AnyFail B) := by sorry
+
+theorem all_fail_invariant (K : CloseOp A) (B : I→Set A→Prop)
+    (hi : ∀ i,InvariantBad K (B i)) : InvariantBad K (AllFail B) := by sorry
+
+theorem any_fail_finite (B : I→Set A→Prop) (hf : ∀ i,FiniteBad (B i)) :
+    FiniteBad (AnyFail B) := by sorry
+
+theorem any_fail_rank (B : I→Set A→Prop) (k : ℕ) (hf : ∀ i,RankBound (B i) k) :
+    RankBound (AnyFail B) k := by sorry
+
+theorem all_fail_finite [Fintype I] (B : I→Set A→Prop) (hm : ∀ i,MonoBad (B i))
+    (hf : ∀ i,FiniteBad (B i)) : FiniteBad (AllFail B) := by sorry
+
+theorem all_fail_rank [Fintype I] (B : I→Set A→Prop) (hm : ∀ i,MonoBad (B i))
+    (k : I→ℕ) (hf : ∀ i,RankBound (B i) (k i)) :
+    RankBound (AllFail B) (∑ i,k i) := by sorry
+
+theorem any_conflict_is_some_grade (B : I→Set A→Prop) (T : Finset A)
+    (h : Conflict (AnyFail B) T) : ∃ i,Conflict (B i) T := by sorry
+
+theorem grade_conflict_contains_joint_min (B : I→Set A→Prop)
+    (i : I) (T : Finset A) (h : Conflict (B i) T) :
+    ∃ V : Finset A,V⊆T∧Conflict (AnyFail B) V := by sorry
+
+theorem all_conflict_unions [Fintype I] [DecidableEq A] (B : I→Set A→Prop) (hm : ∀ i,MonoBad (B i))
+    (T : Finset A) (h : Conflict (AllFail B) T) :
+    ∃ F : I→Finset A,(∀ i,Conflict (B i) (F i)) ∧
+      T=Finset.univ.biUnion F := by sorry
+
+theorem all_conflict_union_is_bad [Fintype I] [DecidableEq A] (B : I→Set A→Prop) (hm : ∀ i,MonoBad (B i))
+    (F : I→Finset A) (hF : ∀ i,Conflict (B i) (F i)) :
+    AllFail B (Finset.univ.biUnion F) := by sorry
+
+theorem all_conflict_iff_minimal_union [Fintype I] (B : I→Set A→Prop) (hm : ∀ i,MonoBad (B i))
+    [DecidableEq A] (T : Finset A) :
+    Conflict (AllFail B) T ↔
+      (∃ F : I→Finset A,(∀ i,Conflict (B i) (F i)) ∧ T=Finset.univ.biUnion F) ∧
+      (∀ F : I→Finset A,(∀ i,Conflict (B i) (F i))→¬ Finset.univ.biUnion F⊂T) := by sorry
+
+theorem rank_bound_controls_conflict (bad : Set A→Prop) (k : ℕ)
+    (h : RankBound bad k) (T : Finset A) (hT : Conflict bad T) : T.card≤k := by sorry
+
+end GradeAssembly
+
+
+section ActualWitnesses
+variable {W : Type v}
+
+def Survive (base : Set W) (C : A→Set W) (S : Set A) : Set W :=
+  base ∩ ⋂ a∈S,C a
+def WB (base : Set W) (C : A→Set W) (S : Set A) : Prop :=
+  ¬ (Survive base C S).Nonempty
+
+theorem mem_survive_iff (base : Set W) (C : A→Set W) (S : Set A) (w : W) :
+    w∈Survive base C S ↔ w∈base∧∀ a∈S,w∈C a := by sorry
+
+theorem witness_survive_anti (base : Set W) (C : A→Set W) (S T : Set A)
+    (h : S⊆T) : Survive base C T⊆Survive base C S := by sorry
+
+theorem witness_bad_mono (base : Set W) (C : A→Set W) : MonoBad (WB base C) := by sorry
+
+def WitnessKernel (C : A→Set W) (w : W) : Set A := {a | w∈C a}
+
+theorem witness_closed_kernel_descends (K : CloseOp A) (base : Set W) (C : A→Set W)
+    (hK : ∀ w∈base,Fixed K (WitnessKernel C w)) (S : Set A) :
+    Survive base C (K.cl S)=Survive base C S := by sorry
+
+theorem witness_bad_invariant (K : CloseOp A) (base : Set W) (C : A→Set W)
+    (hK : ∀ w∈base,Fixed K (WitnessKernel C w)) :
+    InvariantBad K (WB base C) := by sorry
+
+section Topology
+variable [TopologicalSpace W]
+
+theorem compact_survive (base : Set W) (hb : IsCompact base) (C : A→Set W)
+    (hc : ∀ a,IsClosed (C a)) (S : Set A) : IsCompact (Survive base C S) := by sorry
+
+theorem witness_finite_to_global (base : Set W) (hb : IsCompact base) (C : A→Set W)
+    (hc : ∀ a,IsClosed (C a)) (S : Set A)
+    (h : ∀ T : Finset A,(T : Set A)⊆S→(Survive base C T).Nonempty) :
+    (Survive base C S).Nonempty := by sorry
+
+theorem witness_finite_bad (base : Set W) (hb : IsCompact base) (C : A→Set W)
+    (hc : ∀ a,IsClosed (C a)) : FiniteBad (WB base C) := by sorry
+
+theorem witness_compact_bad_iff_finite (base : Set W) (hb : IsCompact base)
+    (C : A→Set W) (hc : ∀ a,IsClosed (C a)) (S : Set A) :
+    WB base C S ↔ ∃ T : Finset A,(T : Set A)⊆S ∧ WB base C T := by sorry
+
+def Sublevel (base : Set W) (f : W→ℝ) (r : ℝ) : Set W :=
+  base∩{w | f w≤r}
+
+theorem witness_sublevel_compact (base : Set W) (hb : IsCompact base)
+    (f : W→ℝ) (hf : Continuous f) (r : ℝ) : IsCompact (Sublevel base f r) := by sorry
+
+theorem survive_sublevel_exact (base : Set W) (C : A→Set W) (S : Set A) (f : W→ℝ) (r : ℝ) :
+    Survive (Sublevel base f r) C S=Survive base C S∩{w | f w≤r} := by sorry
+
+theorem cost_threshold_finite_iff (base : Set W) (hb : IsCompact base)
+    (C : A→Set W) (hc : ∀ a,IsClosed (C a)) (f : W→ℝ) (hf : Continuous f)
+    (S : Set A) (r : ℝ) :
+    (∃ w∈Survive base C S,f w≤r) ↔
+      ∀ T : Finset A,(T : Set A)⊆S→∃ w∈Survive base C T,f w≤r := by sorry
+
+theorem cost_threshold_bad_finite (base : Set W) (hb : IsCompact base)
+    (C : A→Set W) (hc : ∀ a,IsClosed (C a)) (f : W→ℝ) (hf : Continuous f)
+    (r : ℝ) :
+    FiniteBad (fun S=>¬ ∃ w∈Survive base C S,f w≤r) := by sorry
+
+theorem actual_min_attained (base : Set W) (hb : IsCompact base) (C : A→Set W)
+    (hc : ∀ a,IsClosed (C a)) (f : W→ℝ) (hf : Continuous f) (S : Set A)
+    (hne : (Survive base C S).Nonempty) :
+    ∃ w∈Survive base C S,∀ u∈Survive base C S,f w≤f u := by sorry
+
+def HasValue (base : Set W) (C : A→Set W) (f : W→ℝ) (S : Set A) (r : ℝ) : Prop :=
+  (∃ w∈Survive base C S,f w=r) ∧ ∀ w∈Survive base C S,r≤f w
+
+theorem attained_value_unique (base : Set W) (C : A→Set W) (f : W→ℝ) (S : Set A) (r t : ℝ)
+    (hr : HasValue base C f S r) (ht : HasValue base C f S t) : r=t := by sorry
+
+theorem value_anti_feasible (base : Set W) (C : A→Set W) (f : W→ℝ) (S T : Set A)
+    (h : S⊆T) (r t : ℝ) (hr : HasValue base C f S r) (ht : HasValue base C f T t) :
+    r≤t := by sorry
+
+theorem value_exists_if_feasible (base : Set W) (hb : IsCompact base) (C : A→Set W)
+    (hc : ∀ a,IsClosed (C a)) (f : W→ℝ) (hf : Continuous f) (S : Set A)
+    (hne : (Survive base C S).Nonempty) :
+    ∃ r,HasValue base C f S r := by sorry
+
+theorem exact_value_finite_upper_iff (base : Set W) (hb : IsCompact base)
+    (C : A→Set W) (hc : ∀ a,IsClosed (C a)) (f : W→ℝ) (hf : Continuous f)
+    (S : Set A) (v r : ℝ) (hv : HasValue base C f S v) :
+    v≤r ↔ ∀ T : Finset A,(T : Set A)⊆S→∃ w∈Survive base C T,f w≤r := by sorry
+
+theorem all_ties_exact_finite_restriction (base : Set W) (C : A→Set W) (f : W→ℝ)
+    (S : Set A) (v : ℝ) (hv : HasValue base C f S v) (w : W) :
+    (w∈Survive base C S∧f w=v) ↔
+      (∀ T : Finset A,(T : Set A)⊆S→w∈Survive base C T∧f w≤v) := by sorry
+
+theorem preserves_baseline_value_iff_some_tie (base : Set W) (C : A→Set W) (f : W→ℝ)
+    (S : Set A) (v : ℝ) (hv : HasValue base C f ∅ v) :
+    HasValue base C f S v ↔ ∃ w∈Survive base C S,f w=v := by sorry
+
+theorem loses_tie_one_seed (base : Set W) (C : A→Set W) (S : Set A) (w : W)
+    (hw : w∈base) :
+    w∉Survive base C S ↔ ∃ a∈S,w∉C a := by sorry
+
+end Topology
+end ActualWitnesses
+
+
+section EnvelopeAndValue
+variable {W : Type v}
+
+theorem finite_ground_directed_stationary [Fintype A] {I : Type*} [Nonempty I]
+    (C : I→Set A) (hD : DirectedFamily C) :
+    ∃ i,C i=(⋃ j,C j) := by sorry
+
+theorem finite_component_union [Fintype A] {I : Type*} (C : I→Set A) :
+    ∃ J : Finset I,(⋃ i,C i)=(⋃ i∈J,C i) := by sorry
+
+theorem finite_witness_rank (base : Finset W) (C : A→Set W) :
+    RankBound (WB (base : Set W) C) base.card := by sorry
+
+theorem cost_bad_mono (base : Set W) (C : A→Set W) (f : W→ℝ) (r : ℝ) :
+    MonoBad (fun S=>¬∃ w∈Survive base C S,f w≤r) := by sorry
+
+theorem cost_bad_invariant (K : CloseOp A) (base : Set W) (C : A→Set W)
+    (hK : ∀ w∈base,Fixed K (WitnessKernel C w)) (f : W→ℝ) (r : ℝ) :
+    InvariantBad K (fun S=>¬∃ w∈Survive base C S,f w≤r) := by sorry
+
+theorem value_finite_least_upper_bound [TopologicalSpace W]
+    (base : Set W) (hb : IsCompact base) (C : A→Set W)
+    (hc : ∀ a,IsClosed (C a)) (f : W→ℝ) (hf : Continuous f)
+    (S : Set A) (v : ℝ) (hv : HasValue base C f S v)
+    (vT : FinSeeds S→ℝ) (hvs : ∀ T,HasValue base C f T.val (vT T)) :
+    IsLUB (Set.range vT) v := by sorry
+
+end EnvelopeAndValue
+
+section SharpAlternatives
+variable {I : Type v} {J : I→Type w}
+
+def BlockBad (i : I) (S : Set (Σ i,J i)) : Prop := ∀ j : J i,Sigma.mk i j∈S
+
+theorem block_bad_mono (i : I) : MonoBad (BlockBad (J:=J) i) := by sorry
+
+theorem all_blocks_bad_iff_univ (S : Set (Σ i,J i)) :
+    AllFail (BlockBad (J:=J)) S↔S=Set.univ := by sorry
+
+def BlockConstraint (i : I) (a : Σ i,J i) : Set (J i) :=
+  {j|a≠Sigma.mk i j}
+
+theorem block_witness_bad_exact (i : I) (S : Set (Σ i,J i)) :
+    WB (Set.univ : Set (J i)) (BlockConstraint i) S↔BlockBad i S := by sorry
+
+theorem complete_block_conflict [Fintype (Σ i,J i)] :
+    Conflict (AllFail (BlockBad (J:=J))) (Finset.univ : Finset (Σ i,J i)) := by sorry
+
+end SharpAlternatives
+
+
+section CrossRules
+variable {I : Type v}
+
+def CrossClosed (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (H : Set A) : Prop :=
+  ∀ F a,rules F a→(∀ i∈F,tests i H)→a∈H
+
+inductive CrossDerive (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (S : Set A) : A→Prop
+  | seed {a} : a∈S→CrossDerive tests rules S a
+  | infer (F : Finset I) (T : Finset A) (a : A) :
+      rules F a→(∀ i∈F,tests i T)→
+      (∀ b∈T,CrossDerive tests rules S b)→CrossDerive tests rules S a
+
+def RawC (tests : I→Set A→Prop) (rules : Finset I→A→Prop) (S : Set A) : Set A :=
+  {a | CrossDerive tests rules S a}
+
+theorem cross_raw_ext (tests : I→Set A→Prop) (rules : Finset I→A→Prop) (S : Set A) :
+    S⊆RawC tests rules S := by sorry
+
+theorem cross_raw_mono (tests : I→Set A→Prop) (rules : Finset I→A→Prop) (S T : Set A)
+    (h : S⊆T) : RawC tests rules S⊆RawC tests rules T := by sorry
+
+theorem cross_raw_least (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (hm : ∀ i,MonoBad (tests i)) (S H : Set A) (hSH : S⊆H)
+    (hH : CrossClosed tests rules H) : RawC tests rules S⊆H := by sorry
+
+theorem cross_raw_closed (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (hm : ∀ i,MonoBad (tests i)) (hf : ∀ i,FiniteBad (tests i)) (S : Set A) :
+    CrossClosed tests rules (RawC tests rules S) := by sorry
+
+theorem cross_raw_finite_support (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (S : Set A) (a : A) (ha : a∈RawC tests rules S) :
+    ∃ T : Finset A,(T : Set A)⊆S∧a∈RawC tests rules T := by sorry
+
+theorem cross_raw_finite_set_support (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (S : Set A) (F : Finset A) (hF : (F : Set A)⊆RawC tests rules S) :
+    ∃ T : Finset A,(T : Set A)⊆S∧(F : Set A)⊆RawC tests rules T := by sorry
+
+def Joint (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop) (S : Set A) : Set A :=
+  K.cl (RawC tests rules S)
+
+theorem joint_cross_closed (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (hm : ∀ i,MonoBad (tests i)) (hf : ∀ i,FiniteBad (tests i))
+    (hi : ∀ i,InvariantBad K (tests i)) (S : Set A) :
+    CrossClosed tests rules (Joint K tests rules S) := by sorry
+
+theorem joint_least (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (hm : ∀ i,MonoBad (tests i)) (S H : Set A) (hS : S⊆H)
+    (hH : Fixed K H) (hC : CrossClosed tests rules H) :
+    Joint K tests rules S⊆H := by sorry
+
+theorem joint_extensive (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (S : Set A) : S⊆Joint K tests rules S := by sorry
+
+theorem joint_mono (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (S T : Set A) (h : S⊆T) : Joint K tests rules S⊆Joint K tests rules T := by sorry
+
+theorem joint_idempotent (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (hm : ∀ i,MonoBad (tests i)) (hf : ∀ i,FiniteBad (tests i))
+    (hi : ∀ i,InvariantBad K (tests i)) (S : Set A) :
+    Joint K tests rules (Joint K tests rules S)=Joint K tests rules S := by sorry
+
+def JointOp (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (hm : ∀ i,MonoBad (tests i)) (hf : ∀ i,FiniteBad (tests i))
+    (hi : ∀ i,InvariantBad K (tests i)) : CloseOp A :=
+  ⟨Joint K tests rules,joint_extensive K tests rules,
+    fun {_ _}=>joint_mono K tests rules _ _,joint_idempotent K tests rules hm hf hi⟩
+
+def JointBad (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (bad : Set A→Prop) (S : Set A) : Prop := bad (Joint K tests rules S)
+
+theorem joint_bad_mono (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (bad : Set A→Prop) (hm : MonoBad bad) : MonoBad (JointBad K tests rules bad) := by sorry
+
+theorem joint_bad_invariant (K : CloseOp A) (tests : I→Set A→Prop) (rules : Finset I→A→Prop)
+    (hm : ∀ i,MonoBad (tests i)) (hf : ∀ i,FiniteBad (tests i))
+    (hi : ∀ i,InvariantBad K (tests i)) (bad : Set A→Prop) :
+    InvariantBad (JointOp K tests rules hm hf hi) (JointBad K tests rules bad) := by sorry
+
+theorem joint_bad_finite_support (K : CloseOp A) (tests : I→Set A→Prop)
+    (rules : Finset I→A→Prop) (bad : Set A→Prop) (hm : MonoBad bad)
+    (hi : InvariantBad K bad) (hf : FiniteBad bad) :
+    FiniteBad (JointBad K tests rules bad) := by sorry
+
+end CrossRules
+
+section FlagSharpness
+
+def LeftSeeds (S : Set (A⊕Unit)) : Set A := {a | Sum.inl a∈S}
+
+def FlagJoin (K : CloseOp A) (t : Set A→Prop) (S : Set (A⊕Unit)) : Set (A⊕Unit) :=
+  {x | match x with
+       | Sum.inl a=>a∈K.cl (LeftSeeds S)
+       | Sum.inr _=> Sum.inr ()∈S∨ t (LeftSeeds S)}
+
+theorem flag_join_left (K : CloseOp A) (t : Set A→Prop) (S : Set (A⊕Unit)) :
+    LeftSeeds (FlagJoin K t S)=K.cl (LeftSeeds S) := by sorry
+
+theorem flag_join_flag (K : CloseOp A) (t : Set A→Prop) (S : Set (A⊕Unit)) :
+    Sum.inr ()∈FlagJoin K t S ↔ Sum.inr ()∈S∨t (LeftSeeds S) := by sorry
+
+theorem flag_join_ext (K : CloseOp A) (t : Set A→Prop) (S : Set (A⊕Unit)) :
+    S⊆FlagJoin K t S := by sorry
+
+theorem flag_join_mono (K : CloseOp A) (t : Set A→Prop) (hm : MonoBad t)
+    (S T : Set (A⊕Unit)) (h : S⊆T) :
+    FlagJoin K t S⊆FlagJoin K t T := by sorry
+
+theorem flag_join_idem (K : CloseOp A) (t : Set A→Prop) (hi : InvariantBad K t)
+    (S : Set (A⊕Unit)) : FlagJoin K t (FlagJoin K t S)=FlagJoin K t S := by sorry
+
+def FlagBad (K : CloseOp A) (t : Set A→Prop) (S : Set (A⊕Unit)) : Prop :=
+  Sum.inr ()∈FlagJoin K t S
+
+def LiftLeft (S : Set A) : Set (A⊕Unit) := Sum.inl '' S
+
+theorem left_of_lift (S : Set A) : LeftSeeds (LiftLeft S)=S := by sorry
+
+theorem flag_bad_lift_iff (K : CloseOp A) (t : Set A→Prop) (S : Set A) :
+    FlagBad K t (LiftLeft S)↔t S := by sorry
+
+theorem left_finite_support (T : Finset (A⊕Unit)) :
+    ∃ V : Finset A,(V : Set A)=LeftSeeds T := by sorry
+
+theorem finite_flag_failure_implies_finite_trigger (K : CloseOp A) (t : Set A→Prop)
+    (h : FiniteBad (FlagBad K t)) : FiniteBad t := by sorry
+
+theorem nonfinite_trigger_obstruction (K : CloseOp A) (t : Set A→Prop) (h : ¬ FiniteBad t) :
+    ¬ FiniteBad (FlagBad K t) := by sorry
+
+end FlagSharpness
+
+section NativeDiscrete
+variable {X : Type u} {Y : Type v}
+
+def ThresholdEq (D : X→X→ℝ) (τ : ℝ) : X→X→Prop :=
+  Relation.EqvGen (fun x y=>D x y<τ)
+
+def DiscreteAdmitted (D : X→X→ℝ) (τ : ℝ) (f : X→Y) : Prop :=
+  ∀ x y,f x≠f y→τ≤D x y
+
+theorem discrete_native_iff_constant_threshold (D : X→X→ℝ) (τ : ℝ) (f : X→Y) :
+    DiscreteAdmitted D τ f↔∀ x y,ThresholdEq D τ x y→f x=f y := by sorry
+
+def ThresholdSetoid (D : X→X→ℝ) (τ : ℝ) : Setoid X :=
+  ⟨ThresholdEq D τ,Relation.EqvGen.is_equivalence _⟩
+
+def ThresholdLabel (D : X→X→ℝ) (τ : ℝ) (x : X) : Quotient (ThresholdSetoid D τ) :=
+  Quotient.mk _ x
+
+theorem threshold_label_exact (D : X→X→ℝ) (τ : ℝ) (x y : X) :
+    ThresholdLabel D τ x=ThresholdLabel D τ y↔ThresholdEq D τ x y := by sorry
+
+theorem threshold_label_admissible (D : X→X→ℝ) (τ : ℝ) :
+    DiscreteAdmitted D τ (ThresholdLabel D τ) := by sorry
+
+theorem threshold_distinct_classes_separated (D : X→X→ℝ) (τ : ℝ)
+    (x y : X) (h : ¬ThresholdEq D τ x y) : τ≤D x y := by sorry
+
+theorem threshold_factor (D : X→X→ℝ) (τ : ℝ) (f : X→Y) (hf : DiscreteAdmitted D τ f) :
+    ∃ g : Quotient (ThresholdSetoid D τ)→Y,∀ x,g (ThresholdLabel D τ x)=f x := by sorry
+
+end NativeDiscrete
+
+end GradedFailure

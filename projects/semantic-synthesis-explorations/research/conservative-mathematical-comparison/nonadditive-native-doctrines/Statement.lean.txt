@@ -1,0 +1,597 @@
+import Mathlib
+
+open Set BigOperators
+namespace NativeOrderCoherence
+
+section Implications
+variable {P : Type*}
+
+def Down (r : P → P → Prop) (A : Set P) : Prop :=
+  ∀ ⦃x y⦄, r x y → y ∈ A → x ∈ A
+
+theorem down_empty (r : P → P → Prop) : Down r ∅ := by sorry
+
+theorem down_univ (r : P → P → Prop) : Down r Set.univ := by sorry
+
+theorem down_inter (r : P → P → Prop) (A B : Set P)
+    (hA : Down r A) (hB : Down r B) : Down r (A ∩ B) := by sorry
+
+theorem down_union (r : P → P → Prop) (A B : Set P)
+    (hA : Down r A) (hB : Down r B) : Down r (A ∪ B) := by sorry
+
+theorem down_reflTransGen_iff (r : P → P → Prop) (A : Set P) :
+    Down (Relation.ReflTransGen r) A ↔ Down r A := by sorry
+
+theorem equivalent_bits (r : P → P → Prop) (A : Set P)
+    (h : Down (Relation.ReflTransGen r) A) {x y : P}
+    (hxy : Relation.ReflTransGen r x y) (hyx : Relation.ReflTransGen r y x) :
+    x ∈ A ↔ y ∈ A := by sorry
+
+def PullRel (r : P → P → Prop) (M : Set (P → P)) (x y : P) : Prop :=
+  ∃ f ∈ M, ∃ u v, r u v ∧ x = f u ∧ y = f v
+
+theorem pullRel_exact (r : P → P → Prop) (M : Set (P → P)) (A : Set P) :
+    Down (PullRel r M) A ↔ ∀ f ∈ M,Down r (f ⁻¹' A) := by sorry
+
+theorem pullback_closure_exact (r : P → P → Prop) (M : Set (P → P)) (A : Set P) :
+    Down (Relation.ReflTransGen (PullRel r M)) A ↔
+      ∀ f ∈ M,Down r (f ⁻¹' A) := by sorry
+
+theorem pullback_closed_stable (r : P → P → Prop) (M : Set (P → P))
+    (hM : ∀ f ∈ M,∀ g ∈ M, f ∘ g ∈ M) (A : Set P)
+    (hA : ∀ f ∈ M,Down r (f ⁻¹' A)) (t : P → P) (ht : t ∈ M) :
+    ∀ f ∈ M,Down r (f ⁻¹' (t ⁻¹' A)) := by sorry
+
+theorem stable_family_in_largest (r : P → P → Prop) (M : Set (P → P))
+    (C : Set (Set P)) (hC : ∀ A∈C,Down r A)
+    (hSt : ∀ A∈C,∀ f∈M, f ⁻¹' A ∈ C) :
+    ∀ A∈C,Down (Relation.ReflTransGen (PullRel r M)) A := by sorry
+
+end Implications
+
+section Generated
+variable {P : Type*}
+
+def SigPre (D : Set (Set P)) (x y : P) : Prop :=
+  ∀ A∈D, y∈A → x∈A
+
+theorem sigPre_refl (D : Set (Set P)) (x : P) : SigPre D x x := by sorry
+
+theorem sigPre_trans (D : Set (Set P)) {x y z : P}
+    (hxy : SigPre D x y) (hyz : SigPre D y z) : SigPre D x z := by sorry
+
+theorem sigPre_contains_order (r : P → P → Prop) (D : Set (Set P))
+    (hD : ∀ A∈D,Down r A) {x y : P} (hxy : r x y) : SigPre D x y := by sorry
+
+theorem sigPre_antitone (D E : Set (Set P)) (h : D ⊆ E) :
+    ∀ ⦃x y⦄, SigPre E x y → SigPre D x y := by sorry
+
+theorem generator_is_down (D : Set (Set P)) (A : Set P) (hA : A∈D) :
+    Down (SigPre D) A := by sorry
+
+def LowerAt (D : Set (Set P)) (y : P) : Set P := {x | SigPre D x y}
+
+theorem lowerAt_eq_inter (D : Set (Set P)) (y : P) :
+    LowerAt D y = ⋂ A ∈ {A∈D | y∈A},A := by sorry
+
+theorem lowerAt_down (D : Set (Set P)) (y : P) : Down (SigPre D) (LowerAt D y) := by sorry
+
+theorem down_eq_union_principal (D : Set (Set P)) (A : Set P)
+    (hA : Down (SigPre D) A) : A = ⋃ y ∈ A,LowerAt D y := by sorry
+
+def BoundedFamily (C : Set (Set P)) : Prop :=
+  ∅ ∈ C ∧ Set.univ ∈ C ∧
+  (∀ A∈C,∀ B∈C,A∩B∈C) ∧ (∀ A∈C,∀ B∈C,A∪B∈C)
+
+theorem down_family_bounded (r : P → P → Prop) :
+    BoundedFamily {A : Set P | Down r A} := by sorry
+
+theorem family_finite_inter (C : Set (Set P)) (hC : BoundedFamily C)
+    {I : Type*} (s : Finset I) (A : I → Set P) (hA : ∀ i∈s,A i∈C) :
+    (⋂ i ∈ s,A i) ∈ C := by sorry
+
+theorem family_finite_union (C : Set (Set P)) (hC : BoundedFamily C)
+    {I : Type*} (s : Finset I) (A : I → Set P) (hA : ∀ i∈s,A i∈C) :
+    (⋃ i ∈ s,A i) ∈ C := by sorry
+
+theorem generated_downsets_minimal [Finite P] (D C : Set (Set P))
+    (hC : BoundedFamily C) (hD : D⊆C)
+    (A : Set P) (hA : Down (SigPre D) A) : A∈C := by sorry
+
+def Generated (D : Set (Set P)) : Set (Set P) :=
+  {A | ∀ C,BoundedFamily C → D⊆C → A∈C}
+
+theorem generated_exact [Finite P] (D : Set (Set P)) :
+    Generated D = {A | Down (SigPre D) A} := by sorry
+
+theorem bounded_family_relation_exact [Finite P] (C : Set (Set P)) (hC : BoundedFamily C) :
+    C = {A | Down (SigPre C) A} := by sorry
+
+theorem relation_recovered_from_downsets (r : P → P → Prop)
+    (hr : Reflexive r) (ht : Transitive r) (x y : P) :
+    SigPre {A | Down r A} x y ↔ r x y := by sorry
+
+def Orbit (D : Set (Set P)) (M : Set (P → P)) : Set (Set P) :=
+  {A | ∃ B∈D,∃ f∈M,A=f ⁻¹' B}
+
+theorem seed_subset_orbit (D : Set (Set P)) (M : Set (P → P))
+    (hi : id ∈ M) : D⊆Orbit D M := by sorry
+
+theorem orbit_closed (D : Set (Set P)) (M : Set (P → P))
+    (hm : ∀ f∈M,∀ g∈M,f∘g∈M) (A : Set P) (hA : A∈Orbit D M)
+    (f : P → P) (hf : f∈M) : f ⁻¹' A ∈ Orbit D M := by sorry
+
+theorem orbit_sig_invariant (D : Set (Set P)) (M : Set (P → P))
+    (hm : ∀ f∈M,∀ g∈M,f∘g∈M)
+    (t : P → P) (ht : t∈M) {x y : P}
+    (hxy : SigPre (Orbit D M) x y) : SigPre (Orbit D M) (t x) (t y) := by sorry
+
+theorem invariant_preimage (r : P → P → Prop) (t : P → P)
+    (ht : ∀ ⦃x y⦄, r x y → r (t x) (t y))
+    (A : Set P) (hA : Down r A) : Down r (t ⁻¹' A) := by sorry
+
+theorem preimage_closure_implies_invariant (C : Set (Set P)) (t : P → P)
+    (hc : ∀ A∈C,t ⁻¹' A∈C) {x y : P} (h : SigPre C x y) :
+    SigPre C (t x) (t y) := by sorry
+
+theorem stable_generated_minimal [Finite P] (D C : Set (Set P))
+    (M : Set (P → P)) (hC : BoundedFamily C) (hD : D⊆C)
+    (hSt : ∀ A∈C,∀ f∈M,f ⁻¹' A∈C)
+    (A : Set P) (ha : Down (SigPre (Orbit D M)) A) : A∈C := by sorry
+
+end Generated
+
+section Faithful
+variable {P U : Type*}
+
+def EqClassHits (r : P → P → Prop) (S : Set P) : Prop :=
+  ∀ p,∃ s∈S,r p s ∧ r s p
+
+def RestrictsInjectively (r : P → P → Prop) (S : Set P) : Prop :=
+  ∀ A B : Set P, Down r A → Down r B → A∩S=B∩S → A=B
+
+theorem class_hits_injective (r : P → P → Prop) (S : Set P)
+    (h : EqClassHits r S) : RestrictsInjectively r S := by sorry
+
+theorem principal_down_abs (r : P → P → Prop) (ht : Transitive r) (p : P) :
+    Down r {x | r x p} := by sorry
+
+theorem strict_principal_down (r : P → P → Prop) (ht : Transitive r) (p : P) :
+    Down r {x | r x p ∧ ¬ r p x} := by sorry
+
+theorem misses_class_not_injective (r : P → P → Prop) (S : Set P)
+    (hr : Reflexive r) (ht : Transitive r) (p : P)
+    (hm : ¬ ∃ s∈S,r p s ∧ r s p) : ¬ RestrictsInjectively r S := by sorry
+
+theorem restriction_iff_hit (r : P → P → Prop) (S : Set P)
+    (hr : Reflexive r) (ht : Transitive r) :
+    RestrictsInjectively r S ↔ EqClassHits r S := by sorry
+
+theorem preimage_equality_iff_inter_range (f : U → P) (A B : Set P) :
+    f ⁻¹' A=f ⁻¹' B ↔ A∩Set.range f=B∩Set.range f := by sorry
+
+theorem generated_faithful_iff [Finite P] (D : Set (Set P)) (f : U → P) :
+    (∀ A B : Set P,A∈Generated D → B∈Generated D →
+        f ⁻¹' A=f ⁻¹' B → A=B) ↔ EqClassHits (SigPre D) (Set.range f) := by sorry
+
+theorem native_mark_lift_iff (r : P → P → Prop)
+    (hr : Reflexive r) (ht : Transitive r) (f : U → P) (V : Set U) :
+    (∃ A,Down r A ∧ f ⁻¹' A=V) ↔
+      ∀ u v,r (f u) (f v) → v∈V → u∈V := by sorry
+
+end Faithful
+
+
+section WidthObstruction
+variable {P : Type*} [PartialOrder P]
+
+def Separates (A : Set P) (p s : P) : Prop :=
+  ¬ (p∈A ↔ s∈A)
+
+theorem separates_iff_two_sides (A : Set P) (p s : P) :
+    Separates A p s ↔ (s∈A ∧ p∉A) ∨ (p∈A ∧ s∉A) := by sorry
+
+theorem missing_signature_iff (D : Set (Set P)) (S : Set P) (p : P) :
+    (¬ ∃ s∈S,SigPre D p s ∧ SigPre D s p) ↔
+      ∀ s∈S,∃ A∈D,Separates A p s := by sorry
+
+theorem chain_initial_one (C : Finset P) (D : Set (Set P))
+    (hC : ∀ x∈C,∀ y∈C,x≤y ∨ y≤x) (hD : ∀ A∈D,Down (·≤·) A)
+    (p : P) :
+    ∃ G : Finset (Set P),(G : Set (Set P))⊆D ∧ G.card≤1 ∧
+      ∀ s∈C,(∃ A∈D,s∈A ∧ p∉A) → ∃ A∈G,s∈A ∧ p∉A := by sorry
+
+theorem chain_final_one (C : Finset P) (D : Set (Set P))
+    (hC : ∀ x∈C,∀ y∈C,x≤y ∨ y≤x) (hD : ∀ A∈D,Down (·≤·) A)
+    (p : P) :
+    ∃ G : Finset (Set P),(G : Set (Set P))⊆D ∧ G.card≤1 ∧
+      ∀ s∈C,(∃ A∈D,p∈A ∧ s∉A) → ∃ A∈G,p∈A ∧ s∉A := by sorry
+
+theorem chain_two_marks (C : Finset P) (D : Set (Set P))
+    (hC : ∀ x∈C,∀ y∈C,x≤y ∨ y≤x) (hD : ∀ A∈D,Down (·≤·) A)
+    (p : P) (hsep : ∀ s∈C,∃ A∈D,Separates A p s) :
+    ∃ G : Finset (Set P),(G : Set (Set P))⊆D ∧ G.card≤2 ∧
+      ∀ s∈C,∃ A∈G,Separates A p s := by sorry
+
+theorem chain_cover_small_obstruction {I : Type*} [Fintype I] (C : I → Finset P)
+    (S : Set P) (D : Set (Set P)) (hCover : S⊆⋃ i,(C i : Set P))
+    (hSub : ∀ i,(C i : Set P)⊆S)
+    (hC : ∀ i,∀ x∈C i,∀ y∈C i,x≤y ∨ y≤x)
+    (hD : ∀ A∈D,Down (·≤·) A)
+    (p : P) (hsep : ∀ s∈S,∃ A∈D,Separates A p s) :
+    ∃ G : Finset (Set P),(G : Set (Set P))⊆D ∧ G.card≤2*Fintype.card I ∧
+      ∀ s∈S,∃ A∈G,Separates A p s := by sorry
+
+end WidthObstruction
+
+
+section NativeExtensions
+variable {P Q I : Type*} [PartialOrder P] [PartialOrder Q]
+
+def Extension (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a : P → Q) (f : P → Q) : Prop :=
+  Monotone f ∧ (∀ p∈S,f p=a p) ∧ ∀ i p,f (t i p)=u i (f p)
+
+def LeastExtension (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a : P → Q) (f : P → Q) : Prop :=
+  Extension t u S a f ∧ ∀ g,Extension t u S a g → ∀ p,f p≤g p
+
+def GreatestExtension (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a : P → Q) (f : P → Q) : Prop :=
+  Extension t u S a f ∧ ∀ g,Extension t u S a g → ∀ p,g p≤f p
+
+def PairOp (u : I → Q → Q) (i : I) (p : Q×Q) : Q×Q :=
+  (u i p.1,u i p.2)
+
+def Diagonal (Q : Type*) : Set (Q×Q) := {p | p.1=p.2}
+
+theorem pair_first_extension (u : I → Q → Q) :
+    Extension (PairOp u) u (Diagonal Q) Prod.fst Prod.fst := by sorry
+
+theorem pair_second_extension (u : I → Q → Q) :
+    Extension (PairOp u) u (Diagonal Q) Prod.fst Prod.snd := by sorry
+
+def IsBinaryInf (a b m : Q) : Prop :=
+  m ≤ a ∧ m ≤ b ∧ (∀ z : Q, z ≤ a → z ≤ b → z ≤ m)
+
+def IsBinarySup (a b m : Q) : Prop :=
+  a ≤ m ∧ b ≤ m ∧ (∀ z : Q, a ≤ z → b ≤ z → m ≤ z)
+
+theorem least_diagonal_is_actual_inf (u : I → Q → Q) (f : Q×Q → Q)
+    (hf : LeastExtension (PairOp u) u (Diagonal Q) Prod.fst f) (a b : Q) :
+    IsBinaryInf a b (f (a,b)) := by sorry
+
+theorem greatest_diagonal_is_actual_sup (u : I → Q → Q) (f : Q×Q → Q)
+    (hf : GreatestExtension (PairOp u) u (Diagonal Q) Prod.fst f) (a b : Q) :
+    IsBinarySup a b (f (a,b)) := by sorry
+
+theorem least_diagonal_forces_actual_inf_preservation (u : I → Q → Q) (f : Q×Q → Q)
+    (hf : LeastExtension (PairOp u) u (Diagonal Q) Prod.fst f) (i : I) (a b : Q) :
+    IsBinaryInf (u i a) (u i b) (u i (f (a,b))) := by sorry
+
+theorem greatest_diagonal_forces_actual_sup_preservation (u : I → Q → Q) (f : Q×Q → Q)
+    (hf : GreatestExtension (PairOp u) u (Diagonal Q) Prod.fst f) (i : I) (a b : Q) :
+    IsBinarySup (u i a) (u i b) (u i (f (a,b))) := by sorry
+
+end NativeExtensions
+
+section InfExtensions
+variable {P Q I : Type*} [PartialOrder P] [SemilatticeInf Q]
+
+theorem binary_inf_unique (a b m : Q) (hm : IsBinaryInf a b m) : m=a⊓b := by sorry
+
+theorem least_diagonal_forces_inf_operation (u : I → Q → Q) (f : Q×Q → Q)
+    (hf : LeastExtension (PairOp u) u (Diagonal Q) Prod.fst f) (i : I) (a b : Q) :
+    u i (a⊓b)=u i a⊓u i b := by sorry
+
+theorem extension_inf (t : I → P → P) (u : I → Q → Q) (S : Set P) (a : P → Q)
+    (hu : ∀ i x y,u i (x⊓y)=u i x⊓u i y) (f g : P → Q)
+    (hf : Extension t u S a f) (hg : Extension t u S a g) :
+    Extension t u S a (fun p=>f p⊓g p) := by sorry
+
+theorem finite_extension_has_least [Finite P] [Finite Q]
+    (t : I → P → P) (u : I → Q → Q) (S : Set P) (a : P → Q)
+    (hu : ∀ i x y,u i (x⊓y)=u i x⊓u i y)
+    (hne : ∃ f,Extension t u S a f) :
+    ∃ f,LeastExtension t u S a f := by sorry
+
+theorem nonmeet_operation_has_feasible_no_least (u : I → Q → Q)
+    (i : I) (a b : Q) (h : u i (a⊓b)≠u i a⊓u i b) :
+    (∃ f,Extension (PairOp u) u (Diagonal Q) Prod.fst f) ∧
+      ¬ ∃ f,LeastExtension (PairOp u) u (Diagonal Q) Prod.fst f := by sorry
+
+end InfExtensions
+
+section SupExtensions
+variable {P Q I : Type*} [PartialOrder P] [SemilatticeSup Q]
+
+theorem binary_sup_unique (a b m : Q) (hm : IsBinarySup a b m) : m=a⊔b := by sorry
+
+theorem greatest_diagonal_forces_sup_operation (u : I → Q → Q) (f : Q×Q → Q)
+    (hf : GreatestExtension (PairOp u) u (Diagonal Q) Prod.fst f) (i : I) (a b : Q) :
+    u i (a⊔b)=u i a⊔u i b := by sorry
+
+theorem extension_sup (t : I → P → P) (u : I → Q → Q) (S : Set P) (a : P → Q)
+    (hu : ∀ i x y,u i (x⊔y)=u i x⊔u i y) (f g : P → Q)
+    (hf : Extension t u S a f) (hg : Extension t u S a g) :
+    Extension t u S a (fun p=>f p⊔g p) := by sorry
+
+theorem finite_extension_has_greatest [Finite P] [Finite Q]
+    (t : I → P → P) (u : I → Q → Q) (S : Set P) (a : P → Q)
+    (hu : ∀ i x y,u i (x⊔y)=u i x⊔u i y)
+    (hne : ∃ f,Extension t u S a f) :
+    ∃ f,GreatestExtension t u S a f := by sorry
+
+theorem nonsup_operation_has_feasible_no_greatest (u : I → Q → Q)
+    (i : I) (a b : Q) (h : u i (a⊔b)≠u i a⊔u i b) :
+    (∃ f,Extension (PairOp u) u (Diagonal Q) Prod.fst f) ∧
+      ¬ ∃ f,GreatestExtension (PairOp u) u (Diagonal Q) Prod.fst f := by sorry
+
+end SupExtensions
+
+
+section MeetPropagation
+variable {Q : Type*} [SemilatticeInf Q]
+
+theorem finite_inf_closed_has_least [Finite Q] (C : Set Q)
+    (hcl : ∀ x∈C,∀ y∈C,x⊓y∈C) (hne : C.Nonempty) :
+    ∃ x∈C,∀ y∈C,x≤y := by sorry
+
+theorem bounded_set_has_least_upper [Finite Q] (C : Set Q)
+    (hne : ∃ y,∀ x∈C,x≤y) :
+    ∃ y,(∀ x∈C,x≤y) ∧ ∀ z,(∀ x∈C,x≤z) → y≤z := by sorry
+
+theorem meet_preimage_has_least [Finite Q] (u : Q → Q)
+    (h : ∀ x y,u (x⊓y)=u x⊓u y) (c : Q)
+    (hne : ∃ x,c≤u x) :
+    ∃ x,c≤u x ∧ ∀ y,c≤u y → x≤y := by sorry
+
+theorem meet_preimage_adjunction (u : Q → Q) (hu : Monotone u) (c b : Q)
+    (hb : c≤u b) (hmin : ∀ y,c≤u y → b≤y) (y : Q) :
+    b≤y ↔ c≤u y := by sorry
+
+end MeetPropagation
+
+section LowerProof
+variable {P Q I : Type*} [PartialOrder P] [SemilatticeInf Q]
+
+def BelowExtensions (t : I → P → P) (u : I → Q → Q) (S : Set P) (a : P → Q)
+    (b : P → Q) : Prop := ∀ f,Extension t u S a f → ∀ p,b p≤f p
+
+theorem lower_anchor_bound (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a b : P → Q) (hb : BelowExtensions t u S a b)
+    (p : P) (hp : p∈S) (h : ¬ b p≤a p) :
+    ¬ ∃ f,Extension t u S a f := by sorry
+
+theorem lower_order_obligation (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a b : P → Q) (hb : BelowExtensions t u S a b) (p q : P) (hpq : p≤q)
+    (f : P → Q) (hf : Extension t u S a f) :
+    b p≤f q := by sorry
+
+theorem lower_operation_forward (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a b : P → Q) (hb : BelowExtensions t u S a b)
+    (hu : ∀ i,Monotone (u i)) (i : I) (p : P)
+    (f : P → Q) (hf : Extension t u S a f) :
+    u i (b p)≤f (t i p) := by sorry
+
+theorem lower_operation_backward (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a b : P → Q) (hb : BelowExtensions t u S a b)
+    (i : I) (p : P) (z : Q) (hz : ∀ y,b (t i p)≤u i y → z≤y)
+    (f : P → Q) (hf : Extension t u S a f) :
+    z≤f p := by sorry
+
+theorem empty_backward_obstructs (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a b : P → Q) (hb : BelowExtensions t u S a b)
+    (i : I) (p : P) (h : ¬ ∃ y,b (t i p)≤u i y) :
+    ¬ ∃ f,Extension t u S a f := by sorry
+
+theorem bounded_update_preserves_lower (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a b d : P → Q) (hb : BelowExtensions t u S a b)
+    (hd : ∀ f,Extension t u S a f → ∀ p,d p≤f p)
+    (c : P → Q)
+    (hc : ∀ p,∀ z,b p≤z → d p≤z → c p≤z) :
+    BelowExtensions t u S a c := by sorry
+
+theorem absent_common_upper_obstructs (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a b d : P → Q) (hb : BelowExtensions t u S a b)
+    (hd : ∀ f,Extension t u S a f → ∀ p,d p≤f p)
+    (p : P) (h : ¬ ∃ z,b p≤z ∧ d p≤z) :
+    ¬ ∃ f,Extension t u S a f := by sorry
+
+theorem saturated_lower_exact (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a b : P → Q) (hb : BelowExtensions t u S a b)
+    (hm : ∀ p q,p≤q → b p≤b q)
+    (ha : ∀ p∈S,a p≤b p ∧ b p≤a p)
+    (hf : ∀ i p,u i (b p)≤b (t i p))
+    (hr : ∀ i p,b (t i p)≤u i (b p)) :
+    LeastExtension t u S a b := by sorry
+
+theorem downward_bound_accepts_least (t : I → P → P) (u : I → Q → Q) (S : Set P)
+    (a f : P → Q) (hf : LeastExtension t u S a f)
+    (D : P → Set Q) (hD : ∀ p,Down (·≤·) (D p)) :
+    (∃ g,Extension t u S a g ∧ ∀ p,g p∈D p) ↔ ∀ p,f p∈D p := by sorry
+
+end LowerProof
+
+
+section PartitionOrder
+variable {P : Type*}
+
+def EqPre (r : P → P → Prop) (x y : P) : Prop := r x y ∧ r y x
+
+def MergeRel (r e : P → P → Prop) (x y : P) : Prop := r x y ∨ e x y
+
+def MergePre (r e : P → P → Prop) := Relation.ReflTransGen (MergeRel r e)
+
+theorem mergePre_contains_base (r e : P → P → Prop) {x y : P} (h : r x y) :
+    MergePre r e x y := by sorry
+
+theorem mergePre_contains_eq (r e : P → P → Prop) {x y : P} (h : e x y) :
+    MergePre r e x y := by sorry
+
+theorem mergePre_le (r e s : P → P → Prop) (hsr : Reflexive s) (hst : Transitive s)
+    (hr : ∀ ⦃x y⦄,r x y → s x y) (he : ∀ ⦃x y⦄,e x y → s x y)
+    {x y : P} (h : MergePre r e x y) : s x y := by sorry
+
+theorem mergePre_cycle_exact_if_realized (r e s : P → P → Prop)
+    (hsr : Reflexive s) (hst : Transitive s) (hes : Symmetric e)
+    (hr : ∀ ⦃x y⦄,r x y → s x y)
+    (he : ∀ x y,e x y ↔ EqPre s x y) (x y : P) :
+    EqPre (MergePre r e) x y ↔ e x y := by sorry
+
+theorem mergePre_invariant (r e : P → P → Prop) (t : P → P)
+    (hr : ∀ ⦃x y⦄,r x y → r (t x) (t y))
+    (he : ∀ ⦃x y⦄,e x y → e (t x) (t y)) {x y : P}
+    (h : MergePre r e x y) : MergePre r e (t x) (t y) := by sorry
+
+theorem preorder_downset_order_reverse (r s : P → P → Prop)
+    (hr : Reflexive r) (ht : Transitive r) :
+    ({A | Down r A} : Set (Set P))⊆{A | Down s A} ↔
+      ∀ ⦃x y⦄,s x y → r x y := by sorry
+
+theorem native_mark_monotone_in_refinement (r s : P → P → Prop)
+    (hs : ∀ ⦃x y⦄,s x y → r x y) {U : Type*} (f : U → P) (V : Set U)
+    (h : ∃ A,Down r A ∧ f ⁻¹' A=V) :
+    ∃ A,Down s A ∧ f ⁻¹' A=V := by sorry
+
+theorem refinement_preserves_marks (r s : P → P → Prop)
+    (hs : ∀ ⦃x y⦄,s x y → r x y) (D : Set (Set P))
+    (hD : ∀ A∈D,Down r A) : ∀ A∈D,Down s A := by sorry
+
+end PartitionOrder
+
+section MinimalBranches
+variable {Q : Type*} [PartialOrder Q]
+
+def MinElements (C : Set Q) : Set Q :=
+  {x | x∈C ∧ ∀ y∈C,y≤x → x≤y}
+
+theorem minimal_cofinal_exact (C D : Set Q) (hD : D⊆C)
+    (hCover : ∀ x∈C,∃ y∈D,y≤x) :
+    MinElements C=MinElements D := by sorry
+
+theorem finite_upset_has_minimal_below [Finite Q] (U : Set Q) (x : Q) (hx : x∈U) :
+    ∃ m∈MinElements U,m≤x := by sorry
+
+theorem upward_branch_exact [Finite Q] (U : Set Q) (hU : ∀ x∈U,∀ y,x≤y → y∈U)
+    (x : Q) : x∈U ↔ ∃ m∈MinElements U,m≤x := by sorry
+
+end MinimalBranches
+
+section SharpMarks
+variable {P I : Type*}
+
+theorem uniquely_required_mark {p : P} (s : I → P) (A : I → Set P)
+    (D : Set (Set P)) (hD : D⊆Set.range A)
+    (hsep : ∀ i j,Separates (A i) p (s j) ↔ i=j)
+    (h : ∀ j,∃ B∈D,Separates B p (s j)) :
+    D=Set.range A := by sorry
+
+end SharpMarks
+
+
+section OrderedAlgebra
+variable {P Q O : Type*} {Ar : O → Type*} [PartialOrder P] [PartialOrder Q]
+
+def AlgExtension (t : (o : O) → (Ar o → P) → P)
+    (u : (o : O) → (Ar o → Q) → Q) (S : Set P) (a : P → Q)
+    (f : P → Q) : Prop :=
+  Monotone f ∧ (∀ p∈S,f p=a p) ∧ ∀ o (v : Ar o→P),
+    f (t o v)=u o (f ∘ v)
+
+def AlgLeast (t : (o : O) → (Ar o → P) → P)
+    (u : (o : O) → (Ar o → Q) → Q) (S : Set P) (a : P → Q)
+    (f : P → Q) : Prop :=
+  AlgExtension t u S a f ∧ ∀ g,AlgExtension t u S a g → ∀ p,f p≤g p
+
+def ProductAlg (u : (o : O) → (Ar o → Q) → Q)
+    (o : O) (v : Ar o → Q×Q) : Q×Q :=
+  (u o (Prod.fst ∘ v),u o (Prod.snd ∘ v))
+
+theorem alg_fst_extension (u : (o : O) → (Ar o → Q) → Q) :
+    AlgExtension (ProductAlg u) u (Diagonal Q) Prod.fst Prod.fst := by sorry
+
+theorem alg_snd_extension (u : (o : O) → (Ar o → Q) → Q) :
+    AlgExtension (ProductAlg u) u (Diagonal Q) Prod.fst Prod.snd := by sorry
+
+theorem alg_diagonal_least_meet (u : (o : O) → (Ar o → Q) → Q)
+    (f : Q×Q→Q)
+    (hf : AlgLeast (ProductAlg u) u (Diagonal Q) Prod.fst f) (a b : Q) :
+    IsBinaryInf a b (f (a,b)) := by sorry
+
+theorem alg_least_forces_joint_inf (u : (o : O) → (Ar o → Q) → Q)
+    (f : Q×Q→Q)
+    (hf : AlgLeast (ProductAlg u) u (Diagonal Q) Prod.fst f)
+    (o : O) (v w : Ar o→Q) :
+    IsBinaryInf (u o v) (u o w) (u o (fun a => f (v a,w a))) := by sorry
+
+end OrderedAlgebra
+
+section OrderedMeetAlgebra
+variable {P Q O : Type*} {Ar : O → Type*} [PartialOrder P] [SemilatticeInf Q]
+
+theorem alg_extension_inf (t : (o : O) → (Ar o → P) → P)
+    (u : (o : O) → (Ar o → Q) → Q) (S : Set P) (a : P → Q)
+    (hu : ∀ o v w,u o (fun i => v i⊓w i)=u o v⊓u o w)
+    (f g : P → Q) (hf : AlgExtension t u S a f) (hg : AlgExtension t u S a g) :
+    AlgExtension t u S a (fun p=>f p⊓g p) := by sorry
+
+theorem finite_alg_extension_has_least [Finite P] [Finite Q]
+    (t : (o : O) → (Ar o → P) → P)
+    (u : (o : O) → (Ar o → Q) → Q) (S : Set P) (a : P → Q)
+    (hu : ∀ o v w,u o (fun i=>v i⊓w i)=u o v⊓u o w)
+    (hne : ∃ f,AlgExtension t u S a f) :
+    ∃ f,AlgLeast t u S a f := by sorry
+
+theorem alg_diagonal_forces_joint_inf_preservation
+    (u : (o : O) → (Ar o → Q) → Q) (f : Q×Q→Q)
+    (hf : AlgLeast (ProductAlg u) u (Diagonal Q) Prod.fst f)
+    (o : O) (v w : Ar o→Q) :
+    u o (fun i=>v i⊓w i)=u o v⊓u o w := by sorry
+
+theorem alg_nonmeet_has_no_least (u : (o : O) → (Ar o → Q) → Q)
+    (o : O) (v w : Ar o→Q) (h : u o (fun i=>v i⊓w i)≠u o v⊓u o w) :
+    (∃ f,AlgExtension (ProductAlg u) u (Diagonal Q) Prod.fst f) ∧
+      ¬ ∃ f,AlgLeast (ProductAlg u) u (Diagonal Q) Prod.fst f := by sorry
+
+theorem alg_tuple_backward_least [Finite Q] (o : O) [Finite (Ar o)]
+    (u : (o : O) → (Ar o → Q) → Q)
+    (hu : ∀ v w,u o (fun i=>v i⊓w i)=u o v⊓u o w) (c : Q)
+    (h : ∃ v,c≤u o v) :
+    ∃ v,c≤u o v ∧ ∀ w,c≤u o w → ∀ i,v i≤w i := by sorry
+
+end OrderedMeetAlgebra
+
+
+section MonotoneObjective
+variable {Q : Type*} [PartialOrder Q]
+
+def Optimal (C : Set Q) (f : Q→ℝ) (x : Q) : Prop :=
+  x∈C ∧ ∀ y∈C,f x≤f y
+
+theorem dominated_candidates_value_exact (C D : Set Q) (hD : D⊆C)
+    (hCover : ∀ x∈C,∃ y∈D,y≤x)
+    (f : Q→ℝ) (hf : Monotone f) (d : Q) (hd : Optimal D f d) :
+    Optimal C f d := by sorry
+
+theorem all_optimal_dominated_by_tied_candidate (C D : Set Q) (hD : D⊆C)
+    (hCover : ∀ x∈C,∃ y∈D,y≤x)
+    (f : Q→ℝ) (hf : Monotone f) (x : Q) :
+    Optimal C f x ↔ x∈C ∧ ∃ d,Optimal D f d ∧ d≤x ∧ f d=f x := by sorry
+
+noncomputable def IndicatorAbove (m x : Q) : ℝ := by
+  classical
+  exact if x ≤ m then 0 else 1
+
+theorem indicator_monotone (m : Q) : Monotone (IndicatorAbove m) := by sorry
+
+theorem every_minimal_exposed_by_monotone_cost (C : Set Q) (m : Q) (hm : m∈MinElements C) :
+    ∀ x,Optimal C (IndicatorAbove m) x ↔ x=m := by sorry
+
+theorem finite_monotone_sum_tie_iff {I : Type*} (S : Finset I) (a b : I→ℝ)
+    (h : ∀ i∈S,a i≤b i) :
+    (∑ i ∈ S, a i)=(∑ i ∈ S, b i) ↔ ∀ i∈S,a i=b i := by sorry
+
+end MonotoneObjective
+
+end NativeOrderCoherence

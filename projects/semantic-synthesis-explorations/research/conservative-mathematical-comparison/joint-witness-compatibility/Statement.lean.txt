@@ -1,0 +1,262 @@
+import Mathlib
+
+namespace JointObservable
+open Classical
+open Set
+open scoped BigOperators
+noncomputable section
+
+section Support
+variable {I V : Type*} [Fintype I] [DecidableEq I]
+  [AddCommGroup V] [Module ℝ V]
+
+-- A fixed column map includes the actual compatibility equalities.
+def Feas (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) (x : I→ℝ) : Prop :=
+  (∀ i, 0≤x i) ∧ A x=0 ∧ ∀ i ∉ S, x i=0
+
+def Supp (x : I→ℝ) : Finset I := Finset.univ.filter (fun i=>0<x i)
+
+def trim (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) : Finset I :=
+  S.filter (fun i=>∃ x, Feas A S x ∧ 0<x i)
+
+theorem mem_support (x : I→ℝ) (i : I) : i ∈ Supp x ↔ 0<x i := by sorry
+
+theorem feas_zero (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) : Feas A S 0 := by sorry
+
+theorem feas_add (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) {x y : I→ℝ}
+    (hx : Feas A S x) (hy : Feas A S y) : Feas A S (x+y) := by sorry
+
+theorem feas_sum {J : Type*} (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I)
+    (s : Finset J) (f : J→I→ℝ) (hf : ∀ j∈s, Feas A S (f j)) :
+    Feas A S (∑ j∈s, f j) := by sorry
+
+theorem support_le (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) {x : I→ℝ}
+    (h : Feas A S x) : Supp x ⊆ S := by sorry
+
+theorem support_maximal (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) {x : I→ℝ}
+    (h : Feas A S x) : Supp x ⊆ trim A S := by sorry
+
+theorem trim_le (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) : trim A S ⊆ S := by sorry
+
+theorem feas_mono (A : (I→ℝ) →ₗ[ℝ] V) {S T : Finset I} (h : S⊆T)
+    {x : I→ℝ} (hx : Feas A S x) : Feas A T x := by sorry
+
+theorem trim_mono (A : (I→ℝ) →ₗ[ℝ] V) {S T : Finset I} (h : S⊆T) :
+    trim A S ⊆ trim A T := by sorry
+
+theorem trim_achieved (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) :
+    ∃ x, Feas A S x ∧ Supp x=trim A S := by sorry
+
+theorem feas_trim_iff (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) (x : I→ℝ) :
+    Feas A S x ↔ Feas A (trim A S) x := by sorry
+
+theorem trim_idem (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) :
+    trim A (trim A S) = trim A S := by sorry
+
+def Realizable (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) : Prop :=
+  ∃ x, Feas A S x ∧ Supp x=S
+
+theorem realized_iff_fixed (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) :
+    Realizable A S ↔ trim A S=S := by sorry
+
+theorem realized_trim (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I) :
+    Realizable A (trim A S) := by sorry
+
+theorem support_add (x y : I→ℝ) (hx : ∀i,0≤x i) (hy : ∀i,0≤y i) :
+    Supp (x+y)=Supp x∪Supp y := by sorry
+
+theorem realized_union (A : (I→ℝ) →ₗ[ℝ] V) {S T : Finset I}
+    (hS : Realizable A S) (hT : Realizable A T) : Realizable A (S∪T) := by sorry
+
+-- Raw masks independently supplied by the native profile tests.
+def Meets (P : Set (Finset I)) (S : Finset I) : Prop :=
+  ∀ R∈P,(R∩S).Nonempty
+theorem meets_mono {P : Set (Finset I)} {S T : Finset I}
+    (h : S⊆T) (m : Meets P S) : Meets P T := by sorry
+
+theorem actual_profile_feasible (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I)
+    (P : Set (Finset I)) :
+    (∃ x, Feas A S x ∧ Meets P (Supp x)) ↔ Meets P (trim A S) := by sorry
+
+-- Nonnegative rowspace witnesses forbid all positive coefficients at the indicated positions.
+theorem row_obstruction (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I)
+    (b : I→ℝ) (hrow : ∀ x, A x=0 → ∑ i,b i*x i=0)
+    (hb : ∀ i∈S, 0≤b i) {x : I→ℝ} (hx : Feas A S x) {i : I}
+    (hi : i∈S) (hpos : 0<b i) : x i=0 := by sorry
+
+theorem row_excludes_trim (A : (I→ℝ) →ₗ[ℝ] V) (S : Finset I)
+    (b : I→ℝ) (hrow : ∀ x, A x=0 → ∑ i,b i*x i=0)
+    (hb : ∀ i∈S,0≤b i) (i : I) (hi : i∈S) (hpos : 0<b i) :
+    i∉trim A S := by sorry
+
+end Support
+
+section Differences
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V]
+  [AddCommGroup W] [Module ℝ W]
+
+def Diff (P Q : Set V) : Set V := {d | ∃ x∈P,∃ y∈Q,x-y=d}
+def Safe (T : V→ₗ[ℝ]W) (P Q : Set V) : Prop :=
+    ∀ x∈P,∀ y∈Q,T x=T y→x=y
+
+theorem safe_iff_difference (T : V→ₗ[ℝ]W) (P Q : Set V) :
+    Safe T P Q ↔ ∀ d∈Diff P Q,T d=0→d=0 := by sorry
+
+def PosRows (g : V→ₗ[ℝ]ℝ) (D : Set V) : Prop := ∀ d∈D,0<g d
+
+theorem strict_dual_excludes (T : V→ₗ[ℝ]W) (g : W→ₗ[ℝ]ℝ)
+    (P Q : Set V) (h : PosRows (g.comp T) (Diff P Q)) :
+    ∀ x∈P,∀ y∈Q,T x≠T y := by sorry
+
+theorem subspace_safe_iff (T : V→ₗ[ℝ]W) (P Q : Set V)
+    (S : Submodule ℝ V) (he : Diff P Q=(S:Set V)) :
+    Safe T P Q ↔ Disjoint S T.ker := by sorry
+
+theorem subspace_rank_lower (T : V→ₗ[ℝ]W) [FiniteDimensional ℝ W]
+    (P Q : Set V) (S : Submodule ℝ V)
+    (he : Diff P Q=(S:Set V)) (hs : Safe T P Q) :
+    Module.finrank ℝ S ≤ Module.finrank ℝ W := by sorry
+
+theorem full_difference_forbid (T : V→ₗ[ℝ]W) (P Q : Set V)
+    (he : Diff P Q=Set.univ) (hs : Safe T P Q) :
+    Function.Injective T := by sorry
+
+-- A difference aperture at an actual shared point expands to the entire subspace
+-- if both sets are homogeneous and their differences absorb that subspace.
+theorem absorb_difference (P Q : Set V) (S : Submodule ℝ V)
+    (leS : Diff P Q ⊆ (S:Set V))
+    (abs : ∀ d∈S,∃ t:ℝ,0<t ∧ t • d∈Diff P Q)
+    (scale : ∀ t:ℝ,0<t→∀ d∈Diff P Q,t • d∈Diff P Q) :
+    Diff P Q=(S:Set V) := by sorry
+
+end Differences
+
+section StrictImages
+variable {I J V W : Type*} [Fintype I] [Fintype J]
+  [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+
+def StrictImage (A : (I→ℝ) →ₗ[ℝ] V) : Set V :=
+  {x | ∃ a : I→ℝ, (∀ i,0<a i) ∧ A a=x}
+
+theorem common_strict_gives_difference (A : (I→ℝ) →ₗ[ℝ] V)
+    (B : (J→ℝ) →ₗ[ℝ] V) (x : V) :
+    x∈StrictImage A ∧ x∈StrictImage B ↔
+    ∃ a:I→ℝ,∃ b:J→ℝ,(∀ i,0<a i) ∧ (∀ j,0<b j) ∧ A a=x ∧ B b=x := by sorry
+
+theorem shift_positive (a u : I→ℝ) (ha : ∀ i,0<a i) :
+    ∃ T:ℝ,0<T ∧ ∀t:ℝ,T≤t→∀i,0<t*a i+u i := by sorry
+
+theorem strict_difference_absorbs (A : (I→ℝ) →ₗ[ℝ] V)
+    (B : (J→ℝ) →ₗ[ℝ] V)
+    (hex : ∃ x, x∈StrictImage A ∧ x∈StrictImage B) :
+    Diff (StrictImage A) (StrictImage B)=((A.range⊔B.range:Submodule ℝ V):Set V) := by sorry
+
+theorem joint_rank_minimum (A : (I→ℝ) →ₗ[ℝ] V)
+    (B : (J→ℝ) →ₗ[ℝ] V) (T:V→ₗ[ℝ]W) [FiniteDimensional ℝ W]
+    (hex : ∃ x, x∈StrictImage A ∧ x∈StrictImage B)
+    (hs : Safe T (StrictImage A) (StrictImage B)) :
+    Module.finrank ℝ ↥(A.range⊔B.range) ≤ Module.finrank ℝ W := by sorry
+
+theorem zero_in_difference (P Q : Set V) :
+    (0:V)∈Diff P Q ↔ ∃x,x∈P∧x∈Q := by sorry
+
+theorem safe_disjoint_cells (T:V→ₗ[ℝ]W) (P Q : Set V)
+    (hbad : ¬∃x,x∈P∧x∈Q) :
+    Safe T P Q ↔ ¬∃x∈P,∃y∈Q,T x=T y := by sorry
+
+-- Strict positive coefficients give all signed-direction tests, enabling
+-- certificates on the genuine native column span rather than free codes.
+variable [DecidableEq I]
+theorem apply_columns (A : (I→ℝ) →ₗ[ℝ] V) (a : I→ℝ) :
+    A a=∑i,a i • A (Pi.single i 1) := by sorry
+
+theorem columns_separate_strict (A : (I→ℝ) →ₗ[ℝ] V) (g : V→ₗ[ℝ]ℝ)
+    (h : ∀ i,0≤g (A (Pi.single i 1))) (hp : ∃i,0<g (A (Pi.single i 1))) :
+    ∀ x∈StrictImage A,0<g x := by sorry
+
+theorem column_separation_characterization (A : (I→ℝ) →ₗ[ℝ] V) (g : V→ₗ[ℝ]ℝ) :
+    (∀ x∈StrictImage A,0<g x) ↔
+    (∀ i,0≤g (A (Pi.single i 1))) ∧ ∃i,0<g (A (Pi.single i 1)) := by sorry
+
+theorem positive_kernel_fills_range (A :(I→ℝ)→ₗ[ℝ]V)
+    (h:∃ a:I→ℝ,(∀i,0<a i) ∧ A a=0) :
+    StrictImage A=(A.range:Set V) := by sorry
+
+def JointSafe (T:V→ₗ[ℝ]W) (R:Set V) :=
+    ∀d∈R,T d=0→d=0
+
+theorem realizable_joint_rank (A:(I→ℝ)→ₗ[ℝ]V) (T:V→ₗ[ℝ]W)
+    [FiniteDimensional ℝ W] (h:∃a:I→ℝ,(∀i,0<a i)∧A a=0)
+    (safe:JointSafe T (StrictImage A)) :
+    Module.finrank ℝ A.range ≤ Module.finrank ℝ W := by sorry
+
+theorem residual_strict_separator (A:(I→ℝ)→ₗ[ℝ]V) (T:V→ₗ[ℝ]W)
+    (g:W→ₗ[ℝ]ℝ) (h:∀i,0≤g (T (A (Pi.single i 1))))
+    (hp:∃i,0<g (T (A (Pi.single i 1)))) :
+    ∀d∈StrictImage A,T d≠0 := by sorry
+
+end StrictImages
+
+section UniformLP
+variable {I V : Type*} [Fintype I] [DecidableEq I] [AddCommGroup V] [Module ℝ V]
+
+theorem support_smul_pos (x : I→ℝ) (t : ℝ) (ht : 0<t) :
+    Supp (t • x)=Supp x := by sorry
+
+theorem feas_smul (A : (I→ℝ)→ₗ[ℝ]V) (S:Finset I) (x:I→ℝ)
+    (hx:Feas A S x) (t:ℝ) (ht:0≤t) : Feas A S (t • x) := by sorry
+
+def Bounded (x z : I→ℝ) : Prop := ∀ i, 0≤z i ∧ z i≤1 ∧ z i≤x i
+
+theorem positive_marker_requires_support (x z:I→ℝ) (h:Bounded x z)
+    {i:I} (hp:0<z i) : i∈Supp x := by sorry
+
+theorem uniformLP_upper (A:(I→ℝ)→ₗ[ℝ]V) (S:Finset I) (x z:I→ℝ)
+    (hx:Feas A S x) (hz:Bounded x z) :
+    ∑ i,z i ≤ ((trim A S).card:ℝ) := by sorry
+
+theorem uniformLP_achieves (A:(I→ℝ)→ₗ[ℝ]V) (S:Finset I) :
+    ∃ x z:I→ℝ,Feas A S x∧Bounded x z∧(∑i,z i)=((trim A S).card:ℝ) := by sorry
+
+end UniformLP
+
+section Homogenized
+variable {I V W : Type*} [Fintype I] [DecidableEq I]
+  [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+
+theorem homogeneous_exact_profile (A:(I→ℝ)→ₗ[ℝ]V) (B:(I→ℝ)→ₗ[ℝ]W)
+    (b:W) (S:Finset I) (P:Set (Finset I)) :
+    (∃ x, Feas A S x∧B x=b∧Meets P (Supp x)) ↔
+    (∃ (x : I→ℝ) (t:ℝ), Feas A S x∧0<t∧B x=t•b∧Meets P (Supp x)) := by sorry
+
+end Homogenized
+
+
+
+section HResidual
+variable {I V W Y : Type*} [Fintype I] [AddCommGroup V] [Module ℝ V]
+  [AddCommGroup W] [Module ℝ W] [AddCommGroup Y] [Module ℝ Y]
+def RestrictedImage (A:(I→ℝ)→ₗ[ℝ]V) (B:(I→ℝ)→ₗ[ℝ]W) : Set W :=
+  {w|∃ x:I→ℝ,(∀i,0<x i)∧A x=0∧B x=w}
+
+theorem restricted_full_span (A:(I→ℝ)→ₗ[ℝ]V) (B:(I→ℝ)→ₗ[ℝ]W)
+    (h:∃ x:I→ℝ,(∀i,0<x i)∧A x=0∧B x=0) :
+    RestrictedImage A B=((B.domRestrict A.ker).range:Set W) := by sorry
+
+theorem restricted_rank_lower (A:(I→ℝ)→ₗ[ℝ]V) (B:(I→ℝ)→ₗ[ℝ]W)
+    (T:W→ₗ[ℝ]Y) [FiniteDimensional ℝ Y]
+    (h:∃x:I→ℝ,(∀i,0<x i)∧A x=0∧B x=0)
+    (safe:JointSafe T (RestrictedImage A B)) :
+    Module.finrank ℝ (B.domRestrict A.ker).range ≤ Module.finrank ℝ Y := by sorry
+
+variable [DecidableEq I]
+theorem restricted_row_separator (A:(I→ℝ)→ₗ[ℝ]V)
+    (B:(I→ℝ)→ₗ[ℝ]W) (T:W→ₗ[ℝ]Y) (g:V→ₗ[ℝ]ℝ) (h:Y→ₗ[ℝ]ℝ)
+    (hn:∀j,0≤g (A (Pi.single j 1))+h (T (B (Pi.single j 1))))
+    (hp:∃j,0<g (A (Pi.single j 1))+h (T (B (Pi.single j 1)))) :
+    ∀w∈RestrictedImage A B,T w≠0 := by sorry
+
+end HResidual
+
+end
+end JointObservable

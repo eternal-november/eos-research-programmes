@@ -1,0 +1,268 @@
+import Mathlib
+
+namespace CommonObservableRecognition
+
+section Native
+variable {F V W : Type*} [Field F]
+variable [AddCommGroup V] [Module F V] [AddCommGroup W] [Module F W]
+
+def Stable (N : Module.End F V) (H : Submodule F V) : Prop :=
+  ∀ x ∈ H, N x ∈ H
+
+def Faithful {I : Type*} (K : I → Submodule F V) (H : Submodule F V) : Prop :=
+  ∀ i, Disjoint H (K i)
+
+def Core (N : Module.End F V) (A : Submodule F V) : Submodule F V :=
+  ⨅ n : ℕ, A.comap (N ^ n)
+
+theorem core_iff (N : Module.End F V) (A : Submodule F V) (x : V) :
+    x ∈ Core N A ↔ ∀ n : ℕ, (N ^ n) x ∈ A := by sorry
+
+theorem core_le (N : Module.End F V) (A : Submodule F V) :
+    Core N A ≤ A := by sorry
+
+theorem core_stable (N : Module.End F V) (A : Submodule F V) :
+    Stable N (Core N A) := by sorry
+
+theorem stable_power (N : Module.End F V) (H : Submodule F V)
+    (hs : Stable N H) (x : V) (hx : x ∈ H) (n : ℕ) :
+    (N ^ n) x ∈ H := by sorry
+
+theorem stable_le_core (N : Module.End F V) (A H : Submodule F V)
+    (hs : Stable N H) (hle : H ≤ A) : H ≤ Core N A := by sorry
+
+theorem core_greatest (N : Module.End F V) (A H : Submodule F V)
+    (hs : Stable N H) : H ≤ Core N A ↔ H ≤ A := by sorry
+
+theorem core_monotone (N : Module.End F V) {A B : Submodule F V} (h : A ≤ B) :
+    Core N A ≤ Core N B := by sorry
+
+theorem core_idempotent (N : Module.End F V) (A : Submodule F V) :
+    Core N (Core N A) = Core N A := by sorry
+
+theorem faithful_down {I : Type*} (K : I → Submodule F V)
+    {H L : Submodule F V} (hle : H ≤ L) (hf : Faithful K L) :
+    Faithful K H := by sorry
+
+theorem faithful_restrict_iff {I : Type*} (p : I → V →ₗ[F] W)
+    (H : Submodule F V) :
+    Faithful (fun i => (p i).ker) H ↔
+      ∀ i, Function.Injective ((p i).domRestrict H) := by sorry
+
+theorem faithful_retains_dual_records {I : Type*} (p : I → V →ₗ[F] W)
+    (H : Submodule F V) (hf : Faithful (fun i => (p i).ker) H) :
+    ∀ i, Function.Surjective ((p i).domRestrict H).dualMap := by sorry
+
+theorem dual_record_converse {I : Type*} (p : I → V →ₗ[F] W)
+    (H : Submodule F V)
+    (hf : ∀ i, Function.Surjective ((p i).domRestrict H).dualMap) :
+    Faithful (fun i => (p i).ker) H := by sorry
+
+theorem retain_prespecified_dual {I : Type*} (p : I → V →ₗ[F] W)
+    (H : Submodule F V) (hf : Faithful (fun i => (p i).ker) H) (i : I)
+    (f : Module.Dual F W) :
+    ∃ g : I → Module.Dual F W, g i = f ∧
+      ∀ j, ((p j).domRestrict H).dualMap (g j) =
+        ((p i).domRestrict H).dualMap f := by sorry
+
+theorem two_dual_records_match {I : Type*} (p : I → V →ₗ[F] W)
+    (H : Submodule F V) (i j : I) (a b : Module.Dual F W) :
+    ((p i).domRestrict H).dualMap a = ((p j).domRestrict H).dualMap b
+      ↔ ∀ x ∈ H, a (p i x) = b (p j x) := by sorry
+
+theorem full_dual_recovery (p : V →ₗ[F] W) (H : Submodule F V) :
+    Function.Injective (p.domRestrict H).dualMap ↔
+      Function.Surjective (p.domRestrict H) := by sorry
+
+theorem protected_dual_grade (p : V →ₗ[F] W) (H : Submodule F V) (u : W)
+    (hu : u ∈ H.map p) (a b : Module.Dual F W)
+    (h : (p.domRestrict H).dualMap a = (p.domRestrict H).dualMap b) :
+    a u = b u := by sorry
+
+theorem protected_grade_converse (p : V →ₗ[F] W) (H : Submodule F V) (u : W)
+    (h : ∀ a b : Module.Dual F W,
+      (p.domRestrict H).dualMap a = (p.domRestrict H).dualMap b → a u = b u) :
+    u ∈ H.map p := by sorry
+
+theorem stable_sup (N : Module.End F V) {H L : Submodule F V}
+    (hh : Stable N H) (hl : Stable N L) : Stable N (H ⊔ L) := by sorry
+
+theorem stable_span_extension (N : Module.End F V) (H : Submodule F V)
+    (hs : Stable N H) (v : V) (hv : N v ∈ H) :
+    Stable N (H ⊔ F ∙ v) := by sorry
+
+theorem faithful_extension_iff {I : Type*} (K : I → Submodule F V)
+    (H : Submodule F V) (hf : Faithful K H) (v : V) (hv : v ∉ H) :
+    Faithful K (H ⊔ F ∙ v) ↔ ∀ i, v ∉ H ⊔ K i := by sorry
+
+theorem span_extension_strict (H : Submodule F V) (v : V) (hv : v ∉ H) :
+    H < H ⊔ F ∙ v := by sorry
+
+theorem stable_inter (N : Module.End F V) {H L : Submodule F V}
+    (hh : Stable N H) (hl : Stable N L) : Stable N (H ⊓ L) := by sorry
+
+theorem iterate_finds_boundary (N : Module.End F V) (H L : Submodule F V)
+    (hl : Stable N L) (x : V) (hx : x ∈ L) (hnot : x ∉ H)
+    (n : ℕ) (hn : (N ^ n) x ∈ H) :
+    ∃ v ∈ L, v ∉ H ∧ N v ∈ H := by sorry
+
+theorem nilpotent_finds_socle (N : Module.End F V) (L : Submodule F V)
+    (hl : Stable N L) (x : V) (hx : x ∈ L) (hnx : x ≠ 0)
+    (n : ℕ) (hn : (N ^ n) x = 0) :
+    ∃ v ∈ L, v ≠ 0 ∧ N v = 0 := by sorry
+
+theorem nilpotent_faithful_iff_socle {I : Type*} (N : Module.End F V)
+    (K : I → Submodule F V) (H : Submodule F V) (hs : Stable N H)
+    (hk : ∀ i, Stable N (K i)) (n : ℕ) (hn : N ^ n = 0) :
+    Faithful K H ↔ Faithful K (H ⊓ N.ker) := by sorry
+
+def MaxFaithful {I : Type*} (N : Module.End F V) (K : I → Submodule F V)
+    (H : Submodule F V) : Prop :=
+  ∀ L, H ≤ L → Stable N L → Faithful K L → L = H
+
+theorem nilpotent_maximal_iff_cover {I : Type*} (N : Module.End F V)
+    (K : I → Submodule F V) (H : Submodule F V) (hs : Stable N H)
+    (hf : Faithful K H) (n : ℕ) (hn : N ^ n = 0) :
+    MaxFaithful N K H ↔
+      ∀ v, N v ∈ H → v ∉ H → ∃ i, v ∈ H ⊔ K i := by sorry
+
+def Flag (N : Module.End F V) (h : ℕ) : Submodule F V :=
+  N.ker ⊓ (N ^ h).range
+
+theorem flag_has_actual_lift (N : Module.End F V) (h : ℕ) (s : V) :
+    s ∈ Flag N h ↔ ∃ x, (N ^ h) x = s ∧ (N ^ (h+1)) x = 0 := by sorry
+
+theorem flag_descends (N : Module.End F V) (h : ℕ) :
+    Flag N (h+1) ≤ Flag N h := by sorry
+
+theorem flag_zero (N : Module.End F V) : Flag N 0 = N.ker := by sorry
+
+theorem flag_bound_nilpotent (N : Module.End F V) (n : ℕ) (h : N ^ n = 0) :
+    Flag N n = ⊥ := by sorry
+
+theorem faithful_flag_bound {I : Type*} [FiniteDimensional F V]
+    (N : Module.End F V) (p : I → V →ₗ[F] W) (H : Submodule F V)
+    (h : Faithful (fun i => (p i).ker) H) (k : ℕ) (i : I) :
+    Module.finrank F ↥(H ⊓ Flag N k) ≤ Module.finrank F ↥((Flag N k).map (p i)) := by sorry
+
+theorem faithful_rank_bound {I : Type*} [FiniteDimensional F V]
+    (p : I → V →ₗ[F] W) (H : Submodule F V)
+    (h : Faithful (fun i => (p i).ker) H) (i : I) :
+    Module.finrank F ↥H ≤ Module.finrank F ↥(LinearMap.range (p i)) := by sorry
+
+theorem raw_anchor_extension {I : Type*} (K : I → Submodule F V) (A H : Submodule F V)
+    (hle : A ≤ H) (ha : Faithful K A) :
+    Faithful K H ↔ ∀ i, H ⊓ (A ⊔ K i) ≤ A := by sorry
+
+end Native
+
+section FiniteField
+variable {F V I : Type*} [Field F] [Fintype F] [AddCommGroup V] [Module F V]
+variable [FiniteDimensional F V] [Fintype V] [Fintype I]
+
+theorem finite_cover_avoid (K : I → Submodule F V) (hK : ∀ i, K i ≠ ⊤)
+    (hq : Fintype.card I ≤ Fintype.card F) (hm : 0 < Module.finrank F V) :
+    ∃ v : V, v ≠ 0 ∧ ∀ i, v ∉ K i := by sorry
+
+theorem finite_good_span (K : I → Submodule F V) (hK : ∀ i, K i ≠ ⊤)
+    (hq : Fintype.card I + 1 ≤ Fintype.card F) :
+    Submodule.span F {v : V | ∀ i, v ∉ K i} = ⊤ := by sorry
+
+end FiniteField
+
+section Growth
+variable {F V W I : Type*} [Field F] [Fintype F] [AddCommGroup V] [Module F V]
+variable [AddCommGroup W] [Module F W] [FiniteDimensional F V] [Fintype V]
+variable [Fintype I] [Nonempty I]
+
+theorem proper_span_extension_rank (H : Submodule F V) (v : V)
+    (hv : v ∉ H) : Module.finrank F ↥(H ⊔ F ∙ v) = Module.finrank F ↥H + 1 := by sorry
+
+theorem map_kernel_sup (p : V →ₗ[F] W) (H : Submodule F V) :
+    (H ⊔ p.ker).map p = H.map p := by sorry
+
+theorem restricted_rank_growth (p : I → V →ₗ[F] W) (H L : Submodule F V)
+    (hf : Faithful (fun i => (p i).ker) H)
+    (hi : Fintype.card I ≤ Fintype.card F)
+    (hr : ∀ i, Module.finrank F ↥H < Module.finrank F ↥(L.map (p i))) :
+    ∃ v ∈ L, v ∉ H ∧ Faithful (fun i => (p i).ker) (H ⊔ F ∙ v) := by sorry
+
+theorem restricted_greedy_rank (p : I → V →ₗ[F] W) (L H : Submodule F V)
+    (hh : H ≤ L) (hf : Faithful (fun i => (p i).ker) H)
+    (hi : Fintype.card I ≤ Fintype.card F) (r : ℕ)
+    (hr : ∀ i, Module.finrank F ↥H + r ≤ Module.finrank F ↥(L.map (p i))) :
+    ∃ S : Submodule F V, H ≤ S ∧ S ≤ L ∧
+      Faithful (fun i => (p i).ker) S ∧ Module.finrank F ↥S = Module.finrank F ↥H + r := by sorry
+
+theorem finite_cover_sharp_binary :
+    ∀ x : ZMod 2 × ZMod 2, x.1 = 0 ∨ x.2 = 0 ∨ x.1 + x.2 = 0 := by sorry
+
+end Growth
+
+section Principal
+variable {F V I : Type*} [Field F] [Fintype F] [AddCommGroup V] [Module F V]
+variable [FiniteDimensional F V] [Fintype V] [Fintype I]
+
+def GreatestFaithful (N : Module.End F V) (K : I → Submodule F V) : Prop :=
+  ∃ H, Stable N H ∧ Faithful K H ∧
+    ∀ L, Stable N L → Faithful K L → L ≤ H
+
+theorem nilpotent_no_nonzero_if_socle_blocked (N : Module.End F V)
+    (K : I → Submodule F V) (_hK : ∀ i, Stable N (K i))
+    (n : ℕ) (hn : N ^ n = 0) (i : I) (hi : N.ker ≤ K i)
+    (H : Submodule F V) (hs : Stable N H) (hf : Faithful K H) :
+    H = ⊥ := by sorry
+
+theorem singleton_faithful (K : I → Submodule F V) (v : V)
+    (hv : ∀ i, v ∉ K i) :
+    Faithful K (F ∙ v) := by sorry
+
+theorem socle_good_singleton_stable (N : Module.End F V) (v : V) (hv : N v = 0) :
+    Stable N (F ∙ v) := by sorry
+
+theorem nilpotent_principal_large_field (N : Module.End F V)
+    (K : I → Submodule F V) (hK : ∀ i, Stable N (K i))
+    (n : ℕ) (hn : N ^ n = 0)
+    (hq : Fintype.card I + 1 ≤ Fintype.card F) :
+    GreatestFaithful N K ↔ (∃ i, N.ker ≤ K i) ∨ (∀ i, K i = ⊥) := by sorry
+
+end Principal
+
+section Symmetry
+variable {I : Type*} {X : I → Type*}
+theorem independent_symmetry_fixes_coordinates (H : Set ((i : I) → X i))
+    (hfaith : ∀ j, Set.InjOn (fun x : (i : I) → X i => x j) H)
+    (i j : I) (_hij : i ≠ j) (g : X i → X i)
+    (hst : ∀ (x : (i : I) → X i), x ∈ H →
+      ∃ y ∈ H, y i = g (x i) ∧ y j = x j)
+    (x : (i : I) → X i) (hx : x ∈ H) :
+    g (x i) = x i := by sorry
+
+end Symmetry
+
+section ExactProfile
+variable {I G : Type*} {X : I → Type*}
+variable (e : (i : I) → X i → G)
+
+def Match (x : (i : I) → X i) : Prop :=
+  ∀ i j, e i (x i) = e j (x j)
+
+def Retains : Prop :=
+  ∀ i (x : X i), ∃ t : (i : I) → X i, t i = x ∧ Match e t
+
+def UniformImages : Prop :=
+  ∀ i j, Set.range (e i) = Set.range (e j)
+
+theorem exact_retention_iff_uniform_images :
+    Retains e ↔ UniformImages e := by sorry
+
+theorem exact_joint_tuple_preserves_original (x : (i : I) → X i) :
+    (∃ t : (i : I) → X i, Match e t ∧ ∀ i, t i = x i) ↔ Match e x := by sorry
+
+theorem image_mismatch_witness (i j : I) (x : X i)
+    (h : e i x ∉ Set.range (e j)) :
+    ¬∃ t : (i : I) → X i, t i = x ∧ Match e t := by sorry
+
+end ExactProfile
+
+end CommonObservableRecognition

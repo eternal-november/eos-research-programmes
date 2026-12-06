@@ -1,0 +1,370 @@
+import Mathlib
+
+namespace CommonObservable
+open Set Classical
+noncomputable section
+
+section Trace
+variable {I M O : Type*}
+
+def trace (X:I→ Set M) (f:I→ M→ O) (i:I) : Set O := f i '' X i
+
+def Joint (X:I→ Set M) (f:I→ M→ O) (a:I→ M) : Prop :=
+  (∀ i,a i∈X i) ∧ ∀ i j,f i (a i)=f j (a j)
+
+def Retained (X:I→ Set M) (f:I→ M→ O) (i:I) (x:M) : Prop :=
+  ∃ a:I→ M,Joint X f a∧a i=x
+
+def AllRetained (X:I→ Set M) (f:I→ M→ O) : Prop :=
+  ∀ i x,x∈X i→ Retained X f i x
+
+theorem retained_local (X:I→ Set M) (f:I→ M→ O) (i:I) (x:M)
+    (h:Retained X f i x) : x∈X i := by sorry
+
+theorem retained_traces (X:I→ Set M) (f:I→ M→ O) (i:I) (x:M)
+    (h:Retained X f i x) : ∀ j,f i x∈trace X f j := by sorry
+
+theorem actual_lift_from_traces (X:I→ Set M) (f:I→ M→ O) (i:I) (x:M)
+    (hx:x∈X i) (h:∀j,f i x∈trace X f j) :
+    Retained X f i x := by sorry
+
+theorem retained_iff_trace (X:I→ Set M) (f:I→ M→ O) (i:I) (x:M) :
+    Retained X f i x ↔ x∈X i∧∀j,f i x∈trace X f j := by sorry
+
+theorem all_retained_iff (X:I→ Set M) (f:I→ M→ O) :
+    AllRetained X f ↔ ∀i j,trace X f i=trace X f j := by sorry
+
+theorem local_missing_trace (X:I→ Set M) (f:I→ M→ O) (i j:I) (x:M)
+    (h:f i x∉trace X f j) : ¬Retained X f i x := by sorry
+
+theorem trace_conservative_coarsens {P:Type*} (X:I→ Set M) (f:I→ M→ O)
+    (g:O→ P) (h:AllRetained X f) :
+    AllRetained X (fun i=>g∘f i) := by sorry
+
+theorem additional_constraints_cannot_repair
+    (X:I→ Set M) (f:I→ M→ O) (P:(I→ M)→ Prop)
+    (h:∀i x,x∈X i→∃a,Joint X f a∧P a∧a i=x) :
+    AllRetained X f := by sorry
+
+end Trace
+
+section Graph
+variable {I M:Type*} (E:I→ I→ Prop) (R:I→ I→ M→ M→ Prop)
+
+def Good (X:I→ Set M) (a:I→ M) : Prop :=
+  (∀i,a i∈X i)∧∀i j,E i j→ R i j (a i) (a j)
+
+def trim (X:I→ Set M) (i:I) : Set M :=
+  {x|x∈X i∧∀j,E i j→∃y∈X j,R i j x y}
+
+theorem trim_le (X:I→ Set M) : ∀i,trim E R X i ⊆ X i := by sorry
+
+theorem trim_mono (X Y:I→ Set M) (h:∀i,X i⊆Y i) :
+    ∀i,trim E R X i⊆trim E R Y i := by sorry
+
+theorem good_trim_iff (X:I→ Set M) (a:I→ M) :
+    Good E R X a ↔ Good E R (trim E R X) a := by sorry
+
+def stages (X:I→ Set M) : Nat→ I→ Set M
+  | 0 => X
+  | n+1 => trim E R (stages X n)
+
+theorem stages_decreasing (X:I→ Set M) (n:Nat) :
+    ∀i,stages E R X (n+1) i⊆stages E R X n i := by sorry
+
+theorem good_stages (X:I→ Set M) (a:I→ M) (h:Good E R X a) :
+    ∀n,Good E R (stages E R X n) a := by sorry
+
+def limit (X:I→ Set M) (i:I) : Set M :=
+  {x|∀n,x∈stages E R X n i}
+
+theorem good_limit (X:I→ Set M) (a:I→ M) :
+    Good E R X a ↔ Good E R (limit E R X) a := by sorry
+
+theorem fixed_subfamily_le_limit (X Y:I→ Set M)
+    (h:∀i,Y i⊆X i) (hf:trim E R Y=Y) :
+    ∀i,Y i⊆limit E R X i := by sorry
+
+def NestedWitness (X:I→ Set M) : Prop :=
+  ∀ i j x,(∀ n,∃y∈stages E R X n j,R i j x y) →
+       ∃y∈limit E R X j,R i j x y
+
+theorem limit_fixed (X:I→ Set M) (h:NestedWitness E R X) :
+    trim E R (limit E R X)=limit E R X := by sorry
+
+theorem greatest_limit (X:I→ Set M) (h:NestedWitness E R X) :
+    trim E R (limit E R X)=limit E R X ∧
+      (∀Y:I→ Set M,(∀i,Y i⊆X i)→trim E R Y=Y→∀i,Y i⊆limit E R X i) := by sorry
+
+end Graph
+
+section Tree
+variable {M:Type*}
+inductive BTree (M:Type*) where
+  | leaf (X:Set M)
+  | branch (X:Set M) (l r:BTree M) (Rl Rr:M→ M→ Prop)
+
+def Assignment : BTree M→ Type _
+  | .leaf _ => M
+  | .branch _ l r _ _ => M×Assignment l×Assignment r
+
+def root : (t:BTree M)→ Assignment t→ M
+  | .leaf _, a=>a
+  | .branch _ _ _ _ _, a=>a.1
+
+def TreeValid : (t:BTree M)→ Assignment t→ Prop
+  | .leaf X, a=>a∈X
+  | .branch X l r Rl Rr, a=>
+      a.1∈X ∧ TreeValid l a.2.1 ∧ TreeValid r a.2.2 ∧
+                  Rl a.1 (root l a.2.1) ∧ Rr a.1 (root r a.2.2)
+
+def TreeProfile : BTree M→ Set M
+  | .leaf X => X
+  | .branch X l r Rl Rr =>
+      {x|x∈X∧(∃y∈TreeProfile l,Rl x y)∧(∃z∈TreeProfile r,Rr x z)}
+
+theorem tree_profile_iff_actual (t:BTree M) (x:M) :
+    x∈TreeProfile t ↔ ∃a:Assignment t,TreeValid t a∧root t a=x := by sorry
+
+theorem tree_compatible_iff_nonempty (t:BTree M) :
+    (TreeProfile t).Nonempty ↔ ∃a:Assignment t,TreeValid t a := by sorry
+
+end Tree
+
+section Boolean
+variable {I M:Type*}
+
+def Agree (A:Set (Set M)) (x y:M) : Prop :=
+  ∀b∈A,(x∈b↔y∈b)
+
+def Safe (X:I→ Set M) (b:Set M) : Prop :=
+  ∀i j x,x∈X i→∃y∈X j,(x∈b↔y∈b)
+
+def Conservative (X:I→ Set M) (A:Set (Set M)) : Prop :=
+  ∀i j x,x∈X i→∃y∈X j,Agree A x y
+
+def IsBA (A:Set (Set M)) : Prop :=
+  Set.univ∈A ∧ (∀b∈A,bᶜ∈A)∧ (∀b∈A,∀c∈A,b∩c∈A)
+
+theorem BA_empty (A:Set (Set M)) (h:IsBA A) : ∅∈A := by sorry
+
+theorem BA_union (A:Set (Set M)) (h:IsBA A) (b c:Set M)
+    (hb:b∈A) (hc:c∈A) : b∪c∈A := by sorry
+
+theorem agree_refl (A:Set (Set M)) (x:M) : Agree A x x := by sorry
+
+theorem agree_symm (A:Set (Set M)) (x y:M) (h:Agree A x y) :
+    Agree A y x := by sorry
+
+theorem agree_trans (A:Set (Set M)) (x y z:M)
+    (h:Agree A x y) (k:Agree A y z) : Agree A x z := by sorry
+
+theorem conservative_safe (X:I→ Set M) (A:Set (Set M)) (h:Conservative X A)
+    (b:Set M) (hb:b∈A) : Safe X b := by sorry
+
+theorem conservative_mono (X:I→ Set M) (A B:Set (Set M))
+    (h:A⊆B) (hb:Conservative X B) : Conservative X A := by sorry
+
+theorem safe_complement (X:I→ Set M) (b:Set M) :
+    Safe X b ↔ Safe X bᶜ := by sorry
+
+theorem safe_univ (X:I→ Set M) (h:∀i,(X i).Nonempty) :
+    Safe X Set.univ := by sorry
+
+theorem safe_empty (X:I→ Set M) (h:∀i,(X i).Nonempty) :
+    Safe X ∅ := by sorry
+
+def Cell (x:M) (s:Finset (Set M)) : Set M :=
+  {y|∀b∈s,(x∈b↔y∈b)}
+
+theorem cell_refl (x:M) (s:Finset (Set M)) : x∈Cell x s := by sorry
+
+theorem cell_empty (x:M) : Cell x ∅=Set.univ := by sorry
+
+theorem cell_insert (x:M) (b:Set M) (s:Finset (Set M)) :
+    Cell x (insert b s)= (if x∈b then b else bᶜ)∩Cell x s := by sorry
+
+theorem cell_in_algebra (A:Set (Set M)) (h:IsBA A) (x:M)
+    (s:Finset (Set M)) (hs:∀b∈s,b∈A) : Cell x s∈A := by sorry
+
+def CompactGrade (X:I→ Set M) (V:Set (Set M)) : Prop :=
+  ∀j A x,A⊆V →
+    (∀s:Finset (Set M),(∀b∈s,b∈A) → ∃y∈X j,y∈Cell x s) →
+    ∃y∈X j,Agree A x y
+
+theorem conservative_iff_all_safe (X:I→ Set M) (V A:Set (Set M))
+    (hV:CompactGrade X V) (hA:IsBA A) (hle:A⊆V) :
+    Conservative X A ↔ ∀b∈A,Safe X b := by sorry
+
+def Single (b:Set M) : Set (Set M) :=
+  {c|c=∅∨c=Set.univ∨c=b∨c=bᶜ}
+
+theorem single_contains (b:Set M) : b∈Single b := by sorry
+
+theorem single_algebra (b:Set M) : IsBA (Single b) := by sorry
+
+theorem single_available (V:Set (Set M)) (h:IsBA V) (b:Set M)
+    (hb:b∈V) : Single b⊆V := by sorry
+
+theorem single_conservative (X:I→ Set M) (b:Set M) (h:Safe X b) :
+    Conservative X (Single b) := by sorry
+
+def SafeSet (X:I→ Set M) (V:Set (Set M)) : Set (Set M) :=
+  {b|b∈V∧Safe X b}
+
+def Greatest (X:I→ Set M) (V A:Set (Set M)) : Prop :=
+  IsBA A∧A⊆V∧Conservative X A∧
+       ∀B,IsBA B→ B⊆V→ Conservative X B→ B⊆A
+
+theorem greatest_eq_safe (X:I→ Set M) (V A:Set (Set M)) (hV:IsBA V)
+    (h:Greatest X V A) : A=SafeSet X V := by sorry
+
+theorem safe_set_isBA (X:I→ Set M) (V:Set (Set M)) (hV:IsBA V)
+    (hn:∀i,(X i).Nonempty)
+    (hm:∀b∈SafeSet X V,∀c∈SafeSet X V,b∩c∈SafeSet X V) :
+    IsBA (SafeSet X V) := by sorry
+
+theorem greatest_iff_meet_closed (X:I→ Set M) (V:Set (Set M))
+    (hV:IsBA V) (hn:∀i,(X i).Nonempty) (hc:CompactGrade X V) :
+    (∃A,Greatest X V A) ↔
+      ∀b∈SafeSet X V,∀c∈SafeSet X V,b∩c∈SafeSet X V := by sorry
+
+theorem unsafe_meet_forbids_greatest (X:I→ Set M) (V:Set (Set M))
+    (hV:IsBA V) (b c:Set M) (hb:b∈SafeSet X V) (hc:c∈SafeSet X V)
+    (hbad:¬Safe X (b∩c)) : ¬∃A,Greatest X V A := by sorry
+
+end Boolean
+
+section CorrelationExample
+def corrTrace : Bool→ Set (Bool×Bool)
+  | false=>{x|x.1=x.2}
+  | true=>{x|x.1≠x.2}
+def first : Set (Bool×Bool) := {x|x.1=true}
+def second : Set (Bool×Bool) := {x|x.2=true}
+
+theorem first_safe : Safe corrTrace first := by sorry
+
+theorem second_safe : Safe corrTrace second := by sorry
+
+theorem joint_correlation_unsafe : ¬Safe corrTrace (first∩second) := by sorry
+
+theorem no_greatest_full_boolean : ¬∃A,Greatest corrTrace Set.univ A := by sorry
+
+end CorrelationExample
+
+section Exact
+variable {M N B I : Type*}
+def NewWitness (e:M→ N) (F:Set M) (H:Set N) (x:N) : Prop :=
+  x∈H∧∀a∈F,e a≠x
+
+theorem exact_iff_omits (e:M→ N) (F:Set M) (H:Set N) (hle:e ''F⊆H) :
+    e ''F=H ↔ ∀x,¬NewWitness e F H x := by sorry
+
+theorem old_identity_retained (e:M→ N) (he:Function.Injective e) (a b:M) :
+    e a=e b ↔ a=b := by sorry
+
+theorem finite_fiber_exact [DecidableEq N] (e:M→ N) (F:Finset M) (H:Finset N)
+    (he:Function.Injective e) (hsub:F.image e⊆H) (hc:F.card=H.card) :
+    F.image e=H := by sorry
+
+def projected (P:I→ B→ M→ Prop) (i:I) (b:B) : Prop := ∃a,P i b a
+def ExactParameters (P:I→ B→ M→ Prop) : Prop :=
+  ∀i b a,P i b a→∃f:I→ M,(∀j,P j b (f j))∧f i=a
+
+theorem exact_parameters_iff (P:I→ B→ M→ Prop) :
+    ExactParameters P ↔ ∀i j b,projected P i b ↔ projected P j b := by sorry
+
+theorem missing_parameter_obstruction (P:I→ B→ M→ Prop) (i j:I) (b:B)
+    (hi:projected P i b) (hj:¬projected P j b) : ¬ExactParameters P := by sorry
+
+end Exact
+
+
+section Topological
+variable {I M O : Type*} [TopologicalSpace M]
+
+theorem compact_grade_of_clopen (X:I→Set M) (V:Set (Set M))
+    (hx:∀i,IsCompact (X i)) (hv:∀b∈V,IsClopen b) :
+    CompactGrade X V := by sorry
+
+theorem compact_joint_hub [TopologicalSpace O] [T2Space O]
+    (X:I→Set M) (f:I→ M→O) (hx:∀i,IsCompact (X i))
+    (hf:∀i,Continuous (f i)) :
+    IsCompact {a:I→ M|Joint X f a} := by sorry
+
+theorem compact_projection_hub [T2Space M] [TopologicalSpace O] [T2Space O]
+    (X:I→Set M) (f:I→ M→O) (hx:∀i,IsCompact (X i))
+    (hf:∀i,Continuous (f i)) (i:I) :
+    IsClosed {x|Retained X f i x} := by sorry
+
+theorem finite_closed_obstruction {J:Type*} (D:Set M) (hs:IsCompact D)
+    (F:J→ Set M) (hc:∀j,IsClosed (F j)) (hempty:D∩⋂j,F j=∅) :
+    ∃u:Finset J,D∩⋂j∈u,F j=∅ := by sorry
+
+variable [T2Space M]
+variable (E:I→I→Prop) (R:I→I→ M→ M→Prop)
+
+theorem match_projection_closed (X:I→Set M) (hx:∀i,IsCompact (X i))
+    (hR:∀i j,IsClosed {p:M×M|R i j p.1 p.2}) (i j:I) :
+    IsClosed {x|x∈X i∧∃y∈X j,R i j x y} := by sorry
+
+theorem compact_trim (X:I→Set M) (hx:∀i,IsCompact (X i))
+    (hR:∀i j,IsClosed {p:M×M|R i j p.1 p.2}) (i:I) :
+    IsCompact (trim E R X i) := by sorry
+
+theorem stages_compact (X:I→Set M) (hx:∀i,IsCompact (X i))
+    (hR:∀i j,IsClosed {p:M×M|R i j p.1 p.2}) :
+    ∀n i,IsCompact (stages E R X n i) := by sorry
+
+theorem stages_antitone (X:I→Set M) (i:I) :
+    Antitone (fun n=>stages E R X n i) := by sorry
+
+theorem nested_witness_compact (X:I→Set M) (hx:∀i,IsCompact (X i))
+    (hR:∀i j,IsClosed {p:M×M|R i j p.1 p.2}) :
+    NestedWitness E R X := by sorry
+
+theorem actual_closed_limit_fixed (X:I→Set M) (hx:∀i,IsCompact (X i))
+    (hR:∀i j,IsClosed {p:M×M|R i j p.1 p.2}) :
+    trim E R (limit E R X)=limit E R X := by sorry
+
+end Topological
+
+
+section Hub
+variable {I M B O:Type*}
+def HubFilter (Q:Set B) (X:I→ Set M) (s:I→ B→ O) (r:I→ M→ O) : Set B :=
+  {q|q∈Q∧∀i,s i q∈trace X r i}
+
+def HubValid (Q:Set B) (X:I→ Set M) (s:I→ B→ O) (r:I→ M→ O)
+    (q:B) (a:I→ M) : Prop :=
+  q∈Q∧∀i,a i∈X i∧r i (a i)=s i q
+
+def HubRetained (Q:Set B) (X:I→ Set M) (s:I→ B→ O) (r:I→ M→ O)
+    (i:I) (x:M) : Prop :=
+  ∃q a,HubValid Q X s r q a∧a i=x
+
+theorem hub_filter_iff_actual (Q:Set B) (X:I→ Set M) (s:I→ B→ O) (r:I→ M→ O)
+    (q:B) : q∈HubFilter Q X s r ↔ ∃a,HubValid Q X s r q a := by sorry
+
+theorem hub_native_projection (Q:Set B) (X:I→ Set M) (s:I→ B→ O)
+    (r:I→ M→ O) (i:I) (x:M) :
+    HubRetained Q X s r i x ↔ x∈X i∧ r i x∈s i '' HubFilter Q X s r := by sorry
+
+theorem hub_trace_containment (Q:Set B) (X:I→ Set M) (s:I→ B→ O)
+    (r:I→ M→ O) (i:I) : s i '' HubFilter Q X s r⊆trace X r i := by sorry
+
+theorem hub_conservative_iff (Q:Set B) (X:I→ Set M) (s:I→ B→ O) (r:I→ M→ O) :
+    (∀i x,x∈X i→ HubRetained Q X s r i x) ↔
+       ∀i,trace X r i=s i '' HubFilter Q X s r := by sorry
+
+theorem hub_filter_compact [TopologicalSpace B] [TopologicalSpace M]
+    [TopologicalSpace O] [T2Space O]
+    (Q:Set B) (X:I→ Set M) (s:I→ B→ O) (r:I→ M→ O)
+    (hq:IsCompact Q) (hx:∀i,IsCompact (X i))
+    (hs:∀i,Continuous (s i)) (hr:∀i,Continuous (r i)) :
+    IsCompact (HubFilter Q X s r) := by sorry
+
+end Hub
+
+end
+end CommonObservable

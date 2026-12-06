@@ -1,0 +1,305 @@
+import Mathlib
+open Set BigOperators
+namespace GradedCoherentIntegration
+noncomputable section
+
+section Compact
+universe u
+variable {W : Type u} [TopologicalSpace W]
+
+def AllClosedFIP (E : Set W) : Prop :=
+  ∀ (I : Type u) (C : I → Set W), (∀ i, IsClosed (C i)) →
+    (∀ T : Finset I, (E ∩ ⋂ i ∈ T, C i).Nonempty) → (E ∩ ⋂ i, C i).Nonempty
+
+theorem compact_iff_eligible_fip (E : Set W) :
+    IsCompact E ↔ AllClosedFIP E := by
+  sorry
+
+theorem compact_hausdorff_eligibility_closed [CompactSpace W] [T2Space W] (E : Set W) :
+    IsClosed E ↔ AllClosedFIP E := by
+  sorry
+
+theorem nonclosed_eligibility_obstruction [CompactSpace W] [T2Space W] (E : Set W)
+    (h : ¬ IsClosed E) : ¬ AllClosedFIP E := by
+  sorry
+
+theorem eligible_compact_sublevel (E : Set W) (hE : IsCompact E)
+    (f : W → ℝ) (hf : Continuous f) (r : ℝ) :
+    IsCompact (E ∩ {w | f w ≤ r}) := by
+  sorry
+
+theorem compact_eligible_finite_threshold {I : Type u} (E : Set W)
+    (hE : IsCompact E) (C : I → Set W) (hc : ∀ i, IsClosed (C i))
+    (f : W → ℝ) (hf : Continuous f) (r : ℝ) :
+    (E ∩ {w | f w ≤ r} ∩ ⋂ i, C i).Nonempty ↔
+      ∀ T : Finset I, (E ∩ {w | f w ≤ r} ∩ ⋂ i ∈ T,C i).Nonempty := by
+  sorry
+
+section Projection
+variable {M : Type*} [TopologicalSpace M] [T2Space W]
+
+def CoarseImage (R : Set (W × M)) : Set W := Prod.fst '' R
+
+theorem compact_coarse_projection_closed (R : Set (W × M)) (hR : IsCompact R) :
+    IsClosed (CoarseImage R) := by
+  sorry
+
+theorem compact_record_constraint_projection_closed (R C : Set (W × M))
+    (hR : IsCompact R) (hC : IsClosed C) : IsClosed (CoarseImage (R∩C)) := by
+  sorry
+
+end Projection
+end Compact
+
+section Gauge
+variable {G X : Type*} [Group G] [MulAction G X]
+
+def FreeAt (x : X) : Prop := ∀ g : G, g • x = x → g=1
+
+def OrbitExact (R : Set X) : Prop := ∃ x∈R, ∀ y∈R, ∃! g : G, g • x=y
+
+def TransitiveAt (R : Set X) (x : X) : Prop := ∀ y∈R, ∃ g : G, g • x=y
+
+theorem free_at_injective (x : X) (h : FreeAt (G:=G) x) :
+    Function.Injective (fun g : G => g • x) := by
+  sorry
+
+theorem orbit_exact_iff_free_transitive (R : Set X) :
+    OrbitExact (G:=G) R ↔ ∃ x∈R, TransitiveAt (G:=G) R x ∧ FreeAt (G:=G) x := by
+  sorry
+
+theorem orbit_exact_nonempty (R : Set X) (h : OrbitExact (G:=G) R) : R.Nonempty := by
+  sorry
+
+theorem exact_invariant_observable_constant {Y : Type*} (R : Set X)
+    (h : OrbitExact (G:=G) R) (f : X → Y)
+    (hf : ∀ g : G,∀ x, f (g • x)=f x) :
+    ∃ y : Y, ∀ x∈R,f x=y := by
+  sorry
+
+theorem exact_invariant_constraint_uniform (R C : Set X)
+    (h : OrbitExact (G:=G) R) (hc : ∀ g : G,∀ x∈C,g • x∈C) :
+    (R∩C).Nonempty ↔ R⊆C := by
+  sorry
+
+theorem exact_no_nontrivial_stabilizer (R : Set X) (h : OrbitExact (G:=G) R)
+    (y : X) (hy : y∈R) (g : G) (hg : g • y=y) : g=1 := by
+  sorry
+
+theorem orbit_stabilizer_obstruction (R : Set X) (y : X) (hy : y∈R)
+    (g : G) (hg : g ≠ 1) (hfix : g • y=y) : ¬ OrbitExact (G:=G) R := by
+  sorry
+
+theorem orbit_two_unrelated_obstruction (R : Set X) (x y : X) (hx : x∈R) (hy : y∈R)
+    (h : ¬∃ g : G,g • x=y) : ¬ OrbitExact (G:=G) R := by
+  sorry
+
+end Gauge
+
+section Matrices
+variable {I : Type*} [Fintype I] [DecidableEq I]
+
+theorem nonnegative_product_zero_entry (P Q : I→I→ℝ)
+    (hp : ∀ i j,0≤P i j) (hq : ∀ i j,0≤Q i j)
+    (i k j : I) (h : (∑ l,P i l*Q l j)=0) (hpos : 0<P i k) : Q k j=0 := by
+  sorry
+
+theorem prob_row_has_positive (p : I→ℝ) (hn : ∀ i,0≤p i)
+    (hs : ∑ i,p i=1) : ∃ i,0<p i := by
+  sorry
+
+theorem inverse_stochastic_forces_row (P Q : I→I→ℝ)
+    (hp : ∀ i j,0≤P i j) (hq : ∀ i j,0≤Q i j)
+    (hs : ∀ k,∑ j,Q k j=1)
+    (hinv : ∀ i j,(∑ l,P i l*Q l j)=if i=j then 1 else 0)
+    (i k : I) (hpos : 0<P i k) : ∀ j,Q k j=if j=i then 1 else 0 := by
+  sorry
+
+theorem inverse_stochastic_disjoint_positive_rows (P Q : I→I→ℝ)
+    (hp : ∀ i j,0≤P i j) (hq : ∀ i j,0≤Q i j)
+    (hs : ∀ k,∑ j,Q k j=1)
+    (hinv : ∀ i j,(∑ l,P i l*Q l j)=if i=j then 1 else 0)
+    (i j k : I) (hi : 0<P i k) (hj : 0<P j k) : i=j := by
+  sorry
+
+theorem inverse_stochastic_is_permutation (P Q : I→I→ℝ)
+    (hp : ∀ i j,0≤P i j) (hq : ∀ i j,0≤Q i j)
+    (hsP : ∀ i,∑ j,P i j=1) (hsQ : ∀ k,∑ j,Q k j=1)
+    (hinv : ∀ i j,(∑ l,P i l*Q l j)=if i=j then 1 else 0) :
+    ∃ e : I ≃ I, ∀ i k,P i k=if k=e i then 1 else 0 := by
+  sorry
+
+end Matrices
+
+section Split
+variable {X Z Y : Type*} [Fintype Z] [DecidableEq Z]
+
+def splitA (A : X→Z→ℝ) (z : Z) (lam : ℝ) (x : X) (s : Z ⊕ Unit) : ℝ :=
+  match s with
+  | Sum.inl j => A x j - (if j=z then (1-lam)*A x z else 0)
+  | Sum.inr _ => (1-lam)*A x z
+
+def splitB (B : Z→Y→ℝ) (z : Z) (s : Z ⊕ Unit) (y : Y) : ℝ :=
+  match s with
+  | Sum.inl j => B j y
+  | Sum.inr _ => B z y
+
+theorem splitA_nonnegative (A : X→Z→ℝ) (z : Z) (lam : ℝ)
+    (hA : ∀ x j,0≤A x j) (h0 : 0≤lam) (h1 : lam≤1) :
+    ∀ x s,0≤splitA A z lam x s := by
+  sorry
+
+theorem splitA_row_sum (A : X→Z→ℝ) (z : Z) (lam : ℝ) (x : X) :
+    ∑ s : Z⊕Unit,splitA A z lam x s = ∑ j,A x j := by
+  sorry
+
+theorem split_product_unchanged (A : X→Z→ℝ) (B : Z→Y→ℝ)
+    (z : Z) (lam : ℝ) (x : X) (y : Y) :
+    ∑ s : Z⊕Unit,splitA A z lam x s*splitB B z s y = ∑ j,A x j*B j y := by
+  sorry
+
+theorem split_used_parameter_injective (A : X→Z→ℝ) (z : Z) (x : X)
+    (h : A x z≠0) :
+    Function.Injective (fun lam : ℝ => splitA A z lam) := by
+  sorry
+
+theorem half_split_duplicate (A : X→Z→ℝ) (B : Z→Y→ℝ) (z : Z) :
+    (∀ x,splitA A z (1/2) x (Sum.inl z)=splitA A z (1/2) x (Sum.inr ())) ∧
+    (∀ y,splitB B z (Sum.inl z) y=splitB B z (Sum.inr ()) y) := by
+  sorry
+
+end Split
+
+def candidateInterval (a b c d : ℝ) : Set (ℝ×ℝ) :=
+  {p | a≤p.1 ∧ p.1≤c ∧ d≤p.2 ∧ p.2≤b}
+
+theorem interval_unique_iff_pinned (a b c d : ℝ)
+    (ha : a≤c) (hb : d≤b) :
+    candidateInterval a b c d = {(c,d)} ↔ a=c ∧ d=b := by
+  sorry
+
+def beta (t : ℝ) : ℝ := (1+t/2)/(1+t)
+def sectionSlice (t : ℝ) : Set ℝ :=
+  {x | 0≤x ∧ 0≤t*(x-1/2) ∧ 0≤1-x-t*(x-1/2)}
+
+theorem beta_above_half (t : ℝ) (ht : 0≤t) : 1/2<beta t := by
+  sorry
+
+theorem beta_limit_zero : beta 0=1 := by
+  sorry
+
+theorem section_slice_positive (t : ℝ) (ht : 0<t) :
+    sectionSlice t = Set.Icc (1/2) (beta t) := by
+  sorry
+
+theorem section_slice_zero : sectionSlice 0 = Set.Icc 0 1 := by
+  sorry
+
+theorem tangency_new_interval_witness :
+    (0,1) ∈ candidateInterval 0 1 (1/2) 1 ∧
+       (0,1) ∉ ({((1/2:ℝ),1)} : Set (ℝ×ℝ)) := by
+  sorry
+
+inductive EqWords {G : Type*} [Group G] (S : Set (G×G)) : G→G→Prop where
+  | refl (g) : EqWords S g g
+  | seed {g h} : (g,h)∈S → EqWords S g h
+  | symm {g h} : EqWords S g h → EqWords S h g
+  | trans {g h k} : EqWords S g h → EqWords S h k → EqWords S g k
+  | mul {a b c d} : EqWords S a b → EqWords S c d → EqWords S (a*c) (b*d)
+  | inv {a b} : EqWords S a b → EqWords S a⁻¹ b⁻¹
+
+theorem eqwords_mono {G : Type*} [Group G] {S T : Set (G×G)}
+    (h : S⊆T) {a b : G} (he : EqWords S a b) : EqWords T a b := by
+  sorry
+
+theorem eqwords_finite_support {G : Type*} [Group G] {S : Set (G×G)}
+    {a b : G} (he : EqWords S a b) :
+    ∃ F : Finset (G×G),(F : Set (G×G))⊆S ∧ EqWords (F : Set (G×G)) a b := by
+  sorry
+
+theorem eqwords_global_killed_iff_finite_repair {G : Type*} [Group G]
+    (S : Set (G×G)) :
+    (∀ g : G,EqWords S g 1) ↔
+      ∀ g : G,∀ F : Finset (G×G),(F : Set (G×G))⊆S →
+        ∃ H : Finset (G×G),F⊆H ∧ (H : Set (G×G))⊆S ∧ EqWords (H : Set (G×G)) g 1 := by
+  sorry
+
+section CompactGauge
+variable {W M G : Type*} [TopologicalSpace W] [T2Space W]
+  [MetricSpace M] [Group G] [Finite G] [MulAction G M]
+
+def FibreAt (R : Set (W×M)) (w : W) : Set M := {x | (w,x)∈R}
+
+def LowerFibres (R : Set (W×M)) : Prop :=
+  ∀ w (V : Set M), IsOpen V → (FibreAt R w ∩ V).Nonempty →
+    ∃ U : Set W, IsOpen U ∧ w∈U ∧ ∀ w'∈U,(FibreAt R w'∩V).Nonempty
+
+def CoverOrbit (R : Set (W×M)) : Set (W×M) :=
+  {p | ∀ y∈FibreAt R p.1, ∃ g : G,g • p.2=y}
+
+def SeparatedGauge (δ : ℝ) : Set M :=
+  {x | ∀ g : G,g≠1 → δ≤dist (g • x) x}
+
+theorem separated_gauge_free (δ : ℝ) (hδ : 0<δ) (x : M)
+    (h : x ∈ SeparatedGauge (G:=G) δ) : FreeAt (G:=G) x := by
+  sorry
+
+theorem separated_gauge_closed (δ : ℝ) (hc : ∀ g : G,Continuous (fun x : M => g • x)) :
+    IsClosed (SeparatedGauge (M:=M) (G:=G) δ) := by
+  sorry
+
+theorem orbit_cover_closed_of_lower (R : Set (W×M))
+    (hl : LowerFibres R) (hc : ∀ g : G,Continuous (fun x : M => g • x)) :
+    IsClosed (CoverOrbit (G:=G) R) := by
+  sorry
+
+theorem eligibility_closed_of_lower_separated (R : Set (W×M)) (hR : IsCompact R)
+    (hl : LowerFibres R) (hc : ∀ g : G,Continuous (fun x : M => g • x))
+    (δ : ℝ) (hδ : 0<δ)
+    (hsep : ∀ w, OrbitExact (G:=G) (FibreAt R w) → ∀ x∈FibreAt R w,
+      x∈SeparatedGauge (G:=G) δ) :
+    IsClosed {w | OrbitExact (G:=G) (FibreAt R w)} := by
+  sorry
+
+end CompactGauge
+
+theorem compact_fibrewise_descent {X Y Z : Type*} [TopologicalSpace X] [CompactSpace X]
+    [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z]
+    (q : X→Y) (f : X→Z) (hq : Continuous q) (hs : Function.Surjective q)
+    (hf : Continuous f) (hconst : ∀ x x',q x=q x' → f x=f x') :
+    ∃! g : Y→Z, Continuous g ∧ ∀ x,g (q x)=f x := by
+  sorry
+
+section Permutation
+variable {Z : Type*} [DecidableEq Z] {A B : Type*}
+
+def PairPreserving (p : Z→A×B) (s : Equiv.Perm Z) : Prop := ∀ z,p (s z)=p z
+
+theorem duplicate_pair_swap_preserves (p : Z→A×B) (i j : Z) (h : p i=p j) :
+    PairPreserving p (Equiv.swap i j) := by
+  sorry
+
+theorem distinct_pair_swap_nontrivial (p : Z→A×B) (i j : Z) (hne : i≠j)
+    (h : p i=p j) : ∃ s : Equiv.Perm Z,s≠1 ∧ PairPreserving p s := by
+  sorry
+
+theorem injective_pair_forces_permutation_identity (p : Z→A×B) (h : Function.Injective p)
+    (s : Equiv.Perm Z) (hs : PairPreserving p s) : s=1 := by
+  sorry
+
+end Permutation
+
+theorem compact_finite_strict_positive_uniform {X I : Type*} [TopologicalSpace X] [Finite I]
+    (S : Set X) (hS : IsCompact S) (f : I→X→ℝ)
+    (hc : ∀ i,Continuous (f i)) (hpos : ∀ i x, x ∈ S → 0<f i x) :
+    ∃ δ : ℝ, 0<δ ∧ ∀ i x, x ∈ S → δ≤f i x := by
+  sorry
+
+theorem compact_free_gauge_uniform {M G : Type*} [MetricSpace M] [Group G] [Finite G] [MulAction G M]
+    (S : Set M) (hS : IsCompact S) (hc : ∀ g : G,Continuous (fun x : M => g • x))
+    (hf : ∀ x∈S,FreeAt (G:=G) x) :
+    ∃ δ : ℝ,0<δ ∧ S⊆SeparatedGauge (G:=G) δ := by
+  sorry
+
+end
+end GradedCoherentIntegration

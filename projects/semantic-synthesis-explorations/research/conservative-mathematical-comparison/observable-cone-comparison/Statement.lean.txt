@@ -1,0 +1,441 @@
+import Mathlib
+
+namespace ConeObservables
+open Classical
+open Set
+noncomputable section
+
+section Hull
+variable {X Y : Type*}
+
+def hull (P : Set (Set X)) (S : Set X) : Set X :=
+  {x | ∀ F∈P, S⊆F → x∈F}
+
+def Closed (P : Set (Set X)) (S : Set X) := hull P S=S
+
+def profile (P : Set (Set X)) (x y : X) := ∀ F∈P, (x∈F↔y∈F)
+
+def pointHull (P : Set (Set X)) (x : X) := hull P {x}
+
+theorem hull_extensive (P : Set (Set X)) (S : Set X) : S⊆hull P S := by sorry
+
+theorem hull_mono (P : Set (Set X)) {S T : Set X} (h : S⊆T) : hull P S⊆hull P T := by sorry
+
+theorem hull_in_test (P : Set (Set X)) (S F : Set X) (hf:F∈P) (hs:S⊆F) :
+    hull P S⊆F := by sorry
+
+theorem hull_idem (P : Set (Set X)) (S : Set X) : hull P (hull P S)=hull P S := by sorry
+
+theorem hull_closed (P : Set (Set X)) (S : Set X) : Closed P (hull P S) := by sorry
+
+theorem test_closed (P : Set (Set X)) {F : Set X} (hf:F∈P) : Closed P F := by sorry
+
+theorem pointHull_mem (P : Set (Set X)) (x : X) : x∈pointHull P x := by sorry
+
+theorem pointHull_test (P : Set (Set X)) (x : X) {F : Set X} (hf:F∈P) :
+    x∈F ↔ pointHull P x⊆F := by sorry
+
+theorem profile_hull_iff (P : Set (Set X)) (x y : X) :
+    profile P x y ↔ pointHull P x=pointHull P y := by sorry
+
+theorem closed_min (P : Set (Set X)) {S T : Set X} (ht:Closed P T) (h:S⊆T) :
+    hull P S⊆T := by sorry
+
+theorem closed_point_membership (P : Set (Set X)) (x:X) {F : Set X} (hf:Closed P F) :
+    x∈F ↔ pointHull P x⊆F := by sorry
+
+theorem closed_saturated (P : Set (Set X)) {F : Set X} (hf:Closed P F)
+    (x y : X) (hp:profile P x y) : x∈F↔y∈F := by sorry
+
+theorem closed_intersections (P : Set (Set X)) (S : Set (Set X))
+    (hs:∀F∈S,Closed P F) : Closed P (⋂₀ S) := by sorry
+
+def Generic (A : Set (Set X)) (F : Set X) (x:X) :=
+  x∈F ∧ ∀ G∈A,(x∈G↔F⊆G)
+
+theorem generic_hull (A P : Set (Set X)) (hp:P⊆A) {F : Set X} {x:X}
+    (hx:Generic A F x) : pointHull P x=hull P F := by sorry
+
+theorem closed_realized (A P : Set (Set X)) (hp:P⊆A)
+    (ha:∀F∈A,∃x,Generic A F x)
+    (hc:∀F: Set X,Closed P F→F∈A) {F:Set X} (hf:Closed P F) :
+    ∃x∈F,pointHull P x=F := by sorry
+
+theorem saturated_exposed_iff (A P : Set (Set X)) (hp:P⊆A)
+    (ha:∀F∈A,∃x,Generic A F x)
+    (hc:∀F : Set X,Closed P F→F∈A) {F:Set X} (hf:F∈A) :
+    Closed P F ↔ ∀ x y,profile P x y→(x∈F↔y∈F) := by sorry
+
+def descends (P : Set (Set X)) (Q : Set (Set Y)) (T:X→Y) :=
+  ∀x y,profile P x y→profile Q (T x) (T y)
+
+def pullsClosed (P : Set (Set X)) (Q : Set (Set Y)) (T:X→Y) :=
+  ∀G∈Q,Closed P (T ⁻¹' G)
+
+theorem descent_from_pullbacks (P : Set (Set X)) (Q : Set (Set Y)) (T:X→Y)
+    (h:pullsClosed P Q T) : descends P Q T := by sorry
+
+theorem descent_iff_exposed_pullbacks (A P : Set (Set X)) (Q : Set (Set Y)) (T:X→Y)
+    (hp:P⊆A) (ha:∀F∈A,∃x,Generic A F x)
+    (hc:∀F : Set X,Closed P F→F∈A)
+    (he:∀G∈Q,T ⁻¹' G∈A) :
+    descends P Q T ↔ pullsClosed P Q T := by sorry
+
+theorem closed_pullbacks (P : Set (Set X)) (Q : Set (Set Y)) (T:X→Y)
+    (h:pullsClosed P Q T) {G:Set Y} (hg:Closed Q G) : Closed P (T ⁻¹' G) := by sorry
+
+def push (Q : Set (Set Y)) (T:X→Y) (F:Set X) := hull Q (T '' F)
+
+theorem push_pull_adj (Q : Set (Set Y)) (T:X→Y) (F:Set X) {G:Set Y} (hg:Closed Q G) :
+    push Q T F⊆G ↔ F⊆T ⁻¹' G := by sorry
+
+theorem push_mono (Q : Set (Set Y)) (T:X→Y) {F G:Set X} (h:F⊆G) :
+    push Q T F⊆push Q T G := by sorry
+
+theorem pointHull_map (P : Set (Set X)) (Q : Set (Set Y)) (T:X→Y)
+    (h:pullsClosed P Q T) (x:X) :
+    pointHull Q (T x)=push Q T (pointHull P x) := by sorry
+
+theorem unit_inclusion (Q : Set (Set Y)) (T:X→Y) (F:Set X) :
+    F⊆T ⁻¹' (push Q T F) := by sorry
+
+theorem counit_inclusion (Q : Set (Set Y)) (T:X→Y) {G:Set Y} (hg:Closed Q G) :
+    push Q T (T ⁻¹' G)⊆G := by sorry
+
+theorem unit_push_identity (Q : Set (Set Y)) (T:X→Y) (F:Set X) :
+    push Q T (T ⁻¹' (push Q T F))=push Q T F := by sorry
+
+theorem reflection_unit (P : Set (Set X)) (Q : Set (Set Y)) (T:X→Y)
+    (h:pullsClosed P Q T) (hr:∀F:Set X,Closed P F→∃x,pointHull P x=F) :
+    (∀x y,profile Q (T x) (T y)→profile P x y) ↔
+      ∀F:Set X,Closed P F→T ⁻¹' (push Q T F)=F := by sorry
+
+theorem surjectivity_counit (P : Set (Set X)) (Q : Set (Set Y)) (T:X→Y)
+    (h:pullsClosed P Q T)
+    (hr:∀F:Set X,Closed P F→∃x,pointHull P x=F)
+    (hs:∀G:Set Y,Closed Q G→∃y,pointHull Q y=G) :
+    (∀y,∃x,profile Q (T x) y) ↔
+      ∀G:Set Y,Closed Q G→push Q T (T ⁻¹' G)=G := by sorry
+
+end Hull
+
+
+section MeetBasis
+variable {L : Type*} [SemilatticeInf L] [OrderTop L] [DecidableEq L]
+
+def MeetIrred (m:L) := m≠⊤ ∧ ∀a b:L,a⊓b=m→a=m∨b=m
+
+theorem meet_irred_finite_generator (m:L) (h:MeetIrred m) (F:Finset L)
+    (hf:F.inf id=m) : m∈F := by sorry
+
+theorem finite_meet_basis [Finite L] (x:L) :
+    ∃ F:Finset L,(∀m∈F,MeetIrred m) ∧ F.inf id=x := by sorry
+
+end MeetBasis
+
+section Grades
+variable {V W Z : Type*} [AddCommGroup V] [Module ℝ V]
+  [AddCommGroup W] [Module ℝ W] [AddCommGroup Z] [Module ℝ Z]
+
+def IsDual (C:Set V) (f:V→ₗ[ℝ]ℝ) := ∀x∈C,0≤f x
+
+def ZeroEq (C:Set V) (x y:V) := ∀f:V→ₗ[ℝ]ℝ,IsDual C f→(f x=0↔f y=0)
+def PosEq (C:Set V) (x y:V) := ∀f:V→ₗ[ℝ]ℝ,IsDual C f→(0<f x↔0<f y)
+def ValueEq (C:Set V) (x y:V) := ∀f:V→ₗ[ℝ]ℝ,IsDual C f→f x=f y
+
+theorem pos_zero_on_cone (C:Set V) {x y:V} (hx:x∈C) (hy:y∈C) :
+    PosEq C x y↔ZeroEq C x y := by sorry
+
+theorem values_give_positivity (C:Set V) {x y:V} (h:ValueEq C x y) :
+    PosEq C x y := by sorry
+
+theorem values_give_zero (C:Set V) {x y:V} (h:ValueEq C x y) :
+    ZeroEq C x y := by sorry
+
+theorem positivity_sum (C:Set V) (f:V→ₗ[ℝ]ℝ) (hf:IsDual C f)
+    {x y:V} (hx:x∈C) (hy:y∈C) :
+    0<f (x+y)↔0<f x∨0<f y := by sorry
+
+theorem zero_sum (C:Set V) (f:V→ₗ[ℝ]ℝ) (hf:IsDual C f)
+    {x y:V} (hx:x∈C) (hy:y∈C) :
+    f (x+y)=0↔f x=0∧f y=0 := by sorry
+
+theorem pos_add_congruence (C:Set V) {x x' y y':V}
+    (hx:x∈C) (hx':x'∈C) (hy:y∈C) (hy':y'∈C)
+    (hxx:PosEq C x x') (hyy:PosEq C y y') : PosEq C (x+y) (x'+y') := by sorry
+
+theorem positive_scale_profile (C:Set V) (r:ℝ) (hr:0<r) (x:V) :
+    PosEq C x (r • x) := by sorry
+
+theorem zero_scale_profile (C:Set V) (r:ℝ) (hr:0<r) (x:V) :
+    ZeroEq C x (r • x) := by sorry
+
+theorem positive_linear_pullback (C:Set V) (D:Set W) (T:V→ₗ[ℝ]W)
+    (hp:∀x∈C,T x∈D) (g:W→ₗ[ℝ]ℝ) (hg:IsDual D g) :
+    IsDual C (g.comp T) := by sorry
+
+theorem linear_transports_pos (C:Set V) (D:Set W) (T:V→ₗ[ℝ]W)
+    (hp:∀x∈C,T x∈D) {x y:V} (he:PosEq C x y) :
+    PosEq D (T x) (T y) := by sorry
+
+theorem linear_transports_value (C:Set V) (D:Set W) (T:V→ₗ[ℝ]W)
+    (hp:∀x∈C,T x∈D) {x y:V} (he:ValueEq C x y) :
+    ValueEq D (T x) (T y) := by sorry
+
+theorem bilinear_left_profile (C:Set V) (D:Set W) (K:Set Z)
+    (M:V→ₗ[ℝ]W→ₗ[ℝ]Z) (hm:∀v∈C,∀w∈D,M v w∈K)
+    {x y:V} (h:PosEq C x y) {w:W} (hw:w∈D) :
+    PosEq K (M x w) (M y w) := by sorry
+
+theorem bilinear_right_profile (C:Set V) (D:Set W) (K:Set Z)
+    (M:V→ₗ[ℝ]W→ₗ[ℝ]Z) (hm:∀v∈C,∀w∈D,M v w∈K)
+    {w w':W} (h:PosEq D w w') {v:V} (hv:v∈C) :
+    PosEq K (M v w) (M v w') := by sorry
+
+theorem bilinear_profile (C:Set V) (D:Set W) (K:Set Z)
+    (M:V→ₗ[ℝ]W→ₗ[ℝ]Z) (hm:∀v∈C,∀w∈D,M v w∈K)
+    {x y:V} (hx:x∈C) (hy:y∈C) {w w':W} (hw:w∈D) (hw':w'∈D)
+    (h:PosEq C x y) (hh:PosEq D w w') : PosEq K (M x w) (M y w') := by sorry
+
+def ThresholdEq (C:Set V) (x y:V) :=
+  ∀f:V→ₗ[ℝ]ℝ,IsDual C f→∀r:ℚ,((r:ℝ)<f x↔(r:ℝ)<f y)
+
+theorem threshold_exact (C:Set V) (x y:V) :
+    ThresholdEq C x y↔ValueEq C x y := by sorry
+
+def TranslateEq (C:Set V) (x y:V) := ∀v:V,PosEq C (x+v) (y+v)
+
+theorem translations_exact (C:Set V) (x y:V) :
+    TranslateEq C x y↔ValueEq C x y := by sorry
+
+def Lineal (C:Set V) (v:V) := v∈C ∧ -v∈C
+
+theorem lineal_annihilate (C:Set V) {v:V} (h:Lineal C v)
+    (f:V→ₗ[ℝ]ℝ) (hf:IsDual C f) : f v=0 := by sorry
+
+def BipolarLaw (C:Set V) := ∀x:V,(x∈C↔∀f:V→ₗ[ℝ]ℝ,IsDual C f→0≤f x)
+
+theorem values_lineality_iff (C:Set V) (hb:BipolarLaw C) (x y:V) :
+    ValueEq C x y↔Lineal C (x-y) := by sorry
+
+def ResidualEq (C:Set V) (x y:V) := ∀a∈C,(x-a∈C↔y-a∈C)
+
+theorem residuals_lineality_iff (C:Set V) (hz:(0:V)∈C)
+    (ha:∀v∈C,∀w∈C,v+w∈C) {x y:V} (hx:x∈C) (hy:y∈C) :
+    ResidualEq C x y↔Lineal C (x-y) := by sorry
+
+theorem linear_kernel_value (C:Set V) (T:V→ₗ[ℝ]W)
+    (h:∀v:T.ker,∀f:V→ₗ[ℝ]ℝ,IsDual C f→f v.val=0)
+    {x y:V} (he:T x=T y) : ValueEq C x y := by sorry
+
+theorem kernel_value_necessary (C:Set V) (T:V→ₗ[ℝ]W)
+    (he:∀x y:V,T x=T y→ValueEq C x y) :
+    ∀v:T.ker,∀f:V→ₗ[ℝ]ℝ,IsDual C f→f v.val=0 := by sorry
+
+theorem boundary_shift_obstruction (C:Set V) (T:V→ₗ[ℝ]W)
+    {x y:V} (he:T x=T y) (f:V→ₗ[ℝ]ℝ) (hf:IsDual C f)
+    (hx:0<f x) (hy:f y=0) :
+    ¬PosEq C x y := by sorry
+
+theorem scale_spurious_value_pair (C:Set V) (A B:Set V) (hB:∀y∈B,(2:ℝ)•y∈B)
+    {x y:V} (hx:x∈A) (hy:y∈B) (hp:PosEq C x y)
+    (f:V→ₗ[ℝ]ℝ) (hf:IsDual C f) (hne:0<f y) :
+    ∃a∈A,∃b∈B,PosEq C a b∧¬ValueEq C a b := by sorry
+
+end Grades
+
+section BilinearFactor
+variable {U V H W : Type*} [AddCommGroup U] [Module ℝ U] [AddCommGroup V] [Module ℝ V]
+  [AddCommGroup H] [Module ℝ H] [AddCommGroup W] [Module ℝ W]
+
+theorem bilinear_factor_iff (A:U→ₗ[ℝ]V) (B:H→ₗ[ℝ]W)
+    (ha:A.range=⊤) (hb:B.range=⊤)
+    (D:U→ₗ[ℝ]H→ₗ[ℝ]ℝ) :
+    (∃F:V→ₗ[ℝ]W→ₗ[ℝ]ℝ,∀u h,D u h=F (A u) (B h)) ↔
+      (∀u∈A.ker,∀h,D u h=0)∧(∀h∈B.ker,∀u,D u h=0) := by sorry
+
+theorem bilinear_factor_unique (A:U→ₗ[ℝ]V) (B:H→ₗ[ℝ]W)
+    (ha:A.range=⊤) (hb:B.range=⊤)
+    (F G:V→ₗ[ℝ]W→ₗ[ℝ]ℝ) (he:∀u h,F (A u) (B h)=G (A u) (B h)) :
+    F=G := by sorry
+
+end BilinearFactor
+
+section MatrixSupport
+variable {I J:Type*} [Fintype I] [Fintype J]
+
+def matEval (M:I→J→ℝ) (a:I→ℝ) (b:J→ℝ) :=
+    ∑i,∑j,a i*b j*M i j
+
+theorem matEval_nonneg (M:I→J→ℝ) (a:I→ℝ) (b:J→ℝ)
+    (hm:∀i j,0≤M i j) (ha:∀i,0≤a i) (hb:∀j,0≤b j) :
+    0 ≤ matEval M a b := by sorry
+
+theorem matEval_positive (M:I→J→ℝ) (a:I→ℝ) (b:J→ℝ)
+    (hm:∀i j,0≤M i j) (ha:∀i,0≤a i) (hb:∀j,0≤b j) :
+    0 < matEval M a b↔∃i j,0<a i∧0<b j∧0<M i j := by sorry
+
+theorem matEval_zero_support (M:I→J→ℝ) (a:I→ℝ) (b:J→ℝ)
+    (hm:∀i j,0≤M i j) (ha:∀i,0≤a i) (hb:∀j,0≤b j) :
+    matEval M a b=0↔∀i j,0<a i→0<b j→M i j=0 := by sorry
+
+end MatrixSupport
+
+section Square
+def supportPattern (i j:Fin 4) : Prop :=
+  (i.val < 2∧j.val < 2)∨(2 ≤ i.val∧2 ≤ j.val)∨(i.val = 0∧j.val = 2)
+
+def rowWitness (i j:Fin 4) : ℝ :=
+    if i.val = 0 then (if j.val = 0 then 1 else if j.val = 1 then 2 else if j.val = 2 then 1 else 0)
+    else if i.val = 1 then (if j.val < 2 then 1 else 0)
+    else (if 2 ≤ j.val then 1 else 0)
+
+def colWitness (i j:Fin 4) : ℝ :=
+    if j.val < 2 then (if i.val < 2 then 1 else 0)
+    else if j.val = 2 then (if i.val = 1 then 0 else if i.val = 3 then 2 else 1)
+    else (if 2 ≤ i.val then 1 else 0)
+
+theorem row_witness_support (i j:Fin 4) :
+    0<rowWitness i j↔supportPattern i j := by sorry
+
+theorem col_witness_support (i j:Fin 4) :
+    0<colWitness i j↔supportPattern i j := by sorry
+
+theorem row_witness_nonneg (i j:Fin 4) : 0≤rowWitness i j := by sorry
+
+theorem col_witness_nonneg (i j:Fin 4) : 0≤colWitness i j := by sorry
+
+theorem row_witness_balance (i:Fin 4) :
+    rowWitness i 0+rowWitness i 2=rowWitness i 1+rowWitness i 3 := by sorry
+
+theorem col_witness_balance (j:Fin 4) :
+    colWitness 0 j+colWitness 2 j=colWitness 1 j+colWitness 3 j := by sorry
+
+theorem bridge_forced_zero (M:Fin 4→Fin 4→ℝ)
+    (hr:∀i,M i 0+M i 2=M i 1+M i 3)
+    (hc:∀j,M 0 j+M 2 j=M 1 j+M 3 j)
+    (h12:M 1 2=0) (h13:M 1 3=0) (h20:M 2 0=0) (h30:M 3 0=0)
+    (h21:M 2 1=0) (h31:M 3 1=0) (h03:M 0 3=0) : M 0 2=0 := by sorry
+
+theorem square_pattern_not_realizable (M:Fin 4→Fin 4→ℝ)
+    (hr:∀i,M i 0+M i 2=M i 1+M i 3)
+    (hc:∀j,M 0 j+M 2 j=M 1 j+M 3 j)
+    (hm:∀i j,0≤M i j) (hp:∀i j,0<M i j↔supportPattern i j) :
+    False := by sorry
+
+end Square
+
+
+section HullJoin
+variable {X Y : Type*}
+
+theorem push_join (P : Set (Set X)) (Q : Set (Set Y)) (T:X→Y)
+    (h:pullsClosed P Q T) (F G:Set X) :
+    push Q T (hull P (F∪G))=hull Q (push Q T F∪push Q T G) := by sorry
+
+theorem closed_system_equiv (A P Q : Set (Set X)) (hp:P⊆A) (hq:Q⊆A)
+    (ha:∀F∈A,∃x,Generic A F x)
+    (hP:∀F : Set X,Closed P F→F∈A)
+    (hQ:∀F : Set X,Closed Q F→F∈A) :
+    (∀x y,profile P x y↔profile Q x y) ↔
+      (∀F:Set X,Closed P F↔Closed Q F) := by sorry
+
+end HullJoin
+
+section JoinTests
+variable {L M : Type*} [SemilatticeSup L] [OrderBot L]
+
+def joinTest (b x:L) : Bool := if x≤b then false else true
+
+theorem joinTest_zero (b:L) : joinTest b ⊥=false := by sorry
+
+theorem joinTest_sup (b x y:L) :
+    joinTest b (x⊔y)= (joinTest b x||joinTest b y) := by sorry
+
+theorem joinTest_false_iff (b x:L) : joinTest b x=false↔x≤b := by sorry
+
+theorem join_tests_separate (x y:L)
+    (h:∀b:L,joinTest b x=joinTest b y) : x=y := by sorry
+
+theorem finite_join_test_principal [Fintype L] [DecidableEq L]
+    (f:L→Bool) (h0:f ⊥=false)
+    (hs:∀x y:L,f (x⊔y)=(f x||f y)) :
+    ∃b:L,∀x:L,f x=joinTest b x := by sorry
+
+theorem factors_all_join_tests_injective (T:L→M)
+    (h:∀b:L,∃g:M→Bool,∀x:L,joinTest b x=g (T x)) :
+    Function.Injective T := by sorry
+
+end JoinTests
+
+section Compression
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+
+def ShiftSupplier (C:Set V) :=
+  ∀v∈Submodule.span ℝ C,¬Lineal C v→
+    ∃x∈C,∃y∈C,∃t:ℝ,∃f:V→ₗ[ℝ]ℝ,IsDual C f∧y=x+t•v∧0<f x∧f y=0
+
+theorem compression_iff_kernel (C:Set V) (hs:ShiftSupplier C)
+    (T:V→ₗ[ℝ]W) :
+    (∀x∈C,∀y∈C,T x=T y→PosEq C x y) ↔
+      ∀v∈T.ker,v∈Submodule.span ℝ C→Lineal C v := by sorry
+
+theorem compression_value_on_cone (C:Set V) (T:V→ₗ[ℝ]W)
+    (h:∀v∈T.ker,v∈Submodule.span ℝ C→Lineal C v)
+    {x y:V} (hx:x∈C) (hy:y∈C) (he:T x=T y) : ValueEq C x y := by sorry
+
+theorem compression_rank_bound [FiniteDimensional ℝ V]
+    (C:Set V) (T:V→ₗ[ℝ]W) (L:Submodule ℝ V)
+    (hL:∀v:V,v∈L↔Lineal C v) (hspan:Submodule.span ℝ C=⊤)
+    (h:∀v∈T.ker,v∈Submodule.span ℝ C→Lineal C v) :
+    Module.finrank ℝ V≤Module.finrank ℝ T.range+Module.finrank ℝ L := by sorry
+
+end Compression
+
+
+section MixedGrade
+variable {V W U Z : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+  [AddCommGroup U] [Module ℝ U] [AddCommGroup Z] [Module ℝ Z]
+
+def InteriorPairSupplier (C:Set V) :=
+  ∀ v∈Submodule.span ℝ C,∃x∈C,∃t:ℝ,t≠0∧x+t•v∈C∧PosEq C x (x+t•v)
+
+def MixedEq (C:Set V) (A:V→ₗ[ℝ]W) (x y:V) :=
+  A x=A y∧PosEq C x y
+
+theorem mixed_value_no_new_magnitude (C:Set V) (hC:InteriorPairSupplier C)
+    (A:V→ₗ[ℝ]W) (f:V→ₗ[ℝ]ℝ) :
+    (∀x∈C,∀y∈C,MixedEq C A x y→f x=f y) ↔
+      ∀v∈A.ker,v∈Submodule.span ℝ C→f v=0 := by sorry
+
+theorem bilinear_mixed_value_criterion (C:Set V) (D:Set U)
+    (hC:InteriorPairSupplier C) (hD:InteriorPairSupplier D)
+    (A:V→ₗ[ℝ]W) (B:U→ₗ[ℝ]Z) (M:V→ₗ[ℝ]U→ₗ[ℝ]ℝ) :
+    (∀x∈C,∀x'∈C,∀y∈D,∀y'∈D,MixedEq C A x x'→MixedEq D B y y'→M x y=M x' y') ↔
+      (∀v∈A.ker,v∈Submodule.span ℝ C→∀y∈D,M v y=0) ∧
+      (∀v∈B.ker,v∈Submodule.span ℝ D→∀x∈C,M x v=0) := by sorry
+
+end MixedGrade
+
+section FiniteParameters
+variable {I V W Z : Type*} [Fintype I] [AddCommGroup V] [Module ℝ V]
+    [AddCommGroup W] [Module ℝ W] [AddCommGroup Z] [Module ℝ Z]
+
+theorem nonnegative_sum_zero_support (a b : I→ℝ)
+    (ha:∀i,0≤a i) (hb:∀i,0≤b i) :
+    (∑i,a i*b i)=0↔∀i,0<a i→b i=0 := by sorry
+
+theorem finite_bilinear_parameter_zero (C:Set V) (D:Set W) (K:Set Z)
+    (M:V→ₗ[ℝ]W→ₗ[ℝ]Z) (hm:∀v∈C,∀w∈D,M v w∈K)
+    (f:Z→ₗ[ℝ]ℝ) (hf:IsDual K f) (x:V) (hx:x∈C)
+    (r:I→W) (hr:∀i,r i∈D) (a:I→ℝ) (ha:∀i,0≤a i) :
+    f (M x (∑i,a i•r i))=0↔∀i,0<a i→f (M x (r i))=0 := by sorry
+
+theorem finite_bilinear_parameter_span (M:V→ₗ[ℝ]W→ₗ[ℝ]Z)
+    (f:Z→ₗ[ℝ]ℝ) (r:I→W) (a:I→ℝ) (x:V) :
+    f (M x (∑i,a i•r i))=∑i,a i*f (M x (r i)) := by sorry
+
+end FiniteParameters
+
+end
+end ConeObservables

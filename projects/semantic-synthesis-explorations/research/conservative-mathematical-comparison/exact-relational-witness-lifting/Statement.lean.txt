@@ -1,0 +1,517 @@
+import Mathlib
+
+open Set Classical
+namespace RelationalWitness
+
+universe u v w
+variable {I : Type u} {A : I → Type v}
+
+def Op (A : I → Type v) (n : Nat) := ∀ i, (Fin n → A i) → A i
+
+def opTuple {J : Type w} (σ : J → I) {n : Nat}
+    (f : Op A n) (x : Fin n → ((j : J) → A (σ j))) :
+    (j : J) → A (σ j) := fun j => f (σ j) (fun a => x a j)
+
+def Stable {J : Type w} (σ : J → I) {n : Nat}
+    (C : Set (Op A n)) (R : Set ((j : J) → A (σ j))) : Prop :=
+  ∀ f ∈ C, ∀ x : Fin n → ((j : J) → A (σ j)),
+    (∀ a, x a ∈ R) → opTuple σ f x ∈ R
+
+def Agree {J : Type w} (B : J → Type v)
+    (S : Finset J) (x y : (j : J) → B j) : Prop :=
+  ∀ j ∈ S, x j = y j
+
+def Shadow {J : Type w} (B : J → Type v)
+    (R : Set ((j : J) → B j)) (S : Finset J) (x : (j : J) → B j) : Prop :=
+  ∃ y ∈ R, Agree B S y x
+
+def Almost {J : Type w} (B : J → Type v) {n : Nat}
+    (S : Finset J) (x : (j : J) → B j)
+    (rows : Fin n → ((j : J) → B j)) : Prop :=
+  ∀ j ∈ S, ∃ a : Fin n, ∀ b ≠ a, rows b j = x j
+
+def LocalInterp (C : Set (Op A n)) : Prop :=
+  ∀ {J : Type w} (σ : J → I) (S : Finset J) (x : (j : J) → A (σ j))
+    (rows : Fin n → ((j : J) → A (σ j))),
+    Almost (A ∘ σ) S x rows →
+    ∃ f ∈ C, Agree (A ∘ σ) S (opTuple σ f rows) x
+
+def GlobalNU (f : Op A n) : Prop :=
+  ∀ i (a : A i) (r : Fin n → A i) (e : Fin n),
+    (∀ b ≠ e, r b = a) → f i r = a
+
+theorem globalNU_local {n : Nat} (C : Set (Op A n))
+    (f : Op A n) (hmem : f ∈ C) (h : GlobalNU f) :
+    LocalInterp.{u,v,w} C := by sorry
+
+theorem agree_mono {J : Type w} {B : J → Type v}
+    {S T : Finset J} (h : S ⊆ T) {x y : (j : J) → B j}
+    (ha : Agree B T x y) : Agree B S x y := by sorry
+
+theorem agree_symm {J : Type w} {B : J → Type v} {S : Finset J}
+    {x y : (j : J) → B j} (ha : Agree B S x y) :
+    Agree B S y x := by sorry
+
+theorem agree_trans {J : Type w} {B : J → Type v} {S : Finset J}
+    {x y z : (j : J) → B j} (ha : Agree B S x y)
+    (hb : Agree B S y z) : Agree B S x z := by sorry
+
+theorem shadow_mono {J : Type w} {B : J → Type v}
+    (R : Set ((j : J) → B j)) {S T : Finset J} (h : S ⊆ T)
+    (x : (j : J) → B j) (hx : Shadow B R T x) : Shadow B R S x := by sorry
+
+theorem actual_amalgam {J : Type w} (σ : J → I) {n : Nat}
+    (C : Set (Op A n)) (R : Set ((j : J) → A (σ j)))
+    (hs : Stable σ C R) (hi : LocalInterp.{u,v,w} C)
+    (S : Finset J) (x : (j : J) → A (σ j))
+    (rows : Fin n → ((j : J) → A (σ j)))
+    (hr : ∀ a, rows a ∈ R) (ha : Almost (A ∘ σ) S x rows) :
+    Shadow (A ∘ σ) R S x := by sorry
+
+theorem choose_exceptions {J : Type w} [DecidableEq J]
+    (S : Finset J) (n : Nat) (h : n ≤ S.card) :
+    ∃ j : Fin n → J, Function.Injective j ∧ ∀ a, j a ∈ S := by sorry
+
+theorem missing_row_almost {J : Type w} [DecidableEq J]
+    {B : J → Type v} {n : Nat} (hn : 0 < n)
+    (S : Finset J) (x : (j : J) → B j)
+    (j : Fin n → J) (hj : Function.Injective j)
+    (rows : Fin n → ((i : J) → B i))
+    (hr : ∀ a, Agree B (S.erase (j a)) (rows a) x) :
+    Almost B S x rows := by sorry
+
+theorem finite_shadow_lifting {J : Type w} [DecidableEq J]
+    (σ : J → I) (k : Nat) (C : Set (Op A (k+1)))
+    (R : Set ((j : J) → A (σ j))) (hs : Stable σ C R)
+    (hi : LocalInterp.{u,v,w} C) (x : (j : J) → A (σ j))
+    (S : Finset J)
+    (h : ∀ U ⊆ S, U.card ≤ k → Shadow (A ∘ σ) R U x) :
+    Shadow (A ∘ σ) R S x := by sorry
+
+def KShadowHull {J : Type w} (B : J → Type v) (k : Nat)
+    (R : Set ((j : J) → B j)) : Set ((j : J) → B j) :=
+  {x | ∀ S : Finset J, S.card ≤ k → Shadow B R S x}
+
+def FiniteHull {J : Type w} (B : J → Type v)
+    (R : Set ((j : J) → B j)) : Set ((j : J) → B j) :=
+  {x | ∀ S : Finset J, Shadow B R S x}
+
+theorem finiteHull_subset_kHull {J : Type w} (B : J → Type v)
+    (k : Nat) (R : Set ((j : J) → B j)) :
+    FiniteHull B R ⊆ KShadowHull B k R := by sorry
+
+theorem finiteHull_eq_kHull {J : Type w} [DecidableEq J]
+    (σ : J → I) (k : Nat) (C : Set (Op A (k+1)))
+    (R : Set ((j : J) → A (σ j))) (hs : Stable σ C R)
+    (hi : LocalInterp.{u,v,w} C) :
+    FiniteHull (A ∘ σ) R = KShadowHull (A ∘ σ) k R := by sorry
+
+theorem finite_product_actual_lift {J : Type w} [Fintype J] [DecidableEq J]
+    (σ : J → I) (k : Nat) (C : Set (Op A (k+1)))
+    (R : Set ((j : J) → A (σ j))) (hs : Stable σ C R)
+    (hi : LocalInterp.{u,v,w} C) (x : (j : J) → A (σ j)) :
+    x ∈ R ↔ x ∈ KShadowHull (A ∘ σ) k R := by sorry
+
+def projOp (A : I → Type v) {n : Nat} (a : Fin n) : Op A n :=
+  fun _ r => r a
+
+def compOp {n : Nat} (f : Op A n) (g : Fin n → Op A n) : Op A n :=
+  fun i r => f i (fun a => g a i r)
+
+def TestTable {J : Type w} (σ : J → I) {n : Nat}
+    (C : Set (Op A n)) (rows : Fin n → ((j : J) → A (σ j))) :
+    Set ((j : J) → A (σ j)) :=
+  {x | ∃ f ∈ C, opTuple σ f rows = x}
+
+theorem testTable_stable {J : Type w} (σ : J → I) {n : Nat}
+    (C : Set (Op A n))
+    (hc : ∀ f ∈ C, ∀ g : Fin n → Op A n, (∀ a, g a ∈ C) → compOp f g ∈ C)
+    (rows : Fin n → ((j : J) → A (σ j))) :
+    Stable σ C (TestTable σ C rows) := by sorry
+
+theorem testTable_has_projections {J : Type w} (σ : J → I) {n : Nat}
+    (C : Set (Op A n)) (hc : ∀ a, projOp A a ∈ C)
+    (rows : Fin n → ((j : J) → A (σ j))) (a : Fin n) :
+    rows a ∈ TestTable σ C rows := by sorry
+
+theorem avoid_finitely_many_exceptions {J : Type w} [DecidableEq J]
+    {n : Nat} (S : Finset J) (bad : J → Fin n) (hc : S.card < n) :
+    ∃ a : Fin n, ∀ j ∈ S, a ≠ bad j := by sorry
+
+theorem projection_shadows_of_tests {J : Type w} [DecidableEq J]
+    (σ : J → I) (k : Nat) (C : Set (Op A (k+1)))
+    (hc : ∀ a, projOp A a ∈ C) (S : Finset J)
+    (x : (j : J) → A (σ j)) (rows : Fin (k+1) → ((j : J) → A (σ j)))
+    (ha : Almost (A ∘ σ) S x rows) :
+    ∀ U ⊆ S, U.card ≤ k → Shadow (A ∘ σ) (TestTable σ C rows) U x := by sorry
+
+def UniversalFiniteLift (C : Set (Op A (k+1))) : Prop :=
+  ∀ {J : Type w} (σ : J → I) (R : Set ((j : J) → A (σ j))),
+    Stable σ C R → ∀ S : Finset J, ∀ x : (j : J) → A (σ j),
+      (∀ U ⊆ S, U.card ≤ k → Shadow (A ∘ σ) R U x) →
+      Shadow (A ∘ σ) R S x
+
+theorem localInterp_universal {k : Nat} (C : Set (Op A (k+1)))
+    (hi : LocalInterp.{u,v,w} C) : UniversalFiniteLift.{u,v,w} C := by sorry
+
+theorem universal_localInterp {k : Nat} (C : Set (Op A (k+1)))
+    (hc : ∀ a, projOp A a ∈ C)
+    (hcomp : ∀ f ∈ C, ∀ g : Fin (k+1) → Op A (k+1),
+      (∀ a, g a ∈ C) → compOp f g ∈ C)
+    (h : UniversalFiniteLift.{u,v,w} C) :
+    LocalInterp.{u,v,w} C := by sorry
+
+theorem universal_lift_iff_interpolation {k : Nat} (C : Set (Op A (k+1)))
+    (hc : ∀ a, projOp A a ∈ C)
+    (hcomp : ∀ f ∈ C, ∀ g : Fin (k+1) → Op A (k+1),
+      (∀ a, g a ∈ C) → compOp f g ∈ C) :
+    UniversalFiniteLift.{u,v,w} C ↔ LocalInterp.{u,v,w} C := by sorry
+
+theorem lift_failure_test_table {J : Type w} [DecidableEq J]
+    (σ : J → I) (k : Nat) (C : Set (Op A (k+1)))
+    (hc : ∀ a, projOp A a ∈ C) (S : Finset J)
+    (x : (j : J) → A (σ j)) (rows : Fin (k+1) → ((j : J) → A (σ j)))
+    (ha : Almost (A ∘ σ) S x rows)
+    (hfail : ¬∃ f ∈ C, Agree (A ∘ σ) S (opTuple σ f rows) x) :
+    (∀ U ⊆ S, U.card ≤ k → Shadow (A ∘ σ) (TestTable σ C rows) U x) ∧
+    ¬ Shadow (A ∘ σ) (TestTable σ C rows) S x := by sorry
+
+section ActualRecords
+variable {J : Type w} {X : Type*}
+
+theorem native_range_stable (σ : J → I) {n : Nat} (C : Set (Op A n))
+    (e : X → ((j : J) → A (σ j)))
+    (h : ∀ f ∈ C, ∀ r : Fin n → X, ∃ z : X,
+      e z = opTuple σ f (fun a => e (r a))) :
+    Stable σ C (Set.range e) := by sorry
+
+theorem original_shadow_iff (σ : J → I)
+    (e : X → ((j : J) → A (σ j))) (S : Finset J)
+    (x : (j : J) → A (σ j)) :
+    Shadow (A ∘ σ) (Set.range e) S x ↔
+      ∃ z : X, Agree (A ∘ σ) S (e z) x := by sorry
+
+theorem original_record_finite_lift [DecidableEq J]
+    (σ : J → I) (k : Nat) (C : Set (Op A (k+1)))
+    (e : X → ((j : J) → A (σ j)))
+    (h : ∀ f ∈ C, ∀ r : Fin (k+1) → X, ∃ z : X,
+      e z = opTuple σ f (fun a => e (r a)))
+    (hi : LocalInterp.{u,v,w} C) (S : Finset J)
+    (x : (j : J) → A (σ j))
+    (hloc : ∀ U ⊆ S, U.card ≤ k → ∃ z : X, Agree (A ∘ σ) U (e z) x) :
+    ∃ z : X, Agree (A ∘ σ) S (e z) x := by sorry
+
+end ActualRecords
+
+section Tables
+variable {J : Type w} {B : J → Type v}
+abbrev Table (B : J → Type v) := Finset J → Set ((j : J) → B j)
+
+def TableLE (T U : Table B) : Prop := ∀ S, T S ⊆ U S
+
+def Trim (m : Nat) (T : Table B) : Table B := fun S =>
+  {x | x ∈ T S ∧
+    (∀ U ⊆ S, x ∈ T U) ∧
+    (∀ U : Finset J, S ⊆ U → U.card ≤ m →
+      ∃ y ∈ T U, Agree B S y x)}
+
+theorem trim_contract (m : Nat) (T : Table B) :
+    TableLE (Trim m T) T := by sorry
+
+theorem trim_mono (m : Nat) {T U : Table B} (h : TableLE T U) :
+    TableLE (Trim m T) (Trim m U) := by sorry
+
+def Greatest (m : Nat) (T0 : Table B) : Table B :=
+  fun S => {x | ∃ T : Table B, TableLE T T0 ∧ TableLE T (Trim m T) ∧ x ∈ T S}
+
+theorem greatest_le_initial (m : Nat) (T0 : Table B) :
+    TableLE (Greatest m T0) T0 := by sorry
+
+theorem greatest_contains_all (m : Nat) (T0 T : Table B)
+    (h0 : TableLE T T0) (h : TableLE T (Trim m T)) :
+    TableLE T (Greatest m T0) := by sorry
+
+theorem greatest_postfixed (m : Nat) (T0 : Table B) :
+    TableLE (Greatest m T0) (Trim m (Greatest m T0)) := by sorry
+
+theorem greatest_fixed (m : Nat) (T0 : Table B) :
+    Trim m (Greatest m T0) = Greatest m T0 := by sorry
+
+theorem greatest_restrict (m : Nat) (T0 : Table B)
+    {S U : Finset J} (hU : U ⊆ S)
+    {x : (j : J) → B j} (hx : x ∈ Greatest m T0 S) :
+    x ∈ Greatest m T0 U := by sorry
+
+theorem greatest_extend (m : Nat) (T0 : Table B)
+    {S U : Finset J} (hS : S ⊆ U) (hc : U.card ≤ m)
+    {x : (j : J) → B j} (hx : x ∈ Greatest m T0 S) :
+    ∃ y ∈ Greatest m T0 U, Agree B S y x := by sorry
+
+theorem actual_solution_survives (m : Nat) (T0 : Table B)
+    (x : (j : J) → B j) (h : ∀ S, x ∈ T0 S) (S : Finset J) :
+    x ∈ Greatest m T0 S := by sorry
+
+end Tables
+
+section StableTables
+variable {J : Type w}
+
+def OpImage (σ : J → I) {n : Nat} (f : Op A n) (T : Table (A ∘ σ)) :
+    Table (A ∘ σ) := fun S =>
+    {x | ∃ rows : Fin n → ((j : J) → A (σ j)), (∀ a, rows a ∈ T S) ∧
+      opTuple σ f rows = x}
+
+theorem opImage_postfixed (σ : J → I) {n : Nat} (f : Op A n)
+    (m : Nat) (T : Table (A ∘ σ)) (hT : TableLE T (Trim m T)) :
+    TableLE (OpImage σ f T) (Trim m (OpImage σ f T)) := by sorry
+
+theorem greatest_stable (σ : J → I) {n : Nat} (C : Set (Op A n))
+    (m : Nat) (T0 : Table (A ∘ σ))
+    (h0 : ∀ S, Stable σ C (T0 S)) (S : Finset J) :
+    Stable σ C (Greatest m T0 S) := by sorry
+
+end StableTables
+
+
+section Saturation
+variable {J : Type w} {B : J → Type v}
+
+def Saturated (T : Table B) : Prop :=
+  ∀ S x y, x ∈ T S → Agree B S y x → y ∈ T S
+
+def SatTable (T : Table B) : Table B :=
+  fun S => {x | ∃ y ∈ T S, Agree B S x y}
+
+theorem sat_postfixed (m : Nat) (T : Table B)
+    (hT : TableLE T (Trim m T)) :
+    TableLE (SatTable T) (Trim m (SatTable T)) := by sorry
+
+theorem greatest_saturated (m : Nat) (T0 : Table B) (h0 : Saturated T0) :
+    Saturated (Greatest m T0) := by sorry
+
+def Enlarge (m : Nat) (T : Table B) : Table B :=
+  fun S => {x | ∀ U ⊆ S, U.card ≤ m → x ∈ T U}
+
+theorem enlarge_agrees_small (m : Nat) (T : Table B)
+    (hT : TableLE T (Trim m T)) {S : Finset J} (hc : S.card ≤ m) :
+    Enlarge m T S = T S := by sorry
+
+theorem enlarge_saturated (m : Nat) (T : Table B) (h : Saturated T) :
+    Saturated (Enlarge m T) := by sorry
+
+end Saturation
+
+section Patch
+variable {J : Type w} [DecidableEq J]
+
+theorem enlarge_stable (σ : J → I) {n : Nat} (C : Set (Op A n))
+    (m : Nat) (T : Table (A ∘ σ)) (h : ∀ S, Stable σ C (T S)) (S : Finset J) :
+    Stable σ C (Enlarge m T S) := by sorry
+
+theorem patch_one (σ : J → I) (k m : Nat) (C : Set (Op A (k+1)))
+    (T : Table (A ∘ σ)) (ht : TableLE T (Trim m T))
+    (hsat : Saturated T) (hstable : ∀ U, Stable σ C (T U))
+    (hi : LocalInterp.{u,v,w} C)
+    (S : Finset J) (hm : S.card = m) (hk : k+1 ≤ m)
+    (v : J) (hv : v ∉ S) (x : (j : J) → A (σ j)) (hx : x ∈ T S) :
+    ∃ y ∈ Enlarge m T (insert v S), Agree (A ∘ σ) S y x := by sorry
+
+end Patch
+
+
+section TableExtension
+variable {J : Type w} [DecidableEq J]
+
+theorem enlarge_postfixed_next (σ : J → I) (k m : Nat)
+    (C : Set (Op A (k+1))) (T : Table (A ∘ σ))
+    (ht : TableLE T (Trim m T)) (hSat : Saturated T)
+    (hStable : ∀ U, Stable σ C (T U)) (hi : LocalInterp.{u,v,w} C)
+    (hm : k+1 ≤ m) :
+    TableLE (Enlarge m T) (Trim (m+1) (Enlarge m T)) := by sorry
+
+theorem local_table_equals_kshadows (σ : J → I) (k m : Nat)
+    (C : Set (Op A (k+1))) (T : Table (A ∘ σ))
+    (ht : TableLE T (Trim m T)) (hSat : Saturated T)
+    (hStable : ∀ U, Stable σ C (T U)) (hi : LocalInterp.{u,v,w} C)
+    (U : Finset J) (hU : U.card≤ m) :
+    T U = Enlarge k T U := by sorry
+
+theorem enlarge_eq_small_hull (σ : J → I) (k m : Nat)
+    (C : Set (Op A (k+1))) (T : Table (A ∘ σ))
+    (ht : TableLE T (Trim m T)) (hSat : Saturated T)
+    (hStable : ∀ U, Stable σ C (T U)) (hi : LocalInterp.{u,v,w} C)
+    (hkm : k≤ m) :
+    Enlarge m T = Enlarge k T := by sorry
+
+theorem hull_idempotent_above {B : J → Type v}
+    (k m : Nat) (T : Table B) (hkm : k≤ m) :
+    Enlarge m (Enlarge k T) = Enlarge k T := by sorry
+
+theorem hull_postfixed_initial (σ : J → I) (k : Nat)
+    (C : Set (Op A (k+1))) (T : Table (A ∘ σ))
+    (ht : TableLE T (Trim (k+1) T)) (hSat : Saturated T)
+    (hStable : ∀ U, Stable σ C (T U)) (hi : LocalInterp.{u,v,w} C) :
+    TableLE (Enlarge k T) (Trim (k+1) (Enlarge k T)) := by sorry
+
+theorem hull_postfixed_arbitrary (σ : J → I) (k : Nat)
+    (C : Set (Op A (k+1))) (T : Table (A ∘ σ))
+    (ht : TableLE T (Trim (k+1) T)) (hSat : Saturated T)
+    (hStable : ∀ U, Stable σ C (T U)) (hi : LocalInterp.{u,v,w} C)
+    (n : Nat) :
+    TableLE (Enlarge k T) (Trim (k+1+n) (Enlarge k T)) := by sorry
+
+theorem every_finite_anchor_extends (σ : J → I) (k : Nat)
+    (C : Set (Op A (k+1))) (T : Table (A ∘ σ))
+    (ht : TableLE T (Trim (k+1) T)) (hSat : Saturated T)
+    (hStable : ∀ U, Stable σ C (T U)) (hi : LocalInterp.{u,v,w} C)
+    (S U : Finset J) (hSU : S⊆U)
+    (x : (j : J) → A (σ j)) (hx : x∈Enlarge k T S) :
+    ∃ y∈Enlarge k T U,Agree (A ∘ σ) S y x := by sorry
+
+theorem greatest_finite_anchor_extends (σ : J → I) (k : Nat)
+    (C : Set (Op A (k+1))) (T0 : Table (A ∘ σ))
+    (hSat : Saturated T0) (hStable : ∀ U, Stable σ C (T0 U))
+    (hi : LocalInterp.{u,v,w} C)
+    (S U : Finset J) (hSU : S⊆U)
+    (x : (j : J) → A (σ j)) (hx : x∈Enlarge k (Greatest (k+1) T0) S) :
+    ∃ y∈Enlarge k (Greatest (k+1) T0) U,Agree (A ∘ σ) S y x := by sorry
+
+end TableExtension
+
+
+section FullFinite
+variable {J : Type w} [DecidableEq J]
+
+def LowSol (k : Nat) (T : Table B) (x : (j : J) → B j) : Prop :=
+  ∀ U : Finset J, U.card ≤ k → x ∈ T U
+
+theorem finite_anchor_exact [Fintype J] (σ : J → I) (k : Nat)
+    (C : Set (Op A (k+1))) (T0 : Table (A ∘ σ))
+    (hSat : Saturated T0) (hStable : ∀ U, Stable σ C (T0 U))
+    (hi : LocalInterp.{u,v,w} C)
+    (S : Finset J) (x : (j : J) → A (σ j)) :
+    x ∈ Enlarge k (Greatest (k+1) (Enlarge k T0)) S ↔
+      ∃ y, LowSol k T0 y ∧ Agree (A ∘ σ) S y x := by sorry
+
+end FullFinite
+
+section NatChain
+variable {B : Nat → Type v}
+
+noncomputable def chainRow (T : Nat → Set ((j : Nat) → B j))
+    (h : ∀ n, ∀ x∈T n, ∃ y∈T (n+1), ∀ i < n, y i=x i)
+    (x0 : ↥(T 0)) : (n : Nat) → ↥(T n)
+  | 0 => x0
+  | n+1 =>
+    let p := chainRow T h x0 n
+    ⟨Classical.choose (h n p.val p.property),
+      (Classical.choose_spec (h n p.val p.property)).1⟩
+
+theorem chainRow_step (T : Nat → Set ((j : Nat) → B j))
+    (h : ∀ n, ∀ x∈T n, ∃ y∈T (n+1), ∀ i < n, y i=x i)
+    (x0 : ↥(T 0)) (n i : Nat) (hi : i < n) :
+    (chainRow T h x0 (n+1)).val i=(chainRow T h x0 n).val i := by sorry
+
+theorem chainRow_coherent (T : Nat → Set ((j : Nat) → B j))
+    (h : ∀ n, ∀ x∈T n, ∃ y∈T (n+1), ∀ i < n, y i=x i)
+    (x0 : ↥(T 0)) (n m i : Nat) (hi : i < n) (hn : n ≤ m) :
+    (chainRow T h x0 m).val i=(chainRow T h x0 n).val i := by sorry
+
+noncomputable def chainDiagonal (T : Nat → Set ((j : Nat) → B j))
+    (h : ∀ n, ∀ x∈T n, ∃ y∈T (n+1), ∀ i < n, y i=x i)
+    (x0 : ↥(T 0)) : (j : Nat) → B j :=
+  fun i => (chainRow T h x0 (i+1)).val i
+
+theorem chainDiagonal_agrees (T : Nat → Set ((j : Nat) → B j))
+    (h : ∀ n, ∀ x∈T n, ∃ y∈T (n+1), ∀ i < n, y i=x i)
+    (x0 : ↥(T 0)) (n : Nat) :
+    ∀ i < n, chainDiagonal T h x0 i=(chainRow T h x0 n).val i := by sorry
+
+theorem finite_nat_bounded (S : Finset Nat) : ∃ n, ∀ i∈S,i < n := by sorry
+
+theorem countable_table_actual_lift (H : Table B) (hSat : Saturated H)
+    (hrestrict : ∀ S U, U⊆S → H S ⊆ H U)
+    (hext : ∀ S U, S⊆U → ∀ x∈H S, ∃ y∈H U, Agree B S y x)
+    (S : Finset Nat) (x : (j : Nat) → B j) (hx : x∈H S) :
+    ∃ y, (∀ U : Finset Nat, y∈H U) ∧ Agree B S y x := by sorry
+
+end NatChain
+
+section Counterexamples
+
+def threshold (n : Nat) : Nat → Bool := fun i => decide (n ≤ i)
+
+theorem threshold_lift_every_finite (S : Finset Nat) :
+    ∃ n, ∀ i∈S, threshold n i=false := by sorry
+
+theorem threshold_no_full_zero : ¬∃ n, ∀ i, threshold n i=false := by sorry
+
+def BoolMajority (a b c : Bool) : Bool := (a && b) || (a && c) || (b && c)
+
+theorem majority_false_tail (a b c : Nat → Bool)
+    (ha : ∃n,∀ i ≥ n,a i=false) (hb : ∃n,∀ i ≥ n,b i=false)
+    (hc : ∃n,∀ i ≥ n,c i=false) :
+    ∃n,∀ i ≥ n,BoolMajority (a i) (b i) (c i)=false := by sorry
+
+theorem finite_tail_all_true_shadows (S : Finset Nat) :
+    ∃ a : Nat→Bool, (∃ n,∀i ≥ n,a i=false) ∧ (∀i∈S,a i=true) := by sorry
+
+theorem finite_tail_no_all_true :
+    ¬∃ a : Nat→Bool, (∃ n,∀i ≥ n,a i=false) ∧ (∀i,a i=true) := by sorry
+
+end Counterexamples
+
+
+section FullCountable
+
+theorem countable_anchor_exact (σ : Nat → I) (k : Nat)
+    (C : Set (Op A (k+1))) (T0 : Table (A ∘ σ))
+    (hSat : Saturated T0) (hStable : ∀ U, Stable σ C (T0 U))
+    (hi : LocalInterp.{u,v,0} C)
+    (S : Finset Nat) (x : (j : Nat) → A (σ j)) :
+    x ∈ Enlarge k (Greatest (k+1) (Enlarge k T0)) S ↔
+      ∃ y, LowSol k T0 y ∧ Agree (A ∘ σ) S y x := by sorry
+
+end FullCountable
+
+section Nonclosed
+
+def NatMedian (a b c : Nat) : Nat :=
+  max (min a b) (max (min a c) (min b c))
+
+theorem threshold_median (a b c i : Nat) :
+    BoolMajority (threshold a i) (threshold b i) (threshold c i) =
+    threshold (NatMedian a b c) i := by sorry
+
+def capMajority (m : Nat) (r : Fin 3 → Nat) : Nat :=
+  if ∀ i, r i ≤ m then
+    if r 0 = r 1 ∨ r 0 = r 2 then r 0
+    else if r 1 = r 2 then r 1 else r 0
+  else r 0
+
+theorem capMajority_local (m a : Nat) (r : Fin 3 → Nat) (e : Fin 3)
+    (hm : ∀ i, r i ≤ m) (h : ∀ b ≠ e,r b=a) :
+    capMajority m r = a := by sorry
+
+theorem capMajority_tail (m : Nat) (r : Fin 3 → Nat)
+    (h : m < r 0) : capMajority m r = r 0 := by sorry
+
+inductive CapTerm
+  | pr (i : Fin 3)
+  | node (m : Nat) (s t z : CapTerm)
+
+def CapTerm.eval (r : Fin 3 → Nat) : CapTerm → Nat
+  | .pr i => r i
+  | .node m s t z => capMajority m ![s.eval r,t.eval r,z.eval r]
+
+theorem capTerm_tail_projection (t : CapTerm) :
+    ∃ m : Nat, ∃ a : Fin 3,
+      ∀ r : Fin 3 → Nat, (∀ i,m < r i) → t.eval r = r a := by sorry
+
+theorem no_global_capTerm_NU (t : CapTerm) :
+    ¬ ∀ a (r : Fin 3 → Nat) (e : Fin 3),
+      (∀ b ≠ e, r b=a) → t.eval r=a := by sorry
+
+end Nonclosed
+
+end RelationalWitness

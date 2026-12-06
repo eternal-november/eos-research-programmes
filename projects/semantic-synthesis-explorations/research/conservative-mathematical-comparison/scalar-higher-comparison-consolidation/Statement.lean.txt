@@ -1,0 +1,188 @@
+import Mathlib
+namespace JointThreshold
+universe u v w
+section Spectrum
+variable {L : Type u} [CompleteLattice L] {I : Type v}
+def pattern (g : I→L) (t : L) : Set I := {i | t ≤ g i}
+def meetGrade (g : I→L) (J : Set I) : L := ⨅ i : J,g i
+def occurs (g : I→L) (J : Set I) : Prop := ∃ t,pattern g t=J
+theorem meet_le_member (g : I→L) {J : Set I} {i : I} (h : i∈J) :
+    meetGrade g J ≤ g i := by sorry
+theorem threshold_le_meet (g : I→L) {J : Set I} {t : L}
+    (h : J⊆pattern g t) : t ≤ meetGrade g J := by sorry
+theorem included_at_meet (g : I→L) (J : Set I) :
+    J⊆pattern g (meetGrade g J) := by sorry
+theorem meet_pattern_exact (g : I→L) (J : Set I)
+    (h : ∀ i∉J,¬meetGrade g J ≤ g i) : pattern g (meetGrade g J)=J := by sorry
+theorem occurs_iff (g : I→L) (J : Set I) :
+    occurs g J ↔ ∀ i∉J,¬meetGrade g J ≤ g i := by sorry
+theorem not_occurs_iff (g : I→L) (J : Set I) :
+    ¬occurs g J ↔ ∃ i∉J,meetGrade g J ≤ g i := by sorry
+theorem all_occurs (g : I→L) : occurs g Set.univ := by sorry
+theorem empty_pattern_iff (g : I→L) :
+    occurs g ∅ ↔ ∀ i,g i≠⊤ := by sorry
+theorem pattern_antitone (g : I→L) {t s : L} (h : t ≤ s) :
+    pattern g s⊆pattern g t := by sorry
+theorem pattern_join (g : I→L) (t s : L) :
+    pattern g (t⊔s)=pattern g t∩pattern g s := by sorry
+theorem repeated_grade_no_separation (g : I→L) {i j : I} (h : g i=g j)
+    (t : L) : i∈pattern g t ↔ j∈pattern g t := by sorry
+theorem exact_spectrum_via_meets {M : Type w} [CompleteLattice M]
+    (g : I→L) (g' : I→M)
+    (h : ∀ J i,meetGrade g J ≤ g i ↔ meetGrade g' J ≤ g' i) :
+    ∀ J,occurs g J↔occurs g' J := by sorry
+theorem exact_spectrum_via_surjection {M : Type w} [CompleteLattice M]
+    (g : I→L) (g' : I→M) (f : L→M) (hs : Function.Surjective f)
+    (h : ∀ t i,t ≤ g i↔f t ≤ g' i) :
+    ∀ J,occurs g J↔occurs g' J := by sorry
+theorem exact_spectrum_via_witnesses {M : Type w} [CompleteLattice M]
+    (g : I→L) (g' : I→M) (f : L→M)
+    (hreflect : ∀ t i,t ≤ g i↔f t ≤ g' i)
+    (hnew : ∀ s : M,∃ t : L,∀ i,s ≤ g' i↔t ≤ g i) :
+    ∀ J,occurs g J↔occurs g' J := by sorry
+end Spectrum
+
+section Cut
+variable {L : Type u} [CompleteLattice L] {M : Type v} [CompleteLattice M] {X : Type w}
+def cut (g : X→L) (t : L) : Set X := {x | t ≤ g x}
+theorem regrade_cut_union (g : X→L) (f : L→M) (hf : Monotone f) (h : M) :
+    cut (f∘g) h=⋃ t : {t : L // h ≤ f t},cut g t := by sorry
+theorem cut_iInf_index_join (g : X→L) {A : Type v} (t : A→L) :
+    (⋂ a,cut g (t a))=cut g (⨆ a,t a) := by sorry
+theorem common_regrade_cut (g : X→L) (f : L→M) (v : M)
+    (t : L) (h : ∀ x,v ≤ f (g x)↔t ≤ g x) :
+    cut (f∘g) v=cut g t := by sorry
+theorem same_pattern_same_records {I : Type v} (g : I→L) (r : X→I)
+    (t s : L) (h : pattern g t=pattern g s) :
+    cut (g∘r) t=cut (g∘r) s := by sorry
+theorem cut_naturality {Y : Type w} (g : X→L) (h : Y→L) (f : X→Y)
+    (hf : ∀ x,g x ≤ h (f x)) (t : L) :
+    Set.MapsTo f (cut g t) (cut h t) := by sorry
+end Cut
+
+section Contributions
+variable {L : Type u} [CompleteLattice L] {P : Type v} {I : Type w}
+theorem profile_join (g : I→L) (idx : P→I) :
+    (⨆ p,g (idx p))=⨆ i : Set.range idx,g i := by sorry
+theorem exact_class_grade (g : P→L) (old : L) (p : P)
+    (hp : g p=old) :
+    (⨆ p,g p)=old ↔ ∀ p,g p ≤ old := by sorry
+theorem coend_grade_inflates (g : P→L) (old : L)
+    (h : ∃ p,¬g p ≤ old) : (⨆ p,g p)≠old := by sorry
+theorem class_grade_after_join_map {M : Type u} [CompleteLattice M] (f : L→M)
+    (hf : ∀ g : P→L,f (⨆ p,g p)=⨆ p,f (g p))
+    (g : P→L) : f (⨆ p,g p)=⨆ p,f (g p) := by sorry
+theorem action_equations_on_complete_generators
+    (T S : L→L) (g : I→L)
+    (hgen : ∀ x : L,∃ J : Set I,x=⨆ i:J,g i)
+    (hT : ∀ J : Set I,T (⨆ i:J,g i)=⨆ i:J,T (g i))
+    (hS : ∀ J : Set I,S (⨆ i:J,g i)=⨆ i:J,S (g i))
+    (h : ∀ i,T (g i)=S (g i)) : T=S := by sorry
+end Contributions
+
+section BooleanCounter
+def collapseAtom : Fin 4→Fin 3 := fun i=> if i.val ≤ 1 then 0 else if i.val=2 then 1 else 2
+def branchOne : Finset (Fin 4) := {0,2}
+def branchTwo : Finset (Fin 4) := {1,3}
+theorem disjoint_branches : branchOne∩branchTwo=∅ := by sorry
+theorem overlap_after_collapse :
+    (branchOne.image collapseAtom)∩(branchTwo.image collapseAtom)={0} := by sorry
+theorem old_incomparable : ¬ branchOne⊆branchTwo ∧ ¬ branchTwo⊆branchOne := by sorry
+theorem new_incomparable :
+    ¬ branchOne.image collapseAtom⊆branchTwo.image collapseAtom ∧
+    ¬ branchTwo.image collapseAtom⊆branchOne.image collapseAtom := by sorry
+theorem new_overlap_threshold :
+    ({0}:Finset (Fin 3))⊆branchOne.image collapseAtom ∧
+    ({0}:Finset (Fin 3))⊆branchTwo.image collapseAtom ∧
+    ¬ ({0}:Finset (Fin 3))⊆(∅:Finset (Fin 3)) := by sorry
+theorem old_no_nonempty_overlap (g : Finset (Fin 4))
+    (h1 : g⊆branchOne) (h2 : g⊆branchTwo) : g=∅ := by sorry
+end BooleanCounter
+
+section Walk
+variable {A : Type u}
+inductive Walk (R : A→A→Prop) : ℕ→A→A→Prop
+  | nil (x : A) : Walk R 0 x x
+  | cons {n x y z} : R x y→Walk R n y z→Walk R (n+1) x z
+theorem walk_map {B : Type v} {R : A→A→Prop} {S : B→B→Prop} (f : A→B)
+    (h : ∀ x y,R x y→S (f x) (f y)) {n x y}
+    (p : Walk R n x y) : Walk S n (f x) (f y) := by sorry
+theorem walk_concat {R : A→A→Prop} {m n x y z}
+    (p : Walk R m x y) (q : Walk R n y z) : Walk R (n+m) x z := by sorry
+theorem walk_pad {R : A→A→Prop} (hrefl : Reflexive R) {n x y}
+    (p : Walk R n x y) (m : ℕ) : Walk R (n+m) x y := by sorry
+def Block (R S : A→A→Prop) (x z : A) : Prop := ∃ y,R x y ∧ S y z
+theorem edge_to_block {R S : A→A→Prop} (hr : Reflexive R) (hs : Reflexive S)
+    {x y} (h : R x y∨S x y) : Block R S x y := by sorry
+theorem uniform_fixed_blocks {R S : A→A→Prop} (hr : Reflexive R) (hs : Reflexive S)
+    {n x y} (p : Walk (fun x y=>R x y∨S x y) n x y) :
+    Walk (Block R S) n x y := by sorry
+theorem block_reflexive {R S : A→A→Prop} (hr : Reflexive R) (hs : Reflexive S) :
+    Reflexive (Block R S) := by sorry
+theorem uniform_blocks_of_bounded_diameter {R S : A→A→Prop}
+    (hr : Reflexive R) (hs : Reflexive S) (n : ℕ) {x y : A}
+    (h : ∃ k ≤ n,Walk (fun x y=>R x y∨S x y) k x y) :
+    Walk (Block R S) n x y := by sorry
+end Walk
+section Product
+variable {I : Type u} {A : I→Type v}
+def ProductRel (R : ∀ i,A i→A i→Prop) (x y : ∀ i,A i) : Prop := ∀ i,R i (x i) (y i)
+theorem coordinate_walk_projection (R S : ∀ i,A i→A i→Prop)
+    {n : ℕ} {x y : ∀ i,A i} (p : Walk (fun x y=>ProductRel R x y∨ProductRel S x y) n x y)
+    (i : I) : Walk (fun a b=>R i a b∨S i a b) n (x i) (y i) := by sorry
+theorem product_no_short_path (R S : ∀ i,A i→A i→Prop)
+    {x y : ∀ i,A i} (i : I) (n : ℕ)
+    (h : ∀ k ≤ n,¬Walk (fun a b=>R i a b∨S i a b) k (x i) (y i)) :
+    ∀ k ≤ n,¬Walk (fun x y=>ProductRel R x y∨ProductRel S x y) k x y := by sorry
+end Product
+
+section Quotient
+variable {L : Type u} {M : Type v} [CompleteLattice L] [CompleteLattice M]
+theorem exact_named_meet_via_test_reflection {I : Type w}
+    (F : L→M) (hs : Function.Surjective F) (hm : Monotone F) (g : I→L)
+    (hreflect : ∀ t i,F t ≤ F (g i)→t ≤ g i) :
+    F (⨅ i,g i)=⨅ i,F (g i) := by sorry
+omit [CompleteLattice L] [CompleteLattice M] in
+theorem equality_descends (F : L→M) (hs : Function.Surjective F)
+    (s t : L→L) (s' t' : M→M)
+    (h : s=t) (hsq : ∀ x,F (s x)=s' (F x)) (htq : ∀ x,F (t x)=t' (F x)) :
+    s'=t' := by sorry
+theorem transport_membership {A : Type w} (action : L→M) (cotensor : M→L)
+    (h : GaloisConnection action cotensor) (g : A→M) (t : L) (i : A) :
+    i∈pattern g (action t) ↔ i∈pattern (cotensor∘g) t := by sorry
+theorem correlated_pattern_eq {A : Type w} (action : L→M) (cotensor : M→L)
+    (h : GaloisConnection action cotensor) (g : A→M) (t : L) :
+    pattern g (action t)=pattern (cotensor∘g) t := by sorry
+end Quotient
+section Principal
+variable {B : Type u} {I : Type v} (R : B→I→Prop)
+def IntWitness (i : I) : Prop := ∀ b,R b i
+theorem no_common_exclusion {I : Type v} (R : Bool→I→Prop)
+    (h : ∀ i,¬R true i∨¬R false i) : ¬∃ i,IntWitness R i := by sorry
+end Principal
+section ProductLift
+variable {I : Type u} [DecidableEq I] {A : I→Type v}
+theorem coord_step_lift (R : ∀ i,A i→A i→Prop) (hrefl : ∀ i,Reflexive (R i))
+    (base : ∀ j,A j) (i : I) (x y : A i) (h : R i x y) :
+    ProductRel R (Function.update base i x) (Function.update base i y) := by sorry
+theorem coordinate_walk_lift (R S : ∀ i,A i→A i→Prop)
+    (hr : ∀ i,Reflexive (R i)) (hs : ∀ i,Reflexive (S i))
+    (base : ∀ j,A j) (i : I) {n : ℕ} {x y : A i}
+    (p : Walk (fun x y=>R i x y∨S i x y) n x y) :
+    Walk (fun x y=>ProductRel R x y∨ProductRel S x y) n
+      (Function.update base i x) (Function.update base i y) := by sorry
+end ProductLift
+
+section ReflectedAdjoints
+variable {L L' M M' : Type u} [CompleteLattice L] [CompleteLattice L']
+    [CompleteLattice M] [CompleteLattice M']
+theorem cotensor_exact_via_reflection
+    (F : L→L') (G : M→M') (hs : Function.Surjective F)
+    (hf : Monotone F) (hg : Monotone G)
+    (a : L→M) (a' : L'→M') (r : M→L) (r' : M'→L')
+    (h : GaloisConnection a r) (h' : GaloisConnection a' r')
+    (equiv : ∀ x,a' (F x)=G (a x)) (y : M)
+    (reflect : ∀ x,G (a x) ≤ G y→a x ≤ y) :
+    F (r y)=r' (G y) := by sorry
+end ReflectedAdjoints
+end JointThreshold

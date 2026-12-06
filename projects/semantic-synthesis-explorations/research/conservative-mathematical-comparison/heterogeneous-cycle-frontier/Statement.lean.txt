@@ -1,0 +1,321 @@
+import Mathlib
+
+namespace CoherentGrades
+open Set Classical
+open scoped BigOperators
+noncomputable section
+
+section Cosets
+variable {G I:Type*} [Group G]
+
+def LCoset (a:G) (N:Subgroup G) : Set G := {x|a⁻¹*x∈N}
+def SProd (A B:Subgroup G) : Set G := {z|∃a∈A,∃b∈B,a*b=z}
+
+theorem coset_self (a:G) (N:Subgroup G) : a∈LCoset a N := by sorry
+
+theorem coset_one (N:Subgroup G) : LCoset 1 N=(N:Set G) := by sorry
+
+theorem coset_recenter (a b:G) (N:Subgroup G) (hb:b∈LCoset a N) :
+    LCoset a N=LCoset b N := by sorry
+
+theorem two_cosets_iff (a b:G) (A B:Subgroup G) :
+    (LCoset a A∩LCoset b B).Nonempty ↔ a⁻¹*b∈SProd A B := by sorry
+
+theorem product_top_left (B:Subgroup G) : SProd (⊤:Subgroup G) B=Set.univ := by sorry
+
+theorem product_inf_subset (A B C:Subgroup G) :
+    SProd (A⊓B) C⊆SProd A C∩SProd B C := by sorry
+
+variable [DecidableEq I]
+def MeetAll (N:I→Subgroup G) (s:Finset I) : Subgroup G where
+  carrier:={x|∀i∈s,x∈N i}
+  one_mem':=fun i _=>(N i).one_mem
+  mul_mem':=fun ha hb i hi=>(N i).mul_mem (ha i hi) (hb i hi)
+  inv_mem':=fun ha i hi=>(N i).inv_mem (ha i hi)
+
+theorem meetAll_empty (N:I→Subgroup G) :
+    MeetAll N ∅=⊤ := by sorry
+
+theorem meetAll_insert (N:I→Subgroup G) (j:I) (s:Finset I) :
+    MeetAll N (insert j s)=N j⊓MeetAll N s := by sorry
+
+def ClosedGrades (L:Set (Subgroup G)) : Prop :=
+  ⊤∈L∧∀A∈L,∀B∈L,A⊓B∈L
+
+-- For a lattice of normal subgroups this is join over meet distributivity,
+-- since each normal subgroup join is their subgroup product.
+def ProductDistrib (L:Set (Subgroup G)) : Prop :=
+  ∀A∈L,∀B∈L,∀C∈L,SProd (A⊓B) C=SProd A C∩SProd B C
+
+theorem meetAll_in_grades (L:Set (Subgroup G)) (N:I→Subgroup G)
+    (hc:ClosedGrades L) (hN:∀i,N i∈L) (s:Finset I) :
+    MeetAll N s∈L := by sorry
+
+theorem finite_distrib_product (L:Set (Subgroup G)) (N:I→Subgroup G)
+    (hc:ClosedGrades L) (hd:ProductDistrib L) (hN:∀i,N i∈L)
+    (C:Subgroup G) (hC:C∈L) (s:Finset I) (z:G) :
+    z∈SProd (MeetAll N s) C ↔ ∀i∈s,z∈SProd (N i) C := by sorry
+
+theorem common_coset_recenter (N:I→Subgroup G) (a:I→G) (s:Finset I)
+    (z:G) (hz:∀i∈s,z∈LCoset (a i) (N i)) :
+    {w|∀i∈s,w∈LCoset (a i) (N i)}=LCoset z (MeetAll N s) := by sorry
+
+theorem distributive_CRT (L:Set (Subgroup G)) (N:I→Subgroup G)
+    (hc:ClosedGrades L) (hd:ProductDistrib L) (hN:∀i,N i∈L)
+    (a:I→G) (s:Finset I)
+    (hp:∀i∈s,∀j∈s,(LCoset (a i) (N i)∩LCoset (a j) (N j)).Nonempty) :
+    ∃z,∀i∈s,z∈LCoset (a i) (N i) := by sorry
+
+theorem CRT_iff_pairwise (L:Set (Subgroup G)) (N:I→Subgroup G)
+    (hc:ClosedGrades L) (hd:ProductDistrib L) (hN:∀i,N i∈L)
+    (a:I→G) (s:Finset I) :
+    (∃z,∀i∈s,z∈LCoset (a i) (N i)) ↔
+    (∀i∈s,∀j∈s,(LCoset (a i) (N i)∩LCoset (a j) (N j)).Nonempty) := by sorry
+
+theorem nondistrib_three_coset_obstruction (A B C:Subgroup G) (b:G)
+    (hA:b∈SProd A C) (hB:b∈SProd B C) (hbad:b∉SProd (A⊓B) C) :
+    ((A:Set G)∩(B:Set G)).Nonempty ∧
+    ((A:Set G)∩LCoset b C).Nonempty ∧
+    ((B:Set G)∩LCoset b C).Nonempty ∧
+    ¬∃z,z∈A∧z∈B∧z∈LCoset b C := by sorry
+
+theorem normal_product_sup (A B:Subgroup G) [B.Normal] :
+    SProd A B=((A⊔B:Subgroup G):Set G) := by sorry
+
+theorem normal_pairwise_coset_iff (a b:G) (A B:Subgroup G) [B.Normal] :
+    (LCoset a A∩LCoset b B).Nonempty ↔ a⁻¹*b∈A⊔B := by sorry
+
+theorem actual_normal_distrib (L:Set (Subgroup G))
+    (hn:∀N∈L,N.Normal)
+    (hd:∀A∈L,∀B∈L,∀C∈L,(A⊓B)⊔C=(A⊔C)⊓(B⊔C)) :
+    ProductDistrib L := by sorry
+
+theorem actual_normal_distrib_CRT (L:Set (Subgroup G)) (N:I→Subgroup G)
+    (hc:ClosedGrades L) (hn:∀S∈L,S.Normal)
+    (hd:∀A∈L,∀B∈L,∀C∈L,(A⊓B)⊔C=(A⊔C)⊓(B⊔C))
+    (hN:∀i,N i∈L) (a:I→G) (s:Finset I)
+    (hp:∀i∈s,∀j∈s,(a i)⁻¹*a j∈N i⊔N j) :
+    ∃z,∀i∈s,z∈LCoset (a i) (N i) := by sorry
+
+end Cosets
+
+section Potentials
+variable {G V E H:Type*} [Group G] [Group H]
+
+-- The quotient equality for a marked G-torsor is obtained by actual cancellation.
+theorem quotient_mark_iff (q:G→*H) (h b c:G) :
+    q (h*b)=q c ↔ q h=q (c*b⁻¹) := by sorry
+
+theorem ratio_shift_iff {G:Type*} [Group G] (a b c d:G) :
+    (a*b)*(c*d)⁻¹=a*c⁻¹ ↔ b=d := by sorry
+
+def ratio (g:V→G) (u v:V) : G := g v*(g u)⁻¹
+
+theorem ratio_self (g:V→G) (v:V) : ratio g v v=1 := by sorry
+
+theorem ratio_reverse (g:V→G) (u v:V) : ratio g v u=(ratio g u v)⁻¹ := by sorry
+
+theorem ratio_comp (g:V→G) (u v w:V) :
+    ratio g v w*ratio g u v=ratio g u w := by sorry
+
+def pathGain (r:V→V→G) : V→List V→G
+  | _,[]=>1
+  | v,w::ws=>pathGain r w ws*r v w
+
+def lastVertex : V→List V→V
+  | v,[]=>v
+  | _,w::ws=>lastVertex w ws
+
+theorem path_potential (g:V→G) (v:V) (p:List V) :
+    pathGain (ratio g) v p=ratio g v (lastVertex v p) := by sorry
+
+theorem closed_walk_trivial (g:V→G) (v:V) (p:List V)
+    (h:lastVertex v p=v) : pathGain (ratio g) v p=1 := by sorry
+
+theorem same_endpoint_path (g:V→G) (v:V) (p r:List V)
+    (h:lastVertex v p=lastVertex v r) :
+    pathGain (ratio g) v p=pathGain (ratio g) v r := by sorry
+
+theorem ratio_shift_actual (g k:V→G) (u v:V) :
+    ratio (g*k) u v=ratio g u v ↔ k v=k u := by sorry
+
+theorem same_edge_maps_iff (tail head:E→V) (g h:V→G) :
+    (∀e,ratio h (tail e) (head e)=ratio g (tail e) (head e)) ↔
+    (∀e,(g (head e))⁻¹*h (head e)=(g (tail e))⁻¹*h (tail e)) := by sorry
+
+theorem aligned_root_propagates (q:G→*H) (x root k:G) (y s:H)
+    (h:q (x*root⁻¹)=y*s⁻¹) (hk:q (root*k)=s) :
+    q (x*k)=y := by sorry
+
+theorem aligned_all_root_projections
+    {J:Type*} {H:J→Type*} [∀j,Group (H j)]
+    (q:∀j,G→*(H j)) (g:V→G) (r:V)
+    (p:∀j,V→H j) (k:G)
+    (hrel:∀j v,q j (ratio g r v)=p j v*(p j r)⁻¹)
+    (hk:∀j,q j (g r*k)=p j r) :
+    ∀j v,q j (g v*k)=p j v := by sorry
+
+variable {Q:E→Type*} [∀e,Group (Q e)]
+def PotOK (tail head:E→V) (q:∀e,G→*(Q e)) (a:E→G) (g:V→G) : Prop :=
+  ∀e,q e (ratio g (tail e) (head e))=q e (a e)
+
+def Homogeneous (tail head:E→V) (q:∀e,G→*(Q e)) : Subgroup (V→G) where
+  carrier:={k|∀e,q e (k (head e))=q e (k (tail e))}
+  one_mem':=by intro e; simp
+  mul_mem':=by
+    intro x y hx hy e
+    change q e (x (head e)*y (head e))=q e (x (tail e)*y (tail e))
+    rw [map_mul,map_mul,hx e,hy e]
+  inv_mem':=by
+    intro x hx e
+    change q e ((x (head e))⁻¹)=q e ((x (tail e))⁻¹)
+    rw [map_inv,map_inv,hx e]
+
+theorem potential_shift_iff (tail head:E→V) (q:∀e,G→*(Q e)) (a:E→G)
+    (g k:V→G) (hg:PotOK tail head q a g) :
+    PotOK tail head q a (g*k) ↔ k∈Homogeneous tail head q := by sorry
+
+theorem solution_coset (tail head:E→V) (q:∀e,G→*(Q e)) (a:E→G)
+    (g0 h:V→G) (hg:PotOK tail head q a g0) :
+    PotOK tail head q a h ↔ g0⁻¹*h∈Homogeneous tail head q := by sorry
+
+theorem solution_exact_affine (tail head:E→V) (q:∀e,G→*(Q e)) (a:E→G)
+    (g0 h:V→G) (hg:PotOK tail head q a g0) :
+    PotOK tail head q a h ↔ ∃k∈Homogeneous tail head q,g0*k=h := by sorry
+
+def potentialEquiv (tail head:E→V) (q:∀e,G→*(Q e)) (a:E→G)
+    (g0:V→G) (hg:PotOK tail head q a g0) :
+    {h:V→G//PotOK tail head q a h}≃(Homogeneous tail head q) where
+  toFun h:=⟨g0⁻¹*h.1,(solution_coset tail head q a g0 h.1 hg).mp h.2⟩
+  invFun k:=⟨g0*k.1,(potential_shift_iff tail head q a g0 k.1 hg).mpr k.2⟩
+  left_inv h:=by apply Subtype.ext; simp
+  right_inv k:=by apply Subtype.ext; simp
+
+theorem constant_in_homogeneous (tail head:E→V) (q:∀e,G→*(Q e))
+    (k:V→G) (hk:∀e,k (head e)=k (tail e)) : k∈Homogeneous tail head q := by sorry
+
+theorem gauge_edge (b g:V→G) (u v:V) :
+    ratio (b*g) u v=b v*ratio g u v*(b u)⁻¹ := by sorry
+
+theorem gauge_in_solution_coordinates (b g0 k:V→G) :
+    g0⁻¹*(b*(g0*k))=(g0⁻¹*b*g0)*k := by sorry
+
+end Potentials
+
+section Additive
+variable {C D U:Type*} [AddCommGroup C] [AddCommGroup D] [AddCommGroup U]
+def LiftSol (d:C→+D) (ω:D) : Set C := {b|d b=-ω}
+
+theorem obstruction_iff (d:C→+D) (ω:D) :
+    (LiftSol d ω).Nonempty ↔ ω∈d.range := by sorry
+
+theorem correction_shift_iff (d:C→+D) (ω:D) (b k:C) (hb:b∈LiftSol d ω) :
+    b+k∈LiftSol d ω ↔ k∈d.ker := by sorry
+
+theorem correction_all_solutions (d:C→+D) (ω:D) (b0:C)
+    (hb:b0∈LiftSol d ω) :
+    LiftSol d ω={b|∃k∈d.ker,b0+k=b} := by sorry
+
+theorem reference_change (d:C→+D) (ω:D) (r b:C) :
+    b∈LiftSol d ω ↔ b-r∈LiftSol d (ω+d r) := by sorry
+
+theorem obstruction_reference_invariant (d:C→+D) (ω:D) (r:C) :
+    ω∈d.range ↔ ω+d r∈d.range := by sorry
+
+theorem gauge_lift_invariant (d:C→+D) (p:U→+C)
+    (h:d.comp p=0) (ω:D) (b:C) (x:U) :
+    b∈LiftSol d ω ↔ b+p x∈LiftSol d ω := by sorry
+
+theorem gauge_range_in_kernel (d:C→+D) (p:U→+C) (h:d.comp p=0) :
+    p.range≤d.ker := by sorry
+
+theorem gauge_equiv_iff_kernel_difference (d:C→+D) (p:U→+C)
+    (h:d.comp p=0) (ω:D) (b0 b k:C) (hb:b0∈LiftSol d ω) :
+    (∃u,b0+k=b+p u) ↔ b0+k-b∈p.range := by sorry
+
+variable {A S:Type*} [AddCommGroup A]
+def correctionWord (c:S→C→+A) (α:S→A→+A) : List S→C→+A
+  | []=>0
+  | s::ss=>c s+(α s).comp (correctionWord c α ss)
+
+theorem correction_word_add (c:S→C→+A) (α:S→A→+A) (w:List S) (x y:C) :
+    correctionWord c α w (x+y)=correctionWord c α w x+correctionWord c α w y := by sorry
+
+theorem correction_word_cons (c:S→C→+A) (α:S→A→+A) (s:S) (ss:List S) (x:C) :
+    correctionWord c α (s::ss) x=c s x+α s (correctionWord c α ss x) := by sorry
+
+theorem twisted_vertex_step (α β:A→+A) (x y z:A) :
+    (z-α y)+α (y-β x)=z-(α.comp β) x := by sorry
+
+theorem relation_curvature (ω bp br:A) :
+    ω+(bp-br)=0 ↔ bp-br=-ω := by sorry
+
+theorem relation_gauge_cancels (α:A→+A) (x y a b:A) :
+    (a+(y-α x))-(b+(y-α x))=a-b := by sorry
+
+end Additive
+
+section Linear
+variable {k P Q:Type*} [Field k]
+  [AddCommGroup P] [Module k P] [AddCommGroup Q] [Module k Q]
+
+theorem dual_obstruction_exact (D:P→ₗ[k]Q) (b:Q) :
+    b∈D.range ↔ ∀ℓ:Q→ₗ[k]k,(∀x,ℓ (D x)=0)→ℓ b=0 := by sorry
+
+theorem dual_failure_certificate (D:P→ₗ[k]Q) (b:Q) :
+    b∉D.range ↔ ∃ℓ:Q→ₗ[k]k,(∀x,ℓ (D x)=0)∧ℓ b≠0 := by sorry
+
+variable {V E W O:Type*} [AddCommGroup W] [Module k W]
+  [AddCommGroup O] [Module k O]
+
+def ObsIncidence (tail head:E→V) (q:E→W→ₗ[k]O) :
+    (V→W)→ₗ[k](E→O) where
+  toFun g:=fun e=>q e (g (head e)-g (tail e))
+  map_add' x y:=by
+    ext e
+    change q e ((x (head e)+y (head e))-(x (tail e)+y (tail e)))=_
+    rw [show (x (head e)+y (head e))-(x (tail e)+y (tail e))=
+      (x (head e)-x (tail e))+(y (head e)-y (tail e)) by abel]
+    simp
+  map_smul' r x:=by
+    ext e
+    simp [smul_sub]
+
+theorem incidence_const_zero (tail head:E→V) (q:E→W→ₗ[k]O) (x:W) :
+    ObsIncidence tail head q (fun _=>x)=0 := by sorry
+
+variable [Fintype E] [Fintype V] [DecidableEq V]
+
+def Total (ℓ:E→O→ₗ[k]k) : (E→O)→ₗ[k]k where
+  toFun x:=∑e,ℓ e (x e)
+  map_add' x y:=by simp [Finset.sum_add_distrib]
+  map_smul' r x:=by simp [Finset.mul_sum]
+
+theorem total_incidence (tail head:E→V) (q:E→W→ₗ[k]O)
+    (ℓ:E→O→ₗ[k]k) (g:V→W) :
+    Total ℓ (ObsIncidence tail head q g)=
+      ∑e,ℓ e (q e (g (head e)-g (tail e))) := by sorry
+
+theorem vertex_single_decomposition (g:V→W) :
+    g=∑v,Pi.single v (g v) := by sorry
+
+theorem local_vertex_dual_suffices (tail head:E→V) (q:E→W→ₗ[k]O)
+    (ℓ:E→O→ₗ[k]k)
+    (h:∀v x,Total ℓ (ObsIncidence tail head q (Pi.single v x))=0) :
+    ∀g,Total ℓ (ObsIncidence tail head q g)=0 := by sorry
+
+theorem local_vertex_dual_iff (tail head:E→V) (q:E→W→ₗ[k]O)
+    (ℓ:E→O→ₗ[k]k) :
+    (∀g,Total ℓ (ObsIncidence tail head q g)=0) ↔
+    (∀v x,Total ℓ (ObsIncidence tail head q (Pi.single v x))=0) := by sorry
+
+theorem mixed_dual_obstruction (tail head:E→V) (q:E→W→ₗ[k]O)
+    (ℓ:E→O→ₗ[k]k) (a:E→O)
+    (h:∀v x,Total ℓ (ObsIncidence tail head q (Pi.single v x))=0)
+    (hbad:Total ℓ a≠0) :
+    a∉(ObsIncidence tail head q).range := by sorry
+
+end Linear
+
+end
+end CoherentGrades

@@ -1,0 +1,237 @@
+import Mathlib
+open CategoryTheory CategoryTheory.Limits
+namespace DependentCompletion
+universe u v w
+section Rounding
+variable {A : Type u} [Preorder A] {R : Type v} {B : R → Type w}
+variable [∀ r, Preorder (B r)]
+variable (F G : (r : R) → A → B r) (W : Set A)
+def Exact (a : A) : Prop := ∀ r, F r a ≤ G r a
+def Sol : Set A := {a | a ∈ W ∧ Exact F G a}
+def Rounds : Prop := ∀ a ∈ W, ∃ b ∈ Sol F G W, a ≤ b
+def Approx : Prop := ∀ a ∈ W, ∃ b ∈ W, a ≤ b ∧ ∀ r, F r a ≤ G r b
+def ChainBound : Prop := ∀ c : ℕ → A, Monotone c → (∀ n, c n ∈ W) →
+  ∃ z ∈ W, (∀ n, c n ≤ z) ∧
+    (∀ r (b : B r), (∀ n, F r (c n) ≤ b) → F r z ≤ b)
+
+theorem sol_subset : Sol F G W ⊆ W := by
+  sorry
+
+theorem exact_self_approx {a : A} (hW : a ∈ W) (h : Exact F G a) :
+    ∃ b ∈ W, a ≤ b ∧ ∀ r, F r a ≤ G r b := by
+  sorry
+
+theorem rounds_approx (h : Rounds F G W) (hF : ∀ r, Monotone (F r)) :
+    Approx F G W := by
+  sorry
+
+noncomputable def nxt (h : Approx F G W) (a : W) : W :=
+  ⟨Classical.choose (h a.val a.property), (Classical.choose_spec (h a.val a.property)).1⟩
+
+theorem nxt_above (h : Approx F G W) (a : W) :
+    a.val ≤ (nxt F G W h a).val := by
+  sorry
+
+theorem nxt_compare (h : Approx F G W) (a : W) (r : R) :
+    F r a.val ≤ G r (nxt F G W h a).val := by
+  sorry
+
+noncomputable def chain (h : Approx F G W) (a : W) : ℕ → W
+  | 0 => a
+  | n+1 => nxt F G W h (chain h a n)
+
+theorem chain_succ (h : Approx F G W) (a : W) (n : ℕ) :
+    (chain F G W h a n).val ≤ (chain F G W h a (n+1)).val := by
+  sorry
+
+theorem chain_mono (h : Approx F G W) (a : W) :
+    Monotone (fun n => (chain F G W h a n).val) := by
+  sorry
+
+theorem chain_step_compare (h : Approx F G W) (a : W) (n : ℕ) (r : R) :
+    F r (chain F G W h a n).val ≤ G r (chain F G W h a (n+1)).val := by
+  sorry
+
+theorem approximation_rounds (h : Approx F G W) (hc : ChainBound F W)
+    (hG : ∀ r, Monotone (G r)) : Rounds F G W := by
+  sorry
+
+theorem exact_chain_iff (hF : ∀ r, Monotone (F r)) (hG : ∀ r, Monotone (G r))
+    (hc : ChainBound F W) : Rounds F G W ↔ Approx F G W := by
+  sorry
+
+theorem chainbound_from_lubs
+    (hc : ∀ c : ℕ → A, Monotone c → (∀ n,c n ∈ W) →
+      ∃ z ∈ W, IsLUB (Set.range c) z)
+    (hF : ∀ r (c : ℕ → A) z, Monotone c → IsLUB (Set.range c) z →
+      IsLUB (Set.range (fun n => F r (c n))) (F r z)) :
+    ChainBound F W := by
+  sorry
+
+theorem exact_sol_nonempty (h : Rounds F G W) (hw : W.Nonempty) :
+    (Sol F G W).Nonempty := by
+  sorry
+
+theorem cofinal_rounds_directed (h : Rounds F G W)
+    (hd : DirectedOn (· ≤ ·) W) : DirectedOn (· ≤ ·) (Sol F G W) := by
+  sorry
+
+def lower (S : Set A) : Set A := {x | ∃ y ∈ S, x ≤ y}
+
+theorem cofinal_same_lower (h : Rounds F G W) :
+    lower (Sol F G W) = lower W := by
+  sorry
+
+theorem cofinal_old_exclusion {S : Set A} (hs : Sol F G W ⊆ S)
+    (h : Rounds F G W) (hw : W.Nonempty) : S.Nonempty := by
+  sorry
+
+theorem no_rounding_if_empty (hw : W.Nonempty)
+    (h : ∀ a ∈ W, ¬ Exact F G a) : ¬ Rounds F G W := by
+  sorry
+
+theorem singleton_fibre_round (p : A) (h : Rounds F G W)
+    (hw : W.Nonempty) (hs : ∀ a ∈ Sol F G W, a = p) :
+    p ∈ W ∧ ∀ a ∈ W, a ≤ p := by
+  sorry
+
+theorem finite_upper (S : Set A) (hw : S.Nonempty)
+    (hd : DirectedOn (· ≤ ·) S) (t : Finset A)
+    (ht : ∀ a ∈ t, a ∈ S) : ∃ z ∈ S, ∀ a ∈ t, a ≤ z := by
+  sorry
+
+theorem finite_directed_max (S : Set A) (hf : S.Finite) (hw : S.Nonempty)
+    (hd : DirectedOn (· ≤ ·) S) : ∃ z ∈ S, ∀ a ∈ S, a ≤ z := by
+  sorry
+
+theorem finite_fibre_principal (h : Rounds F G W) (hw : W.Nonempty)
+    (hd : DirectedOn (· ≤ ·) W) (hf : (Sol F G W).Finite) :
+    ∃ z ∈ Sol F G W, ∀ a ∈ W, a ≤ z := by
+  sorry
+
+theorem lower_eq_principal_of_max (S : Set A) (p : A) (hp : p ∈ S)
+    (h : ∀ x ∈ S,x≤p) : lower S = {a | a≤p} := by
+  sorry
+
+end Rounding
+section Examples
+def sumset (S T : Set ℕ) : Set ℕ := {n | ∃ a ∈ S, ∃ b ∈ T, n = a+b}
+
+theorem finite_add_idempotent_has_only_zero (S : Finset ℕ)
+    (h : ∀ a ∈ S,a+a ∈ S) : ∀ a ∈ S, a=0 := by
+  sorry
+
+theorem positive_nat_precludes_finite_idempotent (S : Finset ℕ)
+    (h : ∀ a ∈ S,a+a ∈ S) (a : ℕ) (ha : a ∈ S) (hp : 0<a) : False := by
+  sorry
+
+theorem infinite_language_idempotent : sumset Set.univ Set.univ = Set.univ := by
+  sorry
+
+theorem finite_language_not_top (S : Finset ℕ) : (S : Set ℕ) ≠ Set.univ := by
+  sorry
+
+def lowerImage (f : ℕ → ℕ) (S : Set ℕ) : Set ℕ := {n | ∃ a ∈ S,n≤f a}
+
+theorem succ_completed_top_fixed :
+    lowerImage Nat.succ Set.univ = Set.univ := by
+  sorry
+
+theorem succ_no_old_fixed (a : ℕ) : Nat.succ a ≠ a := by
+  sorry
+
+theorem nat_unbounded_principal (a : ℕ) :
+    {n : ℕ | n≤a} ≠ Set.univ := by
+  sorry
+
+theorem two_safe_grades_not_joint (A B : Type*) (p : A → Prop) (q : B → Prop)
+    (X X' : Set A) (Y Y' : Set B)
+    (hx : ∀ a ∈ X, ¬ p a) (hy : ∀ b ∈ Y, ¬ q b)
+    (hx' : ∃ a ∈ X', p a) (hy' : ∃ b ∈ Y', q b) :
+    (¬∃ a ∈ X',∃ b ∈ Y,p a ∧ q b) ∧
+    (¬∃ a ∈ X,∃ b ∈ Y',p a ∧ q b) ∧
+    (∃ a ∈ X',∃ b ∈ Y',p a ∧ q b) := by
+  sorry
+
+end Examples
+
+section EventualSplitting
+universe uI vI uC vC
+variable {I : Type uI} [Category.{vI} I] {C : Type uC} [Category.{vC} C]
+variable {D : I ⥤ C} (c α : Cocone D) (hc : IsColimit c)
+variable (i0 : I) (β : α.pt ⟶ D.obj i0)
+
+theorem split_forward (h : β ≫ α.ι.app i0 = 𝟙 α.pt) :
+    β ≫ c.ι.app i0 ≫ hc.desc α = 𝟙 α.pt := by
+  sorry
+
+theorem split_reverse
+    (h : ∀ i : I, ∃ (j : I) (f : i ⟶ j) (g : i0 ⟶ j),
+      D.map f = α.ι.app i ≫ β ≫ D.map g) :
+    hc.desc α ≫ β ≫ c.ι.app i0 = 𝟙 c.pt := by
+  sorry
+
+noncomputable def eventualSplitIso
+    (hf : β ≫ α.ι.app i0 = 𝟙 α.pt)
+    (hr : ∀ i : I, ∃ (j : I) (f : i ⟶ j) (g : i0 ⟶ j),
+      D.map f = α.ι.app i ≫ β ≫ D.map g) :
+    c.pt ≅ α.pt where
+  hom := hc.desc α
+  inv := β ≫ c.ι.app i0
+  hom_inv_id := split_reverse c α hc i0 β hr
+  inv_hom_id := by
+    rw [Category.assoc]
+    exact split_forward c α hc i0 β hf
+
+theorem eventual_split_necessity (e : c.pt ≅ α.pt)
+    (he : ∀ i, c.ι.app i ≫ e.hom = α.ι.app i)
+    (hb : β ≫ c.ι.app i0 = e.inv) :
+    β ≫ α.ι.app i0 = 𝟙 α.pt := by
+  sorry
+
+theorem eventual_split_equal_at_colimit (e : c.pt ≅ α.pt)
+    (he : ∀ i, c.ι.app i ≫ e.hom = α.ι.app i)
+    (hb : β ≫ c.ι.app i0 = e.inv) (i : I) :
+    α.ι.app i ≫ β ≫ c.ι.app i0 = c.ι.app i := by
+  sorry
+
+end EventualSplitting
+section ReturnLifts
+universe uE vE uD vD
+variable {E : Type uE} [Category.{vE} E] {D : Type uD} [Category.{vD} D]
+variable (p : E ⥤ D)
+def OpLift {e v : E} (u : e ⟶ v) : Prop :=
+  ∀ (w : E) (g : e ⟶ w) (h : p.obj v ⟶ p.obj w),
+    p.map g = p.map u ≫ h → ∃! k : v ⟶ w, u ≫ k = g ∧ p.map k = h
+
+theorem actual_return_factor {e v w : E} (u : e ⟶ v) (g : e ⟶ w)
+    (hl : OpLift p u) (h : p.obj v ⟶ p.obj w)
+    (hg : p.map g = p.map u ≫ h) :
+    ∃ k : v ⟶ w, u ≫ k = g ∧ p.map k = h := by
+  sorry
+
+theorem actual_return_has_base {e v w : E} {d : D}
+    (u : e ⟶ v) (g : e ⟶ w) (hl : OpLift p u)
+    (θ : p.obj v ≅ d) (γe : p.obj e ⟶ d) (γw : p.obj w ⟶ d)
+    (h : d ⟶ p.obj w)
+    (hu : p.map u ≫ θ.hom = γe)
+    (hh : h ≫ γw = 𝟙 d) (hg : p.map g = γe ≫ h) :
+    ∃ k : v ⟶ w, u ≫ k = g ∧ p.map k ≫ γw = θ.hom := by
+  sorry
+
+theorem actual_vertical_rebase_unique {e v w : E} (u : e ⟶ v)
+    (hl : OpLift p u) (i j : v ⟶ w)
+    (he : u ≫ i = u ≫ j) (hp : p.map i = p.map j) : i=j := by
+  sorry
+
+end ReturnLifts
+section Idempotents
+theorem unsplit_bool_idempotent : (false && false) = false := by
+  sorry
+
+theorem bool_idempotent_not_split :
+    ¬∃ a b : Bool, (a && b) = true ∧ (b && a) = false := by
+  sorry
+
+end Idempotents
+end DependentCompletion

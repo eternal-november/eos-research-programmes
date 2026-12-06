@@ -1,0 +1,271 @@
+import Mathlib
+
+namespace MixedJunction
+open Set Classical
+open scoped BigOperators
+noncomputable section
+
+section Diamond
+variable {k X:Type*} [Field k] [AddCommGroup X] [Module k X]
+
+def bottomD (A B C:Submodule k X) : Submodule k X :=
+  (A⊓B)⊔(B⊓C)⊔(C⊓A)
+def topT (A B C:Submodule k X) : Submodule k X :=
+  (A⊔B)⊓(B⊔C)⊓(C⊔A)
+def chunkA (A B C:Submodule k X) : Submodule k X :=
+  (A⊔bottomD A B C)⊓topT A B C
+def chunkB (A B C:Submodule k X) : Submodule k X :=
+  (B⊔bottomD A B C)⊓topT A B C
+def chunkC (A B C:Submodule k X) : Submodule k X :=
+  (C⊔bottomD A B C)⊓topT A B C
+
+theorem bottom_le_top (A B C:Submodule k X) : bottomD A B C≤topT A B C := by sorry
+
+theorem bottom_lt_top_of_failure (A B C:Submodule k X) (z:X)
+    (hz:z∈C⊓(A⊔B)) (hb:z∉(C⊓A)⊔(C⊓B)) :
+    bottomD A B C<topT A B C := by sorry
+
+theorem A_sup_bottom (A B C:Submodule k X) :
+    A⊔bottomD A B C=A⊔(B⊓C) := by sorry
+
+theorem B_sup_bottom (A B C:Submodule k X) :
+    B⊔bottomD A B C=B⊔(C⊓A) := by sorry
+
+theorem expanded_pair_inter (A B C:Submodule k X) :
+    (A⊔(B⊓C))⊓(B⊔(C⊓A))=bottomD A B C := by sorry
+
+theorem expanded_pair_inter_bottom (A B C:Submodule k X) :
+    (A⊔bottomD A B C)⊓(B⊔bottomD A B C)=bottomD A B C := by sorry
+
+theorem bottom_le_chunkA (A B C:Submodule k X) :
+    bottomD A B C≤chunkA A B C := by sorry
+
+theorem bottom_le_chunkB (A B C:Submodule k X) :
+    bottomD A B C≤chunkB A B C := by sorry
+
+theorem bottom_le_chunkC (A B C:Submodule k X) :
+    bottomD A B C≤chunkC A B C := by sorry
+
+theorem chunkAB_inf (A B C:Submodule k X) :
+    chunkA A B C⊓chunkB A B C=bottomD A B C := by sorry
+
+theorem chunkAB_sup (A B C:Submodule k X) :
+    chunkA A B C⊔chunkB A B C=topT A B C := by sorry
+
+theorem bottom_rotate (A B C:Submodule k X) :
+    bottomD B C A=bottomD A B C := by sorry
+
+theorem top_rotate (A B C:Submodule k X) :
+    topT B C A=topT A B C := by sorry
+
+theorem all_chunk_intersections (A B C:Submodule k X) :
+    chunkA A B C⊓chunkB A B C=bottomD A B C ∧
+    chunkB A B C⊓chunkC A B C=bottomD A B C ∧
+    chunkC A B C⊓chunkA A B C=bottomD A B C := by sorry
+
+theorem all_chunk_sums (A B C:Submodule k X) :
+    chunkA A B C⊔chunkB A B C=topT A B C ∧
+    chunkB A B C⊔chunkC A B C=topT A B C ∧
+    chunkC A B C⊔chunkA A B C=topT A B C := by sorry
+
+theorem diamond_local_one_zero (D A B C:Submodule k X)
+    (hDB:D≤B) (hDC:D≤C) (hBC:B⊓C=D)
+    (a b c:X) (ha:a∈D) (hb:b∈B) (hc:c∈C) (hs:a+b+c=0) :
+    b∈D∧c∈D := by sorry
+
+theorem diamond_relation_all_nonzero (D A B C:Submodule k X)
+    (hDA:D≤A) (hDB:D≤B) (hDC:D≤C)
+    (hAB:A⊓B=D) (hBC:B⊓C=D) (hCA:C⊓A=D)
+    (a b c:X) (ha:a∈A) (hb:b∈B) (hc:c∈C) (hs:a+b+c=0)
+    (hn:a∉D∨b∉D∨c∉D) :
+    a∉D∧b∉D∧c∉D := by sorry
+
+theorem diamond_relation_exists (D T A B C:Submodule k X)
+    (hDA:D≤A) (hDB:D≤B) (hAB:A⊔B=T) (hCT:C≤T)
+    (hCA:C⊓A=D) (hBC:B⊓C=D) (z:X) (hz:z∈C) (hn:z∉D) :
+    ∃a b, a∈A∧b∈B∧a+b+z=0∧a∉D∧b∉D := by sorry
+
+end Diamond
+
+section Boundary
+variable {k P Q W:Type*} [Field k]
+  [AddCommGroup P] [Module k P] [AddCommGroup Q] [Module k Q]
+  [AddCommGroup W] [Module k W]
+
+-- Actual result of linear factor/extend, not an existential boundary-lift premise.
+theorem exact_dual_factor (d:P→ₗ[k]Q) (l:P→ₗ[k]k) :
+    (∀x,d x=0→l x=0) ↔ ∃f:Q→ₗ[k]k,f.comp d=l := by sorry
+
+theorem boundary_functional_lift (d:P→ₗ[k]Q) (B:P→ₗ[k]W) (l:W→ₗ[k]k) :
+    (∀x,d x=0→l (B x)=0) ↔ ∃f:Q→ₗ[k]k,f.comp d=l.comp B := by sorry
+
+theorem dual_separation (D:P→ₗ[k]Q) (b:Q) :
+    b∈D.range ↔ ∀l:Q→ₗ[k]k,(∀x,l (D x)=0)→l b=0 := by sorry
+
+theorem separator_subspace (U:Submodule k Q) (b:Q) (hb:b∉U) :
+    ∃l:Q→ₗ[k]k,(∀x∈U,l x=0)∧l b≠0 := by sorry
+
+theorem label_extension_actual (Z:Submodule k Q) (f:Z→ₗ[k]k) :
+    ∃l:Q→ₗ[k]k,∀z:Z,l z.1=f z := by sorry
+
+theorem boundary_quotient_surjective (P0:Submodule k P) (Q0:Submodule k Q)
+    (f:P→ₗ[k]Q) (hf:Function.Surjective f) (h:P0≤Q0.comap f) :
+    ∃g:(P⧸P0)→ₗ[k](Q⧸Q0),Function.Surjective g∧
+      ∀x,g (P0.mkQ x)=Q0.mkQ (f x) := by sorry
+
+end Boundary
+
+section Component
+variable {V E C X:Type*} [Fintype V] [Fintype E] [DecidableEq V]
+  [AddCommGroup X]
+def div (tail head:E→V) (l:E→X) (v:V) : X :=
+  ∑e, ((if head e=v then l e else 0)-(if tail e=v then l e else 0))
+
+theorem subset_div_sum (tail head:E→V) (l:E→X) (A:Finset V) :
+    ∑v∈A,div tail head l v =
+      ∑e,((if head e∈A then l e else 0)-(if tail e∈A then l e else 0)) := by sorry
+
+theorem total_div_zero (tail head:E→V) (l:E→X) :
+    ∑v,div tail head l v=0 := by sorry
+
+theorem component_sum_zero (tail head:E→V) (l:E→X) (A:Finset V)
+    (h:∀e,head e∈A↔tail e∈A) :
+    ∑v∈A,div tail head l v=0 := by sorry
+
+theorem boundary_opposite (tail head:E→V) (l:E→X) (s t:V) (hst:s≠t)
+    (h:∀v,v≠s→v≠t→div tail head l v=0) :
+    div tail head l s= -div tail head l t := by sorry
+
+theorem separated_component_boundary_zero (tail head:E→V) (l:E→X)
+    (A:Finset V) (s t:V) (hs:s∈A) (ht:t∉A)
+    (hc:∀e,head e∈A↔tail e∈A)
+    (h:∀v,v≠s→v≠t→div tail head l v=0) :
+    div tail head l s=0 := by sorry
+
+variable [Fintype C] [DecidableEq C]
+def colorDiv (tail head:E→V) (c:E→C) (l:E→X) (v:V) (i:C) : X :=
+  div tail head (fun e=>if c e=i then l e else 0) v
+
+theorem color_div_sum (tail head:E→V) (c:E→C) (l:E→X) (v:V) :
+    (∑i,colorDiv tail head c l v i)=div tail head l v := by sorry
+
+theorem assemble_component_relation (tail head:E→V) (c:E→C)
+    (t:V→C→X) (h:∀v,(∑i,t v i)=0)
+    (l:E→X) (hl:∀v i,colorDiv tail head c l v i=t v i) :
+    ∀v,div tail head l v=0 := by sorry
+
+end Component
+
+section LocalTransport
+variable {k X I C:Type*} [Field k] [AddCommGroup X] [Module k X]
+  [Fintype I] [Fintype C] [DecidableEq I]
+
+-- The exact local argument: if no internal mixed relation is present,
+-- each original color with nonzero boundary must fit in the effective grade.
+-- A color not contained in the common intersection can then occur at
+-- at most one adjacent gadget, hence has zero boundary at that vertex.
+theorem local_no_mixing_forces_common
+    (A:I→Submodule k X) (S:C→Submodule k X) (D:Submodule k X)
+    (b:I→C→X) (hpair:∀i j,i≠j→A i⊓A j≤D)
+    (hb:∀i c,b i c∈S c)
+    (hcontain:∀i c,b i c≠0→S c≤A i)
+    (hbal:∀c,(∑i,b i c)=0) :
+    ∀i,(∑c,b i c)∈D := by sorry
+
+theorem some_mixed_needed (A:I→Submodule k X) (S:C→Submodule k X)
+    (D:Submodule k X) (b:I→C→X)
+    (hpair:∀i j,i≠j→A i⊓A j≤D) (hb:∀i c,b i c∈S c)
+    (hbad:∃i,(∑c,b i c)∉D) :
+    (∃c,(∑i,b i c)≠0)∨∃i c,b i c≠0∧¬S c≤A i := by sorry
+
+end LocalTransport
+
+section Support
+variable {k V X Y:Type*} [Field k] [AddCommGroup X] [Module k X]
+  [AddCommGroup Y] [Module k Y] [Fintype V] [DecidableEq V]
+
+def JSupport (t:V→X) : Finset V := Finset.univ.filter (fun v=>t v≠0)
+theorem mem_junction_support (t:V→X) (v:V) :
+    v∈JSupport t ↔ t v≠0 := by sorry
+
+theorem junction_support_zero : JSupport (0:V→X)=∅ := by sorry
+
+theorem support_cancel_scalar (u v:V→k) (i:V)
+    (hv:v i≠0) (hle:JSupport v⊆JSupport u) :
+    JSupport (u-(u i/v i)•v) ⊂ JSupport u := by sorry
+
+def SmallSet (K:Submodule k (V→X)) (s:Nat) : Set (V→X) :=
+  {t|t∈K∧(JSupport t).card≤s}
+def SmallSpan (K U:Submodule k (V→X)) (s:Nat) : Submodule k (V→X) :=
+  U⊔Submodule.span k (SmallSet K s)
+
+theorem small_span_le (K U:Submodule k (V→X)) (h:U≤K) (s:Nat) :
+    SmallSpan K U s≤K := by sorry
+
+theorem small_span_mono (K U:Submodule k (V→X)) {s t:Nat} (h:s≤t) :
+    SmallSpan K U s≤SmallSpan K U t := by sorry
+
+theorem kernel_contains_small_span_iff (K U:Submodule k (V→X))
+    (f:(V→X)→ₗ[k]Y) (s:Nat) :
+    SmallSpan K U s≤f.ker ↔ U≤f.ker∧
+      ∀t∈K,(JSupport t).card≤s→f t=0 := by sorry
+
+theorem all_small_tests_pass (K U:Submodule k (V→X)) (f:(V→X)→ₗ[k]Y)
+    (s:Nat) (h:SmallSpan K U s=K) (hU:U≤f.ker)
+    (hs:∀t∈K,(JSupport t).card≤s→f t=0) :
+    ∀t∈K,f t=0 := by sorry
+
+theorem projection_forces_large_width (K U:Submodule k (V→X))
+    (f:(V→X)→ₗ[k]Y) (s:Nat) (hU:U≤f.ker)
+    (hs:∀t∈K,(JSupport t).card≤s→f t=0)
+    (hbad:∃t∈K,f t≠0) :
+    SmallSpan K U s≠K := by sorry
+
+theorem actual_label_for_proper_span (K U:Submodule k (V→X))
+    (hU:U≤K) (s:Nat) (h:SmallSpan K U s≠K) :
+    ∃f:(V→X)→ₗ[k]k,
+       (∀u∈U,f u=0) ∧ (∀t∈K,(JSupport t).card≤s→f t=0) ∧
+       ∃t∈K,f t≠0 := by sorry
+
+theorem weighted_component_support {J:Type*} (p:V→J) (σ:V→k) (z:J→k)
+    (hσ:∀v,σ v≠0) :
+    JSupport (fun v=>σ v*z (p v))=
+                Finset.univ.filter (fun v=>z (p v)≠0) := by sorry
+
+theorem duplicate_section_decomp {P Q O:Type*}
+    [AddCommGroup P] [Module k P] [AddCommGroup Q] [Module k Q]
+    [AddCommGroup O] [Module k O]
+    (q:P→ₗ[k]Q) (s:Q→ₗ[k]P) (B:Q→ₗ[k]O)
+    (hs:∀x,q (s x)=x) (x:P) (hx:B (q x)=0) :
+    x-s (q x)∈q.ker ∧ s (q x)∈(B.comp q).ker ∧
+                          x=(x-s (q x))+s (q x) := by sorry
+
+end Support
+
+section Counts
+variable {V W:Type*} [DecidableEq V] [DecidableEq W]
+
+theorem cover_count (S:Finset V) (T:Finset W) (cover:V→Finset W)
+    (hc:∀x∈T,∃y∈S,x∈cover y)
+    (hs:∀y∈S,(cover y).card≤2) :
+    T.card≤2*S.card := by sorry
+
+inductive Reach {V:Type*} (R:V→V→Prop) (v:V) : V→Prop
+  | root:Reach R v v
+  | step {x y}:Reach R v x→R x y→Reach R v y
+
+theorem connected_propagation {V:Type*} (R:V→V→Prop) (P:V→Prop) (r:V)
+    (hroot:P r) (hstep:∀x y,R x y→P x→P y) (v:V)
+    (h:Reach R r v) : P v := by sorry
+
+theorem connected_sign_law {V k:Type*} [Field k]
+    (R:V→V→Prop) (x:V→k) (r:V)
+    (hx:∀u v,R u v→x v= -x u)
+    (σ:V→k) (hr:σ r=1) (hσ:∀u v,R u v→σ v= -σ u)
+    (v:V) (h:Reach R r v) :
+    x v=σ v*x r := by sorry
+
+end Counts
+
+end
+end MixedJunction
