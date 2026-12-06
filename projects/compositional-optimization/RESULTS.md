@@ -201,3 +201,23 @@ The selected research concerns static mathematical optimization, mathematical re
 **Written proofs:** [Shared Theory Interfaces](formation/Shared_Theory_Interfaces.tex); [Homogeneous Proof Glue](formation/Homogeneous_Proof_Glue.tex).
 
 **Evidence.** Independent written reciprocal referee; 37-declaration core. Invariant coefficient/basis certificates, not unqualified coordinate pivot histories. Representative checked declarations: [`any_supported_separator_forces_coverage`](formal/RelativeTheoryCombination.lean#L153), [`double_coset_exact`](formal/RelativeTheoryCombination.lean#L339), [`chosen_orbit_family_iff_fixed`](formal/RelativeTheoryCombination.lean#L429).
+
+## CO-TD-1 · Native recognition, original grades and comparative decomposition
+
+**Question.** When does a known mathematical source admit as-yet-unknown typed native decompositions, with actual feasibility, objective and proof comparison? When is a principal or multiinitial comparison possible?
+
+**Result and hypotheses.** Sixteen independently reviewed packages distinguish intrinsic factors, finite positive native recognition, typed quotient/character and semialgebraic comparisons, natural additive proof descent, principal profile/refinement and effective frontiers, and relative optimality-preserving abstraction. Each result uses an independently specified mathematical doctrine and grade. The synthesis chapter is a dependency and qualification map, not another omnibus proof.
+
+**Written proofs:** [Synthesis chapter II](typed-decomposition/Overview_II.tex) and [R1–R16 indexed mathematical manuscripts](typed-decomposition/README.md).
+
+**Evidence.** Sixteen supporting independently rechecked Lean cores, 714 named declaration occurrences; [scope ledger](formal/typed-decomposition/README.md).
+
+## CO-TD-2 · Structural relative fundamental theorem
+
+**Question.** Which structural laws jointly organize actual native recognition, exact original assembly and grade expression, and principality of typed decomposition?
+
+**Result and hypotheses.** For sound projective native assembly of independently recognized reports, actual separation and grade-expression cuts give positive clauses, and failed authentic native lifts give negative support obstructions. Cofinal maximal liftable facets classify forced declarations, principal and unique-minimal branch families. Compactness supplies finite-character lifting under continuous Hausdorff reports; finite protected observation grades can yield finite exact subprofiles. One-way native restrictions instead permit a greatest stable protected-key model; finitary ground models with protected named observations can yield a directed-meet supplier. Actual pointed Cartesian reset frames with preserved split images have a commuting joint-refinement criterion and finite-height forced conservative completion. Contextual grade closure and actual native morphism descent are different conditions. No unrestricted type recognition or universal pointwise/graded theorem absent these suppliers is claimed.
+
+**Written proof:** [R17 Relative Fundamental Typed Decomposition](typed-decomposition/R17_Relative_Fundamental_Typed_Decomposition.tex).
+
+**Evidence.** Independently accepted written proof and 79-declaration supporting Lean core ([source](formal/typed-decomposition/R17_Relative_Fundamental_Typed_Decomposition.lean)). Representative declarations: `exact_bipolar`, `branches_iff_local_forced`, `native_projection_iff`, `compact_lift_iff`, `joint_assemble`, `greatest_recognition`. Finite-height completion, class-specific supplier arguments and whole integration remain written mathematics, not a single mechanized theorem.

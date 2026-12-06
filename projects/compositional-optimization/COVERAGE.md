@@ -27,3 +27,9 @@ The [original compositional optimization contracts](https://github.com/eternal-n
 - The conductor theorem requires finite birational real function algebras, a common regular denominator, fixed base multiplier and base-weight language. Nonbirational projection and arbitrary uniformly weighted bases remain open.
 
 Independent historical formal acceptance is recorded in [formal/README.md](formal/README.md). No fresh proof-assistant run or whole-manuscript mechanization is claimed.
+
+## Typed-decomposition extension
+
+The separate [R1–R17 package](typed-decomposition/README.md) develops the static mathematical formation and exactness comparison lane: independently recognized native factors; exact carrier, objective and proof identity grades; principal and genuine multiinitial comparison; vocabulary stability and decidability boundaries; and a separate, weaker relative optimality grade. R17 organizes these through actual report quotients, projective assembly, bipolar grade/lift clauses, context closure and pointed-product refinement, while specifying nonprojective alternatives for generated profiles and stable native columns.
+
+These are additional qualified mathematical suppliers, not a declaration that any broader original contract family is discharged. Arbitrary native theory membership or combinations, absent actual comparison and proof transport laws, nonprojective activation outside the stated alternatives, arbitrary higher evidence, and effective recognition outside the qualified classes remain independent obligations. The [synthesis chapter](typed-decomposition/Overview_II.tex) and [formal ledger](formal/typed-decomposition/README.md) distinguish complete written mathematics from the checked supporting cores.
