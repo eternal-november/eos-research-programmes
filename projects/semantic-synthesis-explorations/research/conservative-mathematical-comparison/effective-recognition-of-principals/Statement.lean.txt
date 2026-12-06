@@ -1,0 +1,212 @@
+import Mathlib
+open CategoryTheory
+namespace EffectiveLaw
+universe u v w
+structure PS (C : Type u) [Category.{v} C] where
+  obj : C → Type w
+  act : {x y : C} → (x ⟶ y) → obj y → obj x
+  identity : ∀ (x : C) (p : obj x), act (𝟙 x) p = p
+  compose : ∀ {x y z : C} (f : x ⟶ y) (g : y ⟶ z) (p : obj z),
+    act (f ≫ g) p = act f (act g p)
+variable {C : Type u} [Category.{v} C]
+variable (P : PS C)
+def Lift {x y : C} (p : P.obj x) (q : P.obj y) (f : y ⟶ x) : Prop :=
+  P.act f p = q
+def Terminal {x : C} (p : P.obj x) : Prop :=
+  ∀ (y : C) (q : P.obj y), ∃! f : y ⟶ x, Lift P p q f
+def WeakTerminal {x : C} (p : P.obj x) : Prop :=
+  ∀ (y : C) (q : P.obj y), ∃ f : y ⟶ x, Lift P p q f
+def CollisionFree {x : C} (p : P.obj x) : Prop :=
+  ∀ (y : C) (f g : y ⟶ x), P.act f p = P.act g p → f = g
+def Universal {x : C} (p : P.obj x) : Prop :=
+  ∀ y : C, Function.Bijective (fun f : y ⟶ x => P.act f p)
+theorem terminal_iff_coverage_collision {x : C} (p : P.obj x) :
+    Terminal P p ↔ WeakTerminal P p ∧ CollisionFree P p := by sorry
+
+theorem terminal_iff_universal {x : C} (p : P.obj x) :
+    Terminal P p ↔ Universal P p := by sorry
+
+def IdemRecord {x : C} (p : P.obj x) (e : x ⟶ x) : Prop :=
+  P.act e p = p ∧
+  ∀ (y : C) (f g : y ⟶ x), P.act f p = P.act g p → f ≫ e = g ≫ e
+theorem idempotent_from_record {x : C} {p : P.obj x} {e : x ⟶ x}
+    (h : IdemRecord P p e) : e ≫ e = e := by sorry
+
+theorem fixed_lift_from_record {x y : C} {p : P.obj x} {q : P.obj y}
+    {e : x ⟶ x} (h : IdemRecord P p e) (f : y ⟶ x)
+    (hf : Lift P p q f) : Lift P p q (f ≫ e) ∧ (f ≫ e) ≫ e = f ≫ e := by sorry
+
+def SplitUniversal {x : C} (p : P.obj x) (e : x ⟶ x) : Prop :=
+  ∀ y : C, Function.Bijective
+    (fun f : {f : y ⟶ x // f ≫ e = f} => P.act f.val p)
+theorem split_universal_of_weak_terminal {x : C} {p : P.obj x} {e : x ⟶ x}
+    (hw : WeakTerminal P p) (he : IdemRecord P p e) :
+    SplitUniversal P p e := by sorry
+
+theorem weak_terminal_of_split_universal {x : C} {p : P.obj x} {e : x ⟶ x}
+    (h : SplitUniversal P p e) : WeakTerminal P p := by sorry
+
+theorem idem_record_of_split_universal {x : C} {p : P.obj x} {e : x ⟶ x}
+    (h : SplitUniversal P p e) (hi : e ≫ e = e) (hp : P.act e p = p) :
+    IdemRecord P p e := by sorry
+
+theorem terminal_yields_idem_record {x : C} {p : P.obj x}
+    (h : Terminal P p) : IdemRecord P p (𝟙 x) := by sorry
+
+section Chain
+variable (W : Nat → Prop)
+def Step (m n : Nat) : Prop := ∀ k : Nat, n ≤ k → k < m → W k
+theorem step_refl (m : Nat) : Step W m m := by sorry
+
+theorem step_forward {m n : Nat} (h : m ≤ n) : Step W m n := by sorry
+
+theorem step_trans {a b c : Nat} (h : Step W a b) (g : Step W b c) :
+    Step W a c := by sorry
+
+theorem step_total (m n : Nat) : Step W m n ∨ Step W n m := by sorry
+
+def TopAt (n : Nat) : Prop := ∀ m : Nat, Step W m n
+def CofinalTail (n : Nat) : Prop := ∀ k : Nat, n ≤ k → W k
+theorem top_at_iff_tail (n : Nat) : TopAt W n ↔ CofinalTail W n := by sorry
+
+theorem top_mono {m n : Nat} (h : TopAt W m) (hmn : m ≤ n) : TopAt W n := by sorry
+
+theorem principal_iff_cofinite :
+    (∃ n, TopAt W n) ↔ ∃ n, CofinalTail W n := by sorry
+
+theorem nonprincipal_iff_unbounded_gaps :
+    (¬ ∃ n, TopAt W n) ↔ ∀ n, ∃ k, n ≤ k ∧ ¬ W k := by sorry
+
+def BoundedCofinal (N : Nat) : Prop := ∀ m, ∃ n, n ≤ N ∧ Step W m n
+theorem bounded_cofinal_iff_top (N : Nat) : BoundedCofinal W N ↔ TopAt W N := by sorry
+
+def ListCofinal (L : List Nat) : Prop := ∀ m, ∃ n ∈ L, Step W m n
+theorem list_bound (L : List Nat) : ∃ N : Nat, ∀ n ∈ L, n ≤ N := by sorry
+
+theorem finite_cofinal_iff_top :
+    (∃ L : List Nat, ListCofinal W L) ↔ ∃ n, TopAt W n := by sorry
+
+theorem common_upper (m n : Nat) : ∃ p, Step W m p ∧ Step W n p := by sorry
+
+theorem cutoff_excludes_gap {n k : Nat} (h : TopAt W n) (hg : ¬ W k) : k < n := by sorry
+
+theorem top_if_all_gaps_bounded {n : Nat} (h : ∀ k, ¬ W k → k < n) : TopAt W n := by sorry
+
+end Chain
+
+section Block
+variable {I : Type u} (W : I → Nat → Prop)
+def BlockStep (a b : I × Nat) : Prop := a.1 = b.1 ∧ Step (W a.1) a.2 b.2
+def SameBlock (a b : I × Nat) : Prop := a.1 = b.1
+theorem block_arrow_same {a b : I × Nat} (h : BlockStep W a b) : SameBlock a b := by sorry
+theorem same_block_common_upper {a b : I × Nat} (h : SameBlock a b) :
+    ∃ c, BlockStep W a c ∧ BlockStep W b c := by sorry
+
+def BlockTop (a : I × Nat) : Prop :=
+  ∀ b : I × Nat, SameBlock a b → BlockStep W b a
+theorem block_top_iff (i : I) (n : Nat) :
+    BlockTop W (i,n) ↔ TopAt (W i) n := by sorry
+
+theorem familial_iff_all_cofinite :
+    (∀ i : I, ∃ n, BlockTop W (i,n)) ↔ ∀ i : I, ∃ n, CofinalTail (W i) n := by sorry
+
+theorem block_components_exact {a b : I × Nat} :
+    Relation.EqvGen (BlockStep W) a b ↔ SameBlock a b := by sorry
+
+end Block
+
+section Marker
+variable (m : Nat → Nat)
+def StableGap (k : Nat) : Prop := ∃ N, ∀ s, N ≤ s → m s = k
+theorem stable_gap_unique {k l : Nat} (hk : StableGap m k) (hl : StableGap m l) : k = l := by sorry
+
+theorem stable_gap_iff_eventual_constant :
+    (∃ k, StableGap m k) ↔ ∃ N, ∀ s, N ≤ s → m s = m N := by sorry
+
+theorem stable_gap_tail_exists : ∃ n, TopAt (fun k => ¬ StableGap m k) n := by sorry
+
+theorem stable_gap_bounded_by_any_top {n k : Nat}
+    (ht : TopAt (fun k => ¬ StableGap m k) n) (hk : StableGap m k) : k < n := by sorry
+
+theorem eventual_constancy_detected_below_any_top {n : Nat}
+    (ht : TopAt (fun k => ¬ StableGap m k) n) :
+    (∃ k, StableGap m k) ↔ ∃ k < n, StableGap m k := by sorry
+
+end Marker
+
+section FiniteSupport
+variable (W : Nat → Prop)
+def Admissible (S : Finset (Nat × Bool)) : Prop :=
+  ∀ k, (k,false) ∈ S → (k,true) ∈ S → W k
+theorem singleton_admissible (a : Nat × Bool) : Admissible W {a} := by sorry
+
+theorem admissible_downward {S T : Finset (Nat × Bool)} (h : S ⊆ T)
+    (hT : Admissible W T) : Admissible W S := by sorry
+
+theorem admissible_union_if_all (h : ∀ k,W k) (S T : Finset (Nat × Bool)) :
+    Admissible W (S ∪ T) := by sorry
+
+def DirectedAdmissible : Prop :=
+  ∀ S T : Finset (Nat × Bool), Admissible W S → Admissible W T →
+    ∃ U, Admissible W U ∧ S ⊆ U ∧ T ⊆ U
+theorem directed_admissible_iff_all : DirectedAdmissible W ↔ ∀ k,W k := by sorry
+
+theorem missing_bit_pair_obstruction {k : Nat} (hk : ¬ W k) :
+    ¬ ∃ U : Finset (Nat × Bool), Admissible W U ∧ (k,false) ∈ U ∧ (k,true) ∈ U := by sorry
+
+theorem finite_union_generated (F : List (Finset (Nat × Bool))) (h : ∀ k,W k) :
+    ∃ U : Finset (Nat × Bool), Admissible W U ∧ ∀ S ∈ F, S ⊆ U := by sorry
+
+end FiniteSupport
+
+section Selection
+variable {A : Type u} (R : A → A → Prop)
+def Connected (a b : A) : Prop := Relation.EqvGen R a b
+def WeakLocal (a : A) : Prop := ∀ b, Connected R b a → R b a
+def StableSelector (s : A → A) : Prop :=
+  (∀ a, Connected R a (s a)) ∧
+  (∀ a, WeakLocal R (s a)) ∧
+  (∀ a b, Connected R a b → s a = s b)
+theorem stable_selector_kernel {s : A → A} (hs : StableSelector R s) (a b : A) :
+    s a = s b ↔ Connected R a b := by sorry
+
+theorem stable_selector_idempotent {s : A → A} (hs : StableSelector R s) (a : A) :
+    s (s a) = s a := by sorry
+
+theorem stable_selector_covers {s : A → A} (hs : StableSelector R s) (a : A) :
+    R a (s a) := by sorry
+
+theorem finite_generators_cover_components {L : List A}
+    (h : ∀ a, ∃ b ∈ L, R a b) :
+    ∀ a, ∃ b ∈ L, Connected R a b := by sorry
+
+theorem component_constant_on_generators {L : List A} {f : A → Nat}
+    (hL : ∀ a, ∃ b ∈ L, R a b) (h : ∀ a b, R a b → f a = f b) :
+    ∀ a, f a ∈ L.map f := by sorry
+
+end Selection
+
+section Diamond
+def DLE (a b : Bool × Bool) : Prop := (a.1 = true → b.1 = true) ∧ (a.2 = true → b.2 = true)
+def DRecord (h : Prop) (a : Bool × Bool) : Prop :=
+  a ≠ (true,true) ∨ h
+theorem diamond_downward {h : Prop} {a b : Bool × Bool} (hab : DLE a b)
+    (hb : DRecord h b) : DRecord h a := by sorry
+
+theorem diamond_bottom_connected {h : Prop} (a : Bool × Bool) :
+    DRecord h (false,false) ∧ DLE (false,false) a := by sorry
+
+theorem diamond_principal_iff_present (h : Prop) :
+    (∃ a, DRecord h a ∧ ∀ b, DRecord h b → DLE b a) ↔ h := by sorry
+
+end Diamond
+
+section UnionMonoid
+theorem union_pair_equalizer (A B : Finset Nat) :
+    ∃ E : Finset Nat, A ∪ E = B ∪ E := by sorry
+
+theorem union_no_global_equalizer :
+    ¬ ∃ E : Finset Nat, ∀ A B : Finset Nat, A ∪ E = B ∪ E := by sorry
+
+end UnionMonoid
+end EffectiveLaw

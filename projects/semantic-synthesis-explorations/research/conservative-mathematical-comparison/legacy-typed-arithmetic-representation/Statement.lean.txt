@@ -1,0 +1,415 @@
+import Mathlib
+open Set Polynomial
+namespace TypedArithmeticTower
+section Order
+structure Branch where
+  f : ℝ → ℝ
+  inc : Bool
+def Good (D : Set ℝ) (b : Branch) : Prop :=
+  MapsTo b.f D D ∧ (b.inc = true → StrictMonoOn b.f D) ∧
+    (b.inc = false → StrictAntiOn b.f D)
+def evalChain : List Branch → ℝ → ℝ
+  | [], x => x
+  | b :: bs, x => b.f (evalChain bs x)
+def orient : List Branch → Bool
+  | [] => true
+  | b :: bs => if b.inc then orient bs else !orient bs
+
+theorem chain_append (p q : List Branch) (x : ℝ) :
+    evalChain (p ++ q) x = evalChain p (evalChain q x) := sorry
+
+theorem chain_maps (D : Set ℝ) (p : List Branch)
+    (hg : ∀ b ∈ p, Good D b) : MapsTo (evalChain p) D D := sorry
+
+theorem chain_oriented_order (D : Set ℝ) (p : List Branch)
+    (hg : ∀ b ∈ p, Good D b) (x y : ℝ) (hx : x ∈ D) (hy : y ∈ D) (hlt : x < y) :
+    if orient p then evalChain p x < evalChain p y
+    else evalChain p y < evalChain p x := sorry
+
+theorem first_different_order (D : Set ℝ) (p l r : List Branch) (a b : Branch) (t : ℝ)
+    (ht : t ∈ D) (hp : ∀ c ∈ p, Good D c)
+    (hl : ∀ c ∈ l, Good D c) (hr : ∀ c ∈ r, Good D c)
+    (ha : Good D a) (hb : Good D b)
+    (hsep : ∀ u ∈ D, ∀ v ∈ D, a.f u < b.f v) :
+    if orient p then evalChain (p ++ a::l) t < evalChain (p ++ b::r) t
+    else evalChain (p ++ b::r) t < evalChain (p ++ a::l) t := sorry
+
+theorem first_split {A : Type*} (u v : List A)
+    (hlen : u.length = v.length) (hne : u ≠ v) :
+    ∃ p a b l r, a ≠ b ∧ u = p ++ a::l ∧ v = p ++ b::r := sorry
+
+variable {A M : Type*}
+def PrefixCertificate (T : Set M) (word : M → List A)
+    (before : List A → A → A → Prop) (m : M) : Prop :=
+  ∀ p a l, word m = p ++ a::l → ∀ b, before p b a →
+    ∀ q ∈ T, ∀ r, word q ≠ p ++ b::r
+
+theorem lower_prefix_certificate_iff (T : Set M) (word : M → List A)
+    (before : List A → A → A → Prop) (value : List A → ℝ)
+    (m : M) (hm : m ∈ T)
+    (hlen : ∀ q ∈ T, (word q).length = (word m).length)
+    (horder : ∀ p a b, a ≠ b → before p a b ∨ before p b a)
+    (hval : ∀ m₁ ∈ T, ∀ m₂ ∈ T, ∀ p a b l r,
+      word m₁ = p++a::l → word m₂ = p++b::r → before p a b →
+      value (word m₁) < value (word m₂)) :
+    PrefixCertificate T word before m ↔ ∀ q ∈ T, value (word m) ≤ value (word q) := sorry
+
+end Order
+section Forward
+variable {A : Type*}
+def forwardChain (f : ℕ → ℝ → ℝ) (x : ℝ) : ℕ → ℝ
+  | 0 => x
+  | j+1 => f j (forwardChain f x j)
+def InvTuple (n : ℕ) (D : ℕ → Set ℝ) (g : ℕ → A → ℝ → ℝ)
+    (label : ℕ → A) (τ : ℝ) (u : ℕ → ℝ) : Prop :=
+  (∀ j ≤ n, u j ∈ D j) ∧ u n = τ ∧
+    ∀ j < n, u j = g j (label j) (u (j+1))
+def ScalarTuple (n : ℕ) (D : ℕ → Set ℝ) (B : ℕ → A → Set ℝ)
+    (f : ℕ → ℝ → ℝ) (label : ℕ → A) (τ x : ℝ) : Prop :=
+  (∀ j ≤ n, forwardChain f x j ∈ D j) ∧ forwardChain f x n = τ ∧
+    ∀ j < n, forwardChain f x j ∈ B j (label j)
+
+theorem forward_coordinates_unique (f : ℕ → ℝ → ℝ) (u : ℕ → ℝ) (n : ℕ)
+    (h : ∀ j < n, u (j+1) = f j (u j)) :
+    ∀ j ≤ n, u j = forwardChain f (u 0) j := sorry
+
+theorem inverse_tuple_to_scalar (n : ℕ) (D : ℕ → Set ℝ) (B : ℕ → A → Set ℝ)
+    (f : ℕ → ℝ → ℝ) (g : ℕ → A → ℝ → ℝ)
+    (label : ℕ → A) (τ : ℝ) (u : ℕ → ℝ)
+    (hg : ∀ j a v, v ∈ D (j+1) → g j a v ∈ B j a)
+    (hinv : ∀ j a v, v ∈ D (j+1) → f j (g j a v) = v)
+    (hu : InvTuple n D g label τ u) :
+    ScalarTuple n D B f label τ (u 0) ∧
+      ∀ j ≤ n, u j = forwardChain f (u 0) j := sorry
+
+theorem scalar_to_inverse_tuple (n : ℕ) (D : ℕ → Set ℝ) (B : ℕ → A → Set ℝ)
+    (f : ℕ → ℝ → ℝ) (g : ℕ → A → ℝ → ℝ)
+    (label : ℕ → A) (τ x : ℝ)
+    (hinv : ∀ j a v, v ∈ B j a → g j a (f j v) = v)
+    (hs : ScalarTuple n D B f label τ x) :
+    InvTuple n D g label τ (forwardChain f x) := sorry
+
+theorem exact_scalar_original_witness (n : ℕ) (D : ℕ → Set ℝ) (B : ℕ → A → Set ℝ)
+    (f : ℕ → ℝ → ℝ) (g : ℕ → A → ℝ → ℝ)
+    (label : ℕ → A) (τ x : ℝ)
+    (hg : ∀ j a v, v ∈ D (j+1) → g j a v ∈ B j a)
+    (hleft : ∀ j a v, v ∈ D (j+1) → f j (g j a v) = v)
+    (hright : ∀ j a v, v ∈ B j a → g j a (f j v) = v) :
+    ScalarTuple n D B f label τ x ↔
+      ∃ u, InvTuple n D g label τ u ∧ u 0 = x := sorry
+
+theorem inverse_tuple_unique_on_formed_coordinates (n : ℕ) (D : ℕ → Set ℝ)
+    (B : ℕ → A → Set ℝ) (f : ℕ → ℝ → ℝ) (g : ℕ → A → ℝ → ℝ)
+    (label : ℕ → A) (τ : ℝ) (u v : ℕ → ℝ)
+    (hg : ∀ j a q, q ∈ D (j+1) → g j a q ∈ B j a)
+    (hleft : ∀ j a q, q ∈ D (j+1) → f j (g j a q) = q)
+    (hu : InvTuple n D g label τ u) (hv : InvTuple n D g label τ v)
+    (h0 : u 0 = v 0) : ∀ j ≤ n, u j = v j := sorry
+
+end Forward
+section Quadratic
+def dom : Set ℝ := Ioo (-2) 2
+def quad (x : ℝ) := x^2-2
+noncomputable def rootBranch (b : Bool) (x : ℝ) :=
+  if b then Real.sqrt (x+2) else -Real.sqrt (x+2)
+noncomputable def signedBranch (b : Bool) : Branch := ⟨rootBranch b,b⟩
+
+theorem sqrt_domain (x : ℝ) (hx : x ∈ dom) :
+    0 < Real.sqrt (x+2) ∧ Real.sqrt (x+2) < 2 := sorry
+
+theorem root_branch_maps (b : Bool) : MapsTo (rootBranch b) dom dom := sorry
+
+theorem root_branch_good (b : Bool) : Good dom (signedBranch b) := sorry
+
+theorem two_branch_separation (x y : ℝ) (hx : x ∈ dom) (hy : y ∈ dom) :
+    rootBranch false x < rootBranch true y := sorry
+
+theorem quad_root_left (b : Bool) (x : ℝ) (hx : x ∈ dom) :
+    quad (rootBranch b x) = x := sorry
+
+theorem quad_root_right (b : Bool) (x : ℝ)
+    (hx : if b then 0 < x else x < 0) :
+    rootBranch b (quad x) = x := sorry
+
+end Quadratic
+section IntegerPolynomials
+noncomputable def towerPoly : ℕ → ℤ[X]
+  | 0 => X
+  | n+1 => (towerPoly n)^2 - C 2
+
+theorem tower_degree (n : ℕ) : (towerPoly n).natDegree = 2^n := sorry
+
+theorem tower_monic (n : ℕ) : (towerPoly n).Monic := sorry
+
+theorem tower_reduce_mod_two (n : ℕ) :
+    map (Int.castRingHom (ZMod 2)) (towerPoly n) = X^(2^n) := sorry
+
+theorem tower_nonlead_even (n k : ℕ) (hk : k < (towerPoly n).natDegree) :
+    (2 : ℤ) ∣ (towerPoly n).coeff k := sorry
+
+theorem tower_constant_one : (towerPoly 1).coeff 0 = -2 := sorry
+
+theorem tower_eval_zero_after_two (n : ℕ) : (towerPoly (n+2)).eval 0 = 2 := sorry
+
+theorem tower_constant_not_four (n : ℕ) (hn : 0<n) :
+    ¬ (4 : ℤ) ∣ (towerPoly n).coeff 0 := sorry
+
+theorem tower_eisenstein (n : ℕ) (hn : 0<n) :
+    (towerPoly n).IsEisensteinAt (Ideal.span ({2} : Set ℤ)) := sorry
+
+theorem tower_irreducible_int (n : ℕ) (hn : 0<n) : Irreducible (towerPoly n) := sorry
+
+noncomputable def towerQ (n : ℕ) : ℚ[X] := map (algebraMap ℤ ℚ) (towerPoly n)
+
+theorem tower_irreducible_rat (n : ℕ) (hn : 0<n) : Irreducible (towerQ n) := sorry
+
+theorem towerQ_monic (n : ℕ) : (towerQ n).Monic := sorry
+
+theorem towerQ_degree (n : ℕ) : (towerQ n).natDegree = 2^n := sorry
+
+end IntegerPolynomials
+section RealRoots
+noncomputable def towerR (n : ℕ) : ℝ[X] := map (algebraMap ℚ ℝ) (towerQ n)
+
+theorem towerQ_step (n : ℕ) : towerQ (n+1)= (towerQ n)^2 - C 2 := sorry
+
+theorem towerR_step (n : ℕ) : towerR (n+1)= (towerR n)^2 - C 2 := sorry
+
+theorem towerR_zero : towerR 0 = X := sorry
+
+theorem towerR_eval_step (n : ℕ) (x : ℝ) :
+    (towerR (n+1)).eval x = quad ((towerR n).eval x) := sorry
+
+theorem towerR_eval_precomp (n : ℕ) (x : ℝ) :
+    (towerR (n+1)).eval x = (towerR n).eval (quad x) := sorry
+
+theorem towerQ_aeval_real (n : ℕ) (x : ℝ) :
+    aeval x (towerQ n) = (towerR n).eval x := sorry
+
+noncomputable def rootSet : ℕ → Finset ℝ
+  | 0 => {0}
+  | n+1 => (rootSet n).image (rootBranch false) ∪
+           (rootSet n).image (rootBranch true)
+
+theorem roots_in_dom (n : ℕ) : ∀ x ∈ rootSet n, x ∈ dom := sorry
+
+theorem roots_disjoint (n : ℕ) :
+    Disjoint ((rootSet n).image (rootBranch false))
+             ((rootSet n).image (rootBranch true)) := sorry
+
+theorem root_image_card (n : ℕ) (b : Bool) :
+    ((rootSet n).image (rootBranch b)).card = (rootSet n).card := sorry
+
+theorem root_set_card (n : ℕ) : (rootSet n).card = 2^n := sorry
+
+theorem root_set_eval_zero (n : ℕ) : ∀ x ∈ rootSet n, (towerR n).eval x = 0 := sorry
+
+theorem selected_tower_minpoly (n : ℕ) (hn : 0<n) (x : ℝ)
+    (hx : aeval x (towerQ n) = 0) :
+    minpoly ℚ x = towerQ n := sorry
+
+end RealRoots
+section Sparse
+theorem sign_variations_lt_terms (p : ℝ[X]) (hp : p ≠ 0) :
+    p.signVariations < p.support.card := sorry
+
+theorem positive_distinct_roots_terms (p : ℝ[X]) (hp : p ≠ 0) (s : Finset ℝ)
+    (h : ∀ x ∈ s, 0 < x ∧ p.IsRoot x) :
+    s.card+1 ≤ p.support.card := sorry
+
+theorem rational_root_conjugate_propagation (n : ℕ) (hn : 0<n)
+    (x : ℝ) (hx : aeval x (towerQ n) = 0)
+    (p : ℚ[X]) (hp : aeval (x+3) p=0) :
+    ∀ y ∈ rootSet n, aeval (y+3) p = 0 := sorry
+
+theorem exact_shifted_tower_sparse_bound (n : ℕ) (hn : 0<n)
+    (x : ℝ) (hx : aeval x (towerQ n)=0)
+    (p : ℚ[X]) (hp : p ≠ 0) (hr : aeval (x+3) p=0) :
+    2^n+1 ≤ p.support.card := sorry
+
+end Sparse
+section FormulaBoundary
+open Filter
+open scoped Topology
+
+theorem local_polynomial_sign (p : ℚ[X]) (x : ℝ) (h : aeval x p ≠ 0) :
+    ∀ᶠ y in 𝓝 x, SignType.sign (aeval y p) = SignType.sign (aeval x p) := sorry
+
+variable {I : Type*} [Finite I]
+noncomputable def signProfile (p : I → ℚ[X]) (x : ℝ) : I → SignType :=
+  fun i => SignType.sign (aeval x (p i))
+def SignDefinable (p : I → ℚ[X]) (Q : (I → SignType) → Prop) : Set ℝ :=
+  {x | Q (signProfile p x)}
+
+theorem finite_sign_profile_locally_constant (p : I → ℚ[X]) (x : ℝ)
+    (h : ∀ i, p i ≠ 0 → aeval x (p i) ≠ 0) :
+    ∀ᶠ y in 𝓝 x, signProfile p y = signProfile p x := sorry
+
+theorem finite_sign_infimum_atom (p : I → ℚ[X]) (Q : (I → SignType) → Prop)
+    (α : ℝ) (hclosure : α ∈ closure (SignDefinable p Q))
+    (hlower : ∀ x ∈ SignDefinable p Q, α ≤ x) :
+    ∃ i, p i ≠ 0 ∧ aeval α (p i) = 0 := sorry
+
+theorem exact_tower_infimum_formula_sparse_obstruction
+    (n : ℕ) (hn : 0<n) (x : ℝ) (hx : aeval x (towerQ n)=0)
+    (p : I → ℚ[X]) (Q : (I → SignType) → Prop)
+    (hclosure : x+3 ∈ closure (SignDefinable p Q))
+    (hlower : ∀ u ∈ SignDefinable p Q, x+3 ≤ u) :
+    ∃ i, p i ≠ 0 ∧ 2^n+1 ≤ (p i).support.card := sorry
+
+end FormulaBoundary
+section OriginalWord
+noncomputable def wordValue (w : List Bool) : ℝ :=
+  evalChain (w.map signedBranch) 0
+def WordEarlier (p : List Bool) (a b : Bool) : Prop :=
+  if orient (p.map signedBranch) then a=false ∧ b=true
+  else a=true ∧ b=false
+
+theorem signed_chain_good (w : List Bool) : ∀ b ∈ w.map signedBranch, Good dom b := sorry
+
+theorem word_earlier_total (p : List Bool) (a b : Bool) (hne : a ≠ b) :
+    WordEarlier p a b ∨ WordEarlier p b a := sorry
+
+theorem word_earlier_value (p : List Bool) (a b : Bool) (l r : List Bool)
+    (h : WordEarlier p a b) :
+    wordValue (p++a::l) < wordValue (p++b::r) := sorry
+
+theorem word_value_is_actual_root (w : List Bool) : wordValue w ∈ rootSet w.length := sorry
+
+theorem word_value_polynomial_root (w : List Bool) :
+    aeval (wordValue w) (towerQ w.length)=0 := sorry
+
+variable {M : Type*}
+theorem exact_word_optimality_proof (T : Set M) (word : M → List Bool) (m : M)
+    (hm : m∈T)
+    (hlen : ∀ q∈T, (word q).length=(word m).length) :
+    PrefixCertificate T word WordEarlier m ↔
+      ∀ q∈T, wordValue (word m) ≤ wordValue (word q) := sorry
+
+variable {I : Type*} [Finite I]
+theorem same_original_optimum_arithmetic_interface_bound
+    (T : Set M) (word : M → List Bool) (m : M) (hm : m∈T)
+    (n : ℕ) (hn : 0<n) (hnm : (word m).length=n)
+    (hlen : ∀ q∈T, (word q).length=n)
+    (hproof : PrefixCertificate T word WordEarlier m)
+    (p : I → ℚ[X]) (Q : (I → SignType) → Prop)
+    (hclosure : wordValue (word m)+3 ∈ closure (SignDefinable p Q))
+    (hlower : ∀ u∈SignDefinable p Q, wordValue (word m)+3 ≤ u) :
+    (∀ q∈T, wordValue (word m)+3 ≤ wordValue (word q)+3) ∧
+      ∃ i, p i ≠ 0 ∧ 2^n+1 ≤ (p i).support.card := sorry
+
+end OriginalWord
+section CompatibleSyndromes
+variable {K : Type*} [Field K]
+variable {V : Type*} [AddCommGroup V] [Module K V]
+def LiveSyndrome (P S : Submodule K V) (b : V) : Set V :=
+  {h | h ∈ P ∧ b-h ∈ S}
+
+def syndromeTranslation (P S : Submodule K V) (b h₀ : V)
+    (h₀live : h₀ ∈ LiveSyndrome P S b) :
+    ↥(LiveSyndrome P S b) ≃ ↥(P⊓S) where
+  toFun z := ⟨(z:V)-h₀,by
+    apply Submodule.mem_inf.mpr
+    refine ⟨P.sub_mem z.2.1 h₀live.1,?_⟩
+    have h := S.sub_mem h₀live.2 z.2.2
+    convert h using 1; abel⟩
+  invFun z := ⟨h₀+(z:V),by
+    change h₀+(z:V) ∈ P ∧ b-(h₀+(z:V)) ∈ S
+    obtain ⟨hp,hs⟩ := Submodule.mem_inf.mp z.2
+    refine ⟨P.add_mem h₀live.1 hp,?_⟩
+    have h := S.sub_mem h₀live.2 hs
+    convert h using 1; abel⟩
+  left_inv z := by
+    apply Subtype.ext
+    change h₀+((z:V)-h₀)=z
+    abel
+  right_inv z := by
+    apply Subtype.ext
+    change h₀+(z:V)-h₀=z
+    abel
+
+theorem live_syndrome_card [Fintype K] [Fintype V]
+    (P S : Submodule K V) (b h₀ : V) (h : h₀ ∈ LiveSyndrome P S b) :
+    Nat.card ↥(LiveSyndrome P S b) =
+      Fintype.card K ^ Module.finrank K ↥(P⊓S) := sorry
+
+variable {L R C : Type*}
+def SuffixFiber (pre : L → V) (suf : R → V) (b : V) (u : L) : Set R :=
+  {v | pre u+suf v=b}
+
+theorem live_suffix_fibre_iff (pre : L → V) (suf : R → V) (b : V) (u v : L)
+    (h : (SuffixFiber pre suf b u).Nonempty) :
+    SuffixFiber pre suf b u = SuffixFiber pre suf b v ↔ pre u=pre v := sorry
+
+theorem genuine_live_prefix_image (P S : Submodule K V) (b : V)
+    (pre : L → V) (suf : R → V) (hp : Set.range pre = (P:Set V))
+    (hs : Set.range suf = (S:Set V)) (h : V) :
+    h ∈ LiveSyndrome P S b ↔ ∃ u : L, pre u=h ∧ (SuffixFiber pre suf b u).Nonempty := sorry
+
+theorem exact_live_syndrome_label_lower [Fintype C] [Fintype K] [Fintype V]
+    (P S : Submodule K V) (b h₀ : V) (h₀live : h₀ ∈ LiveSyndrome P S b)
+    (pre : L → V) (suf : R → V)
+    (hp : Set.range pre = (P:Set V)) (hs : Set.range suf = (S:Set V))
+    (code : L → C)
+    (hcode : ∀ u v, code u=code v →
+      SuffixFiber pre suf b u = SuffixFiber pre suf b v) :
+    Fintype.card K ^ Module.finrank K ↥(P⊓S) ≤ Fintype.card C := sorry
+
+end CompatibleSyndromes
+section ActualGraph
+open scoped BigOperators
+variable {K : Type*} [Field K]
+variable {V : Type*} [AddCommGroup V] [Module K V]
+def prefixSpan (h : ℕ → V) (j : ℕ) : Submodule K V :=
+  Submodule.span K (h '' {k | k<j})
+def suffixSpan (h : ℕ → V) (j n : ℕ) : Submodule K V :=
+  Submodule.span K (h '' {k | j≤k ∧ k<n})
+def partialSum (h : ℕ → V) (a : ℕ → K) (j : ℕ) : V :=
+  ∑ k ∈ Finset.range j, a k • h k
+
+theorem actual_prefix_sum_in_span (h : ℕ → V) (a : ℕ → K) (j : ℕ) :
+    partialSum h a j ∈ prefixSpan (K:=K) h j := sorry
+
+theorem actual_word_cut_syndrome (h : ℕ → V) (a : ℕ → K) (n j : ℕ) (b : V)
+    (hj : j≤n) (hb : partialSum h a n=b) :
+    partialSum h a j ∈ LiveSyndrome (prefixSpan (K:=K) h j) (suffixSpan h j n) b := sorry
+
+variable {G E : Type*}
+def GraphRecord (start : Set G) (arc : ℕ → E → G → K → G → Prop)
+    (pin : ℕ → K → Prop) (n : ℕ) (v : ℕ → G) (a : ℕ → K) (e : ℕ → E) : Prop :=
+  v 0 ∈ start ∧ ∀ j<n, arc j (e j) (v j) (a j) (v (j+1)) ∧ pin j (a j)
+def CutReach (start : Set G) (arc : ℕ → E → G → K → G → Prop)
+    (pin : ℕ → K → Prop) (h : ℕ → V) (allowed : ℕ → Set V) :
+    ℕ → G → V → Prop
+  | 0, v, s => v ∈ start ∧ s=0 ∧ s ∈ allowed 0
+  | j+1, v, s => s∈allowed (j+1) ∧
+      ∃ u t a e, CutReach start arc pin h allowed j u t ∧
+        arc j e u a v ∧ pin j a ∧ s=t+a•h j
+
+theorem genuine_word_reaches_every_actual_cut
+    (start : Set G) (arc : ℕ → E → G → K → G → Prop)
+    (pin : ℕ → K → Prop) (h : ℕ → V) (n : ℕ) (b : V)
+    (v : ℕ → G) (a : ℕ → K) (e : ℕ → E)
+    (hw : GraphRecord start arc pin n v a e) (hb : partialSum h a n=b) :
+    ∀ j≤n, CutReach start arc pin h
+      (fun j => LiveSyndrome (prefixSpan (K:=K) h j) (suffixSpan h j n) b)
+      j (v j) (partialSum h a j) := sorry
+
+theorem cut_reach_reconstructs_actual_graph_record [Nonempty E]
+    (start : Set G) (arc : ℕ → E → G → K → G → Prop)
+    (pin : ℕ → K → Prop) (h : ℕ → V) (allowed : ℕ → Set V)
+    (j : ℕ) (v : G) (s : V) (hr : CutReach start arc pin h allowed j v s) :
+    ∃ vs : ℕ → G, ∃ as : ℕ → K, ∃ es : ℕ → E,
+      GraphRecord start arc pin j vs as es ∧ vs j=v ∧ partialSum h as j=s := sorry
+
+theorem exact_graph_arithmetic_cut_proof [Nonempty E]
+    (start final : Set G) (arc : ℕ → E → G → K → G → Prop)
+    (pin : ℕ → K → Prop) (h : ℕ → V) (n : ℕ) (b : V) :
+    (∃ v∈final, CutReach start arc pin h
+        (fun j => LiveSyndrome (prefixSpan (K:=K) h j) (suffixSpan h j n) b) n v b)
+    ↔ (∃ vs : ℕ → G, ∃ as : ℕ → K, ∃ es : ℕ → E,
+         GraphRecord start arc pin n vs as es ∧ vs n∈final ∧ partialSum h as n=b) := sorry
+
+end ActualGraph
+
+end TypedArithmeticTower

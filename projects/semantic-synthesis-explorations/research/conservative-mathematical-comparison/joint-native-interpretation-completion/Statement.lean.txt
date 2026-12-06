@@ -1,0 +1,200 @@
+import Mathlib
+noncomputable section
+namespace JointGuarded
+section Tags
+variable {D E : Type*} (T : D → Type*) [Unique (Sigma T)]
+def pick : D := (default : Sigma T).1
+
+
+theorem picked_nonempty : Nonempty (T (pick T)) := by
+  sorry
+
+theorem all_tags_equal (d : D) (t : T d) : d = pick T := by
+  sorry
+
+theorem other_tag_empty (d : D) (h : d ≠ pick T) : IsEmpty (T d) := by
+  sorry
+
+theorem chosen_tag_subsingleton (d : D) : Subsingleton (T d) := by
+  sorry
+
+theorem tag_map_forces_pick (S : D → Type*) [Unique (Sigma S)] (f : ∀ d, T d → S d) : pick T = pick S := by
+  sorry
+
+omit [Unique (Sigma T)] in
+theorem empty_domain_impossible [IsEmpty D] (t : Sigma T) : False := by
+  sorry
+
+end Tags
+
+section Guards
+variable {V : Type*} {D : V → Type*}
+def Guard (S : Set V) := ∀ v : S, D v.1
+def Satisfies (x : ∀ v, D v) {S : Set V} (g : Guard (D := D) S) : Prop := ∀ v : S, x v.1 = g v
+
+
+theorem guard_empty (x : ∀ v, D v) (g : Guard (D := D) (∅ : Set V)) : Satisfies x g := by
+  sorry
+
+theorem guard_restrict {S : Set V} (x y : ∀ v, D v) (g : Guard (D := D) S) (h : Satisfies x g) (he : ∀ v ∈ S, x v = y v) : Satisfies y g := by
+  sorry
+
+theorem guard_failure_mismatch {S : Set V} (x : ∀ v, D v) (g : Guard (D := D) S) (h : ¬ Satisfies x g) : ∃ v : S, x v.1 ≠ g v := by
+  sorry
+
+theorem guard_two_profiles {S : Set V} (x y : ∀ v, D v) (g : Guard (D := D) S) (hx : Satisfies x g) (hy : Satisfies y g) (v : S) : x v.1 = y v.1 := by
+  sorry
+
+end Guards
+
+section GuardedLaw
+variable {A B P : Type*}
+def timesGuard (f : A → B) (P : Type*) : A × P → B × P := fun w => (f w.1,w.2)
+
+
+theorem guard_inj_active (f : A → B) (p : P) : Function.Injective (timesGuard f P) ↔ Function.Injective f := by
+  sorry
+
+theorem guard_surj_active (f : A → B) (p : P) : Function.Surjective (timesGuard f P) ↔ Function.Surjective f := by
+  sorry
+
+theorem guard_bij_active (f : A → B) (p : P) : Function.Bijective (timesGuard f P) ↔ Function.Bijective f := by
+  sorry
+
+theorem guard_bij_inactive (f : A → B) [IsEmpty P] : Function.Bijective (timesGuard f P) := by
+  sorry
+
+theorem guard_surj_inactive (f : A → B) [IsEmpty P] : Function.Surjective (timesGuard f P) := by
+  sorry
+
+theorem guard_empty_positive (p : P) (x : A) : Nonempty (A × P) := by
+  sorry
+
+theorem guard_empty_negative [IsEmpty P] : IsEmpty (A × P) := by
+  sorry
+
+end GuardedLaw
+section Graph
+variable {A B G A' B' G' : Type*}
+def evalGraph (s : G → A) (hs : Function.Bijective s) (t : G → B) : A → B := fun a => t ((Equiv.ofBijective s hs).symm a)
+
+
+theorem eval_at_graph (s : G → A) (hs : Function.Bijective s) (t : G → B) (g : G) : evalGraph s hs t (s g) = t g := by
+  sorry
+
+theorem graph_factor_unique (s : G → A) (hs : Function.Bijective s) (t : G → B) (f : A → B) (h : ∀ g, f (s g) = t g) : f = evalGraph s hs t := by
+  sorry
+
+theorem canonical_graph_eval (f : A → B) (a : A) : evalGraph id Function.bijective_id f a = f a := by
+  sorry
+
+theorem graph_iso_of_both_bij (s : G → A) (hs : Function.Bijective s) (t : G → B) (ht : Function.Bijective t) : Function.Bijective (evalGraph s hs t) := by
+  sorry
+
+theorem graph_naturality (s : G → A) (hs : Function.Bijective s) (t : G → B) (s' : G' → A') (hs' : Function.Bijective s') (t' : G' → B') (a : A → A') (b : B → B') (m : G → G') (h₁ : ∀ g, s' (m g) = a (s g)) (h₂ : ∀ g, t' (m g) = b (t g)) : ∀ x, evalGraph s' hs' t' (a x) = b (evalGraph s hs t x) := by
+  sorry
+
+theorem graph_map_forced (s : G → A) (s' : G' → A') (hs' : Function.Injective s') (a : A → A') (m n : G → G') (h₁ : ∀ g, s' (m g) = a (s g)) (h₂ : ∀ g, s' (n g) = a (s g)) : m = n := by
+  sorry
+
+theorem graph_map_exists (s : G → A) (s' : G' → A') (hs' : Function.Bijective s') (a : A → A') : ∃! m : G → G', ∀ g, s' (m g) = a (s g) := by
+  sorry
+
+theorem inactive_maps_unique [IsEmpty G] (f g : G → A) : f = g := by
+  sorry
+
+theorem inactive_graph_any_target [IsEmpty G] : Nonempty (G → A) := by
+  sorry
+
+theorem no_active_to_empty [Nonempty A] [IsEmpty B] (s : G → A) (hs : Function.Surjective s) (t : G → B) : False := by
+  sorry
+
+end Graph
+
+section ProtectedReturns
+variable {R B E : Type*}
+def oldReturn (p : E → B) (b : B) (f : R → E) (h : ∀ r, p (f r) = b) : R → {e : E // p e = b} := fun r => ⟨f r,h r⟩
+
+
+theorem old_injective_iff (p : E → B) (b : B) (f : R → E) (h : ∀ r, p (f r) = b) : Function.Injective (oldReturn p b f h) ↔ Function.Injective f := by
+  sorry
+
+theorem old_exhaustive_iff (p : E → B) (b : B) (f : R → E) (h : ∀ r, p (f r) = b) : Function.Surjective (oldReturn p b f h) ↔ ∀ e, p e = b → ∃ r, f r = e := by
+  sorry
+
+theorem protected_new_return_excluded (p : E → B) (b : B) (f : R → E) (h : ∀ r, p (f r) = b) (H : Function.Surjective (oldReturn p b f h)) (z : E) (hz : p z = b) (hne : ∀ r, z ≠ f r) : False := by
+  sorry
+
+theorem protected_distinct_returns (p : E → B) (b : B) (f : R → E) (h : ∀ r, p (f r) = b) (H : Function.Injective (oldReturn p b f h)) (r s : R) (hne : r ≠ s) : f r ≠ f s := by
+  sorry
+
+theorem old_fibre_irrelevant_outside (p : E → B) (b : B) (e : E) (h : p e ≠ b) : ¬ ∃ z : {w : E // p w = b}, z.1 = e := by
+  sorry
+
+end ProtectedReturns
+
+section Gauge
+variable {G R B : Type*} [Group G] [MulAction G R]
+def OrbitIdent (a b : R) : Prop := ∃ g : G, g • a = b
+def Fixed (r : R) : Prop := ∀ g : G, g • r = r
+
+
+theorem orbit_refl (a : R) : OrbitIdent (G := G) a a := by
+  sorry
+
+theorem orbit_symm {a b : R} (h : OrbitIdent (G := G) a b) : OrbitIdent (G := G) b a := by
+  sorry
+
+theorem orbit_trans {a b c : R} (h : OrbitIdent (G := G) a b) (h' : OrbitIdent (G := G) b c) : OrbitIdent (G := G) a c := by
+  sorry
+
+theorem orbit_injective_iff_fixed : (∀ a b : R, OrbitIdent (G := G) a b → a = b) ↔ (∀ r : R, Fixed (G := G) r) := by
+  sorry
+
+theorem fixed_orbit_singleton (r : R) (h : Fixed (G := G) r) (s : R) (hs : OrbitIdent (G := G) r s) : s = r := by
+  sorry
+
+theorem two_fixed_distinct_orbits (r s : R) (h : Fixed (G := G) r) (hne : r ≠ s) : ¬ OrbitIdent (G := G) r s := by
+  sorry
+
+theorem nontrivial_gauge_map_multiple (g h k : G) (hne : g ≠ h) : g * k ≠ h * k := by
+  sorry
+
+end Gauge
+
+section ChoiceCompactness
+variable {D : Type*}
+def avoids (S : Finset D) (d : D) : Prop := d ∉ S
+
+
+theorem infinite_range_exclusion (F : Set D) (hi : F.Infinite) (S : Finset D) : ∃ x ∈ F, avoids S x := by
+  sorry
+
+theorem all_viable_excluded (F : Set D) (d : D) (h : d ∈ F) (he : ∀ x ∈ F, d ≠ x) : False := by
+  sorry
+
+theorem finite_exhaustion_excludes (I : Finset D) (F : Set D) (hc : F ⊆ (↑I : Set D)) (d : D) (hd : d ∈ F) (h : ∀ i ∈ I, d ≠ i) : False := by
+  sorry
+
+def returnFeasible (bits : ℕ → Bool) : Prop := ∃ n, bits n = false
+def oldFeasible (bits : ℕ → Bool) : Prop := ∃ z : ℕ, ∀ n, bits n = true → z ≠ n
+
+
+theorem old_feasible_iff (bits : ℕ → Bool) : oldFeasible bits ↔ returnFeasible bits := by
+  sorry
+
+theorem all_one_not_feasible : ¬ returnFeasible (fun _ => true) := by
+  sorry
+
+theorem finite_ones_feasible (S : Finset ℕ) : ∃ bits : ℕ → Bool, (∀ n ∈ S, bits n = true) ∧ returnFeasible bits := by
+  sorry
+
+theorem hidden_match_exact (bits : ℕ → Bool) : (∃ h : ℕ, ∀ n, h = n → bits n = false) ↔ returnFeasible bits := by
+  sorry
+
+theorem finite_hidden_subset_obstruction (bits : ℕ → Bool) (S : Finset ℕ) (hs : ∀ n ∈ S, bits n = true) : ¬ ∃ h ∈ S, ∀ n, h = n → bits n = false := by
+  sorry
+
+end ChoiceCompactness
+end JointGuarded
+end

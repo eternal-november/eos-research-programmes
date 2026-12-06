@@ -1,0 +1,1510 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools,hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\R}{\mathbb R}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\im}{\operatorname{im}}
+\title{Recognition and relative tractability of an intrinsic affine--submodular decomposition\\
+Rank-minimal interfaces, original optimizer certificates, and a matched semialgebraic separation}
+\author{Compositional optimization mathematical notes}
+\date{6 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A substantial typed-decomposition theorem should discover types and
+shared mathematical information from an original optimization
+presentation, not start with its components already supplied.
+We give such a theorem for a fixed heterogeneous library of exact
+finite affine relations and finite rational submodular factors.
+From untyped factor tables we recognize the local mathematical
+doctrines, quotient all actual affine-forced coordinate equalities
+and pins, and compute the essential coordinates of the \emph{total}
+objective, including cancellations across local tables.
+Algebraically eliminating the objective-invisible coordinates
+gives a rank-minimal exact affine interface with $k$ independent
+parity equations, even when the full original constraint rank,
+primal width and number of shared original variables are large.
+A native congruency-constrained submodular minimization theorem
+then yields exact optimization in $n^{2k+O(1)}$ times polynomial
+bit complexity of the input, including recognition, exact
+finite-table LP optimality certificates and a bijective original
+witness reconstruction. This is a genuine relative solution
+complexity theorem (XP, not a new FPT claim). A feasible
+expander-affine instance family with arbitrary positive
+submodular costs on all active coordinates has $k=1$ but its
+unreduced direct real sums-of-squares moment formulation needs
+linear degree, hence exponential dimension, to certify even
+a positive lower bound on the optimum. The lower bound is
+robust under bounded-local faithful definitional encodings;
+on the standard equality-plus-threshold formulation it also
+yields exponential sparse SoS refutations by the known
+size--degree theorem. Unbounded interface rank gives NP-hardness.
+A common mathematical method that itself discovers the same
+affine elimination inherits the positive bound; the theorem
+does not claim superiority over all direct algorithms or
+universal encodings.
+\end{abstract}
+
+\section{Declared source, resource, and native library}
+Let $V$ be a finite set of $N$ original Boolean variables, and identify
+assignments with subsets $X\subseteq V$ or coordinates
+$x\in\{0,1\}^{V}$. A source mathematical objective is presented by a
+list of finite factor tables with actual displayed coordinate scopes
+$A_j\subseteq V$,
+\[
+ f_j:2^{A_j}\longrightarrow\Q\cup\{+\infty\},\qquad
+ F(X)=\sum_j f_j(X\cap A_j).                                \tag{1}
+\]
+An original feasible witness is an actual assignment $X$
+with finite value, not a class of assignments with the same value.
+The objective includes all original finite costs; the $+\infty$
+value is a hard exclusion, never an arbitrary large finite penalty.
+All entries and scopes are explicit input. Different tables may
+overlap in any pattern. No native type tags, elimination ordering,
+component partition, or shared coordinate decomposition are supplied.
+The bit size $L$ of the explicit input includes rational entries,
+their scopes, all original variable identities and table cells.
+An implicitly represented exponential table is \emph{not} treated
+as an explicit table of small input length.
+
+The fixed mathematical library for the present theorem is:
+\begin{enumerate}
+\item \textbf{Affine hard factors:} finite value is a single
+rational constant on a nonempty affine subspace of
+$\F_2^{A_j}$, with $+\infty$ outside. The empty support is an
+explicit infeasibility certificate. The native laws are linear
+row constraints over the two-element field.
+\item \textbf{Finite submodular factors:} all entries are finite,
+and for every $S,T\subseteq A_j$,
+\[
+ f_j(S\cap T)+f_j(S\cup T)\le f_j(S)+f_j(T).
+\]
+Their native optimization law is submodular minimization on
+the actual Boolean coordinate lattice, with exact rational
+costs. This includes arbitrary explicitly tabulated submodular
+arity, not just graph cuts or quadratic factors.
+\end{enumerate}
+Constant full-support factors can be treated as offsets; they
+belong to either doctrine. A factor of another type is outside
+the theorem's native vocabulary, not an excuse to call the
+instance infeasible. This is a relative recognition and
+complexity theorem for a mathematically specified library, not
+a classification of all optimization functions. The library
+laws are independently defined, and every factor is checked
+against them from its original table.
+
+The requested output grade throughout is:
+a true feasibility decision, exact optimum value when feasible,
+at least one actual original minimizing assignment, and a
+checkable optimality/reconstruction certificate at that
+declared mathematical grade. We also describe the whole
+original minimizing fiber by an exact inverse mathematical
+presentation. Listing every optimizer explicitly is a different
+resource obligation: a finite affine kernel alone may already
+give exponentially many distinct original records. The
+polynomial/XP claim concerns one actual optimizer, the value,
+a complete checked lower-bound witness, and the exact fiber
+description, not exponential-output enumeration. No original
+identity is silently collapsed when a native private variable
+is removed.
+
+Our strongest direct competitors will be stated precisely:
+the congruency-constrained submodular minimization theorem
+on the unreduced original affine rank, and the full standard
+real moment/SOS hierarchy on the original exact local Boolean
+constraints, with robustness to local faithful auxiliary
+graphs. They are stronger than brute-force search, naïve
+single-class linear relaxation and generic table elimination.
+We also identify the important stronger common baseline that
+already recognizes and eliminates the affine coordinates:
+it matches the positive theorem. No lower bound against
+arbitrary direct optimization algorithms is claimed.
+
+\section{Native recognition and an intrinsic coordinate split}
+\begin{lemma}[Recognition of the two native doctrines]
+The local membership tests in the declared affine and
+submodular libraries, with actual source evidence, can be
+performed in polynomial time in the explicit table length.
+For an affine factor, they supply an exact affine row
+presentation of its original support; for a submodular
+factor they check all original pair inequalities.
+\end{lemma}
+\begin{proof}
+List the finite support $R$ of the table. If it has a
+single common finite cost and is nonempty, choose any
+actual point $a\in R$. Form the span over $\F_2$ of
+the differences $r-a$ for $r\in R$ by row reduction.
+If its dimension is $d$, every original support point
+lies in the affine hull $a+K$ of cardinality $2^d$.
+Equality $|R|=2^d$ is necessary and sufficient for
+equality of these two finite sets, hence exact affinity.
+An annihilator basis for $K$ with right hand side
+evaluated at $a$ gives the exact affine row presentation.
+The empty support has no feasible original tuple.
+For the finite submodular test compare the displayed
+inequality for all original subsets in the table;
+at most the square of its number of entries occurs.
+Rational arithmetic and binary elimination are polynomial
+in the explicit input length. The common affine constant
+and any full-support constant offset are retained in
+the objective law. No syntactic clue about a factor's
+intended type is used.
+\end{proof}
+
+\begin{lemma}[Intersection of the native hard doctrines]
+Let $R\subseteq\{0,1\}^I$ be a nonempty finite affine
+relation. It is also closed under coordinate meet and
+join if and only if it is precisely a collection of
+coordinate pins and coordinate-block equalities:
+after pinning some coordinates, the remaining ones
+are constant on independently free equivalence blocks.
+\end{lemma}
+\begin{proof}
+In the forward direction the coordinatewise meet of
+all points and the coordinatewise join of all points
+are in $R$ by finiteness and closure. Coordinates where
+these agree are forced pins. Remove them. The remaining
+relation is affine, contains both the all-zero and
+all-one points, and still is meet/join closed. It is
+therefore a linear subspace over $\F_2$, closed under
+pointwise Boolean product, and also under complement
+(by adding the all-one point). Viewed as a family of
+subsets it is a Boolean subalgebra.
+
+For completeness define $i\sim j$ when all its sets
+contain $i,j$ together or omit both. The intersection
+of all its sets containing $i$ is exactly the
+equivalence class of $i$: any separating set that
+omits $i$ can first be complemented. This intersection
+belongs to the finite algebra. Every union of
+classes then belongs to it by union closure, and every
+member is already such a union. Thus the relation is
+precisely the stated partition of independently free
+coordinates. The converse is immediate from the
+intersection and union of unions of blocks, while
+block equalities and pins are affine.
+\end{proof}
+
+This lemma identifies the actual overlap of the two
+mathematical hard-feasibility doctrines. It is useful
+for avoiding an arbitrary treatment of a type-ambiguous
+equality factor. An affine relation with a genuinely
+nonlattice residual after all forced pins/equalities
+cannot simply be relabeled as a submodular hard
+lattice constraint.
+
+\begin{theorem}[Intrinsic recognition and exact minimal affine boundary]
+Assume all original factors pass the declared recognition
+tests. Combine the recognized affine hard relations
+into one global system of affine rows
+$\mathcal A x=b$ over $\F_2$, with the sum of the
+hard factors' finite constants retained as an offset.
+If it is inconsistent, finite row certificates prove
+original infeasibility. Otherwise the following
+construction, polynomial in the original explicit
+input length, discovers a relative decomposition.
+\begin{enumerate}
+\item Compute all globally forced original coordinate
+pins and all actual equalities of original coordinates
+on the affine solution space. Quotient by exactly
+these equalities and remove the forced coordinates.
+This is the maximum legal coordinate identification
+of that kind, with a bijective reconstructing map to
+the original feasible record identities. All finite
+submodular factor values descend along the corresponding
+coordinate duplication/pin map and remain submodular.
+\item On the quotient coordinate set, compute $U$, the
+unique essential coordinate support of the \emph{whole}
+finite objective, by combining its multilinear
+coefficients. Let $H$ be the other quotient coordinates.
+The resulting objective $f$ depends exactly on $U$
+as a function on the ambient Boolean cube; it is a sum
+of finite submodular tables on scopes in $U$. No
+objective-invisible coordinate is retained merely
+because it appeared in a canceled original term.
+For this coordinate-restriction abstraction, $U$ is
+minimal: every objective-preserving coordinate
+restriction on the ambient cube must retain it.
+\item Write the transformed exact affine system as
+\[
+ A u+B h=b,\quad u\in\F_2^{U},\quad h\in\F_2^{H}.
+\]
+Its actual feasible projection to $U$ is exactly
+\[
+ P A u=P b,\qquad
+ P:W\longrightarrow W/\im(B),                               \tag{2}
+\]
+where $W$ is the row-value space and $P$ its quotient
+map. It admits a presentation by precisely
+\[
+    k=\rk(A\ B)-\rk B                                       \tag{3}
+\]
+independent binary scalar equations. No alternative
+exact affine constraint presentation on the same
+actual active coordinates in fewer binary scalar
+equations represents that nonempty feasible projection.
+\item An affine lift $h_0(u)$ can be selected by one
+binary elimination record on the private columns.
+There is a code-preserving bijection
+\[
+ \{u:P A u=P b\}\times\ker B
+      \ \longrightarrow\ \{(u,h):Au+Bh=b\},\quad
+       (u,z)\longmapsto(u,h_0(u)+z).                          \tag{4}
+\]
+The inverse retains $u$ and subtracts $h_0(u)$ from
+the original private coordinate vector. Compose the
+earlier coordinate reconstruction to obtain the
+actual original assignments. Along this map all
+original objective values equal the fixed offset
+plus $f(u)$, so every optimum and tied original
+identity is reconstructed exactly.
+\end{enumerate}
+If $k>0$, the residual active affine relation is
+not lattice-closed: all actual forced coordinate
+pins and equalities have already been removed, and
+Lemma 2.2 would otherwise make that nonempty relation
+the full active cube. The boundary is therefore
+a genuine incompatibility of the two declared
+native feasibility laws, not a supplied type tag.
+The minimality assertion is relative to coordinate
+identification/restriction and exact affine boundary
+tests, not to arbitrary nonlinear or affine-basis
+changes that may alter objective submodularity.
+\end{theorem}
+\begin{proof}
+For part 1 solve the affine system and choose an actual
+particular solution $a$, with nullspace basis matrix
+$N_0$. Every original solution is $a+N_0 t$.
+A coordinate is fixed iff its row of $N_0$ is zero,
+and it is then fixed at $a_i$. Two coordinates agree
+on every solution iff both their entries of $a$ and
+their rows of $N_0$ coincide. Necessity follows by
+evaluating at $t=0$ and then each coordinate basis
+vector of the parameter space; sufficiency is
+termwise. Thus the resulting partition and pins are
+independent of a particular chosen basis and
+particular solution: they are determined by all
+actual coordinate functions on the affine solution
+set. There is no legal further equality/pin
+identification that preserves all of those
+assignments. Inconsistency yields a row combination
+with zero left side and nonzero right side; all
+source row transformations can be recorded and checked.
+
+Replace each unpinned coordinate class by one
+representative variable. Substituting pins and
+duplicating equal variables is a lattice map from the
+new assignment cube to the original one: meet and
+join commute with both operations. A finite
+submodular function composed with it is still
+submodular, by substituting this law into its
+defining inequality. Rechecking each transformed
+table and row costs at most polynomial in original
+table lengths. Every feasible original assignment
+is recovered uniquely by the declared duplication
+and pins. No complement substitution or arbitrary
+Gaussian change of the objective variables has been
+made, since those might destroy submodularity.
+
+For part 2, a rational function $g:2^C\to\Q$ on a
+finite coordinate set has its unique multilinear
+expansion
+\[
+ g(S)=\sum_{T\subseteq S}c_T,\qquad
+ c_T=\sum_{Q\subseteq T}(-1)^{|T|-|Q|}g(Q).
+\]
+This follows from Boolean subset inversion, or
+by recursively subtracting coefficients for proper
+subsets from $g(T)$. Uniqueness also follows from
+that recursion. For the sum of the local terms,
+compute this dictionary on each original transformed
+scope and add coefficients for identical actual
+coordinate sets, extending by zero elsewhere.
+The finite support of the combined dictionary
+has size at most the sum of table sizes, and
+the coefficient computations are polynomial in that
+input (even the direct double subset enumeration
+is bounded by the square of the table length).
+Rational denominators and intermediate bit lengths
+are polynomial in the total input bit length:
+each coefficient is an explicit sum of at most
+polynomially many originally specified rationals.
+Obvious duplication of coefficients by scope is
+counted in this bound.
+
+A coordinate $i$ is inessential exactly when all
+combined coefficients on sets containing it vanish.
+Indeed for $S$ not containing $i$ the finite
+difference on inserting $i$ is
+$\sum_{T\subseteq S}c_{T\cup\{i\}}$; if it vanishes
+for all $S$, subset inversion gives each coefficient
+zero, and the reverse follows immediately.
+Thus $U$ is unique and minimal for preserving the
+whole cost by coordinate projection on the ambient
+cube. Setting all coordinates in $H$ to zero in
+every local cost gives exactly the same total
+function of $U$ as any actual $h$: this is not
+a claim that the zero private assignment is an
+original feasible witness. Fixing coordinates
+in a submodular factor preserves submodularity,
+so the new factorization of $f$ is valid and
+its table size is no larger than the old one.
+
+For part 3, $Au$ admits an actual hidden value iff
+$b-Au\in\im B$, which is exactly (2). The range
+of $P$ restricted to $\im A+\im B$ is $\im(PA)$;
+its kernel on that restricted space is $\im B$.
+By finite rank--nullity,
+\[
+ \dim\im(PA)=\dim(\im A+\im B)-\dim\im B,
+\]
+giving (3). Equivalently take a row basis of the
+left annihilator of $B$ and apply it to $A,b$,
+then remove linearly dependent equations.
+Since the original system is consistent,
+the remaining right hand side has all the needed
+dependencies. The rank of this retained system is
+$k$. A nonempty affine solution fiber on $U$
+is a translate of its kernel. If another
+$k'$-row linear test has exactly the same
+fiber, translate both by an actual point in
+the fiber to see their kernels are equal.
+Rank--nullity gives the same rank $k$; in
+particular $k'\ge k$. This is a genuine affine
+semantic boundary theorem, not a supplied menu
+of boundary assignments.
+
+Finally, binary elimination using pivot columns
+of $B$ gives a linear section of its image:
+take the inverse on the independent chosen
+column span and set other private coordinates
+to zero. Apply it to $b-Au$ on (2) to obtain
+the affine lift. Every actual $h$ in the
+fiber differs from the chosen lift by exactly
+one element $z$ of $\ker B$, proving the
+mutually inverse maps (4). Particular affine
+data and the kernel basis are polynomial
+size row records, whose mathematical
+correctness is checked by multiplication
+and full rank calculations. Part 2 establishes
+the objective equality on every actual record,
+not just on one selected lift.
+\end{proof}
+
+\begin{remark}[The declared sense of canonicity]
+The native class tests and actual affine-coordinate quotient
+are intrinsic to the explicitly supplied table presentation
+and its exact affine grade. The total objective-essential
+coordinate set is intrinsic on the ambient quotient cube,
+not merely the syntactic union of objective scopes. Further
+general changes of variables might produce smaller
+interfaces; an arbitrary affine change need not carry
+submodularity, and a change exploiting constancy of a cost
+only on the affine feasible locus requires another
+objective-transport theorem. The rank-minimality is
+therefore the strongest correct claim for this fixed
+coordinate grammar and full active feasibility grade.
+Omitting this qualification would confuse a discovered
+canonical relative decomposition with a universal
+decomposition optimization theorem.
+\end{remark}
+
+\section{Exact optimization and proof reconstruction at discovered rank}
+The preceding theorem does not merely give an exact
+relaxation. It discovers an interface on which an independently
+established mathematical optimization theorem applies. In
+particular one does not enumerate all possible boundary
+assignments on $U$, which may be most of the original variables.
+
+Write the independent equations (2) as
+\[
+ |S\cap C_i|\equiv d_i\pmod 2,\quad i=1,\ldots,k,\qquad S\subseteq U ,
+                                                               \tag{5}
+\]
+with actual row supports $C_i\subseteq U$. Let $n=|U|$.
+The generalized congruency-constrained submodular
+minimization theorem of N\"agele--Sudakov--Zenklusen
+\cite[Theorem 1.2 and Theorem 4.3]{nsz} applies to
+the finite submodular function $f$ on $2^U$ and these
+$k$ congruence conditions, since the modulus is the
+prime power $2$. More specifically their depth-$k$
+enumeration uses every disjoint pair $D,E\subseteq U$
+with $|D|,|E|\le k$. For each pair obtain the
+inclusion-minimal minimizer of $f$ on the Boolean
+interval $D\subseteq S\subseteq U\setminus E$.
+Among those minimizing records which satisfy (5),
+select one of least $f$ value. Their theorem
+guarantees that if any congruency-feasible set exists,
+one of those candidates is a global constrained
+optimizer. The number of interval calls is
+\[
+ M(n,k)=\sum_{a=0}^{\min(k,n)}\binom na
+          \sum_{b=0}^{\min(k,n-a)}\binom{n-a}b,
+                                                               \tag{6}
+\]
+which is bounded by $\max\{1,n\}^{2k+O(1)}$ (and grows as $\Theta_k(n^{2k})$ for fixed $k$ and large $n$). For $k=0$
+there is a single unconstrained submodular minimum.
+This is a known native theorem, not claimed as new.
+Our remaining work is to supply its actual correct
+input by recognition, and charge every interval proof
+and original witness lift. The published value-oracle
+optimizer alone would not establish the latter
+certificate grade.
+
+\begin{lemma}[Explicit-table submodular minimization with polynomial certificate]
+For a sum of finite rational submodular tables on
+actual scopes, an unconstrained or Boolean-interval
+minimum has an exact rational LP representation with
+size polynomial in the table input. Its optimum is
+attained by an original Boolean set and can be
+reconstructed from the LP optimum. Given the primal
+and dual feasible LP points of equal objective,
+the original optimality proof is checkable with
+polynomial additional arithmetic and the local
+submodular theorem. The inclusion-minimal original
+minimum is obtainable and certifiable with the same
+polynomial bound.
+\end{lemma}
+\begin{proof}
+For each local table $g_j:2^{A_j}\to\Q$, use a
+distribution $\lambda_{j,T}\ge0$ on its actual
+local sets, $\sum_T\lambda_{j,T}=1$.
+For every shared original coordinate $i$ keep one
+common marginal $z_i\in[0,1]$, and require
+\[
+    \sum_{T\ni i}\lambda_{j,T}=z_i\quad (i\in A_j).
+\]
+Pins set $z_i=1$ for coordinates required in the
+interval and $z_i=0$ for those forbidden.
+Minimize the LP objective
+$\sum_{j,T}\lambda_{j,T}g_j(T)$.
+Every original set in the interval gives a feasible
+one-hot local distribution system of exactly its
+cost. The LP is of the promised size, including all
+actual marginal equalities, and its feasible set is
+a closed bounded rational polytope. We show the
+reverse optimum comparison using the submodular
+law, rather than incorrectly declaring joint
+independence from these marginals.
+
+Fix any common marginal vector $z$.
+For a given local factor choose a minimum-cost
+distribution with those marginals, and among such
+minima one maximizing the finite secondary linear
+potential $\sum_T\lambda_T |T|^2$. Both extrema exist
+on the compact finite distribution polytope. If
+two incomparable sets $A,B$ have positive masses,
+take $0<\epsilon\le\min(\lambda_A,\lambda_B)$,
+remove $\epsilon$ from each, and add $\epsilon$
+to each of $A\cap B,A\cup B$. The resulting masses
+remain nonnegative and normalized. Every marginal
+is unchanged because membership indicators are
+modular for intersection/union. The cost change is
+\[
+ \epsilon[g_j(A\cap B)+g_j(A\cup B)-g_j(A)-g_j(B)]
+ \ \le\ 0.
+\]
+If it is strict, minimum cost was contradicted;
+otherwise the secondary potential increases strictly,
+since
+\[
+ |A\cap B|^2+|A\cup B|^2-|A|^2-|B|^2
+       =2|A\setminus B|\,|B\setminus A|>0 .
+\]
+Thus the chosen local support is a chain of sets
+under inclusion.
+
+For a chain distribution the marginals determine
+the distribution: each coordinate joins the
+increasing chain at some stage, and its marginal
+is the sum of the masses from that stage to the
+end. If $t$ is uniform in $(0,1)$, the threshold
+set $\{i:z_i\ge t\}$ on that local scope has
+exactly that chain law. This follows by
+partitioning $(0,1)$ into the consecutive
+intervals of those tail masses; the optional
+empty or full initial/final sets are included
+with their own masses. In particular the
+chain minimum has expected cost
+\[
+       \int_0^1 g_j(\{i\in A_j:z_i\ge t\})\,dt .
+\]
+Use the \emph{same} parameter $t$ across all
+native local tables to obtain an actual global
+threshold set $S(t)=\{i\in U:z_i\ge t\}$.
+It obeys every interval pin for almost every
+$t$. This glues actual sets, not a choice of
+incompatible independent representatives.
+The sum of the chain expectations is exactly
+$\int_0^1\sum_jg_j(S(t)\cap A_j)\,dt$, at least
+the true minimum on the original interval.
+The expected cost of any original LP feasible
+system is no lower than the chain minima at
+its own marginals. Taking the LP optimum and
+the earlier one-hot upper comparison gives
+equality with the original submodular
+minimum. Evaluating the at most $n+1$ distinct
+positive-length threshold intervals of an
+optimal marginal vector supplies an actual
+attaining set of that value; all those intervals
+have minimum cost because each cost is at
+least the minimum and their average equals it.
+
+Exact rational LP algorithms have polynomial bit
+complexity in the stated input; optimal primal
+and dual solutions can be supplied with polynomial
+bit length for this bounded feasible rational
+polytope. A certificate can include their
+actual feasibility and equal objectives, together
+with a selected threshold set and directly
+computed objective value. The proof just given
+turns that LP dual lower bound into a lower
+bound for every original set. For this
+application every interval is nonempty as a
+domain (its pins are disjoint), so no separate
+LP infeasibility supplier is needed.
+
+For the inclusion-minimal minimizer, multiply
+the finite rational cost tables by a common
+positive denominator so the total $g$ is
+integer-valued. The binary length of this
+denominator is at most the sum of the
+original denominator bit lengths, and costs
+remain submodular. Replace $g(S)$ in the interval
+minimization by
+\[
+                 (n+1)g(S)+|S|.
+\]
+The term $|S|$ is modular, separately
+represented as unary tables. Integrality
+and $0\le|S|\le n$ ensure every new optimum
+has original minimum $g$ value and then
+smallest cardinality among them. The minimizer
+family of a submodular function on the
+closed meet/join interval is itself
+meet/join closed: submodularity and the
+lower minimum bound force the intersection
+and union of two minimizers to minimize.
+Its intersection is the unique
+inclusion-minimal element; a minimum-cardinality
+element must be it. The perturbed interval
+LP thus supplies exactly the inclusion-minimal
+minimizer required by the external enumeration
+theorem, with only polynomial arithmetic
+and description overhead.
+\end{proof}
+
+\begin{theorem}[End-to-end recognized tractability and original proof grade]
+For any original instance in the declared untyped
+input vocabulary, perform the membership tests and
+canonical relative decomposition of Theorem 2.3.
+If infeasible by the original affine system,
+the infeasibility certificate is polynomial.
+Otherwise with discovered active count $n$ and
+rank $k$ from (3), the exact optimum, one actual
+original optimizer, and a checked feasibility
+and optimality certificate have cost
+\[
+          M(n,k)\operatorname{poly}(L+N)
+            \ \le\ \max\{1,n\}^{2k+O(1)}\operatorname{poly}(L+N)        \tag{7}
+\]
+under exact rational LP bit complexity and the
+stated native theorem library. Recognition,
+compatibility, all enumeration calls and
+source reconstruction are charged. For fixed
+$k$ the bound is polynomial; as a parameterized
+statement it is XP, not FPT. The full original
+optimum fiber has the exact representation
+\[
+ \{u:PAu=Pb,\ f(u)=m\}\times\ker B
+\]
+under the same inverse maps, where $m$ is the certified active objective value before the retained hard/constant offset. The original optimum adds that offset. No separate
+exponential listing cost is hidden.
+\end{theorem}
+\begin{proof}
+The recognition, quotient, objective-essential
+support and rank construction are polynomial in
+the actual explicit source. Every new table
+is a true restriction along a lattice map or
+a pin, hence still submodular, and no table
+length grows superpolynomially. The actual row
+elimination certificate establishes the exact
+boundary (5), including the global consistency
+and rank check. Apply the cited congruency
+theorem with its actual $k$.
+For each of the $M(n,k)$ interval calls use the
+polynomial rational LP construction and
+tie breaking from Lemma 3.1. Store its certified
+input scope, disjoint pin identities, primal
+and dual equality witnesses and actual
+inclusion-minimal set. Check every such interval
+is present according to the finite enumeration
+law; compare the unperturbed exact objective
+values of its candidates after the actual
+congruence tests (5). If none satisfies (5)
+the native theorem proves nonexistence of any
+feasible active set; when the already checked
+full affine system is consistent and the
+submodular costs finite, at least one does,
+but the explicit coverage and tests still
+belong to the certificate.
+
+For any feasible active minimizing candidate
+apply the already checked affine lift and
+compose the original coordinate reconstruction.
+It is an actual original feasible assignment,
+and its finite cost agrees by the exact
+objective law. The same law and bijection
+(4) transport the certified active lower bound
+to every original assignment. All tied active
+records and all hidden kernel coordinates
+give exactly the declared original minimizing
+fiber, without silently selecting or merging
+its marks. The enumeration/certificate
+verification cost is bounded by the number
+of explicitly charged interval calls times
+their polynomial certificate and graph size.
+This proves (7) and the original result grade.
+\end{proof}
+
+This theorem genuinely discovers the relative typed
+decomposition from the original tables. In particular
+its interface complexity is the dimension of the
+unavoidable algebraic relation on the objective
+coordinates, rather than the cardinality of a
+supplied separator. Affine hard factors need not
+be separated from the submodular factors by
+deleting a small set of original variables.
+They can share many coordinates or be
+interspersed arbitrarily in the source incidence
+structure and still have small projected rank.
+The theorem ceases to apply if hard factors
+are not affiliated to the declared two native
+doctrines, or if an actually used private
+coordinate contributes a cost not satisfying the
+objective-invisibility law. Those are substantive
+mathematical boundaries.
+
+\section{A matched positive-cost family and its direct mathematical competitors}
+To ensure the complexity comparison is not about
+different encodings or empty objectives, consider
+a family in the declared vocabulary on which the
+exact optimum is feasible and nonzero.
+
+Let $G=(V_G,E_G)$ be a connected simple
+$d$-regular graph, with fixed $d\ge3$, from an
+infinite bounded-degree expander family. Write
+$n=|V_G|$. Choose bits $c_v$ of odd total parity.
+The actual original coordinates are one edge bit
+$x_e$ for each $e\in E_G$ and one objective bit
+$u_v$ for each $v\in V_G$. The hard tables,
+of fixed arity $d+1$, impose
+\[
+          u_v+\sum_{e\ni v}x_e=c_v\quad\text{in }\F_2
+                      \qquad(v\in V_G).                    \tag{8}
+\]
+The objective, on the actual original $u$-coordinates,
+is a genuinely variable finite submodular family:
+for any undirected graph $H_0$ on the same objective
+indices (not assumed to be related to $G$), choose
+integer weights $a_v\ge1$, $\gamma_{ij}\ge0$ and set
+\[
+   f(S)=\sum_{v\in S}a_v+
+            \sum_{\{i,j\}\in E(H_0)}
+                 \gamma_{ij}[|\{i,j\}\cap S|=1].
+                                                               \tag{9}
+\]
+These are explicit unary and binary tables of
+nonnegative finite cost. The inequality for a
+two-coordinate cut cost is $0+0\le
+\gamma_{ij}+\gamma_{ij}$, so the submodular
+classification is valid. No factor is given
+a native type tag in the original source.
+
+\begin{proposition}[The discovered rank is one, with large actual overlap]
+For every such instance the relative coordinate
+normalization preserves all original coordinates,
+the essential objective support is exactly all $n$
+variables $u_v$, and the projected rank of (3) is
+$k=1$ although the full original affine row rank
+is $n$. The feasible active relation is all
+odd-cardinality $S\subseteq V_G$. The original
+mathematical optimum is finite and at least one.
+The recognized theorem above therefore solves
+this whole weighted family with polynomial cost
+and original certificates. No type assignment or variable cut is supplied; the following proposition establishes the actual minimum strong pinning parameter.
+\end{proposition}
+\begin{proof}
+For every edge-bit vector the row equation (8)
+determines all $u_v$; the edges themselves vary
+freely. Each $u_v$ is a distinct nonconstant affine
+function of them. Its support has size $d$; the
+incident edge sets of distinct vertices in a
+simple $d\ge3$ graph are different. Thus no
+two distinct coordinate functions agree on the
+solution space, and none is pinned. Each objective
+coordinate is essential, since its insertion at
+the empty set changes the finite objective by at
+least its positive unary weight; no edge variable
+occurs in the total objective. All these facts
+are recognized by the preceding tests, without
+giving the solver this proof's partition.
+
+The full row matrix has an identity column
+for each $u_v$ and hence row rank $n$.
+The edge-column part is the binary incidence
+matrix of $G$. A linear dependence among its
+rows is a vector constant across the endpoints
+of every edge; connectedness makes that
+dependence space one-dimensional. Therefore
+its rank is $n-1$ and (3) gives $k=1$.
+Equivalently over $\F_2$ its image is precisely
+the even total-charge space; summing (8)
+cancels every edge twice, gives
+$\sum_v u_v=\sum_v c_v=1$, and rank
+or the spanning-tree incidence construction
+gives an original edge solution for every
+odd active vector. Odd sets are nonempty
+and all have cost at least one in (9), while
+the empty set has cost zero and is
+forbidden by the exact boundary. Thus the
+optimum is positive and feasible. The
+recognized mathematical theorem uses the
+depth-one submodular interval family with
+all original affine lifts and witnesses.
+\end{proof}
+
+The ordinary variable backdoor size, original
+treewidth, and full original number of independent
+parity rows are different parameters from this
+rank defect. In particular the full unreduced
+congruency-constrained submodular method of
+\cite{nsz} with its actual $n$ independent rows
+has depth $n$ in the general sufficient
+enumeration theorem if used directly. Its complete
+enumeration includes exponentially many disjoint
+pin pairs. The reduction to $k=1$ gives polynomial
+enumeration instead. This is a rigorous improvement
+of that exact specified uneliminated mathematical
+enumeration bound, not a lower bound against any
+other algorithm for the original congruencies.
+A stronger implementation of that mathematical
+method which already notices the original affine
+projection uses the proposed decomposition and
+matches it. The next section supplies a genuine
+lower bound against a different strong direct
+method with no such global algebraic preprocessing.
+
+
+\begin{proposition}[Separation from the corresponding scattered pinning parameter]
+Consider the standard strong variable-backdoor grade
+where for every assignment to the pinned variables,
+each residual incidence component must consist of
+factors that belong to a single native language in
+the prescribed library. Even if submodular
+feasibility is enlarged to include hard
+lattice-closed supports, every such backdoor for
+(8)--(9) has at least $n$ original variables;
+pinning all $u_v$ is a backdoor of size $n$.
+\end{proposition}
+\begin{proof}
+Keep the actual positive unary cost on every
+$u_v$ as part of the source table list. If
+$u_v$ is not pinned, that nonconstant unary
+factor belongs to the submodular class but
+not to the constant-cost affine-hard class.
+If at least two incident edge variables also
+remain unpinned, the actual residual affine
+parity factor at $v$ shares $u_v$ with it and
+has at least three free variables. For either
+parity value its support is not lattice
+closed: on three of the free coordinates,
+set all others zero; for even parity take
+the two sets $\{i,j\},\{i,k\}$ with odd
+intersection, and for odd parity take the
+singletons $\{i\},\{j\}$ with even
+intersection. Therefore that residual
+component cannot fit either single native
+language. Each unpinned $u_v$ consequently
+requires at least $d-1$ of its incident
+edge variables pinned. If $p_U$ objective
+and $p_E$ edge variables are pinned, double
+counting these edge incidences yields
+$2p_E\ge(d-1)(n-p_U)$; since $d\ge3$,
+$p_U+p_E\ge n$. Conversely pinning all
+objective variables leaves constant
+costs and only affine constraints on the
+remaining edges. This is a scattered
+backdoor (also when an assignment gives
+an inconsistent affine component). The
+argument concerns strong variable-pinning
+backdoors to precisely these mathematical
+languages, not arbitrary alternative
+backdoor definitions or target repertoires.
+\end{proof}
+
+There are established much stronger general results
+on discovering strong heterogeneous/scattered
+backdoors in finite CSP and VCSP:
+\cite{backdoor,archipelago,btw}. They furnish actual
+fixed-parameter discovery theorems and should not
+be replaced by naive exhaustive separator search.
+The rank construction here is complementary:
+it does not need a small variable-pinning backdoor
+and the family just proved has a linear minimum
+such backdoor in the fixed local vocabulary.
+No comparison to every possible backdoor-treewidth
+or more expressive language is asserted.
+
+\section{A solution-certificate lower bound for a strong direct real formulation}
+We compare to standard direct full moment / sums-of-squares
+relaxations of (8)--(9) over the \emph{same} original Boolean
+variables and exact local factors. This is a much stronger
+direct mathematical baseline than merely enumerating all
+variable assignments or solving a weak LP on the source
+graph. The proof is given in detail to locate the obstruction
+at the mathematical proof grade, not at textual encoding
+size. The basic cut-character pseudoexpectation is classical
+for Tseitin systems \cite{grigoriev,atserias}; here it is
+transported to a feasible, positive-cost joint optimization
+instance with a recognized heterogeneous rank-one interface,
+together with a robustness statement for local faithful
+representations.
+
+Represent each original edge bit and objective bit by a
+sign variable
+\[
+ z_e=(-1)^{x_e},\quad w_v=(-1)^{u_v},\quad
+ s_v=(-1)^{c_v}.
+\]
+Impose $z_e^2=w_v^2=1$ and the actual equations
+\[
+             w_v\prod_{e\ni v} z_e=s_v .                   \tag{10}
+\]
+The objective (9) is a degree-at-most-two real polynomial
+in the $w$ variables, with the same original rational
+values. At $w_v=1$ for every $v$, this cost is zero,
+while the remaining edge system is the classical
+odd-charge Tseitin contradiction.
+
+A degree-$D$ pseudoexpectation for sign variables is a
+linear functional on polynomials of degree at most $D$,
+normalized at one, nonnegative on squares of polynomials
+of degree at most $\lfloor D/2\rfloor$, and annihilating
+all required equality multiples of degree at most $D$
+(with degree allowance for each term before reduction).
+We will construct one for the inconsistent edge system.
+Such a functional is a feasible moment point at the
+corresponding level, not an actual original witness.
+
+Let $\partial C$ denote the set of edges with exactly one
+endpoint in the vertex subset $C\subseteq V_G$. Assume a
+fixed expansion constant $\eta>0$ such that
+$|\partial C|\ge\eta|C|$ for $|C|\le n/2$.
+For sufficiently large $n$, fix an integer degree
+$D=\lfloor\eta n/8\rfloor$ (or a smaller fixed linear
+multiple). Thus $4D/\eta<n$ and $2(D/\eta+1)<n$
+for large $n$. Denote the monomial of a set of edge
+indices $J$ by $\chi_J(z)=\prod_{e\in J} z_e$.
+Cut maps are linear over symmetric difference:
+\[
+  \partial(C\triangle C')=\partial C\triangle\partial C'.
+                                                               \tag{11}
+\]
+Connectedness gives exactly the empty and full sets in
+their zero-cut kernel. A cut $J$ of size at most $D$
+therefore has a unique smaller-side vertex representative
+$C_J$ with $|C_J|<n/2$; in fact
+$|C_J|\le D/\eta$. To see this, choose whichever of the
+two complementary representatives has size at most
+$n/2$ and apply expansion. The strict bound excludes
+a balanced cut, and if two different smaller
+representatives gave the same cut their symmetric
+difference would have to be the full vertex set,
+impossible by the sum of their sizes.
+
+Define phase $\phi(C)=\prod_{v\in C} s_v$. Multiplicativity
+\[
+       \phi(C\triangle C')=\phi(C)\phi(C')
+\]
+holds since $s_v^2=1$. For each squarefree monomial on at
+most $D$ edge variables define
+\[
+ m(J)=
+ \begin{cases}
+   \phi(C_J), &\text{if $J$ is a cut},\\
+   0,&\text{otherwise}.
+ \end{cases}                                                \tag{12}
+\]
+Reduce all powers of the sign variables by $z_e^2=1$
+and define the linear functional $\widetilde{\mathbb E}$
+on degree at most $D$ by (12).
+
+\begin{lemma}[Actual bounded-cut moment structure]
+The functional (12) is a degree-$D$ pseudoexpectation
+satisfying the edge equations $\chi_{\partial\{v\}}=s_v$
+and all Boolean identities.
+\end{lemma}
+\begin{proof}
+The empty cut has smaller side empty, giving $m(\emptyset)=1$.
+Reduction by even powers proves every degree-bounded multiple
+of $z_e^2=1$.
+
+For the equality at one vertex, consider a multiplier
+squarefree monomial $\chi_J$ with $|J|+d\le D$. If
+$J$ is not a cut, neither is $J\triangle\partial\{v\}$,
+by (11); its two expectations are zero. If $J$ is a cut,
+$C_J\triangle\{v\}$ is the smaller-side representative
+of $J\triangle\partial\{v\}$, since its size is at
+most $D/\eta+1<n/2$. Its phase is $s_v\phi(C_J)$.
+Thus
+\[
+       m(J\triangle\partial\{v\})=s_v m(J).
+\]
+This proves the desired equality multiples by
+linearity (and power reduction for other monomials).
+
+It remains to prove square positivity, which is the
+stronger semidefinite property, not just local
+marginal consistency. Index the moment matrix by
+edge sets $A,B$ of size at most $\lfloor D/2\rfloor$.
+Its entry at $A,B$ is $m(A\triangle B)$.
+Say $A\sim B$ iff $A\triangle B$ is in the binary
+cut space. By (11) this is an equivalence
+relation. Entries between equivalence classes
+are zero. In one class choose any actual
+index $R$. For two class members $A,B$, the
+smaller-side vertex representatives of
+$A\triangle R$ and $R\triangle B$ each have
+size at most $D/\eta$; their symmetric
+difference has size at most $2D/\eta<n/2$.
+It represents $A\triangle B$, hence is its
+unique smaller-side representative. By phase
+multiplicativity,
+\[
+             m(A\triangle B)
+               =m(A\triangle R)m(B\triangle R).
+\]
+All members of a class therefore give exactly
+one rank-one real positive semidefinite block,
+the outer product of their signs at the common
+representative. For any coefficient family
+$a_A$, its quadratic form is the sum over
+classes of the squares of
+$\sum_{A\text{ in class}}a_A m(A\triangle R)$.
+This is nonnegative. It equals
+$\widetilde{\mathbb E}[p^2]$ for every
+multilinearly reduced degree-$\lfloor D/2\rfloor$
+polynomial $p$, proving the lemma.
+\end{proof}
+
+\begin{theorem}[Matched real-moment tractability separation]
+For the feasible original family (8)--(9), with all
+positive unary weights, every direct real moment
+relaxation of degree up to $D=\Omega(n)$ on the
+standard exact equality encoding (10) admits a
+moment point of objective value zero. It cannot
+certify any strictly positive lower bound there.
+The complete standard moment hierarchy (including
+the full PSD condition and every equality
+multiplier of its degree) must reach degree
+$\Omega(n)$ to certify the true optimum, even
+though the recognized native affine--submodular
+theorem has polynomial exact complexity, including
+its source reconstruction and optimality
+certificate. The explicit full moment matrix at
+that degree has dimension $2^{\Omega(n)}$.
+
+The degree obstruction is robust under bounded-local
+deterministic auxiliary representations of the
+same original factors, and even under adding all
+bounded-local polynomial consequences of an
+individual original factor (with the degree
+allowance described below). It does not assert
+a lower bound for additional global
+mathematical projection laws or arbitrary
+extended proof systems.
+\end{theorem}
+\begin{proof}
+Extend the pseudoexpectation of Lemma 5.1 to
+the joint variables by the algebraic assignment
+$w_v=1$ for all $v$. That is, first substitute these
+values in a joint polynomial, then apply
+$\widetilde{\mathbb E}$. This preserves
+normalization and positivity on every allowed
+square. It respects $w_v^2=1$, and each
+equation (10) becomes exactly the edge
+equation in Lemma 5.1. Thus every equality
+multiple within the degree restriction is
+annihilated. Every local objective term of (9)
+at these values is zero, so its expected
+objective is exactly zero. But the actual
+optimum is at least one by Proposition 4.1.
+Consequently no claim of strictly positive
+objective lower bound can follow from the
+direct degree-bounded SOS proof rules at
+those degrees.
+
+For the expanded hierarchy, a full
+degree-$\ell$ moment formulation over $M$
+Boolean variables has rows indexed at least
+by the squarefree monomials of degree at most
+$\lfloor\ell/2\rfloor$ on those variables.
+If $\ell\ge\alpha n$ for fixed $\alpha>0$,
+take linearly many disjoint coordinate pairs
+among the $M\ge n$ original variables and
+choose one member from each, with their number
+at most $\lfloor\ell/2\rfloor$. This already
+gives $2^{\Omega(n)}$ distinct row indices.
+Thus the full explicit hierarchy must reach
+exponential matrix dimension, even if
+arithmetic computation on its matrix
+were free. This is an exact requirement
+of that direct formulation; methods taking
+advantage of global symbolic reductions
+are a different stronger comparator.
+
+We make the locality-robustness claim precise.
+Fix a constant bound $a$ on original scope
+size and on the number of original
+coordinates on which each introduced
+deterministic Boolean auxiliary value depends.
+All graph degrees and source factor arities
+in (8)--(9) are bounded constants.
+A local auxiliary may encode any actual
+function of its declared bounded scope,
+not necessarily a product gate; choose its
+unique multilinear sign-polynomial
+representative, of degree at most $a$,
+extending arbitrarily from admissible
+local values to any other local input
+tuples if necessary. This yields a
+total functional Boolean graph with
+the exact intended original admissible
+semantics. Pull an extended proof
+polynomial back by substituting all
+these auxiliary expressions and the
+assignment $w_v=1$. A polynomial of
+degree $\ell$ pulls back to degree
+at most $\max(1,a)\ell$, and products,
+squares and equality substitutions
+commute before Boolean power reduction.
+
+For every original hard row at a
+vertex, any local polynomial equality
+valid on its admitted local tuples
+pulls back, after Boolean reduction,
+to a function zero on all sign
+patterns satisfying the local parity
+equation. Such a function on the
+$d$ remaining edge coordinates is
+a linear combination of the point
+indicators of the forbidden patterns.
+For a forbidden pattern indicator
+$I$ on that scope, in the Boolean
+function algebra
+\[
+        (\chi_{\partial\{v\}}-s_v) I=-2s_v I ;
+\]
+hence its every multiplier of sufficiently
+bounded degree is annihilated by
+Lemma 5.1 (expand the scope function
+of degree at most $d$, and allow the
+extra $d$ for the row equality).
+Identities of total deterministic
+definitions vanish on all original
+inputs after substitution, and obey
+the same conclusion. For a local
+polynomial inequality nonnegative
+on admitted tuples, expand its
+local function in all point
+indicators. The forbidden terms
+annihilate as just proved; the
+allowed coefficients are nonnegative.
+For each allowed indicator $I$,
+$I^2=I$ after Boolean reduction,
+so $\widetilde{\mathbb E}[p^2 I]
+=\widetilde{\mathbb E}[(pI)^2]\ge0$
+when the square lies within the
+original degree allowance. This
+proves positivity of its bounded
+localizing multipliers as well.
+For an unconstrained cost factor
+the auxiliary graph identities
+and any always-valid local
+inequalities need no forbidden
+parity case; they are ordinary
+bounded Boolean functions.
+The original objective (or a
+faithful sum of its local output
+values) still evaluates to zero on
+the assigned $w$ values.
+
+If the direct extended relaxation
+is of degree $\ell$ with
+$\max(1,a)\ell+O(a+d)\le D$,
+all the stated pullbacks and
+slack for scope point indicators
+fit in the constructed original
+degree. Thus an entire constant
+multiple of the linear degree
+window survives these bounded-local
+representations and consequences.
+This includes faithful bounded
+local graph encodings of the
+original factors, not merely
+one chosen syntax for parity.
+It does not include an introduced
+auxiliary for an arbitrary
+unbounded global algebraic
+aggregate or the addition of
+the projected global parity
+theorem as a new premise; those
+would alter the actual mathematical
+comparison.
+\end{proof}
+
+\begin{corollary}[Sparse explicit real-SOS certificates]
+For the standard original Boolean polynomial encoding
+of (8) and the additional single threshold constraint
+$f(u)\le0$, every direct SOS refutation in the usual
+explicit monomial-size measure also has size
+$2^{\Omega(n)}$. The same is true for a direct
+original equality-encoding SOS certificate of any
+strictly positive optimum lower bound, in that measure.
+\end{corollary}
+\begin{proof}
+The actual threshold system is inconsistent by
+Proposition 4.1; the pseudoexpectation just
+constructed respects the added inequality at
+all permitted multipliers, since $f$ becomes
+identically zero after substitution. Thus
+its SOS degree lower bound is linear.
+The ordinary affine change from signs to
+Boolean bits (and their twin complements)
+preserves degree, so the same degree bound
+holds in the conventional polynomial
+framework of Atserias--Hakoniemi
+\cite[Theorem 1 and Corollary 2]{atserias}.
+There are $O(n)$ original Boolean variables,
+the equality constraints have fixed
+degree $d+1$, the objective inequality
+has degree at most two, and only one
+inequality is needed. Their
+size--degree theorem for bounded product
+width now gives the claimed exponential
+monomial-size lower bound for SOS
+refutations. More explicitly, at
+product width one and fixed constraint
+degree the minimum degree is at most
+$O(\sqrt{n\log s})+O(1)$ if a
+refutation of explicit monomial size
+$s$ exists; hence $s$ is exponential.
+If an SOS proof of $f\ge\alpha$
+for some $\alpha>0$ in the equality
+system were shorter, adjoining
+the one allowed inequality $-f\ge0$
+and adding it to that proof gives
+a refutation of $-\alpha\ge0$,
+which scales to $\,-1\ge0$ with
+only constant/mild scalar overhead.
+This proves the final statement.
+We do not apply the size theorem to
+unbounded product-width Positivstellensatz
+proofs, arbitrary circuit-compressed
+polynomial expressions, or arbitrary
+globally extended proof calculi. Nor
+do we assert a sparse monomial lower
+bound for all possible local extensions
+if their variable count grows
+superlinearly; the direct degree
+obstruction above has that separate
+broader locality robustness.
+\end{proof}
+
+\section{Unbounded rank limitation}
+\begin{theorem}[No unrestricted tractability for the same library]
+When the discovered rank $k$ is not bounded, exact
+optimization for this fixed original untyped library
+is NP-hard, even using only constant-arity hard
+affine tables and positive unary submodular costs.
+\end{theorem}
+\begin{proof}
+Reduce Exact Cover by 3-Sets. Let a universe have
+$3q$ elements and a collection of three-element
+subsets. Give each subset a Boolean choice bit
+$x_j$ and constrain, at every universe element,
+the sum modulo two of the incident choice bits
+to equal one. The objective is $\sum_jx_j$,
+a finite sum of positive unary submodular
+tables. Add private parity-accumulator bits if
+needed so every long row is presented as a
+chain of constant-arity affine relation tables:
+a running partial parity has one initial zero,
+and each next accumulator is the xor of the
+previous one and the next incidence bit,
+with the last equal to one. This is a
+polynomial exact affine presentation with
+unique actual accumulator values for each
+original choice vector, and they do not enter
+the objective. The original hard types are
+recognized by the same library tests.
+
+Every feasible vector of weight at most $q$
+chooses at most $q$ triples. Every one of the
+$3q$ universe elements must be covered an
+odd, hence positive, number of times. The
+total number of incidences of chosen triples
+is at most $3q$, so each element is covered
+exactly once and exactly $q$ triples are
+chosen. Conversely an exact cover is a
+feasible vector of that cost. Thus deciding
+whether the optimum is at most $q$ is
+NP-hard, by the classical NP-completeness
+of Exact Cover by 3-Sets \cite{gj}. This grade is
+inside the fixed library with explicit
+constant-arity input tables; no type
+recognition oracle or changed objective
+has been introduced.
+\end{proof}
+
+The obstruction is important: projection
+rank is not merely a representation
+statistic that can be ignored in
+the cost theorem. Eliminating
+objective-invisible variables is
+always algebraically sound here,
+but the remaining constraints
+can interact with the nonconstant
+submodular objective in an
+NP-hard way. Fixed-rank
+tractability and rank-minimal
+recognition do not imply general
+polynomial optimization.
+
+\section{What exactly improves, and what does not}
+There are several relevant established baselines.
+Hybrid VCSP tractability and heterogeneous/scattered
+backdoors deliberately combine the mathematical
+constraint language with the global incidence
+structure; \cite{backdoor,archipelago,btw}
+provide strong discovery results when the
+corresponding parameter is small. Those
+theorems should not be replaced by comparing
+with a naive direct enumeration. Likewise
+the generalized congruency-constrained
+submodular minimization theorem
+\cite{nsz} is the powerful existing native
+optimizer used here, not a result reinvented
+in new terminology. Ordinary binary
+elimination, Boolean subset inversion,
+submodular uncrossing and Tseitin
+pseudoexpectations are classical techniques.
+
+The contribution here is their precise joint
+use at a discovered, exact original
+mathematical boundary: recognize the two
+native doctrines from the supplied untyped
+tables; remove exactly the forced coordinate
+identifications without changing submodular
+semantics; find the true support of the
+total cost; discover the projected affine
+rank, which is a minimal number of actual
+independent boundary tests; supply the
+finite native optimization theorem with
+that rank and polynomial certificates
+for each real local interval; and
+reconstruct the original complete
+affine witness fibers. The same example
+family has all objective coordinates
+active and a provably linear pinning
+backdoor parameter, linear original
+row rank, but projected rank one.
+The strongest explicitly compared
+direct real moment formulation has a
+linear degree obstruction and
+exponential explicit certificate cost
+on that \emph{same feasible} family.
+These are mathematical resource
+comparisons rather than a measured
+average-case benchmark.
+
+A common mathematical representation
+with a sound affine-projection rule,
+the submodular optimization theorem,
+and the same checked original lift
+can itself carry out this construction.
+It need not use heterogeneous syntax.
+Indeed the strength of a common proof
+system matters: classical results
+such as Atserias--Ochremiak
+\cite{ao} show that stronger
+semialgebraic proof systems can
+inherit efficient reasoning from
+native prime-field constraints.
+This note does not compare
+arbitrarily strong common proof
+grammars after adding global
+projection theorems; they may
+erase the demonstrated lower.
+Similarly a direct solver that
+recognizes and performs the same
+affine elimination is not a
+counterexample to the theorem.
+It uses precisely the discovered
+mathematical structure that
+the theorem certifies.
+
+The relevant unresolved generalization is
+how to recognize analogous exact boundary
+invariants for further pairs of native
+problem doctrines where the compatibility
+quotient is not a linear cokernel and
+the composed optimizer theorem is not
+congruency-constrained submodularity.
+A broad target must supply actual
+recognition and optimization/certificate
+laws, not merely assume a decomposition
+and then count its expense. This package
+gives one structural discovery theorem
+with sharp same-source comparison and
+a genuine unbounded-rank hardness
+boundary. It does not claim a universally
+optimal typed decomposition, an
+unrestricted complexity improvement,
+or a practical implementation. All
+objects and proof resources are static
+abstract mathematical ones.
+
+\section{Formal scope}
+The accompanying Lean 4.28.0 file
+\emph{AffineSubmodularRecognition}
+contains 70 named theorem declarations.
+The independently testable mathematical
+core covers:
+\begin{itemize}
+\item actual linear-map quotient
+projection iff original hidden
+witness existence, the exact
+rank-sum formula and lower bound
+on the number of scalar interface
+tests, actual affine kernel-fiber
+and full original solution
+equivalences with objective
+and optimum preservation;
+\item exact objective-inert-coordinate
+and coefficient support criterion,
+and objective pruning; the Boolean
+finite subalgebra block theorem
+with actual representative-class
+construction;
+\item finite distribution uncrossing
+preserving original marginals and
+normalization, decreasing
+submodular cost, and strictly
+increasing the square-cardinality
+secondary potential for incomparable
+sets;
+\item actual graph cut symmetric
+difference and complement laws,
+small-side representative
+uniqueness and bounded support,
+multiplicative signed cut values,
+the moment recurrence for every
+row equality, cut-space equivalence,
+explicit rank-one class factorization
+and nonnegative full moment
+quadratic form (over rational
+coefficients, hence with the
+same finite Gram formula over
+the reals).
+\end{itemize}
+The exact separately sorried
+target file, with all 70
+declarations, passed strict
+fresh uncached AXLE checking
+against the complete source,
+request
+\texttt{[verification receipt retained privately]},
+literal imports, no permitted
+sorry, no added statement axiom
+and no BV decision axioms.
+Ordinary unused-variable/tactic
+lint warnings are not proof
+failures. The finite table
+recognition and global
+coordinate-normalization
+suppliers, chain minimizer and
+LP bit-complexity/certificate
+accounting, the use of the
+external submodular enumeration
+theorem, the expander supplier
+and local auxiliary/degree\textendash
+size extension argument, and
+the NP-hardness reduction are
+written proofs with separately
+declared classical inputs.
+They are not represented as
+all having been Lean-formalized
+end-to-end. Independent written
+review is not claimed for this
+package.
+
+\begin{thebibliography}{12}
+\bibitem{nsz}
+M.\ N\"agele, B.\ Sudakov and R.\ Zenklusen,
+\emph{Submodular Minimization Under Congruency Constraints},
+Combinatorica 39 (2019), 1351--1386.
+Theorem 1.2, depth enumeration and Theorem 4.3,
+\url{https://arxiv.org/abs/1707.06212}.
+
+\bibitem{backdoor}
+R.\ Ganian, M.\ S.\ Ramanujan and S.\ Szeider,
+\emph{Backdoors to Tractable Valued CSP},
+\url{https://arxiv.org/abs/1612.05733}.
+
+\bibitem{archipelago}
+R.\ Ganian, M.\ S.\ Ramanujan and S.\ Szeider,
+\emph{Discovering Archipelagos of Tractability for
+Constraint Satisfaction and Counting},
+\url{https://arxiv.org/abs/1507.02479}.
+
+\bibitem{btw}
+R.\ Ganian, M.\ S.\ Ramanujan and S.\ Szeider,
+\emph{Combining Treewidth and Backdoors for CSP},
+STACS 2017,
+\href{https://doi.org/10.4230/LIPIcs.STACS.2017.36}{DOI:10.4230/LIPIcs.STACS.2017.36}.
+
+\bibitem{grigoriev}
+D.\ Grigoriev,
+\emph{Linear lower bound on degrees of
+Positivstellensatz calculus proofs for the parity},
+Theoretical Computer Science 259 (2001), 613--622.
+\href{https://doi.org/10.1016/S0304-3975(00)00157-2}{DOI:10.1016/S0304-3975(00)00157-2}.
+
+\bibitem{atserias}
+A.\ Atserias and T.\ Hakoniemi,
+\emph{Size-Degree Trade-Offs for Sums-of-Squares and
+Positivstellensatz Proofs},
+CCC 2019, Theorem 1, Corollary 2 and Section 4.
+\href{https://doi.org/10.4230/LIPIcs.CCC.2019.24}{DOI:10.4230/LIPIcs.CCC.2019.24}.
+
+\bibitem{ao}
+A.\ Atserias and J.\ Ochremiak,
+\emph{Proof Complexity Meets Algebra},
+\url{https://arxiv.org/abs/1711.07320}.
+
+\bibitem{gj}
+M. R. Garey and D. S. Johnson,
+\emph{Computers and Intractability: A Guide to the Theory of NP-Completeness},
+W. H. Freeman, 1979 (Exact Cover by 3-Sets, SP2).
+\end{thebibliography}
+\end{document}

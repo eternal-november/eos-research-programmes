@@ -1,0 +1,328 @@
+import Mathlib
+open Set
+namespace SparseConceptual
+universe u v w
+section Factors
+variable {L : Type u} {X : Type v} {Y : Type w}
+def SameKernel (c : L → X) (g : L → Y) : Prop :=
+  ∀ a b, c a = c b → g a = g b
+noncomputable def descend (c : L → X) (g : L → Y) (hc : Function.Surjective c) :
+    X → Y := fun x => g (Classical.choose (hc x))
+
+theorem descend_chosen (c : L → X) (g : L → Y) (hc : Function.Surjective c)
+    (h : SameKernel c g) (l : L) : descend c g hc (c l) = g l := by
+  sorry
+
+theorem descend_unique (c : L → X) (g : L → Y) (hc : Function.Surjective c)
+    (h : SameKernel c g) (f : X → Y) (hf : ∀ l, f (c l) = g l) :
+    f = descend c g hc := by
+  sorry
+
+theorem factor_iff_kernel (c : L → X) (g : L → Y) (hc : Function.Surjective c) :
+    (∃ f : X → Y,∀ l,f (c l)=g l) ↔ SameKernel c g := by
+  sorry
+
+theorem unique_factor_iff_kernel (c : L → X) (g : L → Y) (hc : Function.Surjective c) :
+    (∃! f : X → Y,∀ l,f (c l)=g l) ↔ SameKernel c g := by
+  sorry
+
+theorem mono_factor_iff_range (r : X → Y) (g : L → Y) (hr : Function.Injective r) :
+    (∃! f : L → X,∀ l,r (f l)=g l) ↔ Set.range g ⊆ Set.range r := by
+  sorry
+
+theorem factor_identity_on_covered (c : L → X) (g : L → Y)
+    (f f' : X → Y) (h : ∀ l, f (c l)=g l) (h' : ∀l,f' (c l)=g l) :
+    ∀ x ∈ Set.range c,f x=f' x := by
+  sorry
+
+theorem factor_transport {L' X' Y' : Type*}
+    (c : L→X) (g : L→Y) (c' : L'→X') (g' : L'→Y')
+    (u : L→L') (v : X→X') (w : Y→Y')
+    (f : X→Y) (f' : X'→Y') (hc : Function.Surjective c)
+    (h1 : ∀ l,c' (u l)=v (c l)) (h2 : ∀ l,g' (u l)=w (g l))
+    (hf : ∀ l,f (c l)=g l) (hf' : ∀l,f' (c' l)=g' l) :
+    ∀ x,f' (v x)=w (f x) := by
+  sorry
+
+theorem tight_same_kernel (c : L→X) (r : X→Y) (k : L→Y)
+    (h : ∀l,r (c l)=k l) (hr : Function.Injective r) :
+    ∀a b,c a=c b ↔ k a=k b := by
+  sorry
+
+theorem factor_kernel_inclusion (c : L→X) (r : X→Y) (k : L→Y)
+    (h : ∀l,r (c l)=k l) : SameKernel c k := by
+  sorry
+
+theorem factor_image_inclusion (c : L→X) (r : X→Y) (k : L→Y)
+    (h : ∀l,r (c l)=k l) : Set.range k ⊆ Set.range r := by
+  sorry
+
+theorem tight_image_eq (c : L→X) (r : X→Y) (k : L→Y)
+    (h : ∀l,r (c l)=k l) (hc : Function.Surjective c) :
+    Set.range r = Set.range k := by
+  sorry
+
+def genImage (k : L→Y) (l : L) : Set.range k := ⟨k l,l,rfl⟩
+
+theorem genImage_surj (k : L→Y) : Function.Surjective (genImage k) := by
+  sorry
+
+theorem genImage_kernel (k : L→Y) (a b : L) :
+    genImage k a = genImage k b ↔ k a=k b := by
+  sorry
+
+noncomputable def tightEquiv (c : L→X) (r : X→Y) (k : L→Y)
+    (h : ∀l,r (c l)=k l) (hc : Function.Surjective c) (hr : Function.Injective r) :
+    X ≃ Set.range k := Equiv.ofBijective
+      (fun x => ⟨r x, by
+        have hx : r x ∈ Set.range r := ⟨x,rfl⟩
+        rw [tight_image_eq c r k h hc] at hx
+        exact hx⟩)
+      (by constructor
+          · intro a b hh
+            exact hr (congrArg Subtype.val hh)
+          · rintro ⟨y,⟨l,hl⟩⟩
+            exact ⟨c l,Subtype.ext ((h l).trans hl)⟩)
+
+theorem tight_image_factors (c : L→X) (r : X→Y) (k : L→Y)
+    (h : ∀l,r (c l)=k l) (hc : Function.Surjective c) (hr : Function.Injective r) (l : L) :
+    tightEquiv c r k h hc hr (c l) = genImage k l := by
+  sorry
+
+theorem retract_surj_iso {A B : Type*} (f : A→B) (g : B→A)
+    (h : Function.LeftInverse g f) (hf : Function.Surjective f) :
+    Function.RightInverse g f := by
+  sorry
+
+theorem retract_inj_iso {A B : Type*} (f : A→B) (g : B→A)
+    (h : Function.LeftInverse g f) (hg : Function.Injective g) :
+    Function.RightInverse g f := by
+  sorry
+
+section Generated
+variable (s : Setoid L) (k : L→Y)
+variable (h : ∀a b,s.r a b→k a=k b)
+def quotientTo : Quotient s→Y := Quotient.lift k (fun a b hab => h a b hab)
+
+theorem quotientTo_comm (a : L) : quotientTo s k h (Quotient.mk s a)=k a := by
+  sorry
+
+theorem quotient_relation_exact (a b : L) :
+    Quotient.mk s a=Quotient.mk s b ↔ s.r a b := by
+  sorry
+
+theorem quotientTo_range : Set.range (quotientTo s k h)=Set.range k := by
+  sorry
+
+theorem quotientTo_injective_iff :
+    Function.Injective (quotientTo s k h) ↔ ∀a b,k a=k b→s.r a b := by
+  sorry
+
+end Generated
+
+def separatedFactor (k : L→Y) (S : Set Y) (h : Set.range k⊆S) : L→S :=
+  fun l => ⟨k l,h ⟨l,rfl⟩⟩
+
+theorem separated_factor_comm (k : L→Y) (S : Set Y) (h : Set.range k⊆S)
+    (l : L) : (separatedFactor k S h l).val=k l := by
+  sorry
+
+theorem separated_factor_surj_iff (k : L→Y) (S : Set Y) (h : Set.range k⊆S) :
+    Function.Surjective (separatedFactor k S h) ↔ S=Set.range k := by
+  sorry
+
+end Factors
+
+section Tests
+variable {I : Type u} {A : Type v} {B : Type w} {Z : I→Type*}
+def JointSep (F : (i:I)→B→Z i) : Prop :=
+  ∀a b, (∀ i,F i a=F i b)→a=b
+
+theorem jointly_separating_kernel {L X : Type*} (F : (i:I)→B→Z i)
+    (hF : JointSep F) (c : L→X) (g : L→B)
+    (h : ∀ a b,c a=c b→∀ i,F i (g a)=F i (g b)) : SameKernel c g := by
+  sorry
+
+theorem sandwich_factor {L X : Type*} (F : (i:I)→B→Z i)
+    (hF : JointSep F) (c : L→X) (g : L→B) (hc : Function.Surjective c)
+    (h : ∀ a b,c a=c b→∀ i,F i (g a)=F i (g b)) :
+    ∃! f : X→B,∀ l,f (c l)=g l := by
+  sorry
+
+theorem covered_maps_equal {L X Y : Type*} (c : L→X) (hc : Function.Surjective c)
+    (f g : X→Y) (h : ∀l,f (c l)=g (c l)) : f=g := by
+  sorry
+
+theorem separated_maps_equal {X Y : Type*} (r : X→Y) (hr : Function.Injective r)
+    {L : Type*} (f g : L→X) (h : ∀l,r (f l)=r (g l)) : f=g := by
+  sorry
+
+theorem recover_from_named_test {Native : Type*} (ev : Native→(i:I)→A→B)
+    (i0 : I) (x0 : A) (decode : B→Native)
+    (h : ∀f,decode (ev f i0 x0)=f) : Function.Injective ev := by
+  sorry
+
+theorem retrieve_all_outputs {Native : Type*} (ev : Native→(i:I)→A→B)
+    (θ : (i:I)→A→B) (i0 : I) (x0 : A) (decode : B→Native)
+    (trans : (i:I)→A→B→B)
+    (hθ : ∀ i a,θ i a=trans i a (θ i0 x0))
+    (hNative : ∀ y i a, ev (decode y) i a=trans i a y) :
+    ev (decode (θ i0 x0))=θ := by
+  sorry
+
+theorem commutes_all_endos_eq_id (f : A→A)
+    (h : ∀g : A→A, Function.comp f g = Function.comp g f) : f=id := by
+  sorry
+
+theorem no_separation_by_same_records {F : Type*} (ev : F→(i:I)→A→B)
+    {f g : F} (hne : f≠g) (h : ∀i a,ev f i a=ev g i a) :
+    ¬Function.Injective ev := by
+  sorry
+
+end Tests
+
+section ConstraintRepair
+variable {X : Type u} {I : Type v}
+def compatible (C : I→Set X) (J : Set I) : Set X := {x | ∀ i∈J,x∈C i}
+
+theorem repair_antitone (C : I→Set X) {J K : Set I} (h : J⊆K) :
+    compatible C K ⊆ compatible C J := by
+  sorry
+
+theorem repair_native_retained (C : I→Set X) (N : Set X)
+    (h : ∀i,N⊆C i) (J : Set I) : N⊆compatible C J := by
+  sorry
+
+theorem repair_iff_hits (C : I→Set X) (N : Set X) (J : Set I)
+    (h : ∀i∈J,N⊆C i) :
+    compatible C J=N ↔ ∀ x∉N,∃ i∈J,x∉C i := by
+  sorry
+
+theorem no_morphism_only_repair (C : I→Set X) (N : Set X)
+    (x : X) (hx : x∉N) (h : ∀i,x∈C i) :
+    ∀ J,compatible C J≠N := by
+  sorry
+
+section Topology
+variable [TopologicalSpace X]
+theorem closed_constraints_keep_closure (C : I→Set X) (N : Set X)
+    (hC : ∀i,IsClosed (C i)) (hN : ∀i,N⊆C i) :
+    closure N⊆⋂i,C i := by
+  sorry
+
+theorem closed_full_adequacy (C : I→Set X) (N : Set X)
+    (hC : ∀i,IsClosed (C i)) (h : N=⋂i,C i) : IsClosed N := by
+  sorry
+
+theorem finite_constraints_open (C : I→Set X) (N : Set X)
+    (hC : ∀i,IsOpen (C i)) (F : Finset I) (h : N=⋂i∈F,C i) :
+    IsOpen N := by
+  sorry
+
+theorem finite_repair_iff_open [CompactSpace X] (C : I→Set X) (N : Set X)
+    (hC : ∀i,IsClopen (C i)) (h : N=⋂i,C i) :
+    (∃ F : Finset I,N=⋂i∈F,C i) ↔ IsOpen N := by
+  sorry
+
+theorem finite_repair_clopen [CompactSpace X] (C : I→Set X) (N : Set X)
+    (hC : ∀i,IsClopen (C i)) (h : N=⋂i,C i) :
+    (∃ F : Finset I,N=⋂i∈F,C i) ↔ IsClopen N := by
+  sorry
+
+end Topology
+end ConstraintRepair
+
+section DualPairing
+variable {I : Type u} {J : Type v} (M : I→J→Type w)
+variable (P : I→Type*) (U : J→Type*)
+def Dual (j : J) := (i : I)→P i→M i j
+def RightDualRecord (i : I) := (j : J)→U j→M i j
+
+def transpose : ((i : I) → P i → RightDualRecord M U i) ≃ ((j : J) → U j → Dual M P j) where
+  toFun f := fun j u i p => f i p j u
+  invFun g := fun i p j u => g j u i p
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+def evalDouble (i : I) (p : P i) : (j:J)→Dual M P j→ M i j :=
+  fun j d => d i p
+
+theorem evalDouble_inj_iff (i : I) :
+    Function.Injective (evalDouble M P i) ↔
+      ∀a b : P i,(∀j (d : Dual M P j),d i a=d i b)→a=b := by
+  sorry
+
+theorem evalDouble_surj_iff (i : I) :
+    Function.Surjective (evalDouble M P i) ↔
+      ∀ f : (j:J)→Dual M P j→M i j,∃ p : P i,∀ j d,f j d=d i p := by
+  sorry
+
+theorem evalDouble_actual_record (i : I) (h : Function.Bijective (evalDouble M P i))
+    (f : (j:J)→Dual M P j→M i j) :
+    ∃! p : P i,∀ j d,f j d=d i p := by
+  sorry
+
+section GraphNaturality
+variable {EI EJ : Type*}
+variable (isrc itgt : EI→I) (jsrc jtgt : EJ→J)
+variable (mapI : (e:EI)→P (isrc e)→P (itgt e))
+variable (mapJ : (e:EJ)→U (jsrc e)→U (jtgt e))
+variable (row : (e:EI)→(j:J)→M (isrc e) j→M (itgt e) j)
+variable (col : (e:EJ)→(i:I)→M i (jsrc e)→M i (jtgt e))
+
+def LeftCompatible (f : (i:I)→P i→RightDualRecord M U i) : Prop :=
+  (∀ e j p u, row e j (f (isrc e) p j u) =
+                       f (itgt e) (mapI e p) j u) ∧
+  (∀ e i p u, col e i (f i p (jsrc e) u) =
+                       f i p (jtgt e) (mapJ e u))
+
+def RightCompatible (g : (j:J)→U j→Dual M P j) : Prop :=
+  (∀ e j p u, row e j (g j u (isrc e) p) =
+                       g j u (itgt e) (mapI e p)) ∧
+  (∀ e i p u, col e i (g (jsrc e) u i p) =
+                       g (jtgt e) (mapJ e u) i p)
+
+theorem transpose_preserves_constraints (f : (i:I)→P i→RightDualRecord M U i) :
+    LeftCompatible M P U isrc itgt jsrc jtgt mapI mapJ row col f ↔
+    RightCompatible M P U isrc itgt jsrc jtgt mapI mapJ row col (transpose M P U f) := by
+  sorry
+
+def compatibleTranspose :
+    {f : (i:I)→P i→RightDualRecord M U i //
+      LeftCompatible M P U isrc itgt jsrc jtgt mapI mapJ row col f}
+    ≃ {g : (j:J)→U j→Dual M P j //
+      RightCompatible M P U isrc itgt jsrc jtgt mapI mapJ row col g} where
+  toFun f := ⟨transpose M P U f.val, (transpose_preserves_constraints M P U
+    isrc itgt jsrc jtgt mapI mapJ row col f.val).mp f.property⟩
+  invFun g := ⟨(transpose M P U).symm g.val, by exact g.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+theorem compatible_transpose_bijective :
+    Function.Bijective (compatibleTranspose M P U isrc itgt jsrc jtgt mapI mapJ row col) := by
+  sorry
+
+end GraphNaturality
+end DualPairing
+
+section Examples
+theorem bool_eval_has_nontrivial_native_gap :
+    ¬Function.Surjective (fun _ : Unit => (id : Bool→Bool)) := by
+  sorry
+
+theorem unit_double_dual_collapses_bool :
+    ¬Function.Injective (fun (_:Bool) => ()) := by
+  sorry
+
+theorem terminal_test_not_full : ∃ f : Bool→Bool,f≠id := by
+  sorry
+
+theorem tight_two_factor_comparisons {L X Y Z : Type*} (c:L→X)(r:X→Z)
+    (c':L→Y)(r':Y→Z) (h:∀l,r (c l)=r' (c' l)) 
+    (hc:Function.Surjective c)(hc':Function.Surjective c')
+    (hr:Function.Injective r)(hr':Function.Injective r') :
+    ∃! f : X→Y,∀ l,f (c l)=c' l := by
+  sorry
+
+end Examples
+end SparseConceptual

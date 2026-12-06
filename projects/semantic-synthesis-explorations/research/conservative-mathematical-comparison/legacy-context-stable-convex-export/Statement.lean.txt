@@ -1,0 +1,471 @@
+import Mathlib
+open Set
+open scoped BigOperators
+namespace TypedConvexExport
+section Geometry
+variable {I : Type*} [Fintype I]
+variable {V : I → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)]
+abbrev Base (I : Type*) := I → ℝ
+abbrev Carrier (V : I → Type*) := Base I × ((i : I) → V i)
+def asm (x : Base I) (y : (i : I) → V i) : Carrier V :=
+  (x, fun i => x i • y i)
+def Joint (X : Set (Base I)) (A : (i : I) → Set (V i)) : Set (Carrier V) :=
+  {p | ∃ x ∈ X, ∃ y : (i : I) → V i, (∀ i, y i ∈ A i) ∧ asm x y = p}
+def atY (y : (i : I) → V i) : Base I →ₗ[ℝ] Carrier V where
+  toFun x := asm x y
+  map_add' x x' := by
+    apply Prod.ext
+    · rfl
+    · ext i
+      change (x i + x' i) • y i = x i • y i + x' i • y i
+      rw [add_smul]
+  map_smul' c x := by
+    apply Prod.ext
+    · rfl
+    · ext i
+      change (c * x i) • y i = c • (x i • y i)
+      rw [mul_smul]
+def scaleAt (x : Base I) : ((i : I) → V i) →ₗ[ℝ] Carrier V where
+  toFun y := (0, fun i => x i • y i)
+  map_add' y y' := by
+    apply Prod.ext
+    · simp
+    · ext i
+      change x i • (y i + y' i) = x i • y i + x i • y' i
+      rw [smul_add]
+  map_smul' c y := by
+    apply Prod.ext
+    · simp
+    · ext i
+      change x i • (c • y i) = c • (x i • y i)
+      rw [smul_comm]
+def atX (x : Base I) : ((i : I) → V i) →ᵃ[ℝ] Carrier V where
+  toFun y := asm x y
+  linear := scaleAt x
+  map_vadd' p v := by
+    apply Prod.ext
+    · change x = 0 + x
+      simp
+    · ext i
+      change x i • (v i + p i) = x i • v i + x i • p i
+      rw [smul_add]
+
+theorem joint_convex_right (X : Set (Base I)) (A : (i : I) → Set (V i)) :
+    Joint X (fun i => convexHull ℝ (A i)) ⊆ convexHull ℝ (Joint X A) := sorry
+
+omit [Fintype I] in
+theorem joint_convex_left (X : Set (Base I)) (A : (i : I) → Set (V i)) :
+    Joint (convexHull ℝ X) A ⊆ convexHull ℝ (Joint X A) := sorry
+
+theorem joint_hull_inside (X : Set (Base I)) (A : (i : I) → Set (V i)) :
+    Joint (convexHull ℝ X) (fun i => convexHull ℝ (A i)) ⊆
+      convexHull ℝ (Joint X A) := sorry
+
+omit [Fintype I] in
+theorem joint_convex (P : Set (Base I)) (Z : (i : I) → Set (V i))
+    (hP : Convex ℝ P) (hZ : ∀ i, Convex ℝ (Z i))
+    (hn : ∀ x ∈ P, ∀ i, 0 ≤ x i) : Convex ℝ (Joint P Z) := sorry
+
+omit [Fintype I] in
+theorem hull_nonneg (X : Set (Base I)) (h : ∀ x ∈ X, ∀ i, 0 ≤ x i) :
+    ∀ x ∈ convexHull ℝ X, ∀ i, 0 ≤ x i := sorry
+
+theorem exact_perspective_hull (X : Set (Base I)) (A : (i : I) → Set (V i))
+    (h : ∀ x ∈ X, ∀ i, 0 ≤ x i) :
+    convexHull ℝ (Joint X A) = Joint (convexHull ℝ X) (fun i => convexHull ℝ (A i)) := sorry
+
+end Geometry
+section Exposed
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+def Fiber {U : Type*} [AddCommGroup U] [Module ℝ U]
+    (f : E →ₗ[ℝ] U) (r : U) : Set E := {p | f p = r}
+
+theorem hull_linear_bound (S : Set E) (f : E →ₗ[ℝ] ℝ) (r : ℝ)
+    (h : ∀ p ∈ S, f p ≤ r) : ∀ p ∈ convexHull ℝ S, f p ≤ r := sorry
+
+theorem fiber_convex {U : Type*} [AddCommGroup U] [Module ℝ U]
+    (f : E →ₗ[ℝ] U) (r : U) : Convex ℝ (Fiber f r) := sorry
+
+theorem exposed_hull (S : Set E) (f : E →ₗ[ℝ] ℝ) (r : ℝ)
+    (h : ∀ p ∈ S, f p ≤ r) :
+    convexHull ℝ (S ∩ Fiber f r) = convexHull ℝ S ∩ Fiber f r := sorry
+
+theorem hull_fiber_subset {U : Type*} [AddCommGroup U] [Module ℝ U]
+    (S : Set E) (f : E →ₗ[ℝ] U) (r : U) :
+    convexHull ℝ (S ∩ Fiber f r) ⊆ convexHull ℝ S ∩ Fiber f r := sorry
+
+end Exposed
+section Active
+variable {I : Type*} [Fintype I]
+variable {V : I → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)]
+def ActiveJoint (X : Set (Base I)) (A : (i : I) → Set (V i)) : Set (Carrier V) :=
+  {p | ∃ x ∈ X, ∃ y : (i : I) → V i, (∀ i, x i ≠ 0 → y i ∈ A i) ∧ asm x y = p}
+def ValidBase (X : Set (Base I)) (A : (i : I) → Set (V i)) : Set (Base I) :=
+  {x | x ∈ X ∧ ∀ i, x i ≠ 0 → (A i).Nonempty}
+noncomputable def Filled (A : (i : I) → Set (V i)) (i : I) : Set (V i) := by
+  classical
+  exact if (A i).Nonempty then A i else {0}
+
+omit [Fintype I] [∀ i, Module ℝ (V i)] in
+theorem filled_nonempty (A : (i : I) → Set (V i)) (i : I) : (Filled A i).Nonempty := sorry
+
+omit [Fintype I] in
+theorem active_as_filled (X : Set (Base I)) (A : (i : I) → Set (V i)) :
+    ActiveJoint X A = Joint (ValidBase X A) (Filled A) := sorry
+
+omit [Fintype I] in
+theorem filled_hull (A : (i : I) → Set (V i)) (i : I) :
+    convexHull ℝ (Filled A i) = Filled (fun i => convexHull ℝ (A i)) i := sorry
+
+theorem valid_hull (X : Set (Base I)) (A : (i : I) → Set (V i))
+    (hn : ∀ x ∈ X, ∀ i, 0 ≤ x i) :
+    convexHull ℝ (ValidBase X A) =
+      ValidBase (convexHull ℝ X) (fun i => convexHull ℝ (A i)) := sorry
+
+theorem exact_active_perspective_hull (X : Set (Base I)) (A : (i : I) → Set (V i))
+    (hn : ∀ x ∈ X, ∀ i, 0 ≤ x i) :
+    convexHull ℝ (ActiveJoint X A) =
+      ActiveJoint (convexHull ℝ X) (fun i => convexHull ℝ (A i)) := sorry
+
+variable {U : I → Type*} [∀ i, AddCommGroup (U i)] [∀ i, Module ℝ (U i)]
+def Pins (e : ∀ i, V i →ₗ[ℝ] U i) (b : ∀ i, U i) : Set (Carrier V) :=
+  {p | ∀ i, e i (p.2 i) = p.1 i • b i}
+def LocalPinned (A : ∀ i, Set (V i)) (e : ∀ i, V i →ₗ[ℝ] U i) (b : ∀ i, U i) :
+    ∀ i, Set (V i) := fun i => A i ∩ Fiber (e i) (b i)
+
+omit [Fintype I] in
+theorem pins_active (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (e : ∀ i, V i →ₗ[ℝ] U i) (b : ∀ i, U i) :
+    ActiveJoint X A ∩ Pins e b = ActiveJoint X (LocalPinned A e b) := sorry
+
+theorem conditional_pins_exact (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (e : ∀ i, V i →ₗ[ℝ] U i) (b : ∀ i, U i)
+    (hn : ∀ x ∈ X, ∀ i, 0 ≤ x i)
+    (hl : ∀ i, convexHull ℝ (LocalPinned A e b i) =
+      LocalPinned (fun i => convexHull ℝ (A i)) e b i) :
+    convexHull ℝ (ActiveJoint X A ∩ Pins e b) =
+      convexHull ℝ (ActiveJoint X A) ∩ Pins e b := sorry
+
+omit [Fintype I] in
+theorem used_in_hull (X : Set (Base I)) (x : Base I) (hx : x ∈ convexHull ℝ X)
+    (i : I) (hi : x i ≠ 0) : ∃ u ∈ X, u i ≠ 0 := sorry
+
+theorem conditional_pins_used_iff (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (e : ∀ i, V i →ₗ[ℝ] U i) (b : ∀ i, U i)
+    (hn : ∀ x ∈ X, ∀ i, 0 ≤ x i) :
+    convexHull ℝ (ActiveJoint X A ∩ Pins e b) =
+      convexHull ℝ (ActiveJoint X A) ∩ Pins e b ↔
+    ∀ i, (∃ x ∈ ValidBase X (LocalPinned (fun j => convexHull ℝ (A j)) e b),
+          x i ≠ 0) →
+      convexHull ℝ (LocalPinned A e b i) =
+        LocalPinned (fun j => convexHull ℝ (A j)) e b i := sorry
+
+end Active
+section Edge
+variable {I : Type*} [Fintype I]
+variable {V : I → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)]
+variable {U : Type*} [AddCommGroup U] [Module ℝ U]
+
+theorem extreme_weighted_component {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (Z : Set E) {y u v : E} {a b : ℝ}
+    (hy : y ∈ extremePoints ℝ Z) (hu : u ∈ Z)
+    (hv : b ≠ 0 → v ∈ Z) (ha : 0 < a) (hb : 0 ≤ b)
+    (he : a • u + b • v = (a+b) • y) : u = y := sorry
+
+omit [Fintype I] in
+theorem left_assembly_fixed_at_extrema (P : Set (Base I)) (Z : ∀ i, Set (V i))
+    (x u v : Base I) (y w z : ∀ i, V i) (a b : ℝ)
+    (hu : u ∈ P) (hv : v ∈ P)
+    (hn : ∀ x ∈ P, ∀ i, 0 ≤ x i)
+    (hyw : ∀ i, y i ∈ extremePoints ℝ (Z i))
+    (hww : ∀ i, u i ≠ 0 → w i ∈ Z i) (hzz : ∀ i, v i ≠ 0 → z i ∈ Z i)
+    (ha : 0 < a) (hb : 0 ≤ b)
+    (he : a • asm u w + b • asm v z = asm x y) :
+    asm u w = asm u y := sorry
+
+def ChordLine (P : Set (Base I)) (x e : Base I) : Prop :=
+  ∀ u ∈ P, ∀ v ∈ P, x ∈ openSegment ℝ u v → ∃ t : ℝ, u = x + t • e
+
+omit [Fintype I] in
+theorem transverse_slice_extreme (P : Set (Base I)) (Z : ∀ i, Set (V i))
+    (x e : Base I) (y : ∀ i, V i) (B : Carrier V →ₗ[ℝ] U)
+    (hx : x ∈ P) (hn : ∀ u ∈ P, ∀ i, 0 ≤ u i)
+    (hy : ∀ i, y i ∈ extremePoints ℝ (Z i))
+    (hline : ChordLine P x e) (htrans : B (atY y e) ≠ 0) :
+    asm x y ∈ extremePoints ℝ (Joint P Z ∩ Fiber B (B (asm x y))) := sorry
+
+theorem transverse_exact_hull_obstruction (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (x e : Base I) (y : ∀ i, V i) (B : Carrier V →ₗ[ℝ] U)
+    (hx : x ∈ convexHull ℝ X) (hnot : x ∉ X)
+    (hn : ∀ u ∈ X, ∀ i, 0 ≤ u i)
+    (hy : ∀ i, y i ∈ extremePoints ℝ (convexHull ℝ (A i)))
+    (hline : ChordLine (convexHull ℝ X) x e) (htrans : B (atY y e) ≠ 0) :
+    convexHull ℝ (Joint X A ∩ Fiber B (B (asm x y))) ≠
+      convexHull ℝ (Joint X A) ∩ Fiber B (B (asm x y)) := sorry
+
+theorem exact_all_slices_edge_annihilation (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (x e : Base I) (y : ∀ i, V i) (B : Carrier V →ₗ[ℝ] U)
+    (hx : x ∈ convexHull ℝ X) (hnot : x ∉ X)
+    (hn : ∀ u ∈ X, ∀ i, 0 ≤ u i)
+    (hy : ∀ i, y i ∈ extremePoints ℝ (convexHull ℝ (A i)))
+    (hline : ChordLine (convexHull ℝ X) x e)
+    (hexact : ∀ r : U,
+      convexHull ℝ (Joint X A ∩ Fiber B r) = convexHull ℝ (Joint X A) ∩ Fiber B r) :
+    B (atY y e) = 0 := sorry
+
+end Edge
+section Uniform
+variable {I : Type*} [Fintype I]
+variable {V : I → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)]
+variable {U : Type*} [AddCommGroup U] [Module ℝ U]
+
+theorem linear_const_hull {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (S : Set E) (f : E →ₗ[ℝ] U) (r : U)
+    (h : ∀ p ∈ S, f p = r) : ∀ p ∈ convexHull ℝ S, f p = r := sorry
+
+theorem uniform_from_actual_fibers (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (f : ∀ i, V i →ₗ[ℝ] U) (B : Carrier V →ₗ[ℝ] U)
+    (hn : ∀ x ∈ X, ∀ i, 0 ≤ x i)
+    (hLE : ∀ i b, convexHull ℝ (A i ∩ Fiber (f i) b) =
+      convexHull ℝ (A i) ∩ Fiber (f i) b)
+    (hFactor : ∀ x : Base I, ∀ y y' : ∀ i, V i,
+      (∀ i, f i (y i) = f i (y' i)) → B (asm x y) = B (asm x y'))
+    (hBase : ∀ y : (i : I) → V i, (∀ i, y i ∈ convexHull ℝ (A i)) →
+      ∀ x ∈ X, ∀ x' ∈ X, B (asm x y) = B (asm x' y))
+    (r : U) :
+    convexHull ℝ (Joint X A ∩ Fiber B r) =
+      convexHull ℝ (Joint X A) ∩ Fiber B r := sorry
+
+theorem constant_local_fiber_exact {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (S : Set E) (f : E →ₗ[ℝ] U) (r₀ : U) (h : ∀ p ∈ S, f p = r₀) (r : U) :
+    convexHull ℝ (S ∩ Fiber f r) = convexHull ℝ S ∩ Fiber f r := sorry
+
+theorem base_invariance_from_slot_constancy (X : Set (Base I))
+    (A : ∀ i, Set (V i)) (f : ∀ i, V i →ₗ[ℝ] U)
+    (B : Carrier V →ₗ[ℝ] U) (D : Base I →ₗ[ℝ] U)
+    (hB : ∀ x : Base I, ∀ y : ∀ i, V i,
+      B (asm x y) = D x + ∑ i, x i • f i (y i))
+    (w : ∀ i, V i) (_hw : ∀ i, w i ∈ A i)
+    (hLocal : ∀ i, (∃ u ∈ X, ∃ v ∈ X, u i ≠ v i) →
+      ∀ a ∈ A i, f i a = f i (w i))
+    (hAgg : ∀ x ∈ X, ∀ u ∈ X, B (asm x w) = B (asm u w)) :
+    ∀ y : (i : I) → V i, (∀ i, y i ∈ convexHull ℝ (A i)) →
+      ∀ x ∈ X, ∀ u ∈ X, B (asm x y) = B (asm u y) := sorry
+
+end Uniform
+section Anchor
+variable {I : Type*} [Fintype I]
+variable {V : I → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)]
+variable {U : Type*} [AddCommGroup U] [Module ℝ U]
+
+omit [Module ℝ U] in
+theorem isolate_sum_term {g h : I → U} (i : I)
+    (hs : (∑ j, g j) = ∑ j, h j) (he : ∀ j, j ≠ i → g j = h j) :
+    g i = h i := sorry
+
+omit [Fintype I] in
+theorem anchor_other_slots (Z : ∀ i, Set (V i)) (x : Base I)
+    (y w z : ∀ i, V i) (i : I) (a b : ℝ)
+    (hn : ∀ j, 0 ≤ x j) (ha : 0 < a) (hb : 0 ≤ b)
+    (hy : ∀ j, j ≠ i → y j ∈ extremePoints ℝ (Z j))
+    (hw : ∀ j, w j ∈ Z j) (hz : ∀ j, z j ∈ Z j)
+    (he : a • asm x w + b • asm x z = asm x y) :
+    ∀ j, j ≠ i → x j • w j = x j • y j := sorry
+
+theorem pinned_slot_readout (x : Base I) (y w : ∀ i, V i)
+    (i : I) (hi : x i ≠ 0) (f : ∀ i, V i →ₗ[ℝ] U)
+    (B : Carrier V →ₗ[ℝ] U) (D : Base I →ₗ[ℝ] U)
+    (hB : ∀ x : Base I, ∀ y : ∀ i, V i,
+      B (asm x y) = D x + ∑ j, x j • f j (y j))
+    (he : B (asm x w) = B (asm x y))
+    (ha : ∀ j, j ≠ i → x j • w j = x j • y j) :
+    f i (w i) = f i (y i) := sorry
+
+theorem anchored_local_slice_extreme (P : Set (Base I)) (Z : ∀ i, Set (V i))
+    (x : Base I) (y : ∀ i, V i) (i : I) (f : ∀ i, V i →ₗ[ℝ] U)
+    (D : Base I →ₗ[ℝ] U) (B : Carrier V →ₗ[ℝ] U)
+    (hB : ∀ x : Base I, ∀ y : ∀ i, V i,
+      B (asm x y) = D x + ∑ j, x j • f j (y j))
+    (hx : x ∈ extremePoints ℝ P) (hn : ∀ j, 0 ≤ x j) (hi : x i ≠ 0)
+    (hy : ∀ j, j ≠ i → y j ∈ extremePoints ℝ (Z j))
+    (hyi : y i ∈ extremePoints ℝ (Z i ∩ Fiber (f i) (f i (y i)))) :
+    asm x y ∈ extremePoints ℝ (Joint P Z ∩ Fiber B (B (asm x y))) := sorry
+
+theorem anchored_local_export_obstruction (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (x : Base I) (y : ∀ i, V i) (i : I) (f : ∀ i, V i →ₗ[ℝ] U)
+    (D : Base I →ₗ[ℝ] U) (B : Carrier V →ₗ[ℝ] U)
+    (hB : ∀ x : Base I, ∀ y : ∀ i, V i,
+      B (asm x y) = D x + ∑ j, x j • f j (y j))
+    (hn : ∀ x ∈ X, ∀ j, 0 ≤ x j)
+    (hx : x ∈ extremePoints ℝ (convexHull ℝ X)) (hi : x i ≠ 0)
+    (hy : ∀ j, j ≠ i → y j ∈ extremePoints ℝ (convexHull ℝ (A j)))
+    (hyi : y i ∈ extremePoints ℝ
+      (convexHull ℝ (A i) ∩ Fiber (f i) (f i (y i))))
+    (hbad : y i ∉ A i) :
+    convexHull ℝ (Joint X A ∩ Fiber B (B (asm x y))) ≠
+      convexHull ℝ (Joint X A) ∩ Fiber B (B (asm x y)) := sorry
+
+end Anchor
+section Classification
+variable {I : Type*} [Fintype I]
+variable {V : I → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)]
+variable {U : Type*} [AddCommGroup U] [Module ℝ U]
+
+omit [Fintype I] in
+theorem binary_vertex_extreme (X : Set (Base I)) (x : Base I) (hx : x ∈ X)
+    (hbin : ∀ u ∈ X, ∀ i, u i = 0 ∨ u i = 1) :
+    x ∈ extremePoints ℝ (convexHull ℝ X) := sorry
+
+def ActualEdge (X : Set (Base I)) (u v : Base I) : Prop :=
+  u ∈ X ∧ v ∈ X ∧ ∃ x ∈ convexHull ℝ X, x ∉ X ∧ ChordLine (convexHull ℝ X) x (v-u)
+
+theorem path_value_constant {E T : Type*} (R : E → E → Prop) (f : E → T)
+    (h : ∀ u v, R u v → f u = f v) {x y : E} (p : Relation.ReflTransGen R x y) :
+    f x = f y := sorry
+
+theorem actual_edge_annihilation (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (B : Carrier V →ₗ[ℝ] U) (y : ∀ i, V i)
+    (hn : ∀ x ∈ X, ∀ i, 0 ≤ x i)
+    (hy : ∀ i, y i ∈ extremePoints ℝ (convexHull ℝ (A i)))
+    (hex : ∀ r : U, convexHull ℝ (Joint X A ∩ Fiber B r) =
+      convexHull ℝ (Joint X A) ∩ Fiber B r)
+    {u v : Base I} (he : ActualEdge X u v) :
+    B (asm u y) = B (asm v y) := sorry
+
+omit [Fintype I] in
+theorem changed_slot_has_edge (X : Set (Base I)) (i : I)
+    (hconn : ∀ u ∈ X, ∀ v ∈ X, Relation.ReflTransGen (ActualEdge X) u v)
+    (hvar : ∃ u ∈ X, ∃ v ∈ X, u i ≠ v i) :
+    ∃ u v, ActualEdge X u v ∧ u i ≠ v i := sorry
+
+theorem changing_slot_extreme_constancy (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (B : Carrier V →ₗ[ℝ] U) (D : Base I →ₗ[ℝ] U) (f : ∀ i, V i →ₗ[ℝ] U)
+    (hB : ∀ x : Base I, ∀ y : ∀ i, V i,
+      B (asm x y) = D x + ∑ j, x j • f j (y j))
+    (hn : ∀ x ∈ X, ∀ i, 0 ≤ x i)
+    (w : ∀ i, V i) (hw : ∀ i, w i ∈ extremePoints ℝ (convexHull ℝ (A i)))
+    (hex : ∀ r : U, convexHull ℝ (Joint X A ∩ Fiber B r) =
+      convexHull ℝ (Joint X A) ∩ Fiber B r)
+    (u v : Base I) (he : ActualEdge X u v) (i : I) (hi : u i ≠ v i)
+    (a : V i) (ha : a ∈ extremePoints ℝ (convexHull ℝ (A i))) :
+    f i a = f i (w i) := sorry
+
+theorem used_local_slice_exact (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (B : Carrier V →ₗ[ℝ] U) (D : Base I →ₗ[ℝ] U) (f : ∀ i, V i →ₗ[ℝ] U)
+    (hB : ∀ x : Base I, ∀ y : ∀ i, V i,
+      B (asm x y) = D x + ∑ j, x j • f j (y j))
+    (hn : ∀ x ∈ X, ∀ i, 0 ≤ x i)
+    (w : ∀ i, V i) (hw : ∀ i, w i ∈ extremePoints ℝ (convexHull ℝ (A i)))
+    (hex : ∀ r : U, convexHull ℝ (Joint X A ∩ Fiber B r) =
+      convexHull ℝ (Joint X A) ∩ Fiber B r)
+    (i : I) (x : Base I) (hx : x ∈ extremePoints ℝ (convexHull ℝ X)) (hi : x i ≠ 0)
+    (r : U)
+    (hgen : convexHull ℝ (extremePoints ℝ (convexHull ℝ (A i) ∩ Fiber (f i) r)) =
+        convexHull ℝ (A i) ∩ Fiber (f i) r) :
+    convexHull ℝ (A i ∩ Fiber (f i) r) = convexHull ℝ (A i) ∩ Fiber (f i) r := sorry
+
+theorem universal_context_exact_iff (X : Set (Base I)) (A : ∀ i, Set (V i))
+    (f : ∀ i, V i →ₗ[ℝ] U) (D : Base I →ₗ[ℝ] U) (B : Carrier V →ₗ[ℝ] U)
+    (hB : ∀ x : Base I, ∀ y : ∀ i, V i,
+      B (asm x y) = D x + ∑ j, x j • f j (y j))
+    (hbin : ∀ x ∈ X, ∀ i, x i = 0 ∨ x i = 1)
+    (hused : ∀ i, ∃ x ∈ X, x i ≠ 0)
+    (hconn : ∀ u ∈ X, ∀ v ∈ X, Relation.ReflTransGen (ActualEdge X) u v)
+    (hExt : ∀ i, (extremePoints ℝ (convexHull ℝ (A i))).Nonempty)
+    (hGen : ∀ i, convexHull ℝ (extremePoints ℝ (convexHull ℝ (A i))) = convexHull ℝ (A i))
+    (hSliceGen : ∀ i r,
+      convexHull ℝ (extremePoints ℝ (convexHull ℝ (A i) ∩ Fiber (f i) r)) =
+        convexHull ℝ (A i) ∩ Fiber (f i) r) :
+    (∀ r : U, convexHull ℝ (Joint X A ∩ Fiber B r) =
+        convexHull ℝ (Joint X A) ∩ Fiber B r) ↔
+    ∃ w : (i : I) → V i, (∀ i, w i ∈ A i) ∧
+      (∀ i, (∃ u ∈ X, ∃ v ∈ X, u i ≠ v i) → ∀ a ∈ A i, f i a = f i (w i)) ∧
+      (∀ x ∈ X, ∀ u ∈ X, B (asm x w) = B (asm u w)) ∧
+      (∀ i r, convexHull ℝ (A i ∩ Fiber (f i) r) = convexHull ℝ (A i) ∩ Fiber (f i) r) := sorry
+
+end Classification
+section Certificates
+variable {I : Type*} [Fintype I]
+variable {V : I → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)]
+variable {W : I → Type*} {M : Type*}
+def Price (c : Base I) (a : ∀ i, V i →ₗ[ℝ] ℝ) (p : Carrier V) : ℝ :=
+  ∑ i, (c i * p.1 i + a i (p.2 i))
+def MasterPrice (c l : Base I) (x : Base I) : ℝ :=
+  ∑ i, x i * (c i+l i)
+def ValidRecord (T : Set M) (S : ∀ i, Set (W i))
+    (encode : M → Base I) (m : M) (w : ∀ i, W i) : Prop :=
+  m ∈ T ∧ ∀ i, encode m i ≠ 0 → w i ∈ S i
+def RecordFeature (encode : M → Base I) (phi : ∀ i, W i → V i)
+    (m : M) (w : ∀ i, W i) : Carrier V :=
+  asm (encode m) (fun i => phi i (w i))
+
+omit [Fintype I] in
+theorem exact_record_image (T : Set M) (S : ∀ i, Set (W i))
+    (encode : M → Base I) (phi : ∀ i, W i → V i) (hW : ∀ i, Nonempty (W i)) :
+    {p | ∃ m w, ValidRecord T S encode m w ∧ RecordFeature encode phi m w = p} =
+      ActiveJoint (encode '' T) (fun i => phi i '' S i) := sorry
+
+theorem price_gap_identity (c l : Base I) (a : ∀ i, V i →ₗ[ℝ] ℝ)
+    (x : Base I) (y : ∀ i, V i) :
+    Price c a (asm x y) =
+      MasterPrice c l x + ∑ i, x i * (a i (y i) - l i) := sorry
+
+theorem priced_lower_with_original_witnesses (T : Set M) (S : ∀ i, Set (W i))
+    (encode : M → Base I) (phi : ∀ i, W i → V i)
+    (c l : Base I) (a : ∀ i, V i →ₗ[ℝ] ℝ) (m : M) (w : ∀ i, W i)
+    (hv : ValidRecord T S encode m w)
+    (hn : ∀ m ∈ T, ∀ i, 0 ≤ encode m i)
+    (hl : ∀ i, ∀ wi ∈ S i, l i ≤ a i (phi i wi)) :
+    MasterPrice c l (encode m) ≤ Price c a (RecordFeature encode phi m w) := sorry
+
+theorem priced_zero_gap_iff (T : Set M) (S : ∀ i, Set (W i))
+    (encode : M → Base I) (phi : ∀ i, W i → V i)
+    (c l : Base I) (a : ∀ i, V i →ₗ[ℝ] ℝ) (m : M) (w : ∀ i, W i)
+    (hv : ValidRecord T S encode m w)
+    (hn : ∀ m ∈ T, ∀ i, 0 ≤ encode m i)
+    (hl : ∀ i, ∀ wi ∈ S i, l i ≤ a i (phi i wi)) :
+    Price c a (RecordFeature encode phi m w) = MasterPrice c l (encode m) ↔
+      ∀ i, encode m i ≠ 0 → a i (phi i (w i)) = l i := sorry
+
+theorem exact_heterogeneous_priced_optimum (T : Set M) (S : ∀ i, Set (W i))
+    (encode : M → Base I) (phi : ∀ i, W i → V i)
+    (c l : Base I) (a : ∀ i, V i →ₗ[ℝ] ℝ) (mstar : M) (wstar : ∀ i, W i)
+    (hv : ValidRecord T S encode mstar wstar)
+    (hn : ∀ m ∈ T, ∀ i, 0 ≤ encode m i)
+    (hl : ∀ i, ∀ wi ∈ S i, l i ≤ a i (phi i wi))
+    (ht : ∀ i, encode mstar i ≠ 0 → a i (phi i (wstar i)) = l i)
+    (hm : ∀ m ∈ T, MasterPrice c l (encode mstar) ≤ MasterPrice c l (encode m)) :
+    Price c a (RecordFeature encode phi mstar wstar) = MasterPrice c l (encode mstar) ∧
+    ∀ m w, ValidRecord T S encode m w →
+      Price c a (RecordFeature encode phi mstar wstar) ≤ Price c a (RecordFeature encode phi m w) := sorry
+
+end Certificates
+section ExposingChains
+variable {E U : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup U] [Module ℝ U]
+def ExposeChain (B : E →ₗ[ℝ] U) (r : U) :
+    List (U →ₗ[ℝ] ℝ) → Set E → Set E
+  | [], S => S
+  | l :: ls, S => ExposeChain B r ls (S ∩ Fiber (l.comp B) (l r))
+def QualChain (B : E →ₗ[ℝ] U) (r : U) :
+    List (U →ₗ[ℝ] ℝ) → Set E → Prop
+  | [], _ => True
+  | l :: ls, S => (∀ p ∈ S, l (B p) ≤ l r) ∧
+      QualChain B r ls (S ∩ Fiber (l.comp B) (l r))
+
+theorem exposure_chain_retains_actual_fiber (B : E →ₗ[ℝ] U) (r : U)
+    (ls : List (U →ₗ[ℝ] ℝ)) (S : Set E) :
+    ExposeChain B r ls S ∩ Fiber B r = S ∩ Fiber B r := sorry
+
+theorem exposure_chain_hull (B : E →ₗ[ℝ] U) (r : U)
+    (ls : List (U →ₗ[ℝ] ℝ)) (S : Set E) (h : QualChain B r ls S) :
+    convexHull ℝ (ExposeChain B r ls S) = ExposeChain B r ls (convexHull ℝ S) := sorry
+
+theorem convex_price_chain_lower_reflects (B : E →ₗ[ℝ] U) (r : U)
+    (ls : List (U →ₗ[ℝ] ℝ)) (S : Set E) (h : QualChain B r ls S)
+    (price : E →ₗ[ℝ] ℝ) (l : U →ₗ[ℝ] ℝ) (b : ℝ)
+    (hb : ∀ p ∈ ExposeChain B r ls S, b ≤ price p - l (B p) + l r) :
+    ∀ p ∈ convexHull ℝ S ∩ Fiber B r, b ≤ price p := sorry
+
+end ExposingChains
+
+end TypedConvexExport

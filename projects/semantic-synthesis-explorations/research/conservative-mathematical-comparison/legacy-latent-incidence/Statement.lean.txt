@@ -1,0 +1,410 @@
+import Mathlib
+open scoped BigOperators Classical
+
+set_option linter.unusedSectionVars false
+
+namespace LatentIncidence
+
+section Components
+variable {X : Type*}
+
+def Link (F : Set (Set X)) (x y : X) : Prop :=
+  ∃ B ∈ F, x ∈ B ∧ y ∈ B
+
+def Conn (F : Set (Set X)) (x y : X) : Prop :=
+  Relation.EqvGen (Link F) x y
+
+def component (F : Set (Set X)) (x : X) : Set X := {y | Conn F x y}
+
+def Legal (F : Set (Set X)) (s : Setoid X) : Prop :=
+  ∀ x, {y | s.r x y} ∈ F
+
+def Absorbs (F : Set (Set X)) (s : Setoid X) : Prop :=
+  ∀ x y, Link F x y → s.r x y
+
+theorem conn_refl (F : Set (Set X)) (x : X) : Conn F x x := by sorry
+
+theorem conn_symm {F : Set (Set X)} {x y : X} (h : Conn F x y) : Conn F y x := by sorry
+
+theorem conn_trans {F : Set (Set X)} {x y z : X}
+    (h : Conn F x y) (k : Conn F y z) : Conn F x z := by sorry
+
+theorem link_conn {F : Set (Set X)} {x y : X} (h : Link F x y) : Conn F x y := by sorry
+
+theorem native_block_in_component {F : Set (Set X)} {B : Set X}
+    (hB : B ∈ F) {x : X} (hx : x ∈ B) : B ⊆ component F x := by sorry
+
+theorem equal_components_iff {F : Set (Set X)} {x y : X} :
+    component F x = component F y ↔ Conn F x y := by sorry
+
+theorem conn_le_of_absorbs {F : Set (Set X)} {s : Setoid X}
+    (h : Absorbs F s) {x y : X} (k : Conn F x y) : s.r x y := by sorry
+
+theorem legal_le_conn {F : Set (Set X)} {s : Setoid X} (h : Legal F s)
+    {x y : X} (k : s.r x y) : Conn F x y := by sorry
+
+theorem legal_absorbing_exact {F : Set (Set X)} {s : Setoid X}
+    (h : Legal F s) (k : Absorbs F s) (x y : X) : s.r x y ↔ Conn F x y := by sorry
+
+def connSetoid (F : Set (Set X)) : Setoid X where
+  r := Conn F
+  iseqv := ⟨conn_refl F,conn_symm,conn_trans⟩
+
+theorem coarsest_legal_iff (F : Set (Set X)) :
+    (∃ s : Setoid X, Legal F s ∧ Absorbs F s) ↔ ∀ x, component F x ∈ F := by sorry
+
+theorem coarsest_unique_rel {F : Set (Set X)} {s t : Setoid X}
+    (hs : Legal F s) (ha : Absorbs F s) (ht : Legal F t) (hb : Absorbs F t)
+    (x y : X) : s.r x y ↔ t.r x y := by sorry
+
+theorem exact_class_refines_components {F : Set (Set X)} {s : Setoid X}
+    (h : Legal F s) (x : X) : {y | s.r x y} ⊆ component F x := by sorry
+
+def SameLabel {U : Type*} (B : U → Set X) (x y : X) : Prop :=
+  ∃ u, x ∈ B u ∧ y ∈ B u
+
+def ExactCover {U : Type*} (B : U → Set X) : Prop := ∀ x, ∃! u, x ∈ B u
+
+theorem exact_sameLabel_refl {U : Type*} {B : U → Set X}
+    (h : ExactCover B) (x : X) : SameLabel B x x := by sorry
+
+theorem exact_sameLabel_symm {U : Type*} {B : U → Set X} {x y : X}
+    (h : SameLabel B x y) : SameLabel B y x := by sorry
+
+theorem exact_sameLabel_trans {U : Type*} {B : U → Set X}
+    (h : ExactCover B) {x y z : X} (hxy : SameLabel B x y)
+    (hyz : SameLabel B y z) : SameLabel B x z := by sorry
+
+theorem exact_label_class {U : Type*} {B : U → Set X}
+    (h : ExactCover B) {u : U} {x : X} (hx : x ∈ B u) :
+    {y | SameLabel B x y} = B u := by sorry
+
+theorem exact_blocks_determined_by_pairs {U V : Type*}
+    {B : U → Set X} {C : V → Set X}
+    (hB : ExactCover B) (hC : ExactCover C)
+    (eB : ∀ u, (B u).Nonempty) (eC : ∀ v, (C v).Nonempty)
+    (hp : ∀ x y, SameLabel B x y ↔ SameLabel C x y) :
+    Set.range B = Set.range C := by sorry
+
+end Components
+
+section Zeta
+variable {P : Type*} [Fintype P] [PartialOrder P] [DecidableRel ((· ≤ ·) : P → P → Prop)]
+variable {G : Type*} [AddCommGroup G]
+
+def upperZeta (f : P → G) (p : P) : G :=
+  ∑ q, if p ≤ q then f q else 0
+
+def lowerZeta (f : P → G) (p : P) : G :=
+  ∑ q, if q ≤ p then f q else 0
+
+theorem upperZeta_sub (f g : P → G) (p : P) :
+    upperZeta (fun q => f q - g q) p = upperZeta f p - upperZeta g p := by sorry
+
+theorem upperZeta_zero (p : P) : upperZeta (fun _ => (0 : G)) p = 0 := by sorry
+
+theorem upperZeta_strict (f : P → G) (p : P) :
+    upperZeta f p = f p + ∑ q, if p < q then f q else 0 := by sorry
+
+theorem upperZeta_kernel_trivial {f : P → G}
+    (h : ∀ p, upperZeta f p = 0) : f = fun _ => 0 := by sorry
+
+theorem upperZeta_injective : Function.Injective (upperZeta (P := P) (G := G)) := by sorry
+
+noncomputable def unupper (h : P → G) : P → G :=
+  (wellFounded_gt (α := P)).fix (fun p rec =>
+    h p - ∑ q : P, if hlt : p < q then rec q hlt else 0)
+
+theorem unupper_eq (h : P → G) (p : P) :
+    unupper h p = h p - ∑ q : P, if p < q then unupper h q else 0 := by sorry
+
+theorem upperZeta_unupper (h : P → G) :
+    upperZeta (unupper h) = h := by sorry
+
+theorem unupper_upperZeta (f : P → G) : unupper (upperZeta f) = f := by sorry
+
+theorem upperZeta_surjective : Function.Surjective (upperZeta (P := P) (G := G)) := by sorry
+
+theorem lowerZeta_injective : Function.Injective (lowerZeta (P := P) (G := G)) := by sorry
+
+theorem lowerZeta_surjective : Function.Surjective (lowerZeta (P := P) (G := G)) := by sorry
+
+end Zeta
+
+section Positive
+variable {P : Type*} [Fintype P] [PartialOrder P] [DecidableRel ((· ≤ ·) : P → P → Prop)]
+
+def UpAgree (Q : Set P) (f g : P → ℤ) : Prop :=
+  ∀ p ∈ Q, upperZeta f p = upperZeta g p
+
+def DownAgree (Q : Set P) (f g : P → ℤ) : Prop :=
+  ∀ p ∈ Q, lowerZeta f p = lowerZeta g p
+
+def StrictPositive (f : P → ℤ) : Prop := ∀ p, 0 < f p
+
+noncomputable def plusPart (v : P → ℤ) (p : P) : ℤ := max (v p) 0 + 1
+
+noncomputable def minusPart (v : P → ℤ) (p : P) : ℤ := max (-v p) 0 + 1
+
+theorem plusPart_positive (v : P → ℤ) : StrictPositive (plusPart v) := by sorry
+
+theorem minusPart_positive (v : P → ℤ) : StrictPositive (minusPart v) := by sorry
+
+theorem positive_difference (v : P → ℤ) (p : P) : plusPart v p - minusPart v p = v p := by sorry
+
+theorem positive_separation {v : P → ℤ} {p : P} (h : v p ≠ 0) :
+    plusPart v ≠ minusPart v := by sorry
+
+theorem upper_agree_iff_kernel (Q : Set P) (f g : P → ℤ) :
+    UpAgree Q f g ↔ ∀ p ∈ Q, upperZeta (fun q => f q - g q) p = 0 := by sorry
+
+theorem positive_pair_realizes_upper_kernel (Q : Set P) (v : P → ℤ)
+    (h : ∀ p ∈ Q, upperZeta v p = 0) :
+    UpAgree Q (plusPart v) (minusPart v) := by sorry
+
+theorem missing_upper_row_positive (Q : Set P) {p : P} (hp : p ∉ Q) :
+    ∃ f g : P → ℤ, StrictPositive f ∧ StrictPositive g ∧
+      UpAgree Q f g ∧ upperZeta f p ≠ upperZeta g p ∧ f ≠ g := by sorry
+
+theorem upper_identifiability_iff (Q : Set P) :
+    (∀ f g : P → ℤ, StrictPositive f → StrictPositive g → UpAgree Q f g → f = g)
+      ↔ Q = Set.univ := by sorry
+
+theorem lower_identifiability_iff (Q : Set P) :
+    (∀ f g : P → ℤ, StrictPositive f → StrictPositive g → DownAgree Q f g → f = g)
+      ↔ Q = Set.univ := by sorry
+
+end Positive
+
+section Hull
+variable {X P : Type*} [Fintype P] [PartialOrder P] [DecidableRel ((· ≤ ·) : P → P → Prop)]
+
+noncomputable def membershipCount (B : P → Set X) (f : P → ℤ) (S : Set X) : ℤ := by
+  classical
+  exact ∑ p, if S ⊆ B p then f p else 0
+
+noncomputable def containmentCount (B : P → Set X) (f : P → ℤ) (S : Set X) : ℤ := by
+  classical
+  exact ∑ p, if B p ⊆ S then f p else 0
+
+theorem membership_hull_row (B : P → Set X) (f : P → ℤ) (S : Set X)
+    (h : P) (hh : ∀ p, S ⊆ B p ↔ h ≤ p) :
+    membershipCount B f S = upperZeta f h := by sorry
+
+theorem containment_hull_row (B : P → Set X) (f : P → ℤ) (S : Set X)
+    (h : P) (hh : ∀ p, B p ⊆ S ↔ p ≤ h) :
+    containmentCount B f S = lowerZeta f h := by sorry
+
+theorem membership_empty_row (B : P → Set X) (f : P → ℤ) (S : Set X)
+    (h : ∀ p, ¬ S ⊆ B p) : membershipCount B f S = 0 := by sorry
+
+theorem containment_empty_row (B : P → Set X) (f : P → ℤ) (S : Set X)
+    (h : ∀ p, ¬ B p ⊆ S) : containmentCount B f S = 0 := by sorry
+
+def HullRows (B : P → Set X) (T : Set (Set X)) : Set P :=
+  {h | ∃ S ∈ T, ∀ p, S ⊆ B p ↔ h ≤ p}
+
+theorem membership_probes_equiv_rows (B : P → Set X) (T : Set (Set X))
+    (complete : ∀ S ∈ T, (∀ p, ¬ S ⊆ B p) ∨ ∃ h, ∀ p, S ⊆ B p ↔ h ≤ p)
+    (f g : P → ℤ) :
+    (∀ S ∈ T, membershipCount B f S = membershipCount B g S)
+      ↔ UpAgree (HullRows B T) f g := by sorry
+
+theorem membership_identifiability_iff (B : P → Set X) (T : Set (Set X))
+    (complete : ∀ S ∈ T, (∀ p, ¬ S ⊆ B p) ∨ ∃ h, ∀ p, S ⊆ B p ↔ h ≤ p) :
+    (∀ f g : P → ℤ, StrictPositive f → StrictPositive g →
+      (∀ S ∈ T, membershipCount B f S = membershipCount B g S) → f = g)
+      ↔ HullRows B T = Set.univ := by sorry
+
+def UpperRows (B : P → Set X) (T : Set (Set X)) : Set P :=
+  {h | ∃ S ∈ T, ∀ p, B p ⊆ S ↔ p ≤ h}
+
+theorem containment_probes_equiv_rows (B : P → Set X) (T : Set (Set X))
+    (complete : ∀ S ∈ T, (∀ p, ¬ B p ⊆ S) ∨ ∃ h, ∀ p, B p ⊆ S ↔ p ≤ h)
+    (f g : P → ℤ) :
+    (∀ S ∈ T, containmentCount B f S = containmentCount B g S)
+      ↔ DownAgree (UpperRows B T) f g := by sorry
+
+theorem containment_identifiability_iff (B : P → Set X) (T : Set (Set X))
+    (complete : ∀ S ∈ T, (∀ p, ¬ B p ⊆ S) ∨ ∃ h, ∀ p, B p ⊆ S ↔ p ≤ h) :
+    (∀ f g : P → ℤ, StrictPositive f → StrictPositive g →
+      (∀ S ∈ T, containmentCount B f S = containmentCount B g S) → f = g)
+      ↔ UpperRows B T = Set.univ := by sorry
+
+end Hull
+
+
+section SupportIdentity
+variable {X : Type*} {U V : Type*}
+
+theorem exact_nonempty_support_injective {B : U → Set X}
+    (hB : ExactCover B) (eB : ∀ u, (B u).Nonempty) : Function.Injective B := by sorry
+
+theorem exact_support_equiv {B : U → Set X} {C : V → Set X}
+    (hB : ExactCover B) (hC : ExactCover C)
+    (eB : ∀ u, (B u).Nonempty) (eC : ∀ v, (C v).Nonempty)
+    (hp : ∀ x y, SameLabel B x y ↔ SameLabel C x y) :
+    ∃ e : U ≃ V, ∀ u, C (e u) = B u := by sorry
+
+theorem maps_to_exact_unique {B : U → Set X} {C : V → Set X}
+    (eB : ∀ u, (B u).Nonempty) (hC : ExactCover C)
+    {f g : U → V} (hf : ∀ u, B u ⊆ C (f u)) (hg : ∀ u, B u ⊆ C (g u)) :
+    f = g := by sorry
+
+def DownHull (F : Set (Set X)) : Set (Set X) :=
+  {S | ∃ B ∈ F, S ⊆ B}
+
+def MaxBlocks (F : Set (Set X)) : Set (Set X) :=
+  {B | B ∈ F ∧ ∀ C ∈ F, B ⊆ C → C ⊆ B}
+
+theorem maxBlocks_downHull (F : Set (Set X)) : MaxBlocks (DownHull F) = MaxBlocks F := by sorry
+
+theorem all_existential_tests_preserve_maxima {F H : Set (Set X)}
+    (h : DownHull F = DownHull H) : MaxBlocks F = MaxBlocks H := by sorry
+
+theorem finite_existential_complete [Fintype U] (B : U → Set X) (S : Set X) :
+    (∀ T : Finset X, (↑T : Set X) ⊆ S → ∃ u, (↑T : Set X) ⊆ B u) ↔
+      ∃ u, S ⊆ B u := by sorry
+
+end SupportIdentity
+
+section ProductBlocks
+variable {I : Type*} {Y : I → Type*}
+
+def box (D : ∀ i, Set (Y i)) : Set (∀ i, Y i) :=
+  {x | ∀ i, x i ∈ D i}
+
+theorem box_projection (D : ∀ i, Set (Y i))
+    (h : (box D).Nonempty) (i : I) :
+    (fun x : (∀ j, Y j) => x i) '' (box D) = D i := by sorry
+
+theorem nonempty_box_equal_factors {D E : ∀ i, Set (Y i)}
+    (h : (box D).Nonempty) (he : box D = box E) :
+    D = E := by sorry
+
+end ProductBlocks
+
+section Intervals
+
+def endpointsA : Bool → Fin 4 × Fin 4
+  | false => (0,2)
+  | true => (1,3)
+
+def endpointsB : Bool → Fin 4 × Fin 4
+  | false => (0,3)
+  | true => (1,2)
+
+def interval (p : Fin 4 × Fin 4) : Set (Fin 4) := {x | p.1 ≤ x ∧ x ≤ p.2}
+
+def pointCount (e : Bool → Fin 4 × Fin 4) (x : Fin 4) : ℕ :=
+  ∑ u : Bool, if (e u).1 ≤ x ∧ x ≤ (e u).2 then 1 else 0
+
+theorem intervalA_covers : ∀ x : Fin 4, ∃ u, x ∈ interval (endpointsA u) := by sorry
+
+theorem intervalB_covers : ∀ x : Fin 4, ∃ u, x ∈ interval (endpointsB u) := by sorry
+
+theorem interval_point_count_same : ∀ x : Fin 4,
+    pointCount endpointsA x = pointCount endpointsB x := by sorry
+
+theorem interval_lower_match : ∀ u, (endpointsA u).1 = (endpointsB u).1 := by sorry
+
+theorem interval_upper_match : ∀ u, (endpointsA u).2 = (endpointsB (!u)).2 := by sorry
+
+theorem interval_pairs_different :
+    ∃ p : Fin 4 × Fin 4, p ∈ Set.range endpointsA ∧ p ∉ Set.range endpointsB := by sorry
+
+theorem intervals_supports_distinct :
+    ∃ u, ∀ v, interval (endpointsA u) ≠ interval (endpointsB v) := by sorry
+
+def affineScore (a b : ℝ) (x : Fin 4) : ℝ := a * (x.val : ℝ) + b
+
+theorem lower_endpoint_minimizes (p : Fin 4 × Fin 4) (x : Fin 4)
+    (hx : x ∈ interval p) {a : ℝ} (ha : 0 ≤ a) (b : ℝ) :
+    affineScore a b p.1 ≤ affineScore a b x := by sorry
+
+theorem upper_endpoint_minimizes (p : Fin 4 × Fin 4) (x : Fin 4)
+    (hx : x ∈ interval p) {a : ℝ} (ha : a ≤ 0) (b : ℝ) :
+    affineScore a b p.2 ≤ affineScore a b x := by sorry
+
+theorem lower_endpoint_uniquely_minimizes (p : Fin 4 × Fin 4) (x : Fin 4)
+    (hx : x ∈ interval p) {a : ℝ} (ha : 0 < a) (b : ℝ)
+    (he : affineScore a b p.1 = affineScore a b x) : x = p.1 := by sorry
+
+theorem upper_endpoint_uniquely_minimizes (p : Fin 4 × Fin 4) (x : Fin 4)
+    (hx : x ∈ interval p) {a : ℝ} (ha : a < 0) (b : ℝ)
+    (he : affineScore a b p.2 = affineScore a b x) : x = p.2 := by sorry
+
+theorem interval_affine_min_witness_same {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+    ∃ e : Bool ≃ Bool, ∀ u,
+      ∃ x, x ∈ interval (endpointsA u) ∧ x ∈ interval (endpointsB (e u)) ∧
+        (∀ y ∈ interval (endpointsA u), affineScore a b x ≤ affineScore a b y) ∧
+        (∀ y ∈ interval (endpointsB (e u)), affineScore a b x ≤ affineScore a b y) ∧
+        (∀ y ∈ interval (endpointsA u), affineScore a b y = affineScore a b x → y = x) ∧
+        (∀ y ∈ interval (endpointsB (e u)), affineScore a b y = affineScore a b x → y = x) := by sorry
+
+end Intervals
+
+
+section Rank
+variable {P : Type*} [Fintype P] [PartialOrder P] [DecidableRel ((· ≤ ·) : P → P → Prop)]
+
+noncomputable def selectUpper (Q : Set P) : (P → ℚ) →ₗ[ℚ] (Q → ℚ) where
+  toFun f p := upperZeta f p.1
+  map_add' f g := by
+    ext p
+    change upperZeta (fun q => f q + g q) p.1 = upperZeta f p.1 + upperZeta g p.1
+    unfold upperZeta
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro q hq
+    split <;> simp_all
+  map_smul' a f := by
+    ext p
+    change upperZeta (fun q => a * f q) p.1 = a * upperZeta f p.1
+    unfold upperZeta
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro q hq
+    split <;> simp_all
+
+theorem selectUpper_surj (Q : Set P) :
+    Function.Surjective (selectUpper Q) := by sorry
+
+theorem selectUpper_range_dimension (Q : Set P) :
+    Module.finrank ℚ (selectUpper Q).range = Nat.card Q := by sorry
+
+theorem selectUpper_defect (Q : Set P) :
+    Module.finrank ℚ (selectUpper Q).ker = Fintype.card P - Nat.card Q := by sorry
+
+end Rank
+
+
+section Marked
+variable {P L : Type*} [Fintype P] [PartialOrder P] [DecidableRel ((· ≤ ·) : P → P → Prop)]
+variable {T : P → Type*} [∀ p, Fintype (T p)]
+
+def markAt (r : ∀ p, L → T p → ℚ) (p : P) (n : T p → ℚ) (l : L) : ℚ :=
+  ∑ t, r p l t * n t
+
+def markExport (r : ∀ p, L → T p → ℚ) (n : ∀ p, T p → ℚ) (l : L) (h : P) : ℚ :=
+  upperZeta (fun p => markAt r p (n p) l) h
+
+theorem marked_agree_iff (r : ∀ p, L → T p → ℚ) (n m : ∀ p, T p → ℚ) :
+    markExport r n = markExport r m ↔ ∀ p, markAt r p (n p) = markAt r p (m p) := by sorry
+
+theorem marked_injective_iff (r : ∀ p, L → T p → ℚ) :
+    Function.Injective (markExport r) ↔ ∀ p, Function.Injective (markAt r p) := by sorry
+
+theorem native_direction_score_test {X : Type*} (f : X → ℝ) (B : Set X)
+    {t : ℝ} {b : X} (hb : b ∈ B)
+    (hmin : ∀ x ∈ B, f b ≤ f x) :
+    t < f b ↔ B ⊆ {x | t < f x} := by sorry
+
+theorem joint_minimum_test {X I : Type*} (f : I → X → ℝ) (B : Set X)
+    (t : I → ℝ) (b : I → X) (hb : ∀ i, b i ∈ B)
+    (hmin : ∀ i x, x ∈ B → f i (b i) ≤ f i x) :
+    (∀ i, t i < f i (b i)) ↔ B ⊆ {x | ∀ i, t i < f i x} := by sorry
+
+end Marked
+
+end LatentIncidence

@@ -1,0 +1,418 @@
+import Mathlib
+
+open Set
+open scoped BigOperators
+namespace MixedObservables
+universe u v w z
+
+section JoinGrade
+variable {X : Type u} {Y : Type v} {Z : Type w}
+variable {Q : Type z} [CompleteLattice Q]
+
+def Hit (r : X→Y→Prop) (f : Y→Q) (x : X) : Q :=
+  sSup (f '' {y | r x y})
+
+theorem hit_le_iff (r : X→Y→Prop) (f : Y→Q) (x : X) (a : Q) :
+    Hit r f x≤a ↔∀ y,r x y→f y≤a := by sorry
+
+theorem hit_ge_of_related (r : X→Y→Prop) (f : Y→Q) (x : X) (y : Y) (h : r x y) :
+    f y≤Hit r f x := by sorry
+
+theorem hit_mono (r : X→Y→Prop) (f g : Y→Q) (h : ∀ y,f y≤g y) (x : X) :
+    Hit r f x≤Hit r g x := by sorry
+
+theorem hit_relation_mono (r s : X→Y→Prop) (f : Y→Q) (h : ∀ x y,r x y→s x y) (x : X) :
+    Hit r f x≤Hit s f x := by sorry
+
+theorem hit_empty (r : X→Y→Prop) (f : Y→Q) (x : X) (h : ∀ y,¬r x y) :
+    Hit r f x=⊥ := by sorry
+
+theorem hit_id (f : X→Q) (x : X) : Hit (fun a b : X=>a=b) f x=f x := by sorry
+
+theorem hit_join {I : Type*} (r : X→Y→Prop) (f : I→Y→Q) (x : X) :
+    Hit r (fun y=>⨆ i,f i y) x=⨆ i,Hit r (f i) x := by sorry
+
+def RelComp (r : X→Y→Prop) (s : Y→Z→Prop) : X→Z→Prop :=
+  fun x z=>∃ y,r x y∧s y z
+
+theorem hit_composition (r : X→Y→Prop) (s : Y→Z→Prop) (f : Z→Q) (x : X) :
+    Hit (RelComp r s) f x=Hit r (fun y=>Hit s f y) x := by sorry
+
+theorem hit_eq_bot_iff (r : X→Y→Prop) (f : Y→Q) (x : X) :
+    Hit r f x=⊥↔∀ y,r x y→f y=⊥ := by sorry
+
+theorem hit_nonbot_iff (r : X→Y→Prop) (f : Y→Q) (x : X) :
+    Hit r f x≠⊥↔∃ y,r x y∧f y≠⊥ := by sorry
+
+variable {R : Type*} [CompleteLattice R]
+
+theorem hit_change_grade_exact (h : Q→R) (hh : ∀ S : Set Q,h (sSup S)=sSup (h '' S))
+    (r : X→Y→Prop) (f : Y→Q) (x : X) :
+    h (Hit r f x)=Hit r (fun y=>h (f y)) x := by sorry
+
+theorem hit_change_grade_lax (h : Q→R) (hh : Monotone h)
+    (r : X→Y→Prop) (f : Y→Q) (x : X) :
+    Hit r (fun y=>h (f y)) x≤h (Hit r f x) := by sorry
+
+theorem all_hit_exact_forces_sup (h : Q→R)
+    (hh : ∀ S : Set Q,h (Hit (fun (_ : Unit) y=>y∈S) id ()) =
+                         Hit (fun (_ : Unit) y=>y∈S) h ()) :
+    ∀ S : Set Q,h (sSup S)=sSup (h '' S) := by sorry
+
+def WeightedHit (mul : Q→Q→Q) (k : X→Y→Q) (f : Y→Q) (x : X) : Q :=
+  sSup (Set.range (fun y=>mul (k x y) (f y)))
+
+theorem weighted_grade_exact (h : Q→R) (mq : Q→Q→Q) (mr : R→R→R)
+    (hs : ∀ S : Set Q,h (sSup S)=sSup (h '' S))
+    (hm : ∀ a b,h (mq a b)=mr (h a) (h b))
+    (k : X→Y→Q) (f : Y→Q) (x : X) :
+    h (WeightedHit mq k f x)=WeightedHit mr (fun x y=>h (k x y)) (fun y=>h (f y)) x := by sorry
+
+theorem weighted_grade_lax (h : Q→R) (mq : Q→Q→Q) (mr : R→R→R)
+    (hh : Monotone h) (hm : ∀ a b,mr (h a) (h b)≤h (mq a b))
+    (k : X→Y→Q) (f : Y→Q) (x : X) :
+    WeightedHit mr (fun x y=>h (k x y)) (fun y=>h (f y)) x≤h (WeightedHit mq k f x) := by sorry
+
+end JoinGrade
+
+section BooleanGrade
+variable {X : Type u} {Y : Type v}
+
+def BHit (r : X→Y→Prop) (P : Set Y) (x : X) : Prop :=
+  ∃ y,r x y∧y∈P
+
+theorem bhit_union (r : X→Y→Prop) (P Q : Set Y) (x : X) :
+    BHit r (P∪Q) x↔BHit r P x∨BHit r Q x := by sorry
+
+theorem bhit_meet_lax (r : X→Y→Prop) (P Q : Set Y) (x : X) :
+    BHit r (P∩Q) x→BHit r P x∧BHit r Q x := by sorry
+
+theorem bhit_meet_exact_iff (r : X→Y→Prop) (x : X) :
+    (∀ P Q : Set Y,BHit r (P∩Q) x↔BHit r P x∧BHit r Q x)↔
+       ∀ y z, r x y → r x z → y=z := by sorry
+
+end BooleanGrade
+
+section FiniteMeasure
+variable {X : Type u} [Fintype X]
+
+structure Prob (p : X→ℝ) : Prop where
+  nonneg : ∀ x,0≤p x
+  total : ∑ x,p x=1
+
+def Avg (p f : X→ℝ) : ℝ := ∑ x,p x*f x
+def Variance (p f : X→ℝ) : ℝ := Avg p (fun x=>(f x-Avg p f)^2)
+
+theorem avg_linearity_add (p f g : X→ℝ) :
+    Avg p (fun x=>f x+g x)=Avg p f+Avg p g := by sorry
+
+theorem avg_linearity_smul (p f : X→ℝ) (a : ℝ) :
+    Avg p (fun x=>a*f x)=a*Avg p f := by sorry
+
+theorem avg_const (p : X→ℝ) (hp : Prob p) (c : ℝ) : Avg p (fun _=>c)=c := by sorry
+
+theorem avg_nonnegative (p f : X→ℝ) (hp : Prob p) (hf : ∀ x,0≤f x) : 0≤Avg p f := by sorry
+
+theorem avg_mono (p f g : X→ℝ) (hp : Prob p) (h : ∀ x,f x≤g x) : Avg p f≤Avg p g := by sorry
+
+theorem avg_positive_iff (p f : X→ℝ) (hp : Prob p) (hf : ∀ x,0≤f x) :
+    0<Avg p f↔∃ x,0<p x∧0<f x := by sorry
+
+theorem avg_support_nonempty (p : X→ℝ) (hp : Prob p) : ∃ x,0<p x := by sorry
+
+theorem avg_constant_on_support (p f : X→ℝ) (hp : Prob p) (c : ℝ)
+    (h : ∀ x,0<p x→f x=c) : Avg p f=c := by sorry
+
+theorem avg_upper_on_support (p f : X→ℝ) (hp : Prob p) (c : ℝ)
+    (h : ∀ x,0<p x→f x≤c) : Avg p f≤c := by sorry
+
+theorem avg_lower_on_support (p f : X→ℝ) (hp : Prob p) (c : ℝ)
+    (h : ∀ x,0<p x→c≤f x) : c≤Avg p f := by sorry
+
+theorem variance_nonnegative (p f : X→ℝ) (hp : Prob p) : 0≤Variance p f := by sorry
+
+theorem variance_zero_iff_average (p f : X→ℝ) (hp : Prob p) :
+    Variance p f=0↔∀ x,0<p x→f x=Avg p f := by sorry
+
+theorem variance_zero_iff_support_const (p f : X→ℝ) (hp : Prob p) :
+    Variance p f=0↔∀ x y,0<p x→0<p y→f x=f y := by sorry
+
+theorem avg_square_defect (p f : X→ℝ) (hp : Prob p) :
+    Variance p f=Avg p (fun x=>f x^2)-(Avg p f)^2 := by sorry
+
+theorem square_inequality (p f : X→ℝ) (hp : Prob p) :
+    (Avg p f)^2≤Avg p (fun x=>f x^2) := by sorry
+
+theorem zero_variance_mul_exact (p f g : X→ℝ) (hp : Prob p) (hf : Variance p f=0) :
+    Avg p (fun x=>f x*g x)=Avg p f*Avg p g := by sorry
+
+theorem multiply_exact_forces_zero_variance (p f : X→ℝ) (hp : Prob p)
+    (h : ∀ g : X→ℝ,Avg p (fun x=>f x*g x)=Avg p f*Avg p g) : Variance p f=0 := by sorry
+
+theorem zero_variance_unary_exact (p f : X→ℝ) (hp : Prob p) (hf : Variance p f=0)
+    (φ : ℝ→ℝ) : Avg p (fun x=>φ (f x))=φ (Avg p f) := by sorry
+
+theorem avg_pair_square (p f : X→ℝ) (hp : Prob p) (x : X) :
+    Avg p (fun y=>(f x-f y)^2)=Avg p (fun y=>f y^2)+(-2*f x)*Avg p f+(f x)^2 := by sorry
+
+theorem covariance_pair_identity (p f : X→ℝ) (hp : Prob p) :
+    Avg p (fun x=>Avg p (fun y=>(f x-f y)^2))=2*Variance p f := by sorry
+
+theorem pair_variance_lower (p f : X→ℝ) (hp : Prob p) (x y : X) :
+    p x*p y*(f x-f y)^2≤2*Variance p f := by sorry
+
+section Families
+variable {I : Type v}
+
+def CoSupport (p : I→X→ℝ) (x y : X) : Prop := ∃ i,0<p i x∧0<p i y
+def SupportEq (p : I→X→ℝ) := Relation.EqvGen (CoSupport p)
+def ExactDomain (p : I→X→ℝ) (f : X→ℝ) : Prop := ∀ i,Variance (p i) f=0
+
+theorem exact_domain_iff_cosupport_const (p : I→X→ℝ) (hp : ∀ i,Prob (p i)) (f : X→ℝ) :
+    ExactDomain p f↔∀ x y,SupportEq p x y→f x=f y := by sorry
+
+theorem exact_domain_unary_closed (p : I→X→ℝ) (hp : ∀ i,Prob (p i)) (f : X→ℝ)
+    (hf : ExactDomain p f) (φ : ℝ→ℝ) : ExactDomain p (fun x=>φ (f x)) := by sorry
+
+theorem exact_domain_binary_closed (p : I→X→ℝ) (hp : ∀ i,Prob (p i)) (f g : X→ℝ)
+    (hf : ExactDomain p f) (hg : ExactDomain p g) (φ : ℝ→ℝ→ℝ) :
+    ExactDomain p (fun x=>φ (f x) (g x)) := by sorry
+
+theorem exact_domain_factor (p : I→X→ℝ) (hp : ∀ i,Prob (p i)) (f : X→ℝ)
+    (hf : ExactDomain p f) :
+    ∀ i g,Avg (p i) (fun x=>f x*g x)=Avg (p i) f*Avg (p i) g := by sorry
+
+end Families
+
+noncomputable def Tilt (p f : X→ℝ) (t : ℝ) : ℝ := Avg p (fun x=>Real.exp (t*f x))
+noncomputable def LogMean (p f : X→ℝ) (t : ℝ) : ℝ := Real.log (Tilt p f t)/t
+
+theorem tilt_positive (p f : X→ℝ) (hp : Prob p) (t : ℝ) : 0<Tilt p f t := by sorry
+
+theorem logmean_exponential (p f : X→ℝ) (hp : Prob p) (t : ℝ) (ht : t≠0) :
+    Real.exp (t*LogMean p f t)=Tilt p f t := by sorry
+
+theorem logmean_const (p : X→ℝ) (hp : Prob p) (c t : ℝ) (ht : t≠0) :
+    LogMean p (fun _=>c) t=c := by sorry
+
+theorem logmean_mono (p f g : X→ℝ) (hp : Prob p) (t : ℝ) (ht : 0<t)
+    (h : ∀ x,f x≤g x) : LogMean p f t≤LogMean p g t := by sorry
+
+theorem logmean_translate (p f : X→ℝ) (hp : Prob p) (t c : ℝ) (ht : t≠0) :
+    LogMean p (fun x=>f x+c) t=LogMean p f t+c := by sorry
+
+theorem logmean_upper_support (p f : X→ℝ) (hp : Prob p) (t c : ℝ) (ht : 0<t)
+    (h : ∀ x,0<p x→f x≤c) : LogMean p f t≤c := by sorry
+
+theorem logmean_lower_support (p f : X→ℝ) (hp : Prob p) (t c : ℝ) (ht : 0<t)
+    (h : ∀ x,0<p x→c≤f x) : c≤LogMean p f t := by sorry
+
+theorem avg_le_logmean (p f : X→ℝ) (hp : Prob p) (t : ℝ) (ht : 0<t) :
+    Avg p f≤LogMean p f t := by sorry
+
+theorem logmean_exact_on_constant_support (p f : X→ℝ) (hp : Prob p) (t : ℝ)
+    (ht : t≠0) (hf : Variance p f=0) : LogMean p f t=Avg p f := by sorry
+
+noncomputable def ExponentialJoin (t : ℝ) (a b : ℝ) : ℝ :=
+  Real.log (Real.exp (t*a)+Real.exp (t*b))/t
+
+theorem exp_join_reconstruction (t a b : ℝ) (ht : t≠0) :
+    Real.exp (t*ExponentialJoin t a b)=Real.exp (t*a)+Real.exp (t*b) := by sorry
+
+theorem logmean_grade_join (p f g : X→ℝ) (hp : Prob p) (t : ℝ) (ht : t≠0) :
+    LogMean p (fun x=>ExponentialJoin t (f x) (g x)) t=
+      ExponentialJoin t (LogMean p f t) (LogMean p g t) := by sorry
+
+theorem avg_strict_on_support (p f g : X→ℝ) (hp : Prob p)
+    (h : ∀ x,f x≤g x) (hs : ∃ x,0<p x∧f x<g x) :
+    Avg p f<Avg p g := by sorry
+
+theorem logmean_eq_average_iff (p f : X→ℝ) (hp : Prob p) (t : ℝ) (ht : 0<t) :
+    LogMean p f t=Avg p f↔Variance p f=0 := by sorry
+
+theorem logmean_uniform_difference (p f g : X→ℝ) (hp : Prob p) (t c : ℝ) (ht : 0<t)
+    (h : ∀ x,|f x-g x|≤c) : |LogMean p f t-LogMean p g t|≤c := by sorry
+
+def Mass (p : X→ℝ) (A : Finset X) : ℝ := ∑ x∈A,p x
+
+theorem mass_nonnegative (p : X→ℝ) (hp : Prob p) (A : Finset X) : 0≤Mass p A := by sorry
+
+theorem mass_at_most_one (p : X→ℝ) (hp : Prob p) (A : Finset X) : Mass p A≤1 := by sorry
+
+theorem mass_tilt_lower (p f : X→ℝ) (hp : Prob p) (A : Finset X)
+    (t c : ℝ) (ht : 0<t) (h : ∀ x∈A,c≤f x) :
+    Mass p A*Real.exp (t*c)≤Tilt p f t := by sorry
+
+theorem mass_logmean_lower (p f : X→ℝ) (hp : Prob p) (A : Finset X)
+    (t c : ℝ) (ht : 0<t) (hm : 0<Mass p A) (h : ∀ x∈A,c≤f x) :
+    c+Real.log (Mass p A)/t≤LogMean p f t := by sorry
+
+theorem rare_peak_tilt_upper (p f : X→ℝ) (hp : Prob p) (A : Finset X)
+    (t c : ℝ) (ht : 0<t) (h1 : ∀ x∈A,f x≤c) (h0 : ∀ x∉A,f x=0) :
+    Tilt p f t≤1+Mass p A*Real.exp (t*c) := by sorry
+
+theorem rare_peak_logmean_upper (p f : X→ℝ) (hp : Prob p) (A : Finset X)
+    (t c : ℝ) (ht : 0<t) (h1 : ∀ x∈A,f x≤c) (h0 : ∀ x∉A,f x=0) :
+    LogMean p f t≤Real.log (1+Mass p A*Real.exp (t*c))/t := by sorry
+
+theorem rare_peak_simple_bound (p f : X→ℝ) (hp : Prob p) (A : Finset X)
+    (t c : ℝ) (ht : 0<t) (h1 : ∀ x∈A,f x≤c) (h0 : ∀ x∉A,f x=0) :
+    LogMean p f t≤(Mass p A*Real.exp (t*c))/t := by sorry
+
+end FiniteMeasure
+
+section FiniteComposition
+variable {X : Type u} {Y : Type v} [Fintype X] [Fintype Y]
+
+def Mix (p : X→ℝ) (q : X→Y→ℝ) (y : Y) : ℝ := ∑ x,p x*q x y
+
+theorem mix_average (p : X→ℝ) (q : X→Y→ℝ) (f : Y→ℝ) :
+    Avg (Mix p q) f=Avg p (fun x=>Avg (q x) f) := by sorry
+
+theorem mix_prob (p : X→ℝ) (q : X→Y→ℝ) (hp : Prob p) (hq : ∀ x,Prob (q x)) :
+    Prob (Mix p q) := by sorry
+
+theorem mix_support_exact (p : X→ℝ) (q : X→Y→ℝ) (hp : Prob p)
+    (hq : ∀ x,Prob (q x)) (y : Y) :
+    0<Mix p q y↔∃ x,0<p x∧0<q x y := by sorry
+
+theorem logmean_composition (p : X→ℝ) (q : X→Y→ℝ) (hp : Prob p)
+    (hq : ∀ x,Prob (q x)) (f : Y→ℝ) (t : ℝ) (ht : t≠0) :
+    LogMean (Mix p q) f t=LogMean p (fun x=>LogMean (q x) f t) t := by sorry
+
+noncomputable def PushWeight (p : X→ℝ) (q : X→Y) (y : Y) : ℝ := by
+  classical
+  exact ∑ x,if q x=y then p x else 0
+
+theorem push_average (p : X→ℝ) (q : X→Y) (g : Y→ℝ) :
+    Avg (PushWeight p q) g=Avg p (fun x=>g (q x)) := by sorry
+
+theorem push_total (p : X→ℝ) (hp : Prob p) (q : X→Y) : Prob (PushWeight p q) := by sorry
+
+theorem avg_all_tests_determine_weights (p q : X→ℝ) :
+    (∀ f : X→ℝ,Avg p f=Avg q f)↔p=q := by sorry
+
+theorem push_agreement_iff (p q : X→ℝ) (label : X→Y) :
+    (∀ g : Y→ℝ,Avg p (fun x=>g (label x))=Avg q (fun x=>g (label x)))↔
+      PushWeight p label=PushWeight q label := by sorry
+
+theorem logmean_all_tests_determine_weights (p q : X→ℝ) (hp : Prob p) (hq : Prob q)
+    (t : ℝ) (ht : t≠0) :
+    (∀ f : X→ℝ,LogMean p f t=LogMean q f t)↔p=q := by sorry
+
+end FiniteComposition
+
+section IdempotentComparison
+variable {R : Type u} [SemilatticeSup R]
+
+theorem monotone_periodic_constant (h : ℝ→R) (hh : Monotone h)
+    (c : ℝ) (hc : 0<c) (hper : ∀ a,h (a+c)=h a) (a b : ℝ) : h a=h b := by sorry
+
+theorem exp_join_self (t a : ℝ) (ht : t≠0) :
+    ExponentialJoin t a a=a+Real.log 2/t := by sorry
+
+theorem exp_join_idempotent_grade_collapses (h : ℝ→R) (hh : Monotone h)
+    (t : ℝ) (ht : 0<t)
+    (hex : ∀ a b,h (ExponentialJoin t a b)=h a⊔h b) (a b : ℝ) :
+    h a=h b := by sorry
+
+end IdempotentComparison
+
+section FiniteOpenSupport
+variable {A : Type u} {F : Type v} [PseudoMetricSpace F]
+
+def OpenFailure (C : Set A→Set F) (bad : Set F) (S : Set A) : Prop :=
+  ∃ f∈C S,f∈bad
+
+theorem open_failure_finitely_supported (C : Set A→Set F) (bad : Set F)
+    (ho : IsOpen bad)
+    (hd : ∀ S f,f∈C S→∀ ε>0,∃ T : Finset A,(T : Set A)⊆S∧
+                                            ∃ g∈C T,dist g f<ε)
+    (S : Set A) (h : OpenFailure C bad S) :
+    ∃ T : Finset A,(T : Set A)⊆S∧OpenFailure C bad T := by sorry
+
+end FiniteOpenSupport
+
+
+section LowerContinuous
+variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
+variable {Q : Type w} [CompleteLattice Q]
+
+def OrderLSC (f : Y→Q) : Prop := ∀ a,IsClosed {y | f y≤a}
+def LowerContinuousRel (r : X→Y→Prop) : Prop :=
+  ∀ U : Set Y,IsOpen U→IsOpen {x | BHit r U x}
+
+theorem hit_preserves_order_lsc (r : X→Y→Prop) (hr : LowerContinuousRel r) (f : Y→Q)
+    (hf : OrderLSC f) : ∀ a,IsClosed {x|Hit r f x≤a} := by sorry
+
+theorem order_lsc_sup_closure_exact (f : Y→Q) (hf : OrderLSC f) (S : Set Y) :
+    sSup (f '' closure S)=sSup (f '' S) := by sorry
+
+end LowerContinuous
+
+section FourPoint
+noncomputable def WPlus (x : Fin 4) : ℝ := if x.val=0∨x.val=3 then 3/8 else 1/8
+noncomputable def WMinus (x : Fin 4) : ℝ := if x.val=0∨x.val=3 then 1/8 else 3/8
+def Row (x : Fin 4) : Bool := decide (2≤x.val)
+def Col (x : Fin 4) : Bool := decide (x.val%2=1)
+def RowObs (x : Fin 4) : ℝ := if Row x then 1 else 0
+def ColObs (x : Fin 4) : ℝ := if Col x then 1 else 0
+
+theorem four_plus_prob : Prob WPlus := by sorry
+
+theorem four_minus_prob : Prob WMinus := by sorry
+
+theorem four_full_support : ∀ x,0<WPlus x∧0<WMinus x := by sorry
+
+theorem four_row_agreement (g : Bool→ℝ) :
+    Avg WPlus (fun x=>g (Row x))=Avg WMinus (fun x=>g (Row x)) := by sorry
+
+theorem four_col_agreement (g : Bool→ℝ) :
+    Avg WPlus (fun x=>g (Col x))=Avg WMinus (fun x=>g (Col x)) := by sorry
+
+theorem four_product_disagreement :
+    Avg WPlus (fun x=>RowObs x*ColObs x)≠Avg WMinus (fun x=>RowObs x*ColObs x) := by sorry
+
+theorem four_no_joint_product_closed_agreement (A : Set (Fin 4→ℝ))
+    (hR : RowObs∈A) (hC : ColObs∈A)
+    (hm : ∀ f∈A,∀ g∈A,(fun x=>f x*g x)∈A) :
+    ¬∀ f∈A,Avg WPlus f=Avg WMinus f := by sorry
+
+end FourPoint
+
+section QuantitativeVariance
+variable {X : Type u} [Fintype X]
+
+noncomputable def TwoWeight (a b x : X) : ℝ := by
+  classical
+  exact (if x=a then 1/2 else 0)+(if x=b then 1/2 else 0)
+
+theorem avg_two_weight (a b : X) (f : X→ℝ) :
+    Avg (TwoWeight a b) f=(f a+f b)/2 := by sorry
+
+theorem two_weight_prob (a b : X) : Prob (TwoWeight a b) := by sorry
+
+theorem variance_two_weight (a b : X) (f : X→ℝ) :
+    Variance (TwoWeight a b) f=(f a-f b)^2/4 := by sorry
+
+theorem two_weight_bound (a b : X) (f : X→ℝ) (r : ℝ) (hr : 0≤r)
+    (h : Variance (TwoWeight a b) f≤r^2) : |f a-f b|≤2*r := by sorry
+
+section Mixture
+variable {I : Type v} [Fintype I] {V : Type w}
+
+theorem mixture_bounds_every_feasible (p : I→ℝ) (hp : Prob p) (q : I→V→ℝ)
+    (r : V→ℝ) (c : ℝ) (hc : 0≤c)
+    (hCS : ∀ f,(r f)^2≤c*Avg p (fun i=>q i f))
+    (f : V) (h : ∀ i,q i f≤1) : (r f)^2≤c := by sorry
+
+theorem exact_mixture_certificate (p : I→ℝ) (hp : Prob p) (q : I→V→ℝ)
+    (r : V→ℝ) (c : ℝ) (hc : 0≤c)
+    (hCS : ∀ f,(r f)^2≤c*Avg p (fun i=>q i f))
+    (fStar : V) (hStar : ∀ i,q i fStar≤1) (he : (r fStar)^2=c) :
+    IsGreatest {x : ℝ|∃ f : V,(∀ i,q i f≤1)∧x=(r f)^2} c := by sorry
+
+end Mixture
+end QuantitativeVariance
+
+end MixedObservables

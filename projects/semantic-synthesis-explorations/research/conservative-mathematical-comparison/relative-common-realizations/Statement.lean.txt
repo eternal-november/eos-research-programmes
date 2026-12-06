@@ -1,0 +1,275 @@
+import Mathlib
+open CategoryTheory CategoryTheory.Limits
+namespace NativeCommon
+universe u v w
+section Fibres
+variable {D : Type u} {W : Type v} {I : Type w}
+def Fibre (pre : W → D) (d : D) := {w : W // pre w = d}
+def returns (pre : W → D) (d : D) (lab : I → W) (h : ∀ i, pre (lab i) = d) :
+    I → Fibre pre d := fun i => ⟨lab i, h i⟩
+
+theorem return_injective (pre : W → D) (d : D) (lab : I → W)
+    (h : ∀ i, pre (lab i) = d) :
+    Function.Injective (returns pre d lab h) ↔ Function.Injective lab := by
+  sorry
+
+theorem return_surjective (pre : W → D) (d : D) (lab : I → W)
+    (h : ∀ i, pre (lab i) = d) :
+    Function.Surjective (returns pre d lab h) ↔ ∀ w, pre w = d → ∃ i, lab i = w := by
+  sorry
+
+theorem exact_returns (pre : W → D) (d : D) (lab : I → W)
+    (h : ∀ i, pre (lab i) = d) :
+    Function.Bijective (returns pre d lab h) ↔
+      Function.Injective lab ∧ (∀ w, pre w = d → ∃ i, lab i = w) := by
+  sorry
+
+theorem empty_returns (pre : W → D) (d : D) (lab : I → W)
+    (h : ∀ i, pre (lab i) = d) [IsEmpty I] :
+    Function.Bijective (returns pre d lab h) ↔ ∀ w, pre w ≠ d := by
+  sorry
+
+theorem exact_old_retains_label (pre : W → D) (d : D) (lab : I → W)
+    (h : ∀ i, pre (lab i) = d) (he : Function.Bijective (returns pre d lab h)) :
+    ∀ w, pre w = d → ∃! i, lab i = w := by
+  sorry
+
+theorem new_return_excluded (pre : W → D) (d : D) (lab : I → W)
+    (h : ∀ i, pre (lab i) = d) (he : Function.Surjective (returns pre d lab h))
+    (w : W) (hw : pre w = d) (hn : ∀ i, lab i ≠ w) : False := by
+  sorry
+
+theorem cross_tag_conflict {V : I → Type v} (f : (Σ i, V i) → D)
+    (hf : Function.Injective f) {i j : I} (hi : V i) (hj : V j)
+    (h : f ⟨i,hi⟩ = f ⟨j,hj⟩) : i=j := by
+  sorry
+
+theorem same_tag_conflict {V : I → Type v} (f : (Σ i, V i) → D)
+    (hf : Function.Injective f) {i : I} (hi hj : V i)
+    (h : f ⟨i,hi⟩ = f ⟨i,hj⟩) : hi=hj := by
+  sorry
+
+theorem no_ordinary_free_nonempty (A : Type u) [Nonempty A] :
+    ¬ Subsingleton (A → Bool) := by
+  sorry
+
+theorem exact_finite_exclusions [Infinite I] (s : Finset I) :
+    ∃ i, i ∉ s := by
+  sorry
+
+theorem no_all_exclusions (lab : I → W) (h : ∀ w, ∃ i, lab i = w)
+    (w : W) : ¬ ∀ i, lab i ≠ w := by
+  sorry
+
+end Fibres
+
+section Pushouts
+variable {C : Type u} [Category.{v} C] {A X B M : C}
+variable (a : A ⟶ X) (s : A ⟶ B) [HasPushout a s] (m : X ⟶ M)
+noncomputable def boundaryFibre :
+    {k : pushout a s ⟶ M // pushout.inl a s ≫ k = m}
+      ≃ {b : B ⟶ M // s ≫ b = a ≫ m} where
+  toFun k := ⟨pushout.inr a s ≫ k.val, by
+    rw [← Category.assoc, ← pushout.condition, Category.assoc, k.property]⟩
+  invFun b := ⟨pushout.desc m b.val b.property.symm, by simp⟩
+  left_inv k := by
+    apply Subtype.ext
+    apply pushout.hom_ext
+    · simpa using k.property.symm
+    · simp
+  right_inv b := by
+    apply Subtype.ext
+    simp
+
+theorem boundary_fibre_injective : Function.Injective (boundaryFibre a s m) := by
+  sorry
+
+theorem boundary_fibre_surjective : Function.Surjective (boundaryFibre a s m) := by
+  sorry
+
+theorem boundary_empty_iff :
+    IsEmpty {k : pushout a s ⟶ M // pushout.inl a s ≫ k = m} ↔
+    IsEmpty {b : B ⟶ M // s ≫ b = a ≫ m} := by
+  sorry
+
+variable {I : Type w} (lab : I → (B ⟶ X)) (hl : ∀ i, s ≫ lab i = a)
+
+noncomputable def oldExtension (i : I) :
+    {b : B ⟶ M // s ≫ b = a ≫ m} :=
+  ⟨lab i ≫ m, by rw [← Category.assoc,hl]⟩
+
+noncomputable def oldPushoutReturn (i : I) :
+    {k : pushout a s ⟶ M // pushout.inl a s ≫ k = m} :=
+  (boundaryFibre a s m).symm (oldExtension a s m lab hl i)
+
+theorem old_return_equivalence :
+    Function.Bijective (oldPushoutReturn a s m lab hl) ↔
+    Function.Bijective (oldExtension a s m lab hl) := by
+  sorry
+
+theorem old_return_exact_native :
+    Function.Bijective (oldPushoutReturn a s m lab hl) ↔
+      Function.Injective (fun i => lab i ≫ m) ∧
+        (∀ b : B ⟶ M, s ≫ b = a ≫ m → ∃ i, lab i ≫ m = b) := by
+  sorry
+
+section Equalities
+variable {T : C} (u v : T ⟶ X) [HasCoequalizer u v]
+theorem forced_old_equality :
+    (∃ k : coequalizer u v ⟶ M, coequalizer.π u v ≫ k = m) ↔ u ≫ m = v ≫ m := by
+  sorry
+
+theorem forced_old_equality_unique (h : u ≫ m = v ≫ m) :
+    ∃! k : coequalizer u v ⟶ M, coequalizer.π u v ≫ k = m := by
+  sorry
+
+end Equalities
+end Pushouts
+
+section Ideals
+variable {A : Type u} [SemilatticeSup A] [OrderBot A]
+def Ideal (S : Set A) : Prop :=
+  ⊥ ∈ S ∧ (∀ ⦃x y⦄, y ∈ S → x ≤ y → x ∈ S) ∧
+    (∀ ⦃x y⦄, x ∈ S → y ∈ S → x ⊔ y ∈ S)
+
+noncomputable def gen (S : Set A) : Set A :=
+  {x | ∃ F : Finset A, (∀ y ∈ F, y ∈ S) ∧ x ≤ F.sup id}
+
+theorem gen_contains (S : Set A) : S ⊆ gen S := by
+  sorry
+
+theorem gen_mono {S T : Set A} (h : S ⊆ T) : gen S ⊆ gen T := by
+  sorry
+
+theorem gen_ideal (S : Set A) : Ideal (gen S) := by
+  sorry
+
+theorem ideal_finset_sup {S : Set A} (hS : Ideal S) (F : Finset A)
+    (h : ∀ x ∈ F, x ∈ S) : F.sup id ∈ S := by
+  sorry
+
+theorem gen_least {S T : Set A} (hT : Ideal T) (hST : S ⊆ T) : gen S ⊆ T := by
+  sorry
+
+theorem gen_eq_self {S : Set A} (hS : Ideal S) : gen S = S := by
+  sorry
+
+theorem gen_idem (S : Set A) : gen (gen S) = gen S := by
+  sorry
+
+def principal (x : A) : Set A := {y | y ≤ x}
+
+theorem principal_ideal (x : A) : Ideal (principal x) := by
+  sorry
+
+theorem principal_order (x y : A) :
+    principal x ⊆ principal y ↔ x ≤ y := by
+  sorry
+
+theorem principal_join (x y : A) :
+    gen (principal x ∪ principal y) = principal (x ⊔ y) := by
+  sorry
+
+theorem principal_meet (x y m : A) (h : ∀ z, z ≤ m ↔ z ≤ x ∧ z ≤ y) :
+    principal m = principal x ∩ principal y := by
+  sorry
+
+section Bilinear
+variable {B : Type v} {C : Type w} [SemilatticeSup B] [OrderBot B]
+    [SemilatticeSup C] [OrderBot C]
+variable (f : A → B → C)
+variable (ml : ∀ b, Monotone (fun a => f a b)) (mr : ∀ a, Monotone (f a))
+variable (bl : ∀ b, f ⊥ b = ⊥) (br : ∀ a, f a ⊥ = ⊥)
+variable (jl : ∀ a a' b, f (a ⊔ a') b = f a b ⊔ f a' b)
+variable (jr : ∀ a b b', f a (b ⊔ b') = f a b ⊔ f a b')
+def mix (S : Set A) (T : Set B) : Set C :=
+  {z | ∃ a ∈ S, ∃ b ∈ T, z = f a b}
+
+include ml bl jl in
+theorem left_section_ideal {I : Set C} (hI : Ideal I) (b : B) :
+    Ideal {a | f a b ∈ I} := by
+  sorry
+
+include mr br jr in
+theorem right_section_ideal {I : Set C} (hI : Ideal I) (a : A) :
+    Ideal {b | f a b ∈ I} := by
+  sorry
+
+include ml mr bl br jl jr in
+theorem mix_closure_relative {S : Set A} {T : Set B} {I : Set C}
+    (hI : Ideal I) (h : mix f S T ⊆ I) :
+    mix f (gen S) (gen T) ⊆ I := by
+  sorry
+
+include ml mr bl br jl jr in
+theorem mix_closure (S : Set A) (T : Set B) :
+    gen (mix f (gen S) (gen T)) = gen (mix f S T) := by
+  sorry
+
+include ml mr in
+theorem mix_principal (a : A) (b : B) :
+    gen (mix f (principal a) (principal b)) = principal (f a b) := by
+  sorry
+
+include mr in
+theorem right_adjoint_ideal (I : Set A) (b : B) (h : C) (r : A)
+    (adj : ∀ x, f x b ≤ h ↔ x ≤ r) :
+    gen (mix f I (principal b)) ⊆ principal h ↔ I ⊆ principal r := by
+  sorry
+
+include ml in
+theorem left_adjoint_ideal (J : Set B) (a : A) (h : C) (r : B)
+    (adj : ∀ y, f a y ≤ h ↔ y ≤ r) :
+    gen (mix f (principal a) J) ⊆ principal h ↔ J ⊆ principal r := by
+  sorry
+
+end Bilinear
+
+section Extension
+variable {B : Type v} [CompleteLattice B]
+variable (f : A → B) (hf : Monotone f) (hb : f ⊥ = ⊥)
+variable (hj : ∀ a b, f (a ⊔ b) = f a ⊔ f b)
+noncomputable def ext (S : Set A) : B := ⨆ x : S, f x.val
+
+theorem ext_le_iff (S : Set A) (b : B) :
+    ext f S ≤ b ↔ ∀ a ∈ S, f a ≤ b := by
+  sorry
+
+theorem ext_mono {S T : Set A} (h : S ⊆ T) : ext f S ≤ ext f T := by
+  sorry
+
+include hf hb hj in
+theorem ext_gen (S : Set A) : ext f (gen S) = ext f S := by
+  sorry
+
+include hf in
+theorem ext_principal (a : A) : ext f (principal a) = f a := by
+  sorry
+
+theorem ext_union {J : Type w} (S : J → Set A) :
+    ext f (⋃ j, S j) = ⨆ j, ext f (S j) := by
+  sorry
+
+include hf hb hj in
+theorem ext_generated_join {J : Type w} (S : J → Set A) :
+    ext f (gen (⋃ j, S j)) = ⨆ j, ext f (S j) := by
+  sorry
+
+theorem ideal_union_principal {S : Set A} (hS : Ideal S) :
+    (⋃ a : S, principal a.val) = S := by
+  sorry
+
+theorem extension_unique (g : Set A → B)
+    (hg : ∀ (S : Set A), Ideal S → g S = ⨆ x : S, g (principal x.val))
+    (hp : ∀ x, g (principal x) = f x) (S : Set A) (hS : Ideal S) :
+    g S = ext f S := by
+  sorry
+
+end Extension
+
+theorem finite_ideal_principal [Finite A] (S : Set A) (hS : Ideal S) :
+    ∃ a, S = principal a := by
+  sorry
+
+end Ideals
+end NativeCommon

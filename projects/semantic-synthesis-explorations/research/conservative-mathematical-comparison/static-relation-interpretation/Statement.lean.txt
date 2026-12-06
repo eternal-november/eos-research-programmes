@@ -1,0 +1,286 @@
+import Mathlib
+open CategoryTheory
+namespace RelationInterpretation
+universe u v w
+section Relations
+variable {A : Type u} {B : Type v}
+def Difun (r : A → B → Prop) : Prop :=
+  ∀ ⦃a a' b b'⦄, r a b → r a' b → r a' b' → r a b'
+def LeftTotal (r : A → B → Prop) : Prop := ∀ a, ∃ b, r a b
+def RightTotal (r : A → B → Prop) : Prop := ∀ b, ∃ a, r a b
+def LK (r : A → B → Prop) (a a' : A) : Prop := ∃ b, r a b ∧ r a' b
+def RK (r : A → B → Prop) (b b' : B) : Prop := ∃ a, r a b ∧ r a b'
+
+theorem lk_refl (r : A → B → Prop) (h : LeftTotal r) : Reflexive (LK r) := by
+  sorry
+
+theorem lk_symm (r : A → B → Prop) : Symmetric (LK r) := by
+  sorry
+
+theorem lk_trans (r : A → B → Prop) (h : Difun r) : Transitive (LK r) := by
+  sorry
+
+theorem rk_refl (r : A → B → Prop) (h : RightTotal r) : Reflexive (RK r) := by
+  sorry
+
+theorem rk_symm (r : A → B → Prop) : Symmetric (RK r) := by
+  sorry
+
+theorem rk_trans (r : A → B → Prop) (h : Difun r) : Transitive (RK r) := by
+  sorry
+
+theorem lk_keeps_relation (r : A → B → Prop) (hd : Difun r)
+    {a a' : A} {b : B} (h : LK r a a') : r a b ↔ r a' b := by
+  sorry
+
+theorem rk_keeps_relation (r : A → B → Prop) (hd : Difun r)
+    {a : A} {b b' : B} (h : RK r b b') : r a b ↔ r a b' := by
+  sorry
+
+theorem left_neighbour_eq (r : A → B → Prop) (hd : Difun r) (ht : LeftTotal r)
+    (a a' : A) : LK r a a' ↔ ∀ b, r a b ↔ r a' b := by
+  sorry
+
+def ls (r : A → B → Prop) (hl : LeftTotal r) (hd : Difun r) : Setoid A :=
+  ⟨LK r,lk_refl r hl,fun {_ _} h => lk_symm r h,fun {_ _ _} h h' => lk_trans r hd h h'⟩
+def rs (r : A → B → Prop) (hr : RightTotal r) (hd : Difun r) : Setoid B :=
+  ⟨RK r,rk_refl r hr,fun {_ _} h => rk_symm r h,fun {_ _ _} h h' => rk_trans r hd h h'⟩
+
+noncomputable def qforward (r : A → B → Prop) (hl : LeftTotal r)
+    (hr : RightTotal r) (hd : Difun r) :
+    Quotient (ls r hl hd) → Quotient (rs r hr hd) :=
+  Quotient.lift (fun a => Quotient.mk _ (Classical.choose (hl a))) (by
+    intro a a' h
+    apply Quotient.sound
+    refine ⟨a,Classical.choose_spec (hl a),?_⟩
+    exact (lk_keeps_relation r hd h).mpr (Classical.choose_spec (hl a')))
+
+noncomputable def qback (r : A → B → Prop) (hl : LeftTotal r)
+    (hr : RightTotal r) (hd : Difun r) :
+    Quotient (rs r hr hd) → Quotient (ls r hl hd) :=
+  Quotient.lift (fun b => Quotient.mk _ (Classical.choose (hr b))) (by
+    intro b b' h
+    apply Quotient.sound
+    refine ⟨b,Classical.choose_spec (hr b),?_⟩
+    exact (rk_keeps_relation r hd h).mpr (Classical.choose_spec (hr b')))
+
+theorem qforward_related (r : A → B → Prop) (hl : LeftTotal r)
+    (hr : RightTotal r) (hd : Difun r) (a : A) (b : B) (h : r a b) :
+    qforward r hl hr hd (Quotient.mk _ a) = Quotient.mk _ b := by
+  sorry
+
+theorem qback_related (r : A → B → Prop) (hl : LeftTotal r)
+    (hr : RightTotal r) (hd : Difun r) (a : A) (b : B) (h : r a b) :
+    qback r hl hr hd (Quotient.mk _ b) = Quotient.mk _ a := by
+  sorry
+
+theorem qforward_inverse (r : A → B → Prop) (hl : LeftTotal r)
+    (hr : RightTotal r) (hd : Difun r) :
+    Function.LeftInverse (qback r hl hr hd) (qforward r hl hr hd) := by
+  sorry
+
+theorem qback_inverse (r : A → B → Prop) (hl : LeftTotal r)
+    (hr : RightTotal r) (hd : Difun r) :
+    Function.RightInverse (qback r hl hr hd) (qforward r hl hr hd) := by
+  sorry
+
+noncomputable def qEquiv (r : A → B → Prop) (hl : LeftTotal r)
+    (hr : RightTotal r) (hd : Difun r) :
+    Quotient (ls r hl hd) ≃ Quotient (rs r hr hd) :=
+  ⟨qforward r hl hr hd,qback r hl hr hd,
+    qforward_inverse r hl hr hd,qback_inverse r hl hr hd⟩
+
+theorem exact_quotient_relation (r : A → B → Prop) (hl : LeftTotal r)
+    (hr : RightTotal r) (hd : Difun r) (a : A) (b : B) :
+    r a b ↔ qforward r hl hr hd (Quotient.mk _ a) = Quotient.mk _ b := by
+  sorry
+
+theorem quotient_map_unique (r : A → B → Prop) (hl : LeftTotal r)
+    (hr : RightTotal r) (hd : Difun r)
+    (f : Quotient (ls r hl hd) → Quotient (rs r hr hd))
+    (hf : ∀ a b, r a b → f (Quotient.mk _ a) = Quotient.mk _ b) :
+    f = qforward r hl hr hd := by
+  sorry
+
+theorem graph_difun {C : Type w} (f : A → C) (g : B → C) :
+    Difun (fun a b => f a = g b) := by
+  sorry
+
+theorem graph_left_total {C : Type w} (f : A → C) (g : B → C)
+    (hg : Function.Surjective g) : LeftTotal (fun a b => f a = g b) := by
+  sorry
+
+theorem graph_right_total {C : Type w} (f : A → C) (g : B → C)
+    (hf : Function.Surjective f) : RightTotal (fun a b => f a = g b) := by
+  sorry
+
+theorem graph_lk {C : Type w} (f : A → C) (g : B → C)
+    (hg : Function.Surjective g) (a a' : A) :
+    LK (fun a b => f a = g b) a a' ↔ f a = f a' := by
+  sorry
+
+theorem graph_rk {C : Type w} (f : A → C) (g : B → C)
+    (hf : Function.Surjective f) (b b' : B) :
+    RK (fun a b => f a = g b) b b' ↔ g b = g b' := by
+  sorry
+
+end Relations
+section Closure
+variable {A : Type u} {B : Type v} {M : Type w}
+variable (L : M → A → A) (R : M → B → B)
+def Closed (p : A → B → Prop) : Prop :=
+  Difun p ∧ ∀ m a b, p a b → p (L m a) (R m b)
+def Sub (p q : A → B → Prop) : Prop := ∀ a b,p a b → q a b
+def close (p : A → B → Prop) : A → B → Prop :=
+  fun a b => ∀ q, Closed L R q → Sub p q → q a b
+
+theorem close_contains (p : A → B → Prop) : Sub p (close L R p) := by
+  sorry
+
+theorem close_closed (p : A → B → Prop) : Closed L R (close L R p) := by
+  sorry
+
+theorem close_least {p q : A → B → Prop} (hq : Closed L R q) (hpq : Sub p q) :
+    Sub (close L R p) q := by
+  sorry
+
+theorem close_mono {p q : A → B → Prop} (hpq : Sub p q) :
+    Sub (close L R p) (close L R q) := by
+  sorry
+
+theorem close_idem (p : A → B → Prop) : close L R (close L R p) = close L R p := by
+  sorry
+
+def inter (Q : M → A → B → Prop) : A → B → Prop := fun a b => ∀ m,Q m a b
+theorem inter_difun (Q : M → A → B → Prop) (h : ∀ m,Difun (Q m)) :
+    Difun (inter Q) := by
+  sorry
+
+theorem inter_least (Q : M → A → B → Prop) :
+    ∀ p, (∀ m, Sub p (Q m)) ↔ Sub p (inter Q) := by
+  sorry
+
+end Closure
+
+section Tail
+inductive X | star | num (n : ℕ)
+open X
+def sh : X → X
+  | X.star => X.star
+  | X.num n => X.num (n+1)
+def tail (k : ℕ) : X → ℕ → Prop
+  | X.star, n => k ≤ n
+  | X.num i, n => i = n ∨ (k ≤ i ∧ k ≤ n)
+def Admissible (p : X → ℕ → Prop) : Prop :=
+  Difun p ∧ LeftTotal p ∧ RightTotal p ∧
+    (∀ n,p (num n) n) ∧ (∀ x n,p x n → p (sh x) (n+1))
+
+theorem tail_difun (k : ℕ) : Difun (tail k) := by
+  sorry
+
+theorem tail_admissible (k : ℕ) : Admissible (tail k) := by
+  sorry
+
+theorem tail_sub (p : X → ℕ → Prop) (hp : Admissible p) (k : ℕ)
+    (hk : p star k) : Sub (tail k) p := by
+  sorry
+
+theorem every_admissible_has_strict_refinement (p : X → ℕ → Prop) (hp : Admissible p) :
+    ∃ q, Admissible q ∧ Sub q p ∧ ¬ Sub p q := by
+  sorry
+
+end Tail
+
+section Composition
+variable {A : Type u}
+def comp (p q : A → A → Prop) (a c : A) : Prop := ∃ b,p a b ∧ q b c
+def EqRel (p : A → A → Prop) : Prop := Reflexive p ∧ Symmetric p ∧ Transitive p
+
+theorem refl_difun_symm {p : A → A → Prop} (hr : Reflexive p) (hd : Difun p) :
+    Symmetric p := by
+  sorry
+
+theorem refl_difun_trans {p : A → A → Prop} (hr : Reflexive p) (hd : Difun p) :
+    Transitive p := by
+  sorry
+
+theorem eqrel_difun {p : A → A → Prop} (h : EqRel p) : Difun p := by
+  sorry
+
+theorem comp_refl {p q : A → A → Prop} (hp : Reflexive p) (hq : Reflexive q) :
+    Reflexive (comp p q) := by
+  sorry
+
+theorem comp_reverse {p q : A → A → Prop} (hp : Symmetric p) (hq : Symmetric q)
+    (a c : A) : comp p q a c ↔ comp q p c a := by
+  sorry
+
+theorem commuting_comp_eqrel {p q : A → A → Prop} (hp : EqRel p) (hq : EqRel q)
+    (h : ∀ a b,comp p q a b ↔ comp q p a b) : EqRel (comp p q) := by
+  sorry
+
+theorem comp_difun_iff_commute {p q : A → A → Prop} (hp : EqRel p) (hq : EqRel q) :
+    Difun (comp p q) ↔ ∀ a b,comp p q a b ↔ comp q p a b := by
+  sorry
+
+theorem comp_contains_left {p q : A → A → Prop} (hq : Reflexive q) :
+    Sub p (comp p q) := by
+  sorry
+
+theorem comp_contains_right {p q : A → A → Prop} (hp : Reflexive p) :
+    Sub q (comp p q) := by
+  sorry
+
+theorem comp_least_equiv {p q t : A → A → Prop} (ht : Transitive t)
+    (hp : Sub p t) (hq : Sub q t) : Sub (comp p q) t := by
+  sorry
+
+theorem retained_both_iff {p q : A → A → Prop}
+    (hp : EqRel p) (hq : EqRel q) :
+    (Sub (comp p q) p ∧ Sub (comp p q) q) ↔ p=q := by
+  sorry
+
+end Composition
+
+section Native
+variable {C : Type u} [Category C] {D : Type v} [Category D]
+variable (F : C ⥤ D) {x y z : C}
+theorem faithful_lift_unique [F.Faithful] {a b : x ⟶ y} (h : F.map a = F.map b) : a=b := by
+  sorry
+
+theorem full_faithful_lift [F.Full] [F.Faithful] (g : F.obj x ⟶ F.obj y) :
+    ∃! f : x ⟶ y,F.map f=g := by
+  sorry
+
+theorem faithful_composition_check [F.Faithful] (a : x ⟶ y) (b : y ⟶ z)
+    (c : x ⟶ z) (h : F.map a ≫ F.map b = F.map c) : a ≫ b = c := by
+  sorry
+
+theorem faithful_naturality_check [F.Faithful] {x' y' : C}
+    (a : x ⟶ y) (a' : x' ⟶ y') (u : x ⟶ x') (v : y ⟶ y')
+    (h : F.map a ≫ F.map v = F.map u ≫ F.map a') : a ≫ v = u ≫ a' := by
+  sorry
+
+end Native
+
+section Linear
+variable {G : Type u} [AddCommGroup G]
+theorem two_lifts_difference (c bf bg bgf df dg dgf : G)
+    (hb : bgf = c+bg+bf) (hd : dgf=c+dg+df) :
+    dgf-bgf = (dg-bg)+(df-bf) := by
+  sorry
+
+theorem cocycle_change (c bf bg bgf : G) (h : bgf=c+bg+bf) :
+    bf+bg-bgf = -c := by
+  sorry
+
+theorem gauge_central (c bf bg bgf ux uy uz : G)
+    (h : bgf=c+bg+bf) :
+    bgf+uz-ux = c+(bg+uz-uy)+(bf+uy-ux) := by
+  sorry
+
+theorem gauge_fixed_iff (b ux uy : G) : b+uy-ux=b ↔ ux=uy := by
+  sorry
+
+end Linear
+end RelationInterpretation

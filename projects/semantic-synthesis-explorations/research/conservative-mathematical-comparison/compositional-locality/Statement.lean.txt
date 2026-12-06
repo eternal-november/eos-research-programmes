@@ -1,0 +1,315 @@
+import Mathlib
+
+namespace CutLocality
+open Classical
+noncomputable section
+universe u v w
+variable {I : Type u}
+
+-- The two sides have independent native witness spaces over the same original boundary.
+def BaseMin (m : I → ℚ) (i : I) := ∀ j, m i ≤ m j
+def Low {X : Type v} (v : X → ℚ) (x : X) := ∀ y, v x ≤ v y
+
+section Assembly
+variable {L : I → Type v} {R : I → Type w}
+variable (l : ∀ i, L i → ℚ) (r : ∀ i, R i → ℚ)
+variable (a b : I → ℚ)
+def Total (z : (i : I) × L i × R i) : ℚ := l z.1 z.2.1 + r z.1 z.2.2
+
+theorem full_min_iff
+    (hl : ∀ i x, a i ≤ l i x) (hr : ∀ i y, b i ≤ r i y)
+    (al : ∀ i, ∃ x, l i x = a i) (ar : ∀ i, ∃ y, r i y = b i)
+    (z : (i : I) × L i × R i) :
+    Low (Total l r) z ↔ l z.1 z.2.1 = a z.1 ∧ r z.1 z.2.2 = b z.1 ∧
+      BaseMin (fun i => a i + b i) z.1 := by sorry
+
+end Assembly
+
+-- A boundary grade with all admissible prices, including comparisons on a two-element menu.
+def Beats (r : I → ℚ) (i j : I) (p : ℚ) := r i ≤ r j + p
+
+theorem price_probe_ext (r s : I → ℚ) :
+    (∀ i j p, Beats r i j p ↔ Beats s i j p) ↔
+    (∀ i j, r i - r j = s i - s j) := by sorry
+
+theorem difference_to_shift (r s : I → ℚ) (o : I)
+    (h : ∀ i j, r i - r j = s i - s j) :
+    ∀ i, s i = r i + (s o-r o) := by sorry
+
+theorem fixed_edit_winner (r c δ : I → ℚ) (a : I) :
+    BaseMin (fun i => r i + (c i + δ i)) a ↔
+    ∀ j, δ a - δ j ≤ (r j+c j) - (r a+c a) := by sorry
+
+-- Profiles consistent with the upper bounds of a directed archive.
+def Fits (d : I → I → ℚ) (r : I → ℚ) := ∀ i j, r j - r i ≤ d i j
+structure Closed (d : I → I → ℚ) : Prop where
+  diag : ∀ i, d i i = 0
+  tri : ∀ i j k, d i k ≤ d i j + d j k
+
+theorem representer (d : I → I → ℚ) (h : Closed d) (o : I) :
+    Fits d (d o) := by sorry
+
+theorem exact_bound (d : I → I → ℚ) (h : Closed d) (i j : I) (k : ℚ) :
+    (∀ r, Fits d r → r j-r i ≤ k) ↔ d i j ≤ k := by sorry
+
+theorem exact_strict (d : I → I → ℚ) (h : Closed d) (i j : I) (k : ℚ) :
+    (∀ r, Fits d r → r j-r i < k) ↔ d i j < k := by sorry
+
+theorem robust_winner (d : I → I → ℚ) (h : Closed d) (c : I → ℚ) (a : I) :
+    (∀ r, Fits d r → BaseMin (fun i => r i+c i) a) ↔
+    ∀ j, d j a ≤ c j-c a := by sorry
+
+-- Exact preservation of all optimal boundary identities, not just one selection.
+def SameFace (c : I → ℚ) (a : I) (S : Set I) :=
+  (∀ j ∈ S, c j = c a) ∧ ∀ j ∉ S, c a < c j
+
+theorem face_to_argmin (c : I → ℚ) (a : I) (S : Set I) (ha : a ∈ S) :
+    SameFace c a S ↔ ∀ j, BaseMin c j ↔ j ∈ S := by sorry
+
+theorem robust_face (d : I → I → ℚ) (h : Closed d) (c : I → ℚ) (a : I) (S : Set I) :
+    (∀ r, Fits d r → SameFace (fun i => r i+c i) a S) ↔
+    (∀ j ∈ S, d j a ≤ c j-c a ∧ d a j ≤ c a-c j) ∧
+       ∀ j ∉ S, d j a < c j-c a := by sorry
+
+-- Grade-specific minimality for the archive itself, and realization via native repairs.
+theorem archive_separated (d e : I → I → ℚ) (hd : Closed d) (he : Closed e)
+    (reports : ∀ i j k, (∀ r, Fits d r → r j - r i ≤ k) ↔
+                         (∀ r, Fits e r → r j - r i ≤ k)) : d = e := by sorry
+
+theorem repairs_give_bound {X Y : Type*} (f : X → Y) (cx : X → ℚ) (cy : Y → ℚ)
+    (mx my w : ℚ) (hx : ∃ x, cx x = mx) (hy : ∀ y, my ≤ cy y)
+    (hf : ∀ x, cy (f x) ≤ cx x + w) : my - mx ≤ w := by sorry
+
+-- An actual path checker: every raw chain transports a sound bound.
+inductive Chain (e : I → I → ℚ → Prop) : I → I → ℚ → Prop where
+  | nil (i : I) : Chain e i i 0
+  | snoc {i j k u v} : Chain e i j u → e j k v → Chain e i k (u+v)
+
+theorem chain_sound {e : I → I → ℚ → Prop} {r : I → ℚ}
+    (hr : ∀ i j w, e i j w → r j-r i ≤ w) {i j u} (c : Chain e i j u) :
+    r j-r i ≤ u := by sorry
+
+theorem raw_fits_iff {e : I → I → ℚ → Prop} (d : I → I → ℚ)
+    (att : ∀ i j, Chain e i j (d i j))
+    (edge : ∀ i j w, e i j w → d i j ≤ w) (r : I → ℚ) :
+    (∀ i j w, e i j w → r j-r i ≤ w) ↔ Fits d r := by sorry
+
+-- A cached leaf proof is a literal object whose checker requires all of its named facts.
+def ValidUnder {F : Type*} (A : F → Prop) (deps : Set F) := ∀ f ∈ deps, A f
+
+theorem fixed_proof_reuse_iff {F : Type*} (A B : F → Prop) (deps : Set F)
+    (old : ValidUnder A deps) :
+    ValidUnder B deps ↔ ∀ f ∈ deps, ¬ (A f ∧ ¬ B f) := by sorry
+
+theorem unchanged_side {F : Type*} (A B : F → Prop) (deps : Set F)
+    (old : ValidUnder A deps) (same : ∀ f ∈ deps, A f ↔ B f) :
+    ValidUnder B deps := by sorry
+
+
+section ReadBounds
+open scoped BigOperators
+variable {I X : Type*} [Fintype I] [DecidableEq I]
+def sg (v : Bool) : ℚ := if v then -1 else 1
+def chr (bits : X → I → Bool) (s : Finset I) (x : X) : ℚ :=
+  ∏ i ∈ s, sg (bits x i)
+
+abbrev Allowed (k : ℕ) := {s : Finset I // s.card ≤ k}
+def Lev (bits : X → I → Bool) (k : ℕ) : Submodule ℚ (X → ℚ) :=
+  Submodule.span ℚ (Set.range (fun s : Allowed (I:=I) k => chr bits s.1))
+
+theorem mem_lev (bits : X → I → Bool) (s : Finset I) (k : ℕ) (hs : s.card ≤ k) :
+    chr bits s ∈ Lev bits k := by sorry
+
+theorem level_mono (bits : X → I → Bool) {k l : ℕ} (h : k ≤ l) :
+    Lev bits k ≤ Lev bits l := by sorry
+
+def flipS (i : I) (s : Finset I) := if i ∈ s then s.erase i else insert i s
+theorem flip_bound (i : I) (s : Finset I) : (flipS i s).card ≤ s.card+1 := by sorry
+
+theorem sg_square (v : Bool) : sg v * sg v = 1 := by sorry
+
+theorem chr_toggle (bits : X → I → Bool) (i : I) (s : Finset I) (x : X) :
+    sg (bits x i) * chr bits s x = chr bits (flipS i s) x := by sorry
+
+theorem shift_level (bits : X → I → Bool) (k : ℕ) (i : I) (f : X → ℚ)
+    (hf : f ∈ Lev bits k) :
+    (fun x => sg (bits x i) * f x) ∈ Lev bits (k+1) := by sorry
+
+inductive QTree (I : Type*) where
+  | leaf (value : ℚ)
+  | ask (i : I) (no yes : QTree I)
+def QTree.depth : QTree I → ℕ
+  | .leaf _ => 0
+  | .ask _ p q => max p.depth q.depth + 1
+def QTree.run (bits : I → Bool) : QTree I → ℚ
+  | .leaf a => a
+  | .ask i p q => if bits i then q.run bits else p.run bits
+
+theorem tree_degree (bits : X → I → Bool) (tr : QTree I) :
+    (fun x => tr.run (bits x)) ∈ Lev bits tr.depth := by sorry
+
+theorem product_kernel (bits : X → I → Bool) (x y : X) :
+    (∑ s : Finset I, chr bits s x * chr bits s y) =
+    ∏ i : I, (1 + sg (bits x i) * sg (bits y i)) := by sorry
+
+theorem kernel_delta (bits : X → I → Bool) (inj : Function.Injective bits) (x y : X) :
+    (∑ s : Finset I, chr bits s x * chr bits s y) =
+    if x = y then (2:ℚ)^(Fintype.card I) else 0 := by sorry
+
+theorem all_chr_span [Fintype X] [DecidableEq X]
+    (bits : X → I → Bool) (inj : Function.Injective bits) (U : Submodule ℚ (X → ℚ))
+    (hU : ∀ s, chr bits s ∈ U) : U = ⊤ := by sorry
+
+theorem cell_size_bound [Fintype X] [DecidableEq X] (bits : X → I → Bool)
+    (inj : Function.Injective bits) (k : ℕ)
+    (tree : Finset I → QTree I) (depth : ∀ s, (tree s).depth ≤ k)
+    (hit : ∀ s x, (tree s).run (bits x) = chr bits s x) :
+    Fintype.card X ≤ Fintype.card (Allowed (I:=I) k) := by sorry
+
+theorem volume_formula (k : ℕ) :
+    Fintype.card (Allowed (I:=I) k) =
+    ∑ j ∈ Finset.range (k+1), (Fintype.card I).choose j := by sorry
+
+theorem arbitrary_cache_lower {C : Type*} [Fintype C] (cache : (I → Bool) → C)
+    (k : ℕ) (tree : C → Finset I → QTree I)
+    (depth : ∀ c s, (tree c s).depth ≤ k)
+    (exactly : ∀ x s, (tree (cache x) s).run x = chr id s x) :
+    2 ^ Fintype.card I ≤ Fintype.card C *
+    ∑ j ∈ Finset.range (k+1), (Fintype.card I).choose j := by sorry
+
+def QTree.reads (x : I → Bool) : QTree I → Finset I
+  | .leaf _ => ∅
+  | .ask i p q => insert i (if x i then q.reads x else p.reads x)
+
+theorem trace_size (x : I → Bool) (tr : QTree I) : (tr.reads x).card ≤ tr.depth := by sorry
+
+theorem trace_determines (x y : I → Bool) (tr : QTree I)
+    (same : ∀ i ∈ tr.reads x, x i = y i) : tr.run x = tr.run y := by sorry
+
+-- A query-dependent optimum, not just the feasibility of a fixed instance.
+-- The two costs below are twice the manuscript's undoubled prices.
+def distance (s t : Finset I) : ℕ := (s \ t).card + (t \ s).card
+theorem distance_zero (s t : Finset I) : distance s t = 0 ↔ s=t := by sorry
+
+def penalty (x : I → Bool) (r : Finset I) : ℕ :=
+  if chr id r x = -1 then 2 else 0
+def score (x : I → Bool) (q r : Finset I) : ℕ := distance q r + penalty x r
+
+theorem score_zero (x : I → Bool) (q r : Finset I) :
+    score x q r = 0 ↔ q=r ∧ chr id r x ≠ -1 := by sorry
+
+theorem even_zero (x : I → Bool) (q : Finset I) :
+    (∃ r, score x q r=0) ↔ chr id q x ≠ -1 := by sorry
+
+theorem negative_has_bit (x : I → Bool) (q : Finset I) (h : chr id q x = -1) :
+    ∃ i ∈ q, x i = true := by sorry
+
+theorem distance_erase (q : Finset I) (i : I) (hi : i ∈ q) :
+    distance q (q.erase i)=1 := by sorry
+
+theorem odd_exact (x : I → Bool) (q : Finset I) (h : chr id q x = -1) :
+    (∀ r, 1 ≤ score x q r) ∧ (∃ r, score x q r = 1) := by sorry
+
+def QTree.mapLeaves (f : ℚ → ℚ) : QTree I → QTree I
+  | .leaf a => .leaf (f a)
+  | .ask i p q => .ask i (p.mapLeaves f) (q.mapLeaves f)
+
+theorem mapped_depth (f : ℚ → ℚ) (tr : QTree I) : (tr.mapLeaves f).depth = tr.depth := by sorry
+
+theorem mapped_run (f : ℚ → ℚ) (tr : QTree I) (x : I → Bool) :
+    (tr.mapLeaves f).run x = f (tr.run x) := by sorry
+
+theorem character_sign (bits : X → I → Bool) (q : Finset I) (x : X) :
+    chr bits q x = 1 ∨ chr bits q x = -1 := by sorry
+
+def best (x : I → Bool) (q : Finset I) : ℕ := if chr id q x = -1 then 1 else 0
+
+def AttainsBest (x : I → Bool) (q : Finset I) : Prop :=
+  (∀ r, best x q ≤ score x q r) ∧ ∃ r, score x q r = best x q
+
+theorem genuine_optimum {J : Type} [Fintype J] [DecidableEq J]
+    (x : J → Bool) (q : Finset J) : AttainsBest x q := by sorry
+
+theorem optimizer_cache_lower {C : Type*} [Fintype C] (cache : (I → Bool) → C)
+    (k : ℕ) (tree : C → Finset I → QTree I)
+    (depth : ∀ c s, (tree c s).depth ≤ k)
+    (exactly : ∀ x s, (tree (cache x) s).run x = (best x s : ℚ)) :
+    2 ^ Fintype.card I ≤ Fintype.card C *
+    ∑ j ∈ Finset.range (k+1), (Fintype.card I).choose j := by sorry
+
+
+theorem distance_flip (q : Finset I) (i : I) : distance q (flipS i q)=1 := by sorry
+
+
+theorem opt_flip_reads_bit (x : I → Bool) (q : Finset I) (i : I)
+    (hq : chr id q x = -1) :
+    score x q (flipS i q) = best x q ↔ x i = true := by sorry
+
+
+theorem full_optima_separate (x y : I → Bool) (q : Finset I)
+    (hx : chr id q x = -1) (hy : chr id q y = -1)
+    (obs : ∀ r, score x q r = best x q ↔ score y q r = best y q) : x=y := by sorry
+
+
+theorem common_single_repair (x : I → Bool) (i : I) (h : x i = true) :
+    score x {i} ∅ = best x {i} := by sorry
+
+
+
+def QTree.answers : QTree I → Finset ℚ
+  | .leaf v => {v}
+  | .ask _ p q => p.answers ∪ q.answers
+
+theorem run_in_answers (x : I → Bool) (tr : QTree I) : tr.run x ∈ tr.answers := by sorry
+
+
+theorem answer_capacity (tr : QTree I) : tr.answers.card ≤ 2 ^ tr.depth := by sorry
+
+
+theorem full_output_capacity [Fintype X] {C : Type*} [Fintype C]
+    (bits : X → I → Bool) (inj : Function.Injective bits) (q : Finset I)
+    (odd : ∀ x, chr id q (bits x) = -1)
+    (cache : X → C) (tree : C → QTree I) (decode : C → ℚ → Finset I → Prop)
+    (t : ℕ) (depth : ∀ c, (tree c).depth ≤ t)
+    (correct : ∀ x r, decode (cache x) ((tree (cache x)).run (bits x)) r ↔
+      score (bits x) q r = best (bits x) q) :
+    Fintype.card X ≤ Fintype.card C * 2^t := by sorry
+
+
+end ReadBounds
+
+
+section MarkedLinear
+variable {I : Type*}
+inductive Row (I : Type*) where
+  | localBound | base | named (i : I)
+def rhs (m : ℚ) (x : I → Bool) : Row I → ℚ
+  | .localBound => m
+  | .base => 0
+  | .named i => if x i then -1 else 0
+def pass (m : ℚ) (x : I → Bool) (t : ℚ) := ∀ i, rhs m x i ≤ t
+def unitProof (m : ℚ) (x : I → Bool) (t : ℚ) (i : Row I) :=
+  pass m x t ∧ rhs m x i = t
+
+theorem line_region (m : ℚ) (x : I → Bool) (t : ℚ) :
+    pass m x t ↔ max m 0 ≤ t := by sorry
+
+
+theorem old_only (x : I → Bool) (r : Row I) :
+    unitProof 1 x 1 r ↔ r = .localBound := by sorry
+
+
+theorem new_base (x : I → Bool) : unitProof (-2) x 0 .base := by sorry
+
+
+theorem new_named (x : I → Bool) (i : I) :
+    unitProof (-2) x 0 (.named i) ↔ x i = false := by sorry
+
+
+theorem proofset_separates (x y : I → Bool)
+    (he : ∀ r, unitProof (-2) x 0 r ↔ unitProof (-2) y 0 r) : x=y := by sorry
+
+end MarkedLinear
+
+end
+end CutLocality

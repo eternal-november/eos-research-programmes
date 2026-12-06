@@ -1,0 +1,427 @@
+import Mathlib
+
+/-!
+Scoped proof elaboration: actual record weakening on lawful scope lattice,
+relative exit reflection, and finite ordered independently qualified
+proposal profiles. No arbitrary dependent typing, search or scoped
+operational replay is asserted.
+-/
+
+open CategoryTheory
+
+namespace ScopedRecord
+
+universe u v
+variable {L : Type u} [Lattice L]
+
+/-- A covariant record functor represents weakening along admitted
+    subcontext inclusions (opposite to contextual projections). -/
+abbrev Records (L : Type u) [Lattice L] := L ⥤ Type v
+
+def weaken (W : Records L) {a b : L} (h : a ≤ b) (x : W.obj a) : W.obj b :=
+  W.map (homOfLE h) x
+
+theorem weaken_self (W : Records L) (a : L) (x : W.obj a) :
+    weaken W (le_refl a) x = x := sorry
+
+theorem weaken_comp (W : Records L) {a b c : L} (h : a ≤ b) (k : b ≤ c) (x : W.obj a) :
+    weaken W k (weaken W h x) = weaken W (h.trans k) x := sorry
+
+/-- Actual proof-bearing lift, not inhabitation of the underlying judgement. -/
+def Supports (W : Records L) {b : L} (w : W.obj b) (a : L) : Prop :=
+  ∃ h : a ≤ b, ∃ x : W.obj a, weaken W h x = w
+
+def supportFamily (W : Records L) {b : L} (w : W.obj b) : Set L :=
+  {a | Supports W w a}
+
+theorem supports_self (W : Records L) {b : L} (w : W.obj b) :
+    Supports W w b := sorry
+
+theorem supports_up (W : Records L) {a c b : L} {w : W.obj b}
+    (ha : Supports W w a) (hac : a ≤ c) (hcb : c ≤ b) : Supports W w c := sorry
+
+def InjectiveWeakening (W : Records L) : Prop :=
+  ∀ {a b : L} (h : a ≤ b), Function.Injective (weaken W h)
+
+def MeetExact (W : Records L) : Prop :=
+  ∀ {a c b : L} (w : W.obj b), Supports W w a → Supports W w c →
+    Supports W w (a ⊓ c)
+
+def HasLeastScopes (W : Records L) : Prop :=
+  ∀ (b : L) (w : W.obj b), ∃ g : L, IsLeast (supportFamily W w) g
+
+/-- Finite meet closure gives ATTAINED least scopes, rather than
+    merely a possibly inadmissible intersection. -/
+theorem leastScopes_iff_meetExact [Finite L] (W : Records L) :
+    HasLeastScopes W ↔ MeetExact W := sorry
+
+theorem least_scope_membership (W : Records L) {b g a : L}
+    {w : W.obj b} (hg : IsLeast (supportFamily W w) g) :
+    Supports W w a ↔ g ≤ a ∧ a ≤ b := sorry
+
+/-- Actual pullback of records over the same larger context. -/
+def MeetMatching (W : Records L) {a c b : L} (h : a ≤ b) (k : c ≤ b) :=
+  {p : W.obj a × W.obj c // weaken W h p.1 = weaken W k p.2}
+
+def meetMap (W : Records L) {a c b : L} (h : a ≤ b) (k : c ≤ b)
+    (x : W.obj (a ⊓ c)) : MeetMatching W h k :=
+  ⟨⟨weaken W inf_le_left x, weaken W inf_le_right x⟩, by
+    rw [weaken_comp, weaken_comp]⟩
+
+theorem meet_exact_iff_surjective (W : Records L) (hinj : InjectiveWeakening W) :
+    MeetExact W ↔ ∀ {a c b : L} (h : a ≤ b) (k : c ≤ b),
+      Function.Surjective (meetMap W h k) := sorry
+
+theorem meet_map_injective (W : Records L) (hinj : InjectiveWeakening W)
+    {a c b : L} (h : a ≤ b) (k : c ≤ b) :
+    Function.Injective (meetMap W h k) := sorry
+
+/-- Generic exact support/pullback theorem on an actual finite scope lattice. -/
+theorem leastScopes_iff_bijective_meets [Finite L] (W : Records L)
+    (hinj : InjectiveWeakening W) :
+    HasLeastScopes W ↔ ∀ {a c b : L} (h : a ≤ b) (k : c ≤ b),
+      Function.Bijective (meetMap W h k) := sorry
+
+/-- The least scope is stable on actual weakenings, not arbitrary
+    specializations. -/
+theorem least_grade_stable (W : Records L) (hinj : InjectiveWeakening W)
+    (he : MeetExact W) {b c g : L} (h : b ≤ c) (w : W.obj b)
+    (hg : IsLeast (supportFamily W w) g) :
+    IsLeast (supportFamily W (weaken W h w)) g := sorry
+
+/-- Material distinction when two actual supports do not have
+    a common strengthening at their meet. -/
+theorem failed_meet_no_least (W : Records L) {a c b : L} (w : W.obj b)
+    (ha : Supports W w a) (hc : Supports W w c)
+    (hn : ¬ Supports W w (a ⊓ c)) :
+    ¬ ∃ g, IsLeast (supportFamily W w) g := sorry
+
+/-- Genuine unique old proof record, at the actual scope. -/
+theorem support_unique_lift (W : Records L) (hinj : InjectiveWeakening W)
+    {a b : L} (h : a ≤ b) (w : W.obj b) :
+    Supports W w a ↔ ∃! x : W.obj a, weaken W h x = w := sorry
+
+/-- Exact composition of partial strengthening as actual records.
+    The intermediate lift is not independently selected. -/
+theorem strengthening_chain (W : Records L) (hinj : InjectiveWeakening W)
+    {a b c : L} (h : a ≤ b) (k : b ≤ c) (w : W.obj c) :
+    (∃! x : W.obj a, weaken W (h.trans k) x = w) ↔
+      ∃! p : W.obj a × W.obj b,
+        weaken W h p.1 = p.2 ∧ weaken W k p.2 = w := sorry
+
+end ScopedRecord
+
+namespace ScopedRecord
+
+universe u v u' u''
+variable {L : Type u} [Lattice L]
+variable {K : Type u'} [Lattice K]
+variable {M : Type u''} [Lattice M]
+
+/-- Fixed actual paired records with no additional dependent coupling.
+    A true dependent proof bundle must supply its own record functor. -/
+def productRecords (W V : Records L) : Records L where
+  obj a := W.obj a × V.obj a
+  map f := fun p => (W.map f p.1, V.map f p.2)
+  map_id a := by funext p; simp
+  map_comp f g := by funext p; simp [FunctorToTypes.map_comp_apply]
+
+theorem product_support (W V : Records L) {a b : L}
+    (x : W.obj b) (y : V.obj b) :
+    Supports (productRecords W V) (b := b) (x,y) a ↔
+      Supports W x a ∧ Supports V y a := sorry
+
+theorem product_grade_join (W V : Records L) {b p q : L}
+    (x : W.obj b) (y : V.obj b)
+    (hp : IsLeast (supportFamily W x) p) (hq : IsLeast (supportFamily V y) q) :
+    IsLeast (supportFamily (productRecords W V) (b := b) (x,y)) (p ⊔ q) := sorry
+
+/-- A genuine scope comparison is a natural transformation over
+    the actual monotone context inclusion map. -/
+theorem compare_weaken (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V)
+    {a b : L} (h : a ≤ b) (x : W.obj a) :
+    θ.app b (weaken W h x) = weaken V (φ.monotone h) (θ.app a x) := sorry
+
+theorem support_forward (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V)
+    {a b : L} {w : W.obj b} (h : Supports W w a) :
+    Supports V (θ.app b w) (φ a) := sorry
+
+def ReflectsExit (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V) : Prop :=
+  ∀ {a b : L}, a ≤ b → ∀ w : W.obj b,
+    Supports V (θ.app b w) (φ a) → Supports W w a
+
+def ExitMatching (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V)
+    {a b : L} (h : a ≤ b) :=
+  {p : W.obj b × V.obj (φ a) //
+    θ.app b p.1 = weaken V (φ.monotone h) p.2}
+
+def exitMap (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V)
+    {a b : L} (h : a ≤ b) (x : W.obj a) : ExitMatching W V φ θ h :=
+  ⟨⟨weaken W h x, θ.app a x⟩, compare_weaken W V φ θ h x⟩
+
+/-- Exact domain reflection iff a genuine relative matching
+    square has a unique lift. The target's weakening injection is
+    load-bearing; soundness of proof translation is not enough. -/
+theorem reflect_exit_iff_cartesian (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V)
+    (hw : InjectiveWeakening W) (hv : InjectiveWeakening V) :
+    ReflectsExit W V φ θ ↔ ∀ {a b : L} (h : a ≤ b),
+      Function.Bijective (exitMap W V φ θ h) := sorry
+
+theorem transport_reconstructed (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V) (hv : InjectiveWeakening V)
+    {a b : L} (h : a ≤ b) (x : W.obj a) (w : W.obj b) (z : V.obj (φ a))
+    (hx : weaken W h x = w) (hz : weaken V (φ.monotone h) z = θ.app b w) :
+    z = θ.app a x := sorry
+
+theorem grade_forward (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V)
+    {b g : L} {g' : K} (w : W.obj b)
+    (hg : IsLeast (supportFamily W w) g)
+    (hg' : IsLeast (supportFamily V (θ.app b w)) g') :
+    g' ≤ φ g := sorry
+
+theorem grade_exact_at_source_tests (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V)
+    (hr : ReflectsExit W V φ θ) {a b g : L} {g' : K} (h : a ≤ b) (w : W.obj b)
+    (hg : IsLeast (supportFamily W w) g)
+    (hg' : IsLeast (supportFamily V (θ.app b w)) g') :
+    g' ≤ φ a ↔ g ≤ a := sorry
+
+def composedNat (W : Records L) (V : Records K) (U : Records M)
+    (φ : L →o K) (ψ : K →o M)
+    (θ : W ⟶ φ.toFunctor ⋙ V) (η : V ⟶ ψ.toFunctor ⋙ U) :
+    W ⟶ (ψ.comp φ).toFunctor ⋙ U :=
+  θ ≫ Functor.whiskerLeft φ.toFunctor η
+
+/-- Exact weakening comparison pastes through the same actual
+    intermediate record, rather than a fresh matching witness. -/
+theorem reflect_exit_composes (W : Records L) (V : Records K) (U : Records M)
+    (φ : L →o K) (ψ : K →o M)
+    (θ : W ⟶ φ.toFunctor ⋙ V) (η : V ⟶ ψ.toFunctor ⋙ U)
+    (hθ : ReflectsExit W V φ θ) (hη : ReflectsExit V U ψ η) :
+    ReflectsExit W U (ψ.comp φ) (composedNat W V U φ ψ θ η) := sorry
+
+end ScopedRecord
+
+namespace OrderedProposals
+
+open Set
+universe u v
+variable {A : Type u} {R : Type v}
+
+/-- The proof producer can include its protected occurrence tag
+    together with its retained record. Acceptance is the genuine
+    closure domain on the admitted test scopes. -/
+structure Proposal (A : Type u) (R : Type v) where
+  producer : R
+  accepts : Set A
+
+def cover : List (Proposal A R) → Set A
+  | [] => ∅
+  | p :: ps => p.accepts ∪ cover ps
+
+noncomputable def firstAt (a : A) : List (Proposal A R) → Option (Proposal A R)
+  | [] => none
+  | p :: ps => by
+    classical
+    exact if a ∈ p.accepts then some p else firstAt a ps
+
+/-- Stateful reduction starts with the already covered scope family,
+    not an arbitrary new local winner. -/
+noncomputable def redFrom (C : Set A) : List (Proposal A R) → List (Proposal A R)
+  | [] => []
+  | p :: ps => by
+    classical
+    exact if p.accepts ⊆ C then redFrom (C ∪ p.accepts) ps
+          else p :: redFrom (C ∪ p.accepts) ps
+
+noncomputable def normalize (ps : List (Proposal A R)) : List (Proposal A R) :=
+  redFrom ∅ ps
+
+theorem cover_membership (ps : List (Proposal A R)) (a : A) :
+    a ∈ cover ps ↔ ∃ p ∈ ps, a ∈ p.accepts := sorry
+
+theorem first_none_iff (ps : List (Proposal A R)) (a : A) :
+    firstAt a ps = none ↔ a ∉ cover ps := sorry
+
+theorem first_some_mem (ps : List (Proposal A R)) (a : A) (p : Proposal A R)
+    (h : firstAt a ps = some p) : p ∈ ps := sorry
+
+/-- The reduction preserves all prefix coverage for the corresponding
+    accumulator, regardless of deleting covered entries. -/
+theorem cover_redFrom (ps : List (Proposal A R)) (C : Set A) :
+    C ∪ cover (redFrom C ps) = C ∪ cover ps := sorry
+
+theorem cover_normalize (ps : List (Proposal A R)) :
+    cover (normalize ps) = cover ps := sorry
+
+/-- The genuine first accepted proof is unchanged on any scope
+    not already covered by the earlier prefix. -/
+theorem first_redFrom (ps : List (Proposal A R)) (C : Set A) (a : A) (h : a ∉ C) :
+    firstAt a (redFrom C ps) = firstAt a ps := sorry
+
+theorem first_normalize (ps : List (Proposal A R)) (a : A) :
+    firstAt a (normalize ps) = firstAt a ps := sorry
+
+/-- Every surviving proposal has an actual admissible scope on
+    which it is first; not just a locally consistent producer. -/
+theorem surviving_witness (ps : List (Proposal A R)) (C : Set A) (p : Proposal A R)
+    (hp : p ∈ redFrom C ps) :
+    ∃ a, a ∉ C ∧ firstAt a ps = some p := sorry
+
+/-- Exact selectability of protected tagged records across the
+    whole declared scope family. Unique occurrence tags are
+    needed to distinguish equal records at different positions. -/
+theorem survives_iff_selectable (ps : List (Proposal A R)) (p : Proposal A R) :
+    p ∈ normalize ps ↔ ∃ a, firstAt a ps = some p := sorry
+
+/-- Reduction concatenates through the exact common prefix cover. -/
+theorem redFrom_append (ps qs : List (Proposal A R)) (C : Set A) :
+    redFrom C (ps ++ qs) = redFrom C ps ++ redFrom (C ∪ cover ps) qs := sorry
+
+/-- Reducing under a weaker prior cover can safely precede
+    reducing under the stronger actual prior cover. -/
+theorem redFrom_absorb (ps : List (Proposal A R)) (C D : Set A) (hDC : D ⊆ C) :
+    redFrom C (redFrom D ps) = redFrom C ps := sorry
+
+/-- Actual graded ordered normalization algebra: nested profiles
+    can normalize before composition, without committing a local
+    winner or forgetting the common real acceptance domain. -/
+theorem normalize_append (ps qs : List (Proposal A R)) :
+    normalize (normalize ps ++ normalize qs) = normalize (ps ++ qs) := sorry
+
+theorem normalize_idempotent (ps : List (Proposal A R)) :
+    normalize (normalize ps) = normalize ps := sorry
+
+theorem normalized_product_associative (ps qs rs : List (Proposal A R)) :
+    normalize (normalize (ps ++ qs) ++ rs) =
+      normalize (ps ++ normalize (qs ++ rs)) := sorry
+
+/-- A destructive early commit to the first eligible candidate is
+    adequate at every future tested closing scope exactly when
+    the candidate covers the whole remaining successful domain. -/
+theorem singleton_commit_iff (p : Proposal A R) (ps : List (Proposal A R)) :
+    (∀ a, firstAt a (p :: ps) = firstAt a [p]) ↔ cover ps ⊆ p.accepts := sorry
+
+end OrderedProposals
+
+namespace OrderedProposals
+
+open ScopedRecord
+universe u v u' v'
+variable {A : Type u} {R : Type v} {A' : Type u'} {R' : Type v'}
+
+theorem first_some_accepted (a : A) (ps : List (Proposal A R)) (p : Proposal A R)
+    (hf : firstAt a ps = some p) : a ∈ p.accepts := sorry
+
+/-- Compare the actual same ordered family at genuine source test
+    scopes; adding untested target probes is a separate operation. -/
+theorem first_transport_exact (ps : List (Proposal A R))
+    (f : Proposal A R → Proposal A' R') (a : A) (a' : A')
+    (h : ∀ p ∈ ps, a ∈ p.accepts ↔ a' ∈ (f p).accepts) :
+    firstAt a' (ps.map f) = (firstAt a ps).map f := sorry
+
+/-- Purely forward acceptance can change selected producer. The
+    source has a real later selection, but the early candidate
+    becomes newly accepted on the same compared scope. -/
+theorem earlier_new_acceptance_changes_choice
+    (p : Proposal A R) (ps : List (Proposal A R))
+    (f : Proposal A R → Proposal A' R') (a : A) (a' : A')
+    (hp : a ∉ p.accepts) (hp' : a' ∈ (f p).accepts)
+    (q : Proposal A R) (hq : firstAt a ps = some q) (hne : f p ≠ f q) :
+    firstAt a' ((p::ps).map f) ≠ (firstAt a (p::ps)).map f := sorry
+
+end OrderedProposals
+
+namespace ScopeProposal
+
+open ScopedRecord OrderedProposals
+
+universe u v
+variable {L : Type u} [Lattice L]
+
+/-- The grade includes its real record and least-scope certificate,
+    not merely an externally given set-valued annotation. -/
+structure GradedRecord (W : Records L) (b : L) where
+  record : W.obj b
+  grade : L
+  least : IsLeast (supportFamily W record) grade
+
+def asProposal (W : Records L) {b : L} (admitted : Set L) (p : GradedRecord W b) :
+    Proposal L (GradedRecord W b) :=
+  ⟨p, admitted ∩ supportFamily W p.record⟩
+
+theorem proposal_membership (W : Records L) {b : L} (admitted : Set L)
+    (p : GradedRecord W b) (a : L) :
+    a ∈ (asProposal W admitted p).accepts ↔
+      a ∈ admitted ∧ p.grade ≤ a ∧ a ≤ b := sorry
+
+/-- Dominance is exact precisely with the actually admitted test
+    at the candidate's own least support. -/
+theorem principal_dominance (W : Records L) {b : L} (admitted : Set L)
+    (p : GradedRecord W b) (prior : List (GradedRecord W b))
+    (test : p.grade ∈ admitted) :
+    (asProposal W admitted p).accepts ⊆ cover (prior.map (asProposal W admitted)) ↔
+      ∃ q ∈ prior, q.grade ≤ p.grade := sorry
+
+/-- A genuinely selected proposal has a unique original
+    strengthening witness at the selected scope. -/
+theorem selected_record_lifts (W : Records L) (hinj : InjectiveWeakening W)
+    {a b : L} (h : a ≤ b) (admitted : Set L) (ps : List (GradedRecord W b))
+    (p : Proposal L (GradedRecord W b))
+    (hp : firstAt a (ps.map (asProposal W admitted)) = some p) :
+    (∃ q ∈ ps, p = asProposal W admitted q) ∧
+    ∃! x : W.obj a, weaken W h x = p.producer.record := sorry
+
+/-- One early certificate suffices across every genuinely tested
+    lower scope iff its dependency grade dominates every later
+    admissible proposal (the latter's grade is a real test). -/
+theorem singleton_scoped_commit_iff (W : Records L) {b : L} (admitted : Set L)
+    (p : GradedRecord W b) (ps : List (GradedRecord W b))
+    (tests : ∀ q ∈ ps, q.grade ∈ admitted) :
+    (∀ a, firstAt a ((p::ps).map (asProposal W admitted)) =
+      firstAt a [asProposal W admitted p]) ↔
+    ∀ q ∈ ps, p.grade ≤ q.grade := sorry
+
+end ScopeProposal
+
+namespace ScopeProposal
+
+open ScopedRecord OrderedProposals
+universe u v u' z
+variable {L : Type u} [Lattice L] {K : Type u'} [Lattice K]
+variable {Tag : Type z}
+
+/-- Retain the actual occurrence identity independently of proof record
+    equality, as required by the selected-producer grade. -/
+def taggedProposal (W : Records L) {b : L} (admitted : Set L)
+    (p : Tag × W.obj b) : Proposal L (Tag × W.obj b) :=
+  ⟨p, admitted ∩ supportFamily W p.2⟩
+
+def recodeProposal (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V)
+    {b : L} (admitted' : Set K) (p : Proposal L (Tag × W.obj b)) :
+    Proposal K (Tag × V.obj (φ b)) :=
+  taggedProposal V admitted' (p.producer.1, θ.app b p.producer.2)
+
+/-- The actual relative scope-exit reflection theorem gives the exact
+    selected tagged producer on every genuine compared boundary.
+    No fresh target alternatives or additional target tests are used. -/
+theorem exact_exit_transports_selected_producer (W : Records L) (V : Records K)
+    (φ : L →o K) (θ : W ⟶ φ.toFunctor ⋙ V)
+    (hr : ReflectsExit W V φ θ)
+    {a b : L} (h : a ≤ b) (admitted : Set L) (admitted' : Set K)
+    (ha : a ∈ admitted ↔ φ a ∈ admitted')
+    (ps : List (Tag × W.obj b)) :
+    firstAt (φ a) (ps.map (fun p => taggedProposal V admitted'
+      (p.1, θ.app b p.2))) =
+      (firstAt a (ps.map (taggedProposal W admitted))).map
+        (recodeProposal W V φ θ admitted') := sorry
+
+end ScopeProposal

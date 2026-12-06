@@ -1,0 +1,264 @@
+import Mathlib
+open Set BigOperators
+namespace SymbolicCertificateComposition
+
+section AlgebraicCertificates
+variable {I X : Type*} [Fintype I]
+
+theorem equation_refutation_sound (f h : I→X→ℝ) (s : X→ℝ)
+    (hs : ∀ x,0≤s x) (he : ∀ x, (-1:ℝ)=s x+∑ i,h i x*f i x) :
+    ¬ ∃ x,∀ i,f i x=0 := by
+  sorry
+
+theorem sos_refutation_sound {J : Type*} [Fintype J] (f h : I→X→ℝ) (g : J→X→ℝ)
+    (he : ∀ x,(-1:ℝ)=(∑ j,(g j x)^2)+∑ i,h i x*f i x) :
+    ¬ ∃ x,∀ i,f i x=0 := by
+  sorry
+
+theorem nonnegative_slack (a : ℝ) : 0≤a ↔ ∃ s : ℝ,a=s^2 := by
+  sorry
+
+theorem positive_slack (a : ℝ) : 0<a ↔ ∃ s : ℝ,a*s^2=1 := by
+  sorry
+
+theorem negative_slack (a : ℝ) : a<0 ↔ ∃ s : ℝ,(-a)*s^2=1 := by
+  sorry
+
+theorem nonzero_inverse_slack (a : ℝ) : a≠0 ↔ ∃ s : ℝ,a*s=1 := by
+  sorry
+
+theorem strict_competitor_slack (f t : ℝ) :
+    f<t ↔ ∃ s : ℝ,(t-f)*s^2=1 := by
+  sorry
+
+end AlgebraicCertificates
+
+section Composition
+variable {I B : Type*} [Fintype I] [DecidableEq I]
+variable (X C : I→Type*)
+variable (W : (i : I)→B→X i→Prop) (cost : (i : I)→B→X i→ℝ)
+variable (glue : B→Prop)
+
+def LOpt (i : I) (b : B) (x : X i) : Prop :=
+  W i b x ∧ ∀ y : X i,W i b y→cost i b x≤cost i b y
+
+def JointFeasible (b : B) (x : (i : I)→X i) : Prop :=
+  glue b ∧ ∀ i,W i b (x i)
+
+def JointCost (b : B) (x : (i : I)→X i) : ℝ := ∑ i,cost i b (x i)
+
+def JOpt (b : B) (x : (i : I)→X i) : Prop :=
+  JointFeasible X W glue b x ∧
+    ∀ b' x',JointFeasible X W glue b' x'→JointCost X cost b x≤JointCost X cost b' x'
+
+def NoRival (t : ℝ) : Prop :=
+  ¬ ∃ b x,JointFeasible X W glue b x ∧ JointCost X cost b x<t
+
+def LocalCerts (cert : (i : I)→B→X i→C i→Prop) (b : B) (x : (i : I)→X i)
+    (c : (i : I)→C i) : Prop := ∀ i,cert i b (x i) (c i)
+
+def CertifiedRival (cert : (i : I)→B→X i→C i→Prop) (t : ℝ) : Prop :=
+  ∃ b x c,glue b ∧ LocalCerts X C cert b x c ∧ JointCost X cost b x<t
+
+theorem local_opt_feasible (i : I) (b : B) (x : X i)
+    (h : LOpt X W cost i b x) : W i b x := by
+  sorry
+
+theorem local_opt_same_value (i : I) (b : B) (x y : X i)
+    (hx : LOpt X W cost i b x) (hy : LOpt X W cost i b y) :
+    cost i b x=cost i b y := by
+  sorry
+
+theorem joint_opt_feasible (b : B) (x : (i : I)→X i)
+    (h : JOpt X W cost glue b x) : JointFeasible X W glue b x := by
+  sorry
+
+theorem joint_opt_no_rival (b : B) (x : (i : I)→X i)
+    (h : JOpt X W cost glue b x) : NoRival X W cost glue (JointCost X cost b x) := by
+  sorry
+
+theorem feasible_no_rival_opt (b : B) (x : (i : I)→X i)
+    (hf : JointFeasible X W glue b x)
+    (hn : NoRival X W cost glue (JointCost X cost b x)) :
+    JOpt X W cost glue b x := by
+  sorry
+
+theorem update_joint_feasible (b : B) (x : (i : I)→X i) (i : I) (y : X i)
+    (hf : JointFeasible X W glue b x) (hy : W i b y) :
+    JointFeasible X W glue b (Function.update x i y) := by
+  sorry
+
+theorem update_joint_cost (b : B) (x : (i : I)→X i) (i : I) (y : X i) :
+    JointCost X cost b (Function.update x i y) =
+      JointCost X cost b x - cost i b (x i) + cost i b y := by
+  sorry
+
+theorem joint_opt_local_opt (b : B) (x : (i : I)→X i)
+    (h : JOpt X W cost glue b x) (i : I) : LOpt X W cost i b (x i) := by
+  sorry
+
+theorem local_cert_tuple_feasible (cert : (i : I)→B→X i→C i→Prop)
+    (hs : ∀ i b x c,cert i b x c→LOpt X W cost i b x)
+    (b : B) (x : (i : I)→X i) (c : (i : I)→C i)
+    (hb : glue b) (hc : LocalCerts X C cert b x c) :
+    JointFeasible X W glue b x := by
+  sorry
+
+theorem certified_rival_is_actual (cert : (i : I)→B→X i→C i→Prop)
+    (hs : ∀ i b x c,cert i b x c→LOpt X W cost i b x) (t : ℝ)
+    (h : CertifiedRival X C cost glue cert t) : ¬ NoRival X W cost glue t := by
+  sorry
+
+theorem attained_local_improvement (b : B) (x : (i : I)→X i)
+    (hfeas : ∀ i,W i b (x i))
+    (hatt : ∀ i b,(∃ y,W i b y)→∃ z,LOpt X W cost i b z) :
+    ∃ z : (i : I)→X i, (∀ i,LOpt X W cost i b (z i)) ∧
+      JointCost X cost b z≤JointCost X cost b x := by
+  sorry
+
+theorem actual_rival_has_certified_rival (cert : (i : I)→B→X i→C i→Prop)
+    (hc : ∀ i b x,LOpt X W cost i b x→∃ c,cert i b x c)
+    (hatt : ∀ i b,(∃ y,W i b y)→∃ z,LOpt X W cost i b z)
+    (t : ℝ) (h : ∃ b x,JointFeasible X W glue b x ∧ JointCost X cost b x<t) :
+    CertifiedRival X C cost glue cert t := by
+  sorry
+
+theorem exact_boundary_rival_iff (cert : (i : I)→B→X i→C i→Prop)
+    (hs : ∀ i b x c,cert i b x c→LOpt X W cost i b x)
+    (hc : ∀ i b x,LOpt X W cost i b x→∃ c,cert i b x c)
+    (hatt : ∀ i b,(∃ y,W i b y)→∃ z,LOpt X W cost i b z)
+    (t : ℝ) : (¬ CertifiedRival X C cost glue cert t) ↔ NoRival X W cost glue t := by
+  sorry
+
+def HierProof {D : Type*} (cert : (i : I)→B→X i→C i→Prop)
+    (boundaryCert : ℝ→D→Prop) (b : B) (x : (i : I)→X i)
+    (c : (i : I)→C i) (d : D) : Prop :=
+  glue b ∧ LocalCerts X C cert b x c ∧ boundaryCert (JointCost X cost b x) d
+
+theorem hierarchical_sound {D : Type*} (cert : (i : I)→B→X i→C i→Prop)
+    (boundaryCert : ℝ→D→Prop)
+    (hs : ∀ i b x c,cert i b x c→LOpt X W cost i b x)
+    (hc : ∀ i b x,LOpt X W cost i b x→∃ c,cert i b x c)
+    (hatt : ∀ i b,(∃ y,W i b y)→∃ z,LOpt X W cost i b z)
+    (hb : ∀ t d,boundaryCert t d→¬CertifiedRival X C cost glue cert t)
+    (b : B) (x : (i : I)→X i) (c : (i : I)→C i) (d : D)
+    (h : HierProof X C cost glue cert boundaryCert b x c d) :
+    JOpt X W cost glue b x := by
+  sorry
+
+theorem hierarchical_all_local_records_extend {D : Type*}
+    (cert : (i : I)→B→X i→C i→Prop) (boundaryCert : ℝ→D→Prop)
+    (hs : ∀ i b x c,cert i b x c→LOpt X W cost i b x)
+    (hbc : ∀ t,(¬CertifiedRival X C cost glue cert t)→∃ d,boundaryCert t d)
+    (b : B) (x : (i : I)→X i) (c : (i : I)→C i)
+    (ho : JOpt X W cost glue b x) (hcc : LocalCerts X C cert b x c) :
+    ∃ d,HierProof X C cost glue cert boundaryCert b x c d := by
+  sorry
+
+theorem hierarchical_complete {D : Type*} (cert : (i : I)→B→X i→C i→Prop)
+    (boundaryCert : ℝ→D→Prop)
+    (hs : ∀ i b x c,cert i b x c→LOpt X W cost i b x)
+    (hc : ∀ i b x,LOpt X W cost i b x→∃ c,cert i b x c)
+    (hbc : ∀ t,(¬CertifiedRival X C cost glue cert t)→∃ d,boundaryCert t d)
+    (b : B) (x : (i : I)→X i) (ho : JOpt X W cost glue b x) :
+    ∃ c d,HierProof X C cost glue cert boundaryCert b x c d := by
+  sorry
+
+theorem hierarchical_exact_original_optimizers {D : Type*}
+    (cert : (i : I)→B→X i→C i→Prop) (boundaryCert : ℝ→D→Prop)
+    (hs : ∀ i b x c,cert i b x c→LOpt X W cost i b x)
+    (hc : ∀ i b x,LOpt X W cost i b x→∃ c,cert i b x c)
+    (hatt : ∀ i b,(∃ y,W i b y)→∃ z,LOpt X W cost i b z)
+    (hb : ∀ t d,boundaryCert t d→¬CertifiedRival X C cost glue cert t)
+    (hbc : ∀ t,(¬CertifiedRival X C cost glue cert t)→∃ d,boundaryCert t d)
+    (b : B) (x : (i : I)→X i) :
+    JOpt X W cost glue b x ↔ ∃ c d,HierProof X C cost glue cert boundaryCert b x c d := by
+  sorry
+
+theorem hierarchical_certificate_fibre_product {D : Type*}
+    (cert : (i : I)→B→X i→C i→Prop) (boundaryCert : ℝ→D→Prop)
+    (b : B) (x : (i : I)→X i) (h : glue b) :
+    {p : ((i : I)→C i)×D | HierProof X C cost glue cert boundaryCert b x p.1 p.2} =
+      {c | LocalCerts X C cert b x c} ×ˢ {d | boundaryCert (JointCost X cost b x) d} := by
+  sorry
+
+end Composition
+
+section Monotone
+variable {I : Type*}
+
+theorem monotone_scalarizer_min (H : (I→ℝ)→ℝ) (hm : Monotone H)
+    (v : I→ℝ) (R : Set (I→ℝ)) (hv : v∈R) (h : ∀ z∈R,v≤z) :
+    IsMinOn H R v := by
+  sorry
+
+theorem exact_tie_grade_iff_no_plateau (H : (I→ℝ)→ℝ) (hm : Monotone H)
+    (v : I→ℝ) (R : Set (I→ℝ)) (hv : v∈R) (h : ∀ z∈R,v≤z) :
+    {z∈R | IsMinOn H R z}={v} ↔ ∀ z∈R,H z=H v→z=v := by
+  sorry
+
+theorem strict_scalarizer_no_plateau (H : (I→ℝ)→ℝ)
+    (hstrict : ∀ x y, x≤y → x≠y → H x<H y)
+    (v : I→ℝ) (R : Set (I→ℝ)) (h : ∀ z∈R,v≤z) :
+    ∀ z∈R,H z=H v→z=v := by
+  sorry
+
+end Monotone
+
+section Padding
+variable {R : Type*} [CommRing R]
+
+theorem padding_refutation_identity (x r : R) :
+    (-1:R)=x^2+((x^2+1)*r)^2+(-1-(x^2+1)*r^2)*(x^2+1) := by
+  sorry
+
+theorem padding_differs_by_square (e r : R) :
+    (-1-e*r^2)-(-1:R)=-e*r^2 := by
+  sorry
+
+end Padding
+
+theorem square_equal_sign {R : Type*} [CommRing R] [IsDomain R]
+    (r s : R) (h : r^2=s^2) : r=s ∨ r=-s := by
+  sorry
+
+section PolynomialIdentities
+open Polynomial
+variable {R : Type*} [CommRing R] [IsDomain R]
+
+theorem finite_sum_natDegree_bound {I : Type*} (s : Finset I) (p : I→R[X]) (D : ℕ)
+    (h : ∀ i∈s,(p i).natDegree≤D) : (∑ i∈s,p i).natDegree≤D := by
+  sorry
+
+theorem top_term_nonzero_when_large_degree (f : R[X]) (r : ℕ→R[X]) (D m : ℕ)
+    (hf : D<f.natDegree)
+    (hr : ∀ j < m,(r j).natDegree≤D) (hm : r m≠0) :
+    (∑ j∈Finset.range (m+1), r j*f^j)≠0 := by
+  sorry
+
+theorem algebraic_relation_bounds_polynomial_degree (f : R[X]) (r : ℕ→R[X]) (D m : ℕ)
+    (hr : ∀ j < m,(r j).natDegree≤D) (hm : r m≠0)
+    (hs : (∑ j∈Finset.range (m+1),r j*f^j)=0) : f.natDegree≤D := by
+  sorry
+
+theorem bounded_polynomial_evaluation_injective (p q : R[X]) (S : Finset R) (D : ℕ)
+    (hp : p.natDegree≤D) (hq : q.natDegree≤D) (hcard : D<S.card)
+    (h : ∀ x∈S,p.eval x=q.eval x) : p=q := by
+  sorry
+
+theorem padding_multiplier_degree (e r : R[X]) (he : e≠0) (hr : 0<r.natDegree) :
+    (-1-e*r^2).natDegree=e.natDegree+2*r.natDegree := by
+  sorry
+
+theorem padding_multipliers_unbounded (e : R[X]) (he : e≠0) :
+    ∀ D : ℕ,∃ r : R[X], D<(-1-e*r^2).natDegree := by
+  sorry
+
+theorem padding_multiplier_injective_positive (e r s : ℝ[X]) (he : e≠0)
+    (hr : 0<r.eval 0) (hs : 0<s.eval 0)
+    (h : -1-e*r^2=-1-e*s^2) : r=s := by
+  sorry
+
+end PolynomialIdentities
+
+end SymbolicCertificateComposition

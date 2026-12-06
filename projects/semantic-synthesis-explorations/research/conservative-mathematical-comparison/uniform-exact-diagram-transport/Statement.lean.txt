@@ -1,0 +1,190 @@
+import Mathlib
+open CategoryTheory
+namespace UniformComparison
+
+section Pairwise
+variable {A B C D : Type*}
+theorem exact_comp (f : A → B) (g : B → C)
+    (hf : Function.Bijective f) (hg : Function.Bijective g) :
+    Function.Bijective (g ∘ f) := by sorry
+theorem exact_cancel_right (f : A → B) (g : B → C)
+    (hg : Function.Bijective g) (h : Function.Bijective (g ∘ f)) :
+    Function.Bijective f := by sorry
+theorem exact_cancel_left (f : A → B) (g : B → C)
+    (hf : Function.Bijective f) (h : Function.Bijective (g ∘ f)) :
+    Function.Bijective g := by sorry
+theorem exact_inverse_unique (f : A → B) (r s : B → A)
+    (hr : Function.LeftInverse r f) (hs : Function.RightInverse s f) : r = s := by sorry
+theorem exact_pasting (f : A→B) (g : B→D) (h : A→C) (k : C→D)
+    (eq : ∀ x, g (f x)=k (h x)) (hf : Function.Bijective f)
+    (hg : Function.Bijective g) : Function.Bijective (k ∘ h) := by sorry
+end Pairwise
+
+section UniversalTests
+universe u v w
+variable {C : Type u} [Category.{v} C] (F G : C ⥤ Type w)
+variable (η : F ⟶ G)
+variable {I J : Type*}
+variable (T : I → C) (a : ∀ i, G.obj (T i))
+variable (S : J → C) (p q : ∀ j, F.obj (S j))
+theorem generic_surjectivity
+    (gen : ∀ X (b : G.obj X), ∃ (i : I) (f : T i ⟶ X), G.map f (a i)=b)
+    (lift : ∀ i, ∃ r : F.obj (T i), η.app (T i) r=a i) :
+    ∀ X, Function.Surjective (η.app X) := by sorry
+theorem generic_injectivity
+    (gen : ∀ X (x y : F.obj X), η.app X x=η.app X y →
+      ∃ (j : J) (f : S j ⟶ X), F.map f (p j)=x ∧ F.map f (q j)=y)
+    (collapse : ∀ j, p j=q j) :
+    ∀ X, Function.Injective (η.app X) := by sorry
+theorem generic_surjectivity_iff
+    (gen : ∀ X (b : G.obj X), ∃ (i : I) (f : T i ⟶ X), G.map f (a i)=b) :
+    (∀ X, Function.Surjective (η.app X)) ↔
+      ∀ i, ∃ r : F.obj (T i), η.app (T i) r=a i := by sorry
+theorem generic_injectivity_iff
+    (gen : ∀ X (x y : F.obj X), η.app X x=η.app X y →
+      ∃ (j : J) (f : S j ⟶ X), F.map f (p j)=x ∧ F.map f (q j)=y)
+    (hs : ∀ j, η.app (S j) (p j)=η.app (S j) (q j)) :
+    (∀ X, Function.Injective (η.app X)) ↔ ∀ j, p j=q j := by sorry
+theorem failed_lift_witness
+    (i : I) (h : ¬ ∃ r : F.obj (T i), η.app (T i) r=a i) :
+    ¬ (∀ X, Function.Surjective (η.app X)) := by sorry
+theorem failed_relation_witness
+    (j : J) (h : p j ≠ q j)
+    (he : η.app (S j) (p j)=η.app (S j) (q j)) :
+    ¬ (∀ X, Function.Injective (η.app X)) := by sorry
+end UniversalTests
+
+section TwoFixedProbes
+variable {C : Type*} [Category C] {A B : C} (θ : A ⟶ B)
+def precomp (X : C) : (B ⟶ X) → (A ⟶ X) := fun f => θ ≫ f
+theorem inverse_from_probes
+    (hs : Function.Surjective (precomp θ A))
+    (hi : Function.Injective (precomp θ B)) :
+    ∃ r : B ⟶ A, θ ≫ r=𝟙 A ∧ r ≫ θ=𝟙 B := by sorry
+theorem inverse_precomp_exact (r : B ⟶ A) (hl : θ≫r=𝟙 A)
+    (hr : r≫θ=𝟙 B) (X : C) : Function.Bijective (precomp θ X) := by sorry
+theorem all_precomp_iff_two :
+    (∀ X, Function.Bijective (precomp θ X)) ↔
+    Function.Surjective (precomp θ A) ∧ Function.Injective (precomp θ B) := by sorry
+theorem decoder_unique (r s : B⟶A) (hr : θ≫r=𝟙 A)
+    (hs : s≫θ=𝟙 B) : r=s := by sorry
+end TwoFixedProbes
+
+section AbsoluteNormalization
+variable {C : Type*} [Category C] {I : Type*}
+variable (D : I→C) (Z : C) (k : ∀ i, D i ⟶ Z)
+def Rep (x : C) := Σ i, x ⟶ D i
+def eval {x : C} (r : Rep D x) : x ⟶ Z := r.2≫k r.1
+def pre {x y : C} (f : x⟶y) (r : Rep D y) : Rep D x := ⟨r.1,f≫r.2⟩
+theorem identity_surjectivity_split
+    (h : Function.Surjective (fun r : Rep D Z => eval D Z k r)) :
+    ∃ (i : I) (s : Z⟶D i), s≫k i=𝟙 Z := by sorry
+variable (rel : ∀ x, Rep D x → Rep D x → Prop)
+variable (hrel : ∀ x, Equivalence (rel x))
+variable (hpre : ∀ {x y} (f : x⟶y) {a b : Rep D y},
+    rel y a b → rel x (pre D f a) (pre D f b))
+variable {mu : I} (s : Z⟶D mu)
+variable (hs : s≫k mu=𝟙 Z)
+variable (hbase : ∀ i, rel (D i) ⟨i,𝟙 _⟩ ⟨mu,k i≫s⟩)
+def norm {x : C} (r : Rep D x) : Rep D x := ⟨mu,eval D Z k r≫s⟩
+include hpre hbase in
+theorem normalize_all {x : C} (r : Rep D x) :
+    rel x r (norm D Z k s r) := by sorry
+include hs in
+theorem eval_normalized {x : C} (r : Rep D x) :
+    eval D Z k (norm D Z k s r)=eval D Z k r := by sorry
+include hrel hpre hbase in
+theorem compare_exact (sound : ∀ x {a b}, rel x a b →
+    eval D Z k a=eval D Z k b) {x : C} (a b : Rep D x) :
+    rel x a b ↔ eval D Z k a=eval D Z k b := by sorry
+include hs in
+theorem norm_surjective (x : C) :
+    Function.Surjective (fun r : Rep D x => eval D Z k r) := by sorry
+include hs in
+theorem identity_relations_necessary
+    (complete : ∀ x (a b : Rep D x),
+      eval D Z k a=eval D Z k b → rel x a b) :
+    ∀ i, rel (D i) ⟨i,𝟙 _⟩ ⟨mu,k i≫s⟩ := by sorry
+theorem identity_failure_detects (i : I)
+    (h : ¬ rel (D i) ⟨i,𝟙 _⟩ ⟨mu,k i≫s⟩)
+    (hs' : s≫k mu=𝟙 Z) :
+    ¬ (∀ x (a b : Rep D x), eval D Z k a=eval D Z k b → rel x a b) := by sorry
+end AbsoluteNormalization
+
+section Star
+variable {I : Type*} {A W L : I → Type*} {B Z : Type*}
+variable (c : ∀ i, A i → W i) (d : ∀ i, B → W i)
+variable (kA : ∀ i, Z → A i) (kB : Z → B)
+variable (hcompat : ∀ i z, c i (kA i z)=d i (kB z))
+variable (tau : ∀ i,L i → A i)
+def CenterTarget := { p : (∀ i,A i) × B // ∀ i, c i (p.1 i)=d i p.2 }
+def CenterSource := Z
+def center (z : Z) : CenterTarget c d := ⟨(fun i => kA i z,kB z),fun i=>hcompat i z⟩
+def Source := { p : (∀ i,L i) × Z // ∀ i, tau i (p.1 i)=kA i p.2 }
+def Target := { p : (∀ i,L i) × B // ∀ i, c i (tau i (p.1 i))=d i p.2 }
+include hcompat in
+def compare (p : Source kA tau) : Target c d tau :=
+  ⟨(p.val.1,kB p.val.2),fun i=>by rw [p.property i,hcompat]⟩
+include hcompat in
+theorem center_injective_implies
+    (h : Function.Injective (center c d kA kB hcompat)) :
+    Function.Injective (compare c d kA kB hcompat tau) := by sorry
+include hcompat in
+theorem center_surjective_implies
+    (h : Function.Surjective (center c d kA kB hcompat)) :
+    Function.Surjective (compare c d kA kB hcompat tau) := by sorry
+include hcompat in
+theorem center_exact_implies (h : Function.Bijective (center c d kA kB hcompat)) :
+    Function.Bijective (compare c d kA kB hcompat tau) := by sorry
+include hcompat in
+theorem all_leaf_test_injective
+    (h : Function.Injective (compare c d kA kB hcompat (fun i : I => @id (A i)))) :
+    Function.Injective (center c d kA kB hcompat) := by sorry
+include hcompat in
+theorem all_leaf_test_surjective
+    (h : Function.Surjective (compare c d kA kB hcompat (fun i : I => @id (A i)))) :
+    Function.Surjective (center c d kA kB hcompat) := by sorry
+include hcompat in
+theorem all_leaf_test_iff :
+    Function.Bijective (center c d kA kB hcompat) ↔
+    Function.Bijective (compare c d kA kB hcompat (fun i : I => @id (A i))) := by sorry
+end Star
+
+section HighArity
+variable {I : Type*}
+def Law (s : Set I) : Prop := s ≠ Set.univ
+theorem all_proper_have_record (s : Set I) (h : s ≠ Set.univ) :
+    Nonempty {_p : Unit // Law s} := by sorry
+theorem whole_has_no_record : ¬ Nonempty {_p : Unit // Law (Set.univ : Set I)} := by sorry
+theorem every_finite_support_proper [Infinite I] (s : Finset I) :
+    (↑s : Set I) ≠ Set.univ := by sorry
+theorem proper_subset_missing {s t : Set I} (h : s ⊆ t) (ht : Law t) : Law s := by sorry
+theorem no_split_factor_through_proper [PartialOrder I] {z a : I}
+    (h : a < z) : ¬ z ≤ a := by sorry
+theorem hidden_two_records : ¬ Function.Injective (fun _ : Bool => ()) := by sorry
+theorem hidden_two_records_survive : Nonempty Bool ∧ (∃ x y : Bool, x≠y) ∧
+    Function.Surjective (fun _ : Bool => ()) := by sorry
+theorem all_proper_object_grade {I : Type*} (s : Set I) (h : s ≠ Set.univ) :
+    Function.Bijective (fun _ : {_p : Unit // Law s} => ()) := by sorry
+theorem full_nonempty_failure {I : Type*} : 
+    ¬ Function.Surjective (fun _ : {_p : Unit // Law (Set.univ : Set I)} => ()) := by sorry
+end HighArity
+
+section UnboundedZigzags
+inductive PathLen : ℕ → ℕ → ℕ → Prop
+| refl (x : ℕ) : PathLen 0 x x
+| cons {l x y z : ℕ} : x ≤ y+1 → y ≤ x+1 → PathLen l y z → PathLen (l+1) x z
+theorem path_bound {n x z : ℕ} (h : PathLen n x z) :
+    x ≤ z+n ∧ z ≤ x+n := by sorry
+theorem endpoints_obstruction (L r : ℕ)
+    (h0 : PathLen L 0 r) (h1 : PathLen L (2*L+1) r) : False := by sorry
+theorem no_uniform_length (s : ℕ → ℕ) :
+    ¬ ∃ L, ∀ m k, k ≤ m → PathLen L k (s m) := by sorry
+theorem bounded_colored_moves {X : Type*} (a b : X→ℕ) (L : ℕ)
+    (f : Fin (L+1)→X→ℕ)
+    (h0 : f 0=a) (hLast : f (Fin.last L)=b)
+    (hstep : ∀ (i : Fin L) x, f i.castSucc x ≤ f i.succ x+1 ∧
+      f i.succ x ≤ f i.castSucc x+1) :
+    ∀ x, a x ≤ b x+L ∧ b x ≤ a x+L := by sorry
+end UnboundedZigzags
+end UniformComparison

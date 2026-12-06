@@ -1,0 +1,417 @@
+import Mathlib
+set_option linter.unusedSectionVars false
+namespace CategoricalAtomMeasures
+open CategoryTheory
+
+section FiniteEnd
+variable {C : Type*} [Category C]
+
+theorem finite_epi_end_isIso {X : C} [Finite (X ⟶ X)] (f : X ⟶ X) [Epi f] :
+    IsIso f := sorry
+
+theorem finite_mono_end_isIso {X : C} [Finite (X ⟶ X)] (f : X ⟶ X) [Mono f] :
+    IsIso f := sorry
+
+theorem mutual_epi_finite_types {X Y : C} [Finite (X ⟶ X)]
+    [Finite (Y ⟶ Y)] (f : X ⟶ Y) (g : Y ⟶ X) [Epi f] [Epi g] :
+    Nonempty (X ≅ Y) := sorry
+
+theorem mutual_mono_finite_types {X Y : C} [Finite (X ⟶ X)]
+    [Finite (Y ⟶ Y)] (f : X ⟶ Y) (g : Y ⟶ X) [Mono f] [Mono g] :
+    Nonempty (X ≅ Y) := sorry
+
+end FiniteEnd
+
+section ActualFactorTable
+variable {C : Type*} [Category C]
+variable {I : Type*} [Fintype I]
+variable (a : I → C) [∀ i j, Fintype (a i ⟶ a j)]
+variable (Gen Emb : ∀ i j, (a i ⟶ a j) → Prop)
+
+abbrev GenArrow (i k : I) := {f : a i ⟶ a k // Gen i k f}
+abbrev EmbArrow (k j : I) := {f : a k ⟶ a j // Emb k j f}
+abbrev FactorPair (i j k : I) := GenArrow a Gen i k × EmbArrow a Emb k j
+abbrev FactorFibre (i j k : I) (f : a i ⟶ a j) :=
+  {x : FactorPair a Gen Emb i j k // x.1.1 ≫ x.2.1 = f}
+
+def factorMap (i j k : I) (p : FactorPair a Gen Emb i j k) : a i ⟶ a j :=
+  p.1.1 ≫ p.2.1
+
+def factorsByComposite (i j k : I) :
+    FactorPair a Gen Emb i j k ≃ (Σ f : a i ⟶ a j, FactorFibre a Gen Emb i j k f) where
+  toFun x := ⟨factorMap a Gen Emb i j k x, ⟨x,rfl⟩⟩
+  invFun x := x.2.1
+  left_inv x := rfl
+  right_inv x := by
+    rcases x with ⟨f,p,h⟩
+    subst f
+    rfl
+
+noncomputable def genCount (i k : I) : ℕ := Nat.card (GenArrow a Gen i k)
+noncomputable def embCount (k j : I) : ℕ := Nat.card (EmbArrow a Emb k j)
+noncomputable def autoCount (k : I) : ℕ := Nat.card (a k ≅ a k)
+
+theorem auto_positive (k : I) : 0 < autoCount a k := sorry
+
+/-- The actual image-factorization supplier gives compatible native
+isomorphisms. Counting this fibre is a conclusion, not a hypothesis. -/
+noncomputable def factorAutEquiv {i j k : I} {f : a i ⟶ a j}
+    (base : FactorFibre a Gen Emb i j k f)
+    (epiBase : Epi base.1.1.1)
+    (genIso : ∀ u : a k ≅ a k, Gen i k (base.1.1.1 ≫ u.hom))
+    (embIso : ∀ u : a k ≅ a k, Emb k j (u.inv ≫ base.1.2.1))
+    (lift : ∀ v : FactorFibre a Gen Emb i j k f,
+      ∃ u : a k ≅ a k, base.1.1.1 ≫ u.hom = v.1.1.1 ∧
+        u.inv ≫ base.1.2.1 = v.1.2.1) :
+    (a k ≅ a k) ≃ FactorFibre a Gen Emb i j k f := by
+  let fn (u : a k ≅ a k) : FactorFibre a Gen Emb i j k f :=
+    ⟨(⟨_,genIso u⟩,⟨_,embIso u⟩), by
+      change (base.1.1.1 ≫ u.hom) ≫ u.inv ≫ base.1.2.1 = f
+      rw [Category.assoc,u.hom_inv_id_assoc,base.2]⟩
+  apply Equiv.ofBijective fn
+  constructor
+  · intro u v h
+    have he : base.1.1.1 ≫ u.hom = base.1.1.1 ≫ v.hom :=
+      congrArg (fun x : FactorFibre a Gen Emb i j k f => x.1.1.1) h
+    letI := epiBase
+    exact Iso.ext ((cancel_epi _).mp he)
+  · intro v
+    obtain ⟨u,hu,hm⟩ := lift v
+    refine ⟨u,?_⟩
+    apply Subtype.ext
+    exact Prod.ext (Subtype.ext hu) (Subtype.ext hm)
+
+theorem factor_pair_count (i j k : I) :
+    genCount a Gen i k * embCount a Emb k j =
+      ∑ f : a i ⟶ a j, Nat.card (FactorFibre a Gen Emb i j k f) := sorry
+
+/-- The represented generated image of every actual arrow, with actual
+factorization into epi-certified generators and embeddings. -/
+structure ImageSupplier where
+  which : ∀ i j, (a i ⟶ a j) → I
+  chosen : ∀ i j f, FactorFibre a Gen Emb i j (which i j f) f
+  epiChosen : ∀ i j f, Epi (chosen i j f).1.1.1
+  stableGen : ∀ i j f (u : a (which i j f) ≅ a (which i j f)),
+    Gen i (which i j f) ((chosen i j f).1.1.1 ≫ u.hom)
+  stableEmb : ∀ i j f (u : a (which i j f) ≅ a (which i j f)),
+    Emb (which i j f) j (u.inv ≫ (chosen i j f).1.2.1)
+  lift : ∀ i j f (v : FactorFibre a Gen Emb i j (which i j f) f),
+    ∃ u : a (which i j f) ≅ a (which i j f),
+      (chosen i j f).1.1.1 ≫ u.hom = v.1.1.1 ∧
+      u.inv ≫ (chosen i j f).1.2.1 = v.1.2.1
+  noOther : ∀ i j f k, k ≠ which i j f → IsEmpty (FactorFibre a Gen Emb i j k f)
+
+theorem supplier_fibre_count (S : ImageSupplier a Gen Emb) (i j k : I)
+    (f : a i ⟶ a j) [DecidableEq I] :
+    Nat.card (FactorFibre a Gen Emb i j k f) =
+      if S.which i j f = k then autoCount a k else 0 := sorry
+
+noncomputable def imageCount (S : ImageSupplier a Gen Emb) (i j k : I) : ℕ :=
+  Nat.card {f : a i ⟶ a j // S.which i j f = k}
+
+theorem factor_count_by_actual_image (S : ImageSupplier a Gen Emb) (i j k : I) :
+    genCount a Gen i k * embCount a Emb k j =
+      imageCount a Gen Emb S i j k * autoCount a k := sorry
+
+noncomputable def homCount (i j : I) : ℕ := Nat.card (a i ⟶ a j)
+
+theorem actual_hom_table_formula (S : ImageSupplier a Gen Emb) (i j : I) :
+    (homCount a i j : ℚ) =
+      ∑ k, (genCount a Gen i k : ℚ) * (embCount a Emb k j : ℚ) /
+           (autoCount a k : ℚ) := sorry
+
+end ActualFactorTable
+
+
+section FiniteTables
+variable {I : Type*} [Fintype I]
+
+noncomputable def tableLinear (A : I → I → ℚ) : (I → ℚ) →ₗ[ℚ] (I → ℚ) where
+  toFun x i := ∑ j, A i j * x j
+  map_add' x y := by funext i; simp [mul_add,Finset.sum_add_distrib]
+  map_smul' c x := by
+    funext i
+    simp only [Pi.smul_apply,smul_eq_mul,Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j hj
+    simp only [RingHom.id_apply]
+    ring
+
+theorem ordered_table_injective (A : I → I → ℚ) (rank : I → ℕ)
+    (diag : ∀ i, A i i ≠ 0)
+    (ord : ∀ i j, A i j ≠ 0 → i = j ∨ rank i < rank j) :
+    Function.Injective (tableLinear A) := sorry
+
+noncomputable def downRank (R : I → I → Prop) (i : I) : ℕ := by
+  classical
+  exact (Finset.univ.filter (fun j => R j i)).card
+
+theorem relation_rank_strict (R : I → I → Prop)
+    (refl : Reflexive R) (trans : Transitive R)
+    (anti : ∀ {i j}, R i j → R j i → i = j) {i j : I} (h : R i j) (ne : i ≠ j) :
+    downRank R i < downRank R j := sorry
+
+theorem factored_table_injective (A E M : I → I → ℚ)
+    (rE rM : I → ℕ)
+    (dE : ∀ i, E i i ≠ 0) (dM : ∀ i, M i i ≠ 0)
+    (oE : ∀ i j, E i j ≠ 0 → i=j ∨ rE i<rE j)
+    (oM : ∀ i j, M i j ≠ 0 → i=j ∨ rM i<rM j)
+    (fact : ∀ i j, A i j=∑ k, E i k * M k j) :
+    Function.Injective (tableLinear A) := sorry
+
+end FiniteTables
+
+
+section ImageTableCompleteness
+variable {C : Type*} [Category C]
+variable {I : Type*} [Fintype I]
+variable (a : I → C) [∀ i j, Fintype (a i ⟶ a j)]
+variable (Gen Emb : ∀ i j, (a i ⟶ a j) → Prop)
+
+structure ActualArrowClasses where
+  gen_id : ∀ i, Gen i i (𝟙 (a i))
+  emb_id : ∀ i, Emb i i (𝟙 (a i))
+  gen_comp : ∀ i j k (f : a i ⟶ a j) (g : a j ⟶ a k),
+    Gen i j f → Gen j k g → Gen i k (f ≫ g)
+  emb_comp : ∀ i j k (f : a i ⟶ a j) (g : a j ⟶ a k),
+    Emb i j f → Emb j k g → Emb i k (f ≫ g)
+  gen_epi : ∀ i j f, Gen i j f → Epi f
+  emb_mono : ∀ i j f, Emb i j f → Mono f
+  distinct : ∀ i j, Nonempty (a i ≅ a j) → i = j
+
+def genRel (i j : I) : Prop := Nonempty (GenArrow a Gen i j)
+def embRel (i j : I) : Prop := Nonempty (EmbArrow a Emb i j)
+
+theorem gen_refl (L : ActualArrowClasses a Gen Emb) : Reflexive (genRel a Gen) := sorry
+
+theorem emb_refl (L : ActualArrowClasses a Gen Emb) : Reflexive (embRel a Emb) := sorry
+
+theorem gen_trans (L : ActualArrowClasses a Gen Emb) : Transitive (genRel a Gen) := sorry
+
+theorem emb_trans (L : ActualArrowClasses a Gen Emb) : Transitive (embRel a Emb) := sorry
+
+theorem gen_antisymm (L : ActualArrowClasses a Gen Emb) {i j : I}
+    (hij : genRel a Gen i j) (hji : genRel a Gen j i) : i=j := sorry
+
+theorem emb_antisymm (L : ActualArrowClasses a Gen Emb) {i j : I}
+    (hij : embRel a Emb i j) (hji : embRel a Emb j i) : i=j := sorry
+
+theorem gen_count_pos_iff (i j : I) : 0 < genCount a Gen i j ↔ genRel a Gen i j := sorry
+
+theorem emb_count_pos_iff (i j : I) : 0 < embCount a Emb i j ↔ embRel a Emb i j := sorry
+
+noncomputable def scaledGenTable (i j : I) : ℚ :=
+  (genCount a Gen i j : ℚ) / (autoCount a j : ℚ)
+
+noncomputable def actualEmbTable (i j : I) : ℚ := embCount a Emb i j
+noncomputable def actualHomTable (i j : I) : ℚ := homCount a i j
+
+/-- The actual category hom table is injective on its genuine finite
+represented image-closed atom types. The proof derives the cardinality
+factorization and triangularity from the two actual arrow classes. -/
+theorem actual_category_probe_table_injective
+    (S : ImageSupplier a Gen Emb) (L : ActualArrowClasses a Gen Emb) :
+    Function.Injective (tableLinear (actualHomTable a)) := sorry
+
+end ImageTableCompleteness
+
+
+section ActualGroupProbe
+variable {H : Type*} [Group H] [Finite H]
+variable {I : Type*} [Fintype I]
+variable (L : I → Type*) [∀ i, Group (L i)] [∀ i, Finite (L i)]
+variable (scope : ∀ i, L i →* H)
+
+abbrev FaithfulPair (i j : I) :=
+  {p : (L i →* L j) × H // Function.Injective p.1 ∧
+    ∀ x : L i, scope j (p.1 x) = p.2 * scope i x * p.2⁻¹}
+
+noncomputable instance finite_hom_type (i j : I) : Finite (L i →* L j) :=
+  Finite.of_injective (fun f : L i →* L j => (f : L i → L j))
+    (fun _ _ h => MonoidHom.ext (fun x => congrFun h x))
+
+noncomputable def faithfulCount (i j : I) : ℕ :=
+  Nat.card (FaithfulPair L scope i j)
+
+theorem faithful_count_positive_iff (i j : I) :
+    0 < faithfulCount L scope i j ↔ Nonempty (FaithfulPair L scope i j) := sorry
+
+theorem faithful_diag_positive (i : I) : 0 < faithfulCount L scope i i := sorry
+
+theorem faithful_probe_order (i j : I) (hp : 0 < faithfulCount L scope i j) :
+    Nat.card (L i) ≤ Nat.card (L j) := sorry
+
+theorem faithful_probe_same_order_iso (i j : I)
+    (hp : 0 < faithfulCount L scope i j) (size : Nat.card (L i) = Nat.card (L j)) :
+    ∃ e : L i ≃* L j, ∃ h : H,
+      ∀ x : L i, scope j (e x)=h*scope i x*h⁻¹ := sorry
+
+noncomputable def faithfulGroupoidTable (i j : I) : ℚ :=
+  (faithfulCount L scope i j : ℚ) / (Nat.card (L j) : ℚ)
+
+/-- Faithful weak-slice group probes. The actual type representatives
+are distinct up to genuine group isomorphism and base conjugation. -/
+theorem faithful_groupoid_probe_table_injective
+    (distinct : ∀ i j (e : L i ≃* L j) (h : H),
+      (∀ x : L i, scope j (e x)=h*scope i x*h⁻¹) → i=j) :
+    Function.Injective (tableLinear (faithfulGroupoidTable L scope)) := sorry
+
+end ActualGroupProbe
+
+
+section QuotientProbe
+variable {Q L H : Type*} [Group Q] [Group L] [Group H]
+variable (r : Q →* H) (ell : L →* H)
+
+abbrev ScopedPair := {p : (Q →* L) × H //
+  ∀ x : Q, ell (p.1 x) = p.2 * r x * p.2⁻¹}
+
+theorem scoped_kernel_included (p : ScopedPair r ell) : p.1.1.ker ≤ r.ker := sorry
+
+variable (U : Subgroup Q) [U.Normal] (hU : U ≤ r.ker)
+
+abbrev KernelScopedPair :=
+  {p : ScopedPair r ell // p.1.1.ker = U}
+abbrev FaithfulQuotientPair :=
+  {p : ScopedPair (QuotientGroup.lift U r hU) ell // Function.Injective p.1.1}
+
+theorem lift_injective_exact_kernel (f : Q →* L) (hk : f.ker = U) :
+    Function.Injective (QuotientGroup.lift U f (le_of_eq hk.symm)) := sorry
+
+theorem kernel_comp_quotient_injective (f : Q ⧸ U →* L) (inj : Function.Injective f) :
+    (f.comp (QuotientGroup.mk' U)).ker = U := sorry
+
+/-- Exact equivalence of the actual scoped homomorphism pairs with a
+given kernel and the faithful quotient probe pairs. The external base
+conjugator is retained, not replaced by a guessed equivalence. -/
+noncomputable def scopedKernelQuotientEquiv :
+    KernelScopedPair r ell U ≃ FaithfulQuotientPair r ell U hU where
+  toFun p :=
+    ⟨⟨(QuotientGroup.lift U p.1.1.1 (le_of_eq p.2.symm),p.1.1.2),fun x => by
+      obtain ⟨q,rfl⟩ := QuotientGroup.mk'_surjective U x
+      change ell ((QuotientGroup.lift U p.1.1.1 (le_of_eq p.2.symm)) ↑q) =
+        p.1.1.2 * ((QuotientGroup.lift U r hU) ↑q) * p.1.1.2⁻¹
+      rw [QuotientGroup.lift_mk,QuotientGroup.lift_mk]
+      exact p.1.2 q⟩,lift_injective_exact_kernel U p.1.1.1 p.2⟩
+  invFun p :=
+    ⟨⟨(p.1.1.1.comp (QuotientGroup.mk' U),p.1.1.2),fun q => by
+      have e := p.1.2 (QuotientGroup.mk' U q)
+      change ell (p.1.1.1 ↑q) =
+        p.1.1.2 * (QuotientGroup.lift U r hU ↑q) * p.1.1.2⁻¹ at e
+      rw [QuotientGroup.lift_mk] at e
+      exact e⟩,kernel_comp_quotient_injective U p.1.1.1 p.2⟩
+  left_inv p := by
+    apply Subtype.ext
+    apply Subtype.ext
+    apply Prod.ext
+    · exact QuotientGroup.lift_comp_mk' U p.1.1.1 (le_of_eq p.2.symm)
+    · rfl
+  right_inv p := by
+    apply Subtype.ext
+    apply Subtype.ext
+    apply Prod.ext
+    · apply MonoidHom.ext
+      intro x
+      obtain ⟨q,rfl⟩ := QuotientGroup.mk'_surjective U x
+      change (QuotientGroup.lift U (p.1.1.1.comp (QuotientGroup.mk' U)) (le_of_eq (kernel_comp_quotient_injective U p.1.1.1 p.2).symm)) ↑q =
+        p.1.1.1 ↑q
+      rw [QuotientGroup.lift_mk]
+      rfl
+    · rfl
+
+theorem scoped_kernel_quotient_count :
+    Nat.card (KernelScopedPair r ell U) =
+      Nat.card (FaithfulQuotientPair r ell U hU) := sorry
+
+end QuotientProbe
+
+
+section OrdinaryProbePartition
+variable {Q L H : Type*} [Group Q] [Group L] [Group H]
+variable (r : Q →* H) (ell : L →* H)
+
+abbrev AllowedKernel := {U : Subgroup Q // U.Normal ∧ U ≤ r.ker}
+
+noncomputable def actualKernelIndex (p : ScopedPair r ell) : AllowedKernel r :=
+  ⟨p.1.1.ker,inferInstance,scoped_kernel_included r ell p⟩
+
+noncomputable def actualKernelPartition :
+    ScopedPair r ell ≃ (Σ U : AllowedKernel r, KernelScopedPair r ell U.1) where
+  toFun p := ⟨actualKernelIndex r ell p,⟨p,rfl⟩⟩
+  invFun x := x.2.1
+  left_inv p := rfl
+  right_inv x := by
+    rcases x with ⟨⟨U,hU⟩,⟨p,hp⟩⟩
+    change p.1.1.ker = U at hp
+    subst U
+    rfl
+
+variable [Finite Q] [Finite L] [Finite H]
+
+noncomputable instance allowedKernelFinite : Finite (AllowedKernel r) :=
+  Finite.of_injective (fun U : AllowedKernel r => (U.1 : Set Q))
+    (fun _ _ h => Subtype.ext (SetLike.coe_injective h))
+
+noncomputable instance allowedKernelFintype : Fintype (AllowedKernel r) :=
+  Fintype.ofFinite _
+
+noncomputable instance scopedPairFinite : Finite (ScopedPair r ell) := by
+  letI : Finite (Q →* L) := Finite.of_injective (fun f : Q →* L => (f : Q → L))
+    (fun _ _ h => MonoidHom.ext (fun x => congrFun h x))
+  infer_instance
+
+noncomputable def quotientFaithfulCount (U : AllowedKernel r) : ℕ :=
+  letI : U.1.Normal := U.2.1
+  Nat.card (FaithfulQuotientPair r ell U.1 U.2.2)
+
+/-- Count the entire actual scoped homomorphism set by the genuine
+kernel-indexed faithful quotient pairs, with no change of external label. -/
+theorem actual_ordinary_to_faithful_probe_count :
+    Nat.card (ScopedPair r ell) =
+      ∑ U : AllowedKernel r, quotientFaithfulCount r ell U := sorry
+
+end OrdinaryProbePartition
+
+
+section ActualScopeTypes
+variable {C : Type*} [Category C] {T B P R : C}
+
+/-- Actual native scope isomorphism on a retained unbased atom: the
+whole actual categorical automorphism, not an arbitrary permutation. -/
+def scopeRel (d d' : T ⟶ B) : Prop :=
+  ∃ u : T ≅ T, u.hom ≫ d' = d
+
+theorem scope_rel_refl (d : T ⟶ B) : scopeRel d d := sorry
+
+theorem scope_rel_symm (d d' : T ⟶ B) (h : scopeRel d d') : scopeRel d' d := sorry
+
+theorem scope_rel_trans (d d' d'' : T ⟶ B)
+    (h : scopeRel d d') (k : scopeRel d' d'') : scopeRel d d'' := sorry
+
+def scopeSetoid (T B : C) : Setoid (T ⟶ B) where
+  r := scopeRel
+  iseqv := ⟨scope_rel_refl,fun h => scope_rel_symm _ _ h,fun h k => scope_rel_trans _ _ _ h k⟩
+
+abbrev ScopedAtom (T B : C) := Quotient (scopeSetoid T B)
+
+theorem scope_postcompose (d d' : T ⟶ B) (p : B ⟶ P)
+    (h : scopeRel d d') : scopeRel (d ≫ p) (d'≫p) := sorry
+
+def retagAtom (T : C) (p : B ⟶ P) : ScopedAtom T B → ScopedAtom T P :=
+  Quotient.map (fun d => d≫p) (fun d d' h => scope_postcompose d d' p h)
+
+theorem retag_atom_id (T B : C) :
+    retagAtom T (𝟙 B) = id := sorry
+
+theorem retag_atom_comp (T : C) (p : B ⟶ P) (q : P ⟶ R) :
+    retagAtom T (p≫q) = retagAtom T q ∘ retagAtom T p := sorry
+
+theorem reflected_scope_mono (d d' : T ⟶ B) (p : B ⟶ P) [Mono p]
+    (h : scopeRel (d≫p) (d'≫p)) : scopeRel d d' := sorry
+
+theorem retag_atom_mono_injective (T : C) (p : B ⟶ P) [Mono p] :
+    Function.Injective (retagAtom T p) := sorry
+
+end ActualScopeTypes
+
+end CategoricalAtomMeasures

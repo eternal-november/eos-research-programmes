@@ -1,0 +1,92 @@
+import Mathlib
+
+namespace SpindleAdditive
+
+theorem feasibility
+    {X I : Type*} {U : I → Type*} (p : ∀ i, X → U i) (D : Set X) :
+    (∃ Q : ∀ i, U i → Prop, ∀ x, x ∈ D ↔ ∀ i, Q i (p i x)) ↔
+      {x | ∀ i, p i x ∈ p i '' D} = D := sorry
+
+theorem kernel_domination
+    {V W : Type*} [AddCommGroup V] [Module ℝ V]
+    [AddCommGroup W] [Module ℝ W] (M : V →ₗ[ℝ] W)
+    (f : V →ₗ[ℝ] ℝ) (N : Seminorm ℝ V) :
+    (∀ c, M c = 0 → |f c| ≤ N c) ↔
+      ∃ h : W →ₗ[ℝ] ℝ, ∀ c, |f c - h (M c)| ≤ N c := sorry
+
+noncomputable def allowance {D : Type*} (η : D → ℝ) (c : D →₀ ℝ) : ℝ :=
+  c.sum (fun x t => |t| * η x)
+
+theorem allowance_add {D : Type*} (η : D → ℝ) (hη : ∀ x, 0 ≤ η x)
+    (c d : D →₀ ℝ) : allowance η (c + d) ≤ allowance η c + allowance η d := sorry
+
+theorem allowance_smul {D : Type*} (η : D → ℝ) (a : ℝ) (c : D →₀ ℝ) :
+    allowance η (a • c) = ‖a‖ * allowance η c := sorry
+
+theorem feature_budget
+    {D W : Type*} [AddCommGroup W] [Module ℝ W]
+    (v : D → W) (f η : D → ℝ) (hη : ∀ x, 0 ≤ η x) :
+    (∀ c : D →₀ ℝ, Finsupp.linearCombination ℝ v c = 0 →
+          |Finsupp.linearCombination ℝ f c| ≤ allowance η c) ↔
+      ∃ h : W →ₗ[ℝ] ℝ, ∀ x, |f x - h (v x)| ≤ η x := sorry
+
+noncomputable def incidence {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (x : D) : Sigma U →₀ ℝ :=
+  ∑ i, Finsupp.single ⟨i, p i x⟩ 1
+
+theorem additive_budget
+    {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (f η : D → ℝ) (hη : ∀ x, 0 ≤ η x) :
+    (∀ c : D →₀ ℝ, Finsupp.linearCombination ℝ (incidence p) c = 0 →
+          |Finsupp.linearCombination ℝ f c| ≤ allowance η c) ↔
+      ∃ h : ∀ i, U i → ℝ, ∀ x, |f x - ∑ i, h i (p i x)| ≤ η x := sorry
+
+open scoped Classical in
+theorem fibre_balance
+    {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (c : D →₀ ℝ) :
+    Finsupp.linearCombination ℝ (incidence p) c = 0 ↔
+      ∀ i (u : U i), ∑ x ∈ c.support, (if p i x = u then c x else 0) = 0 := sorry
+
+open scoped Classical in
+theorem balanced_budget
+    {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (f η : D → ℝ) (hη : ∀ x, 0 ≤ η x) :
+    (∀ c : D →₀ ℝ,
+      (∀ i (u : U i), ∑ x ∈ c.support, (if p i x = u then c x else 0) = 0) →
+      |∑ x ∈ c.support, c x * f x| ≤ ∑ x ∈ c.support, |c x| * η x) ↔
+      ∃ h : ∀ i, U i → ℝ, ∀ x, |f x - ∑ i, h i (p i x)| ≤ η x := sorry
+
+theorem uniform_budget
+    {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (f : D → ℝ) (t : ℝ) (ht : 0 ≤ t) :
+    (∀ c : D →₀ ℝ, Finsupp.linearCombination ℝ (incidence p) c = 0 →
+      (∑ x ∈ c.support, |c x|) ≤ 1 → |Finsupp.linearCombination ℝ f c| ≤ t) ↔
+      ∃ h : ∀ i, U i → ℝ, ∀ x, |f x - ∑ i, h i (p i x)| ≤ t := sorry
+
+noncomputable def discrepancies
+    {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (f : D → ℝ) : Set ℝ :=
+  {z | ∃ c : D →₀ ℝ, Finsupp.linearCombination ℝ (incidence p) c = 0 ∧
+        (∑ x ∈ c.support, |c x|) ≤ 1 ∧ z = |Finsupp.linearCombination ℝ f c|}
+
+def losses {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (f : D → ℝ) : Set ℝ :=
+  {t | 0 ≤ t ∧ ∃ h : ∀ i, U i → ℝ, ∀ x, |f x - ∑ i, h i (p i x)| ≤ t}
+
+theorem losses_eq_upperBounds
+    {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (f : D → ℝ) :
+    losses p f = upperBounds (discrepancies p f) := sorry
+
+theorem minimax_attained
+    {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (f : D → ℝ) (hb : BddAbove (discrepancies p f)) :
+    IsLeast (losses p f) (sSup (discrepancies p f)) := sorry
+
+theorem minimax_unbounded
+    {D I : Type*} [Fintype I] {U : I → Type*}
+    (p : ∀ i, D → U i) (f : D → ℝ) (hb : ¬ BddAbove (discrepancies p f)) :
+    losses p f = ∅ := sorry
+
+end SpindleAdditive

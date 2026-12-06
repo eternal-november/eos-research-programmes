@@ -1,0 +1,357 @@
+import Mathlib
+
+open Set
+namespace MetricObservation
+universe u v z
+variable {X : Type u}
+
+structure Pseudo (d : X→X→ℝ) : Prop where
+  nonneg : ∀ x y,0≤d x y
+  diag : ∀ x,d x x=0
+  symm : ∀ x y,d x y=d y x
+  tri : ∀ x y z,d x z≤d x y+d y z
+
+inductive Walk (w : X→X→ℝ) : X→X→ℝ→Prop
+  | nil (x : X) : Walk w x x 0
+  | one (x y : X) : Walk w x y (w x y)
+  | join {x y z a b} : Walk w x y a → Walk w y z b → Walk w x z (a+b)
+
+def Costs (w : X→X→ℝ) (x y : X) : Set ℝ := {c | Walk w x y c}
+noncomputable def ChainD (w : X→X→ℝ) (x y : X) : ℝ := sInf (Costs w x y)
+
+theorem walk_nonnegative (w : X→X→ℝ) (hn : ∀ x y,0≤w x y)
+    {x y c} (h : Walk w x y c) : 0≤c := by sorry
+
+theorem costs_nonempty (w : X→X→ℝ) (x y : X) : (Costs w x y).Nonempty := by sorry
+
+theorem costs_below (w : X→X→ℝ) (hn : ∀ x y,0≤w x y) (x y : X) :
+    BddBelow (Costs w x y) := by sorry
+
+theorem chainD_nonnegative (w : X→X→ℝ) (hn : ∀ x y,0≤w x y) (x y : X) : 0≤ChainD w x y := by sorry
+
+theorem chainD_le_walk (w : X→X→ℝ) (hn : ∀ x y,0≤w x y)
+    {x y c} (h : Walk w x y c) : ChainD w x y≤c := by sorry
+
+theorem bound_le_chainD (w : X→X→ℝ) {x y} {b : ℝ}
+    (h : ∀ c,Walk w x y c→b≤c) : b≤ChainD w x y := by sorry
+
+theorem chainD_le_direct (w : X→X→ℝ) (hn : ∀ x y,0≤w x y) (x y : X) :
+    ChainD w x y≤w x y := by sorry
+
+theorem chainD_diag (w : X→X→ℝ) (hn : ∀ x y,0≤w x y) (x : X) : ChainD w x x=0 := by sorry
+
+theorem walk_reverse (w : X→X→ℝ) (hs : ∀ x y,w x y=w y x)
+    {x y c} (h : Walk w x y c) : Walk w y x c := by sorry
+
+theorem chainD_symmetric (w : X→X→ℝ) (hs : ∀ x y,w x y=w y x) (x y : X) :
+    ChainD w x y=ChainD w y x := by sorry
+
+theorem chainD_triangle (w : X→X→ℝ) (hn : ∀ x y,0≤w x y) (x y z : X) :
+    ChainD w x z≤ChainD w x y+ChainD w y z := by sorry
+
+theorem chainD_pseudo (w : X→X→ℝ) (hn : ∀ x y,0≤w x y)
+    (hs : ∀ x y,w x y=w y x) : Pseudo (ChainD w) := by sorry
+
+theorem walk_pseudo_bound (d w : X→X→ℝ) (hd : Pseudo d)
+    (h : ∀ x y,d x y≤w x y) {x y c} (p : Walk w x y c) : d x y≤c := by sorry
+
+theorem chain_greatest_pseudo (d w : X→X→ℝ) (hd : Pseudo d)
+    (h : ∀ x y,d x y≤w x y) (x y : X) : d x y≤ChainD w x y := by sorry
+
+theorem walk_weight_mono (v w : X→X→ℝ) (h : ∀ x y,v x y≤w x y)
+    {x y c} (p : Walk w x y c) : ∃ b≤c,Walk v x y b := by sorry
+
+theorem chainD_weight_mono (v w : X→X→ℝ) (hv : ∀ x y,0≤v x y)
+    (h : ∀ x y,v x y≤w x y) (x y : X) : ChainD v x y≤ChainD w x y := by sorry
+
+theorem chainD_lt_path (w : X→X→ℝ) (hn : ∀ x y,0≤w x y)
+    (x y : X) (t : ℝ) :
+    ChainD w x y<t ↔ ∃ c<t,Walk w x y c := by sorry
+
+def AdmittedScalar (w : X→X→ℝ) (f : X→ℝ) : Prop :=
+  ∀ x y,|f x-f y|≤w x y
+
+theorem scalar_walk_bound (w : X→X→ℝ) (f : X→ℝ) (hf : AdmittedScalar w f)
+    {x y c} (p : Walk w x y c) : |f x-f y|≤c := by sorry
+
+theorem scalar_chain_bound (w : X→X→ℝ) (f : X→ℝ) (hf : AdmittedScalar w f)
+    (x y : X) : |f x-f y|≤ChainD w x y := by sorry
+
+theorem anchor_lipschitz (d : X→X→ℝ) (hd : Pseudo d) (a : X) :
+    AdmittedScalar d (d a) := by sorry
+
+theorem chain_anchor_admitted (w : X→X→ℝ) (hn : ∀ x y,0≤w x y)
+    (hs : ∀ x y,w x y=w y x) (a : X) : AdmittedScalar w (ChainD w a) := by sorry
+
+theorem anchor_attains_chain_value (w : X→X→ℝ) (hn : ∀ x y,0≤w x y)
+    (x y : X) : |ChainD w x x-ChainD w x y|=ChainD w x y := by sorry
+
+theorem chain_zero_iff_scalar_agreement (w : X→X→ℝ) (hn : ∀ x y,0≤w x y)
+    (hs : ∀ x y,w x y=w y x) (x y : X) :
+    ChainD w x y=0 ↔ ∀ f,AdmittedScalar w f→f x=f y := by sorry
+
+noncomputable def Edge (d : X→X→ℝ) (S : Set (X×X)) (x y : X) : ℝ := by
+  classical
+  exact if (x,y)∈S ∨ (y,x)∈S then 0 else d x y
+
+noncomputable def SeedD (d : X→X→ℝ) (S : Set (X×X)) : X→X→ℝ := ChainD (Edge d S)
+
+def Kernel (d : X→X→ℝ) (S : Set (X×X)) : Set (X×X) :=
+  {p | SeedD d S p.1 p.2=0}
+
+theorem edge_nonneg (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) (x y : X) :
+    0≤Edge d S x y := by sorry
+
+theorem edge_symm (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) (x y : X) :
+    Edge d S x y=Edge d S y x := by sorry
+
+theorem edge_le_native (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) (x y : X) :
+    Edge d S x y≤d x y := by sorry
+
+theorem seedD_pseudo (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) :
+    Pseudo (SeedD d S) := by sorry
+
+theorem seedD_le_native (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) (x y : X) :
+    SeedD d S x y≤d x y := by sorry
+
+theorem seed_zero (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X))
+    {x y : X} (h : (x,y)∈S) : SeedD d S x y=0 := by sorry
+
+theorem edge_admitted_scalar_iff (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) (f : X→ℝ) :
+    AdmittedScalar (Edge d S) f ↔ AdmittedScalar d f ∧ ∀ p∈S,f p.1=f p.2 := by sorry
+
+theorem seedD_greatest (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X))
+    (m : X→X→ℝ) (hm : Pseudo m) (hmd : ∀ x y,m x y≤d x y)
+    (hS : ∀ p∈S,m p.1 p.2=0) (x y : X) :
+    m x y≤SeedD d S x y := by sorry
+
+theorem seedD_anti (d : X→X→ℝ) (hd : Pseudo d) (S T : Set (X×X))
+    (h : S⊆T) (x y : X) : SeedD d T x y≤SeedD d S x y := by sorry
+
+theorem kernel_extensive (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) :
+    S⊆Kernel d S := by sorry
+
+theorem kernel_mono (d : X→X→ℝ) (hd : Pseudo d) (S T : Set (X×X)) (h : S⊆T) :
+    Kernel d S⊆Kernel d T := by sorry
+
+theorem seedD_kernel_invariant (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) :
+    SeedD d (Kernel d S)=SeedD d S := by sorry
+
+theorem kernel_idempotent (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) :
+    Kernel d (Kernel d S)=Kernel d S := by sorry
+
+theorem kernel_equivalence (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) :
+    Equivalence (fun x y=>(x,y)∈Kernel d S) := by sorry
+
+theorem seedD_zero_iff_native_scalars (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X))
+    (x y : X) :
+    SeedD d S x y=0 ↔ ∀ f,AdmittedScalar d f→(∀ p∈S,f p.1=f p.2)→f x=f y := by sorry
+
+theorem edge_anti (d : X→X→ℝ) (hd : Pseudo d) (S T : Set (X×X)) (h : S⊆T)
+    (x y : X) : Edge d T x y≤Edge d S x y := by sorry
+
+theorem single_edge_finite_support (d : X→X→ℝ) (S : Set (X×X)) (x y : X) :
+    ∃ T : Finset (X×X),(T : Set (X×X))⊆S ∧ Edge d (T : Set (X×X)) x y=Edge d S x y := by sorry
+
+theorem walk_finite_seed_support (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X))
+    {x y c} (h : Walk (Edge d S) x y c) :
+    ∃ T : Finset (X×X),(T : Set (X×X))⊆S ∧ ∃ a≤c,Walk (Edge d T) x y a := by sorry
+
+theorem seedD_lt_finite_support (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X))
+    (x y : X) (r : ℝ) :
+    SeedD d S x y<r ↔ ∃ T : Finset (X×X),(T : Set (X×X))⊆S ∧ SeedD d T x y<r := by sorry
+
+theorem finite_in_directed {A : Type*} {I : Type*} [Nonempty I]
+    (C : I→Set A) (hdir : ∀ i j,∃ k,C i⊆C k∧C j⊆C k)
+    (T : Finset A) (hT : (T : Set A)⊆⋃ i,C i) : ∃ i,(T : Set A)⊆C i := by sorry
+
+theorem directed_seed_lower_bound {I : Type*} [Nonempty I] (d : X→X→ℝ) (hd : Pseudo d)
+    (C : I→Set (X×X)) (hdir : ∀ i j,∃ k,C i⊆C k∧C j⊆C k)
+    (x y : X) (r : ℝ) (h : ∀ i,r≤SeedD d (C i) x y) :
+    r≤SeedD d (⋃ i,C i) x y := by sorry
+
+section Margin
+variable {W : Type v}
+
+def MarginSafe (d : X→X→ℝ) (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ)
+    (S : Set (X×X)) : Prop :=
+  ∀ w∈B,∃ p∈req w,τ w≤SeedD d S p.1 p.2
+
+theorem margin_safe_down (d : X→X→ℝ) (hd : Pseudo d) (B : Set W)
+    (req : W→Finset (X×X)) (τ : W→ℝ) (S T : Set (X×X)) (h : S⊆T)
+    (hs : MarginSafe d B req τ T) : MarginSafe d B req τ S := by sorry
+
+theorem margin_safe_kernel (d : X→X→ℝ) (hd : Pseudo d) (B : Set W)
+    (req : W→Finset (X×X)) (τ : W→ℝ) (S : Set (X×X)) :
+    MarginSafe d B req τ (Kernel d S) ↔ MarginSafe d B req τ S := by sorry
+
+theorem finite_pairs_lt_support (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X))
+    (F : Finset (X×X)) (r : ℝ) (h : ∀ p∈F,SeedD d S p.1 p.2<r) :
+    ∃ T : Finset (X×X),(T : Set (X×X))⊆S ∧ ∀ p∈F,SeedD d T p.1 p.2<r := by sorry
+
+theorem margin_unsafe_finite_support (d : X→X→ℝ) (hd : Pseudo d) (B : Set W)
+    (req : W→Finset (X×X)) (τ : W→ℝ) (S : Set (X×X)) :
+    ¬ MarginSafe d B req τ S ↔
+    ∃ w∈B,∃ T : Finset (X×X),(T : Set (X×X))⊆S ∧
+      ∀ p∈req w,SeedD d T p.1 p.2<τ w := by sorry
+
+theorem directed_margin_safe {I : Type*} [Nonempty I] (d : X→X→ℝ) (hd : Pseudo d)
+    (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ)
+    (C : I→Set (X×X)) (hdir : ∀ i j,∃ k,C i⊆C k∧C j⊆C k)
+    (hC : ∀ i,MarginSafe d B req τ (C i)) :
+    MarginSafe d B req τ (Kernel d (⋃ i,C i)) := by sorry
+
+def MSafe (d : X→X→ℝ) (L U : Set (X×X)) (B : Set W)
+    (req : W→Finset (X×X)) (τ : W→ℝ) (S : Set (X×X)) : Prop :=
+  L⊆S ∧ S⊆U ∧ Kernel d S=S ∧ MarginSafe d B req τ S
+
+theorem margin_closed_subset_safe (d : X→X→ℝ) (hd : Pseudo d)
+    (L U : Set (X×X)) (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ)
+    (S T : Set (X×X)) (hT : MSafe d L U B req τ T)
+    (hLS : L⊆S) (hST : S⊆T) (hS : Kernel d S=S) :
+    MSafe d L U B req τ S := by sorry
+
+theorem directed_closed_margin_join {I : Type*} [Nonempty I] (d : X→X→ℝ) (hd : Pseudo d)
+    (L U : Set (X×X)) (hU : Kernel d U=U)
+    (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ)
+    (C : I→Set (X×X)) (hdir : ∀ i j,∃ k,C i⊆C k∧C j⊆C k)
+    (hC : ∀ i,MSafe d L U B req τ (C i)) :
+    MSafe d L U B req τ (Kernel d (⋃ i,C i)) := by sorry
+
+def Individual (d : X→X→ℝ) (L U : Set (X×X)) (B : Set W)
+    (req : W→Finset (X×X)) (τ : W→ℝ) : Set (X×X) :=
+  {a | MSafe d L U B req τ (Kernel d (L∪{a}))}
+
+theorem individually_seed_in (d : X→X→ℝ) (hd : Pseudo d) (L : Set (X×X)) (a : X×X) :
+    a∈Kernel d (L∪{a}) := by sorry
+
+theorem margin_safe_subset_individual (d : X→X→ℝ) (hd : Pseudo d) (L U : Set (X×X))
+    (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ) (S : Set (X×X))
+    (hS : MSafe d L U B req τ S) : S⊆Individual d L U B req τ := by sorry
+
+theorem individual_upper (d : X→X→ℝ) (hd : Pseudo d) (L U : Set (X×X))
+    (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ) :
+    Individual d L U B req τ⊆U := by sorry
+
+theorem greatest_margin_iff (d : X→X→ℝ) (hd : Pseudo d) (L U : Set (X×X))
+    (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ) :
+    (∃ S,MSafe d L U B req τ S ∧ ∀ T,MSafe d L U B req τ T→T⊆S) ↔
+      MSafe d L U B req τ (Kernel d (L∪Individual d L U B req τ)) := by sorry
+
+theorem no_greatest_margin_finite_support (d : X→X→ℝ) (hd : Pseudo d)
+    (L U : Set (X×X)) (hLU : L⊆U) (hU : Kernel d U=U)
+    (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ)
+    (hn : ¬ ∃ S,MSafe d L U B req τ S ∧ ∀ T,MSafe d L U B req τ T→T⊆S) :
+    ∃ w∈B,∃ T : Finset (X×X),(T : Set (X×X))⊆Individual d L U B req τ ∧
+      ∀ p∈req w,SeedD d (L∪(T : Set (X×X))) p.1 p.2<τ w := by sorry
+
+theorem witness_precludes_greatest_margin (d : X→X→ℝ) (hd : Pseudo d)
+    (L U : Set (X×X)) (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ)
+    (w : W) (hw : w∈B) (T : Finset (X×X))
+    (hT : (T : Set (X×X))⊆Individual d L U B req τ)
+    (hbad : ∀ p∈req w,SeedD d (L∪(T : Set (X×X))) p.1 p.2<τ w) :
+    ¬ ∃ S,MSafe d L U B req τ S ∧ ∀ R,MSafe d L U B req τ R→R⊆S := by sorry
+
+end Margin
+
+
+section ScalarMargins
+
+theorem anchor_approx (d : X→X→ℝ) (hd : Pseudo d) (a x y : X) :
+    d x y-2*d a x≤|d a x-d a y| := by sorry
+
+theorem finite_anchor_margin {W : Type v} (d : X→X→ℝ) (hd : Pseudo d)
+    (B : Set W) (req : W→Finset (X×X)) (τ : W→ℝ) (A : Finset X) (ε : ℝ)
+    (net : ∀ x,∃ a∈A,d a x≤ε)
+    (h : ∀ w∈B,∃ p∈req w,τ w≤d p.1 p.2) :
+    ∀ w∈B,∃ p∈req w,∃ a∈A,τ w-2*ε≤|d a p.1-d a p.2| := by sorry
+
+theorem scalar_margin_upper (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X))
+    (f : X→ℝ) (hf : AdmittedScalar d f) (hS : ∀ p∈S,f p.1=f p.2) (x y : X) :
+    |f x-f y|≤SeedD d S x y := by sorry
+
+theorem seed_anchor_original_admitted (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) (a : X) :
+    AdmittedScalar d (SeedD d S a) ∧ ∀ p∈S,SeedD d S a p.1=SeedD d S a p.2 := by sorry
+
+theorem each_pair_optimal_native_scalar (d : X→X→ℝ) (hd : Pseudo d) (S : Set (X×X)) (x y : X) :
+    ∃ f : X→ℝ,AdmittedScalar d f ∧ (∀ p∈S,f p.1=f p.2) ∧
+      |f x-f y|=SeedD d S x y := by sorry
+
+theorem max_pair_attainment_unique_oriented (d : X→X→ℝ) (hd : Pseudo d)
+    (M : ℝ) (hM : ∀ x y,d x y≤M)
+    (unique : ∀ x y z,d x y=M→d x z=M→y=z)
+    (f : X→ℝ) (hf : AdmittedScalar d f) (a b c e : X)
+    (hab : f a-f b=M) (hce : f c-f e=M) :
+    a=c ∧ b=e := by sorry
+
+theorem max_pair_attainment_unique_unoriented (d : X→X→ℝ) (hd : Pseudo d)
+    (M : ℝ) (hM : ∀ x y,d x y≤M)
+    (unique : ∀ x y z,d x y=M→d x z=M→y=z)
+    (f : X→ℝ) (hf : AdmittedScalar d f) (a b c e : X)
+    (hab : |f a-f b|=M) (hce : |f c-f e|=M) :
+    (a=c∧b=e)∨(a=e∧b=c) := by sorry
+
+theorem pseudo_joint_difference (d : X→X→ℝ) (hd : Pseudo d) (a b x y : X) :
+    |d a b-d x y|≤d a x+d b y := by sorry
+
+section Metric
+variable [PseudoMetricSpace X]
+
+theorem native_dist_pseudo : Pseudo (dist : X→X→ℝ) := by sorry
+
+theorem seedD_joint_lipschitz (S : Set (X×X)) :
+    LipschitzWith 2 (fun p : X×X=>SeedD dist S p.1 p.2) := by sorry
+
+theorem metric_kernel_closed (S : Set (X×X)) : IsClosed (Kernel dist S) := by sorry
+
+end Metric
+end ScalarMargins
+
+section ClosedPairMerge
+variable {Y : Type v}
+
+def MergePair (a b : Y) (x y : Y) : Prop :=
+  x=y∨(x=a∨x=b)∧(y=a∨y=b)
+
+theorem merge_pair_equivalence (a b : Y) : Equivalence (MergePair a b) := by sorry
+
+theorem merge_pair_identifies (a b : Y) : MergePair a b a b := by sorry
+
+theorem merge_unmarked_preserves (M : Set Y) (a b : Y) (ha : a∉M) (x y : Y)
+    (hx : x∈M) (hy : y∈M) :
+    MergePair a b x y ↔ x=y := by sorry
+
+theorem merge_pair_closed [TopologicalSpace Y] [T2Space Y] (a b : Y) :
+    IsClosed {p : Y×Y | MergePair a b p.1 p.2} := by sorry
+
+end ClosedPairMerge
+
+
+section CompactAssignments
+variable {A : Type u} {I : Type v}
+
+theorem compact_closed_constraints [TopologicalSpace A] [CompactSpace A]
+    (C : I→Set A) (hC : ∀ i,IsClosed (C i)) :
+    (∃ a,∀ i,a∈C i) ↔ ∀ F : Finset I,∃ a,∀ i∈F,a∈C i := by sorry
+
+variable {Y : Type u} {Z : Type v} [PseudoMetricSpace Z]
+
+theorem fiber_condition_closed (F : Y→Set Z) (hF : ∀ y,IsClosed (F y)) (y : Y) :
+    IsClosed {f : Y→Z | f y∈F y} := by sorry
+
+theorem pair_modulus_condition_closed (b : Y→Y→ℝ) (y z : Y) :
+    IsClosed {f : Y→Z | dist (f y) (f z)≤b y z} := by sorry
+
+theorem finite_record_condition_closed {n : ℕ} (nodes : Fin n→Y)
+    (R : Set (Fin n→Z)) (hR : IsClosed R) :
+    IsClosed {f : Y→Z | (fun i=>f (nodes i))∈R} := by sorry
+
+theorem compact_modulus_sections [CompactSpace Z] (F : Y→Set Z)
+    (hF : ∀ y,IsClosed (F y)) (b : Y→Y→ℝ) :
+    (∃ f : Y→Z,(∀ y,f y∈F y) ∧ ∀ y z,dist (f y) (f z)≤b y z) ↔
+    ∀ K : Finset Y,∃ f : Y→Z,(∀ y∈K,f y∈F y) ∧
+      ∀ y∈K,∀ z∈K,dist (f y) (f z)≤b y z := by sorry
+
+end CompactAssignments
+
+end MetricObservation

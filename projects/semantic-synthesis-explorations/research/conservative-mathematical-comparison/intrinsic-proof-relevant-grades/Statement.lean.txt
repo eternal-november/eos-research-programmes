@@ -1,0 +1,229 @@
+import Mathlib
+open CategoryTheory
+namespace IntrinsicProofGrades
+universe u v w u' v' w'
+section Categorical
+variable {D : Type u} {A : Type v} {B : Type w}
+  [Category.{u'} D] [Category.{v'} A] [Category.{w'} B]
+def Fact (F : D ⥤ A) (G : D ⥤ B) : Prop := ∃ H : A ⥤ B, F ⋙ H = G
+theorem fact_refl (F : D ⥤ A) : Fact F F := by sorry
+
+theorem fact_kernel_obj {F : D ⥤ A} {G : D ⥤ B} (h : Fact F G)
+    {x y : D} (e : F.obj x = F.obj y) : G.obj x = G.obj y := by sorry
+
+theorem fact_kernel_arrow {F : D ⥤ A} {G : D ⥤ B} (h : Fact F G)
+    {x y : D} (f g : x ⟶ y) (e : F.map f = F.map g) : G.map f = G.map g := by sorry
+
+def rectified (F : D ⥤ A) (G : D ⥤ B) (H : A ⥤ B)
+    (e : F ⋙ H ≅ G) {x y : D} (g : F.obj x ⟶ F.obj y) : G.obj x ⟶ G.obj y :=
+  e.inv.app x ≫ H.map g ≫ e.hom.app y
+theorem rectified_id (F : D ⥤ A) (G : D ⥤ B) (H : A ⥤ B) (e : F ⋙ H ≅ G) (x : D) :
+    rectified F G H e (𝟙 (F.obj x)) = 𝟙 (G.obj x) := by sorry
+
+theorem rectified_comp (F : D ⥤ A) (G : D ⥤ B) (H : A ⥤ B) (e : F ⋙ H ≅ G)
+    {x y z : D} (g : F.obj x ⟶ F.obj y) (h : F.obj y ⟶ F.obj z) :
+    rectified F G H e (g ≫ h) = rectified F G H e g ≫ rectified F G H e h := by sorry
+
+theorem rectified_on_raw (F : D ⥤ A) (G : D ⥤ B) (H : A ⥤ B) (e : F ⋙ H ≅ G)
+    {x y : D} (g : x ⟶ y) : rectified F G H e (F.map g) = G.map g := by sorry
+
+theorem pseudo_fact_kernel_arrow (F : D ⥤ A) (G : D ⥤ B) (H : A ⥤ B)
+    (e : F ⋙ H ≅ G) {x y : D} (f g : x ⟶ y) (h : F.map f = F.map g) :
+    G.map f = G.map g := by sorry
+
+theorem pseudo_fact_obj_iso (F : D ⥤ A) (G : D ⥤ B) (H : A ⥤ B)
+    (e : F ⋙ H ≅ G) {x y : D} (h : F.obj x = F.obj y) : Nonempty (G.obj x ≅ G.obj y) := by sorry
+
+end Categorical
+
+section GroupFactors
+variable {G A B C : Type u} [Group G] [Group A] [Group B] [Group C]
+def KernelLE (f : G →* A) (g : G →* B) : Prop := ∀ x, f x = 1 → g x = 1
+theorem kernel_reflexive (f : G →* A) : KernelLE f f := by sorry
+
+theorem kernel_transitive (f : G →* A) (g : G →* B) (h : G →* C)
+    (hf : KernelLE f g) (hg : KernelLE g h) : KernelLE f h := by sorry
+
+theorem kernel_eq_pair (f : G →* A) (g : G →* B) (h : KernelLE f g) {x y : G}
+    (e : f x = f y) : g x = g y := by sorry
+
+theorem kernel_pair_eq (f : G →* A) (g : G →* B)
+    (h : ∀ x y, f x = f y → g x = g y) : KernelLE f g := by sorry
+
+theorem factor_implies_kernel (f : G →* A) (g : G →* B)
+    (h : A →* B) (e : h.comp f = g) : KernelLE f g := by sorry
+
+theorem surj_factor_unique (f : G →* A) (g : G →* B) (hf : Function.Surjective f)
+    (r s : A →* B) (hr : r.comp f = g) (hs : s.comp f = g) : r = s := by sorry
+
+noncomputable def descend (f : G →* A) (g : G →* B) (hf : Function.Surjective f)
+    (h : KernelLE f g) : A →* B where
+  toFun y := g (Classical.choose (hf y))
+  map_one' := by
+    exact h _ (Classical.choose_spec (hf 1))
+  map_mul' x y := by
+    rw [← map_mul]
+    apply kernel_eq_pair f g h
+    simp [Classical.choose_spec (hf (x*y)), Classical.choose_spec (hf x), Classical.choose_spec (hf y)]
+theorem descend_on_raw (f : G →* A) (g : G →* B) (hf : Function.Surjective f)
+    (h : KernelLE f g) (x : G) : descend f g hf h (f x) = g x := by sorry
+
+theorem surj_factor_iff (f : G →* A) (g : G →* B) (hf : Function.Surjective f) :
+    KernelLE f g ↔ ∃! h : A →* B, h.comp f = g := by sorry
+
+def jointHom (f : G →* A) (g : G →* B) : G →* (A × B) where
+  toFun x := (f x,g x)
+  map_one' := by simp
+  map_mul' x y := by simp
+theorem joint_kernel (f : G →* A) (g : G →* B) (h : G →* C) :
+    KernelLE (jointHom f g) h ↔ ∀ x, f x = 1 → g x = 1 → h x = 1 := by sorry
+
+theorem joint_dominates_left (f : G →* A) (g : G →* B) :
+    KernelLE (jointHom f g) f := by sorry
+
+theorem joint_dominates_right (f : G →* A) (g : G →* B) :
+    KernelLE (jointHom f g) g := by sorry
+
+theorem joint_least_kernel (f : G →* A) (g : G →* B) (h : G →* C)
+    (hf : KernelLE h f) (hg : KernelLE h g) : KernelLE h (jointHom f g) := by sorry
+
+theorem retraction_extends (i : G →* A) (r : A →* G) (h : r.comp i = MonoidHom.id G)
+    (f : G →* B) : ∃ k : A →* B, k.comp i = f := by sorry
+
+theorem all_fixed_extensions_retract (i : G →* A)
+    (h : ∀ f : G →* G, ∃ k : A →* G, k.comp i = f) :
+    ∃ r : A →* G, r.comp i = MonoidHom.id G := by sorry
+
+theorem split_unique_recovery (i : G →* A) (r : A →* G)
+    (h : r.comp i = MonoidHom.id G) (he : ∀ k l : A →* A, k.comp i = l.comp i → k = l) :
+    i.comp r = MonoidHom.id A := by sorry
+
+end GroupFactors
+
+section PullbackGroups
+variable {G A B C : Type u} [Group G] [Group A] [Group B] [Group C]
+def Compatible (p : A →* C) (q : B →* C) (x : A × B) : Prop := p x.1 = q x.2
+def RectA (p : A →* C) (q : B →* C) (v : C →* A) (a : A) (b : B) :=
+  a * (v (p a))⁻¹ * v (q b)
+def RectB (p : A →* C) (q : B →* C) (w : C →* B) (a : A) (b : B) :=
+  w (p a) * (w (q b))⁻¹ * b
+theorem rectA_fixed (p : A →* C) (q : B →* C) (v : C →* A) (a : A) (b : B)
+    (h : p a = q b) : RectA p q v a b = a := by sorry
+
+theorem rectB_fixed (p : A →* C) (q : B →* C) (w : C →* B) (a : A) (b : B)
+    (h : p a = q b) : RectB p q w a b = b := by sorry
+
+theorem rect_on_compatible (p : A →* C) (q : B →* C) (v : C →* A) (w : C →* B)
+    (x : A × B) (h : Compatible p q x) :
+    (RectA p q v x.1 x.2, RectB p q w x.1 x.2) = x := by sorry
+
+theorem rect_compatible (p : A →* C) (q : B →* C) (v : C →* A) (w : C →* B)
+    (h : ∀ c, q (w c) * p (v c) = c) (a : A) (b : B) :
+    Compatible p q (RectA p q v a b, RectB p q w a b) := by sorry
+
+theorem correction_commutes (p : A →* C) (v : C →* A)
+    (h : ∀ a c, a * v c * a⁻¹ = v (p a) * v c * (v (p a))⁻¹)
+    (a : A) (c : C) :
+    Commute (a * (v (p a))⁻¹) (v c) := by sorry
+
+theorem correction_of_commute (p : A →* C) (v : C →* A)
+    (h : ∀ a c, Commute (a * (v (p a))⁻¹) (v c))
+    (a : A) (c : C) :
+    a * v c * a⁻¹ = v (p a) * v c * (v (p a))⁻¹ := by sorry
+
+theorem correction_mul (p : A →* C) (v : C →* A)
+    (h : ∀ a c, Commute (a * (v (p a))⁻¹) (v c))
+    (a b : A) :
+    a*b*(v (p (a*b)))⁻¹ = (a*(v (p a))⁻¹)*(b*(v (p b))⁻¹) := by sorry
+
+end PullbackGroups
+
+section LinearCocycle
+variable {I : Type u} {V W : I → Type v}
+  [∀ i, AddCommGroup (V i)] [∀ i, AddCommGroup (W i)]
+/- One triangle of the category, where native maps act additively. -/
+theorem defect_triangle {i j k : I}
+    (a : V i →+ V j) (b : V j →+ V k)
+    (c : W i →+ W j) (d : W j →+ W k)
+    (h : V i →+ W i) (l : V j →+ W j) (m : V k →+ W k) (x : V i) :
+    d (c (h x)) - m (b (a x)) =
+      d (c (h x) - l (a x)) + (d (l (a x)) - m (b (a x))) := by sorry
+
+theorem defect_change {i j : I}
+    (a : V i →+ V j) (b : W i →+ W j)
+    (h : V i →+ W i) (l : V j →+ W j)
+    (p : V i →+ W i) (q : V j →+ W j) (x : V i) :
+    b (h x + p x) - (l (a x) + q (a x)) =
+      (b (h x) - l (a x)) + (b (p x) - q (a x)) := by sorry
+
+theorem defect_zero_iff {i j : I}
+    (a : V i →+ V j) (b : W i →+ W j)
+    (h : V i →+ W i) (l : V j →+ W j) :
+    (∀ x, b (h x) - l (a x) = 0) ↔ b.comp h = l.comp a := by sorry
+
+theorem defect_difference_natural {i j : I}
+    (a : V i →+ V j) (b : W i →+ W j)
+    (h p : V i →+ W i) (l q : V j →+ W j)
+    (hh : b.comp h = l.comp a) (hp : b.comp p = q.comp a) (x : V i) :
+    b (h x - p x) = l (a x) - q (a x) := by sorry
+
+end LinearCocycle
+
+section FiniteExamples
+theorem no_square_root_extension : ¬ ∃ h : ZMod 4 →+ ZMod 2, h 2 = 1 := by sorry
+
+abbrev ParityCompatible (x : ZMod 4 × ZMod 4) : Prop := x.1.val % 2 = x.2.val % 2
+theorem parity_double_impossible : ∀ x : ZMod 4 × ZMod 4,
+    ParityCompatible x → x+x ≠ (2,0) := by sorry
+
+theorem parity_no_retraction :
+    ¬ ∃ r : (ZMod 4 × ZMod 4) →+ (ZMod 4 × ZMod 4),
+      (∀ x, ParityCompatible (r x)) ∧ (∀ x, ParityCompatible x → r x = x) := by sorry
+
+def Shear (x : ZMod 2 × ZMod 2) : ZMod 2 × ZMod 2 := (x.1+x.2,x.2)
+theorem shear_involutive : ∀ x, Shear (Shear x) = x := by sorry
+
+theorem shear_preserves_line : ∀ x : ZMod 2, Shear (x,0) = (x,0) := by sorry
+
+theorem shear_no_natural_retract :
+    ¬ ∃ r : (ZMod 2 × ZMod 2) →+ ZMod 2,
+      (∀ x, r (x,0) = x) ∧ (∀ x, r (Shear x) = r x) := by sorry
+
+end FiniteExamples
+
+section StableNormalFamilies
+variable {I : Type u} {G : I → Type v} [∀ i, Group (G i)]
+def Stable (T : ∀ i j, Set (G i →* G j)) (N : ∀ i, Subgroup (G i)) : Prop :=
+  ∀ i j, ∀ f ∈ T i j, ∀ x ∈ N i, f x ∈ N j
+def Safe (N : ∀ i, Subgroup (G i)) (P : ∀ i, G i → Prop) : Prop :=
+  ∀ i x, x ∈ N i → ¬ P i x
+def GreatestSafe (T : ∀ i j, Set (G i →* G j)) (P : ∀ i, G i → Prop)
+    (N : ∀ i, Subgroup (G i)) : Prop :=
+  Stable T N ∧ Safe N P ∧
+    ∀ M, Stable T M → Safe M P → ∀ i, M i ≤ N i
+theorem stable_bot (T : ∀ i j, Set (G i →* G j)) :
+    Stable T (fun i => (⊥ : Subgroup (G i))) := by sorry
+
+theorem safe_bot (P : ∀ i, G i → Prop) (hp : ∀ i, ¬ P i 1) :
+    Safe (fun i => (⊥ : Subgroup (G i))) P := by sorry
+
+theorem mixed_product_outside {H K : Subgroup (G i)} {x y : G i}
+    (hx : x∈H) (hx' : x∉K) (hy : y∈K) (hy' : y∉H) :
+    x*y∉H ∧ x*y∉K := by sorry
+
+theorem all_principal_implies_local_chain (T : ∀ i j, Set (G i →* G j))
+    (h : ∀ P : ∀ i, G i → Prop, (∀ i, ¬ P i 1) → ∃ N, GreatestSafe T P N)
+    {N M : ∀ i, Subgroup (G i)} (hn : Stable T N) (hm : Stable T M) (i : I) :
+    N i ≤ M i ∨ M i ≤ N i := by sorry
+
+theorem local_chain_implies_all_principal (T : ∀ i j, Set (G i →* G j))
+    (h : ∀ N M, Stable T N → Stable T M → ∀ i, N i ≤ M i ∨ M i ≤ N i)
+    (P : ∀ i, G i → Prop) (hp : ∀ i, ¬ P i 1) :
+    ∃ N, GreatestSafe T P N := by sorry
+
+theorem all_principal_iff_local_chain (T : ∀ i j, Set (G i →* G j)) :
+    (∀ P : ∀ i, G i → Prop, (∀ i, ¬ P i 1) → ∃ N, GreatestSafe T P N) ↔
+    (∀ N M, Stable T N → Stable T M → ∀ i, N i ≤ M i ∨ M i ≤ N i) := by sorry
+
+end StableNormalFamilies
+end IntrinsicProofGrades

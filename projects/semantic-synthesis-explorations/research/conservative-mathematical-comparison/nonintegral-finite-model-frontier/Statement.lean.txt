@@ -1,0 +1,156 @@
+import Mathlib
+namespace NativeRegularity
+universe u v w
+section Polarity
+variable {A : Type u} {I : Type v}
+def Pol (C : I→Set A) (S : Set A) : Set A :=
+  {a | ∀ i,S⊆C i → a∈C i}
+def Profile (C : I→Set A) (S : Set A) : Set I := {i | S⊆C i}
+theorem extensive (C : I→Set A) (S : Set A) : S⊆Pol C S := by sorry
+theorem monotone_pol (C : I→Set A) {S T : Set A} (h : S⊆T) :
+    Pol C S⊆Pol C T := by sorry
+theorem column_fixed (C : I→Set A) (i : I) : Pol C (C i)=C i := by sorry
+theorem profile_closed (C : I→Set A) (S : Set A) :
+    Profile C (Pol C S)=Profile C S := by sorry
+theorem idempotent_pol (C : I→Set A) (S : Set A) :
+    Pol C (Pol C S)=Pol C S := by sorry
+theorem inclusion_iff_profile (C : I→Set A) (S T : Set A) :
+    Pol C S⊆Pol C T ↔ Profile C T⊆Profile C S := by sorry
+theorem equality_iff_profile (C : I→Set A) (S T : Set A) :
+    Pol C S=Pol C T ↔ Profile C S=Profile C T := by sorry
+theorem principal_named (C : I→Set A) (a : A) (L : Set A)
+    (i : I) (hi : C i=L) (ha : a∈L)
+    (hs : ∀ j,a∈C j→L⊆C j) : Pol C {a}=L := by sorry
+theorem context_positive (C : I→Set A) (S T : Set A)
+    (h : ∀ i,T⊆C i→S⊆C i) : Pol C S⊆Pol C T := by sorry
+theorem context_negative (C : I→Set A) (S T : Set A) :
+    ¬ Pol C S⊆Pol C T ↔ ∃ i,T⊆C i ∧ ¬ S⊆C i := by sorry
+theorem closure_iUnion (C : I→Set A) {K : Type w} (S : K→Set A) :
+    Pol C (⋃ i,Pol C (S i))=Pol C (⋃ i,S i) := by sorry
+theorem canonical_kernel {B : Type w} (C : I→Set A) (q : Set A→B)
+    (D : B→I→Prop) (reflect : ∀ S i, D (q S) i ↔ S⊆C i)
+    {S T : Set A} (he : q S=q T) : Pol C S=Pol C T := by sorry
+theorem fixed_profiles_injective (C : I→Set A) :
+    Function.Injective (fun S : {S : Set A // Pol C S=S}=>Profile C S.1) := by sorry
+theorem finite_fixed (C : I→Set A) [Finite I] :
+    Finite {S : Set A // Pol C S=S} := by sorry
+theorem actual_test_join {L : Type w} [CompleteLattice L] (e : A→L)
+    (h : I→L) (C : I→Set A) (hc : ∀ i,C i={p | e p≤h i})
+    (S T : Set A) (he : (⨆ p : S, e p)=(⨆ p : T,e p)) :
+    Pol C S=Pol C T := by sorry
+end Polarity
+section Mixed
+variable {P : Type u} {E : Type v} {I : Type w} {J : Type w}
+def actSet (a : P→E→E) (S : Set P) (T : Set E) :
+    Set E := {z | ∃ p∈S,∃ t∈T,z=a p t}
+theorem mixed_sections (C : I→Set P) (D : J→Set E) (a : P→E→E)
+    (h1 : ∀ i p,∃ j,D j={t | a p t∈D i})
+    (h2 : ∀ i t,∃ j,C j={p | a p t∈D i})
+    (S : Set P) (T : Set E) :
+    actSet a (Pol C S) (Pol D T)⊆Pol D (actSet a S T) := by sorry
+theorem mixed_closure (C : I→Set P) (D : J→Set E) (a : P→E→E)
+    (h1 : ∀ i p,∃ j,D j={t | a p t∈D i})
+    (h2 : ∀ i t,∃ j,C j={p | a p t∈D i})
+    (S : Set P) (T : Set E) :
+    Pol D (actSet a (Pol C S) (Pol D T))=Pol D (actSet a S T) := by sorry
+theorem exact_right_slice (D : J→Set E) (a : P→E→E)
+    (p : P) (y : E) (L : Set E)
+    (h : Pol D {y}=L) {T : Set E}
+    (hle : Pol D (actSet a {p} T)⊆Pol D {y}) :
+    T⊆{t | a p t∈L} := by sorry
+theorem exact_grade_slice (D : J→Set E) (a : P→E→E)
+    (x y : E) (L : Set E) (h : Pol D {y}=L) {S : Set P}
+    (hle : Pol D (actSet a S {x})⊆Pol D {y}) :
+    S⊆{p | a p x∈L} := by sorry
+end Mixed
+section Monitor
+variable {M : Type u} [Monoid M] [PartialOrder M]
+variable {Q : Type v} {A : Type w}
+variable (δ : Q→A→Q)
+inductive Run : Q→Q→Type (max v w)
+  | nil (q : Q) : Run q q
+  | cons {q r : Q} (a : A) (rest : Run (δ q a) r) : Run q r
+def runEval (μ : A→M) {q r : Q} : Run δ q r→M
+  | .nil _ => 1
+  | .cons a rest => runEval μ rest * μ a
+def runAppend {q r s : Q} : Run δ q r→Run δ r s→Run δ q s
+  | .nil _, z => z
+  | .cons a rest,z => .cons a (runAppend rest z)
+theorem run_eval_append (μ : A→M) {q r s : Q} (p : Run δ q r) (z : Run δ r s) :
+    runEval δ μ (runAppend δ p z)=runEval δ μ z*runEval δ μ p := by sorry
+theorem bound_paths (μ : A→M) (β : Q→Q→M)
+    (hm : ∀ {a b c d : M}, a≤b→c≤d→a*c≤b*d)
+    (hd : ∀ q,β q q=1)
+    (he : ∀ q a,μ a≤β q (δ q a))
+    (hc : ∀ q r s,β r s*β q r≤β q s)
+    {q r : Q} (p : Run δ q r) : runEval δ μ p≤β q r := by sorry
+theorem neutral_returns (μ : A→M) (β : Q→Q→M)
+    (hm : ∀ {a b c d : M}, a≤b→c≤d→a*c≤b*d)
+    (hd : ∀ q,β q q=1) (he : ∀ q a,μ a≤β q (δ q a))
+    (hc : ∀ q r s,β r s*β q r≤β q s)
+    {q : Q} (p : Run δ q q) : runEval δ μ p≤1 := by sorry
+theorem deleting_return (μ : A→M)
+    (hm : ∀ {a b c d : M}, a≤b→c≤d→a*c≤b*d)
+    {q r s : Q} (p : Run δ q r) (e : Run δ r r) (z : Run δ r s)
+    (h : runEval δ μ e≤1) :
+    runEval δ μ (runAppend δ (runAppend δ p e) z)≤runEval δ μ (runAppend δ p z) := by sorry
+theorem idempotent_powers (x : M) (h : x*x=x) (n : ℕ) : x^(n+1)=x := by sorry
+theorem inflationary_no_return (x : M) (h : x*x=x) (hn : ¬ x≤1) (n : ℕ) :
+    ¬ x^(n+1)≤1 := by sorry
+end Monitor
+section Group
+variable {G : Type u} [Group G]
+theorem charge_product (q r s : G) : (s*r⁻¹)*(r*q⁻¹)=s*q⁻¹ := by sorry
+theorem charge_diagonal (q : G) : q*q⁻¹=1 := by sorry
+theorem charge_return (p q z : G) (h : z*p=q) (he : p=q) : z=1 := by sorry
+theorem inverse_test_distinguishes (g h : G) (hn : g≠h) :
+    g*g⁻¹=1 ∧ h*g⁻¹≠1 := by sorry
+theorem identity_recognition_injective {F : Type v} (enc : G→F)
+    (τ : F→G→F) (test : F→Prop)
+    (hreflect : ∀ g h,test (τ (enc g) h)↔g*h=1) :
+    Function.Injective enc := by sorry
+theorem infinite_group_no_finite_test [Infinite G] {F : Type v} [Finite F]
+    (enc : G→F) (τ : F→G→F) (test : F→Prop) :
+    ¬ (∀ g h,test (τ (enc g) h)↔g*h=1) := by sorry
+end Group
+
+section Basis
+variable {P : Type u} [Preorder P]
+def UpCone (B : Set P) : Set P := {x | ∃ b∈B,b≤x}
+theorem upward_cone_mono {B C : Set P} (h : B⊆C) :
+    UpCone B⊆UpCone C := by sorry
+theorem cone_into_upper {B U : Set P} (h : B⊆U) (hu : IsUpperSet U) :
+    UpCone B⊆U := by sorry
+theorem candidate_exact_from_basis {B L C : Set P}
+    (hupper : IsUpperSet L) (hb : B⊆L) (hc : C=UpCone B) (hmodel : L⊆C) :
+    C=L := by sorry
+theorem no_strict_upset_chain (wqo : ∀ f : ℕ→P,∃ i j,i<j ∧ f i≤f j)
+    (U : ℕ→Set P) (hu : ∀ n,IsUpperSet (U n)) (hm : Monotone U) :
+    ¬ (∀ n,U n⊂U (n+1)) := by sorry
+theorem comparison_preserves_native_tests {L : Type v} [Preorder L]
+    (e : P→L) (h : Antitone e) (b : L) : IsUpperSet {p | e p≤b} := by sorry
+end Basis
+section FiniteStates
+variable {M : Type u} [Monoid M] [PartialOrder M] {F : Type v} [Finite F]
+theorem infinite_powers_need_distinct_states (a : M)
+    (s : ℕ→F) (h : ∀ i j,i<j→s i=s j→a^(j-i)≤1)
+    (hn : ∀ k:ℕ,0<k→¬a^k≤1) : False := by sorry
+end FiniteStates
+
+section Recognizer
+variable {A : Type u} {S : Type v}
+def readWord (δ : S→A→S) (s : S) (w : List A) : S :=
+    w.foldl δ s
+theorem read_append (δ : S→A→S) (s : S) (u v : List A) :
+    readWord δ s (u++v)=readWord δ (readWord δ s u) v := by sorry
+def accepts (δ : S→A→S) (s : S) (F : Set S) : Set (List A) :=
+    {w | readWord δ s w∈F}
+def derivative (L : Set (List A)) (u v : List A) : Set (List A) :=
+    {p | u++p++v∈L}
+theorem derivative_pair (δ : S→A→S) (s : S) (F : Set S) (u v : List A) :
+    derivative (accepts δ s F) u v=
+    accepts δ (readWord δ s u) {t | readWord δ t v∈F} := by sorry
+theorem finite_derivative_range (δ : S→A→S) (s : S) (F : Set S) [Finite S] :
+    (Set.range (fun uv : List A×List A=>derivative (accepts δ s F) uv.1 uv.2)).Finite := by sorry
+end Recognizer
+end NativeRegularity

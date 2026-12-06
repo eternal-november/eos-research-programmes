@@ -1,0 +1,125 @@
+import Mathlib
+
+namespace SpindlePrice
+
+theorem cone_price {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (p : Seminorm ℝ V) (C : V → ℝ → Prop)
+    (hzero : C 0 0)
+    (hadd : ∀ v w b d, C v b → C w d → C (v + w) (b + d))
+    (hmul : ∀ (a : ℝ), 0 < a → ∀ v b, C v b → C (a • v) (a * b)) :
+    (∀ v b, C v b → b ≤ p v) ↔
+      ∃ h : V →ₗ[ℝ] ℝ, (∀ v, |h v| ≤ p v) ∧ (∀ v b, C v b → b ≤ h v) := sorry
+
+theorem mixture_price {V X : Type*} [AddCommGroup V] [Module ℝ V]
+    (p : Seminorm ℝ V) (u : X → V) (b : X → ℝ) :
+    (∀ c : X →₀ ℝ, 0 ≤ c →
+      Finsupp.linearCombination ℝ b c ≤ p (Finsupp.linearCombination ℝ u c)) ↔
+      ∃ h : V →ₗ[ℝ] ℝ, (∀ v, |h v| ≤ p v) ∧ (∀ x, b x ≤ h (u x)) := sorry
+
+theorem split_bound
+    {I : Type*} [Fintype I] {X : I → Type*} [∀ i, Nonempty (X i)]
+    (g : ∀ i, X i → ℝ) (b : ℝ)
+    (H : ∀ x : (∀ i, X i), b ≤ ∑ i, g i (x i)) :
+    ∃ l : I → ℝ, b ≤ ∑ i, l i ∧ ∀ i x, l i ≤ g i x := sorry
+
+noncomputable def mass {X : Type*} : (X →₀ ℝ) →ₗ[ℝ] ℝ :=
+  Finsupp.linearCombination ℝ (fun _ => 1)
+
+theorem normalized_price {V X : Type*} [AddCommGroup V] [Module ℝ V]
+    (p : Seminorm ℝ V) (u : X → V) (b : X → ℝ) :
+    (∀ c : X →₀ ℝ, 0 ≤ c → mass c = 1 →
+      Finsupp.linearCombination ℝ b c ≤ p (Finsupp.linearCombination ℝ u c)) ↔
+      ∃ h : V →ₗ[ℝ] ℝ, (∀ v, |h v| ≤ p v) ∧ (∀ x, b x ≤ h (u x)) := sorry
+
+theorem marginal_sum
+    {V I : Type*} [Fintype I] {X : I → Type*} [AddCommGroup V] [Module ℝ V]
+    (u : ∀ i, X i → V) (c : (∀ i, X i) →₀ ℝ) :
+    (∑ i, Finsupp.linearCombination ℝ (u i) (Finsupp.mapDomain (fun x => x i) c)) =
+      Finsupp.linearCombination ℝ (fun x => ∑ i, u i (x i)) c := sorry
+
+theorem factor_price
+    {V I : Type*} [Fintype I] {X : I → Type*} [∀ i, Nonempty (X i)]
+    [AddCommGroup V] [Module ℝ V] (p : Seminorm ℝ V)
+    (u : ∀ i, X i → V) (f : ∀ i, X i → ℝ) (b : ℝ) :
+    (∀ μ : ∀ i, X i →₀ ℝ, (∀ i, 0 ≤ μ i ∧ mass (μ i) = 1) →
+      b ≤ (∑ i, Finsupp.linearCombination ℝ (f i) (μ i)) +
+        p (∑ i, Finsupp.linearCombination ℝ (u i) (μ i))) ↔
+    ∃ h : V →ₗ[ℝ] ℝ, (∀ v, |h v| ≤ p v) ∧
+      ∃ l : I → ℝ, b ≤ ∑ i, l i ∧ ∀ i x, l i ≤ f i x + h (u i x) := sorry
+
+noncomputable def allowance {D : Type*} (η : D → ℝ) (c : D →₀ ℝ) : ℝ :=
+  c.sum (fun x t => |t| * η x)
+
+theorem allowance_add {D : Type*} (η : D → ℝ) (hη : ∀ x, 0 ≤ η x)
+    (c d : D →₀ ℝ) : allowance η (c + d) ≤ allowance η c + allowance η d := sorry
+
+theorem allowance_smul {D : Type*} (η : D → ℝ) (a : ℝ) (c : D →₀ ℝ) :
+    allowance η (a • c) = ‖a‖ * allowance η c := sorry
+
+theorem capped_price
+    {S I : Type*} [Fintype I] {X : I → Type*} [∀ i, Nonempty (X i)]
+    (M : S → ℝ) (hM : ∀ s, 0 ≤ M s) (u : ∀ i, X i → S →₀ ℝ)
+    (f : ∀ i, X i → ℝ) (b : ℝ) :
+    (∀ μ : ∀ i, X i →₀ ℝ, (∀ i, 0 ≤ μ i ∧ mass (μ i) = 1) →
+      b ≤ (∑ i, Finsupp.linearCombination ℝ (f i) (μ i)) +
+        allowance M (∑ i, Finsupp.linearCombination ℝ (u i) (μ i))) ↔
+    ∃ P : S → ℝ, (∀ s, |P s| ≤ M s) ∧
+      ∃ l : I → ℝ, b ≤ ∑ i, l i ∧
+        ∀ i x, l i ≤ f i x + Finsupp.linearCombination ℝ P (u i x) := sorry
+
+variable {S I : Type*} [Fintype I] {X : I → Type*}
+
+def lawValues (M : S → ℝ) (u : ∀ i, X i → S →₀ ℝ) (f : ∀ i, X i → ℝ) : Set ℝ :=
+  {z | ∃ μ : ∀ i, X i →₀ ℝ, (∀ i, 0 ≤ μ i ∧ mass (μ i) = 1) ∧
+    z = (∑ i, Finsupp.linearCombination ℝ (f i) (μ i)) +
+      allowance M (∑ i, Finsupp.linearCombination ℝ (u i) (μ i))}
+
+def certified (M : S → ℝ) (u : ∀ i, X i → S →₀ ℝ) (f : ∀ i, X i → ℝ) : Set ℝ :=
+  {b | ∃ P : S → ℝ, (∀ s, |P s| ≤ M s) ∧
+    ∃ l : I → ℝ, b ≤ ∑ i, l i ∧
+      ∀ i x, l i ≤ f i x + Finsupp.linearCombination ℝ P (u i x)}
+
+theorem certified_eq_lowerBounds [∀ i, Nonempty (X i)]
+    (M : S → ℝ) (hM : ∀ s, 0 ≤ M s) (u : ∀ i, X i → S →₀ ℝ) (f : ∀ i, X i → ℝ) :
+    certified M u f = lowerBounds (lawValues M u f) := sorry
+
+theorem best_attained [∀ i, Nonempty (X i)]
+    (M : S → ℝ) (hM : ∀ s, 0 ≤ M s) (u : ∀ i, X i → S →₀ ℝ) (f : ∀ i, X i → ℝ)
+    (hb : BddBelow (lawValues M u f)) :
+    IsGreatest (certified M u f) (sInf (lawValues M u f)) := sorry
+
+theorem no_finite_bound [∀ i, Nonempty (X i)]
+    (M : S → ℝ) (hM : ∀ s, 0 ≤ M s) (u : ∀ i, X i → S →₀ ℝ) (f : ∀ i, X i → ℝ)
+    (hb : ¬ BddBelow (lawValues M u f)) :
+    certified M u f = ∅ := sorry
+
+theorem obstruction [∀ i, Nonempty (X i)]
+    (M : S → ℝ) (hM : ∀ s, 0 ≤ M s) (u : ∀ i, X i → S →₀ ℝ) (f : ∀ i, X i → ℝ)
+    (b : ℝ) (hb : b ∉ certified M u f) :
+    ∃ z ∈ lawValues M u f, z < b := sorry
+
+theorem uncapped [∀ i, Nonempty (X i)]
+    (u : ∀ i, X i → S →₀ ℝ) (f : ∀ i, X i → ℝ) (b : ℝ) :
+    (∃ P : S → ℝ, ∃ l : I → ℝ, b ≤ ∑ i, l i ∧
+      ∀ i x, l i ≤ f i x + Finsupp.linearCombination ℝ P (u i x)) ↔
+    ∃ M : S → ℝ, (∀ s, 0 ≤ M s) ∧ b ∈ lowerBounds (lawValues M u f) := sorry
+
+theorem original_bound
+    (M : S → ℝ) (u : ∀ i, X i → S →₀ ℝ) (f : ∀ i, X i → ℝ) (b : ℝ)
+    (hb : b ∈ certified M u f) (x : ∀ i, X i) (hx : ∑ i, u i (x i) = 0) :
+    b ≤ ∑ i, f i (x i) := sorry
+
+noncomputable def ports {J : Type*} [Fintype J] (t : J → S) (w : J → ℝ) : S →₀ ℝ :=
+  ∑ j, Finsupp.single (t j) (w j)
+
+theorem price_ports {J : Type*} [Fintype J] (t : J → S) (w : J → ℝ) (P : S → ℝ) :
+    Finsupp.linearCombination ℝ P (ports t w) = ∑ j, w j * P (t j) := sorry
+
+open scoped Classical in
+theorem mass_ports
+    {J : I → Type*} [∀ i, Fintype (J i)]
+    (t : ∀ i, X i → J i → S) (w : ∀ i, J i → ℝ) (μ : ∀ i, X i →₀ ℝ) (s : S) :
+    (∑ i, Finsupp.linearCombination ℝ (fun x => ports (t i x) (w i)) (μ i)) s =
+    ∑ i, ∑ j, w i j * (∑ x ∈ (μ i).support, if t i x j = s then μ i x else 0) := sorry
+
+end SpindlePrice

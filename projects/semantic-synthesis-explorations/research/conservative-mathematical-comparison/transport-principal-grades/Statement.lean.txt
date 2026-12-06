@@ -1,0 +1,319 @@
+import Mathlib
+open CategoryTheory CategoryTheory.Limits
+namespace RelativeDoctrine
+universe u v u' v'
+section Categorical
+variable {C : Type u} [Category.{v} C]
+def MarkedFactor {X A B : C} (e : X ⟶ A) (f : X ⟶ B) :=
+  {h : A ⟶ B // e ≫ h = f}
+def markedPrecomp {X P A B : C}
+    {p : X ⟶ P} {e : X ⟶ A} {f : X ⟶ B}
+    (r : P ⟶ A) (hr : p ≫ r = e) (h : MarkedFactor e f) :
+    MarkedFactor p f :=
+  ⟨r ≫ h.1, by rw [← Category.assoc, hr, h.2]⟩
+theorem precomp_surj_iff_split_mono {P A : C} (r : P ⟶ A) :
+    (∀ B : C, Function.Surjective (fun h : A ⟶ B => r ≫ h)) ↔
+      ∃ s : A ⟶ P, r ≫ s = 𝟙 P := by sorry
+theorem precomp_inj_iff_epi {P A : C} (r : P ⟶ A) :
+    (∀ B : C, Function.Injective (fun h : A ⟶ B => r ≫ h)) ↔ Epi r := by sorry
+theorem precomp_bij_iff_iso {P A : C} (r : P ⟶ A) :
+    (∀ B : C, Function.Bijective (fun h : A ⟶ B => r ≫ h)) ↔ IsIso r := by sorry
+theorem marked_surj_iff_split {X P A : C} (p : X ⟶ P) (e : X ⟶ A)
+    (r : P ⟶ A) (hr : p ≫ r = e) :
+    (∀ (B : C) (f : X ⟶ B), Function.Surjective (markedPrecomp (f := f) r hr)) ↔
+      ∃ s : A ⟶ P, r ≫ s = 𝟙 P := by sorry
+theorem marked_inj_iff_epi {X P A : C} (p : X ⟶ P) (e : X ⟶ A)
+    (r : P ⟶ A) (hr : p ≫ r = e) :
+    (∀ (B : C) (f : X ⟶ B), Function.Injective (markedPrecomp (f := f) r hr)) ↔ Epi r := by sorry
+theorem marked_bij_iff_iso {X P A : C} (p : X ⟶ P) (e : X ⟶ A)
+    (r : P ⟶ A) (hr : p ≫ r = e) :
+    (∀ (B : C) (f : X ⟶ B), Function.Bijective (markedPrecomp (f := f) r hr)) ↔
+      IsIso r := by sorry
+theorem marked_comp {X P A B Y : C} {p : X ⟶ P} {e : X ⟶ A}
+    {q : X ⟶ B} {f : X ⟶ Y} (r : P ⟶ A) (s : A ⟶ B)
+    (hr : p ≫ r = e) (hs : e ≫ s = q) (h : MarkedFactor q f) :
+    markedPrecomp r hr (markedPrecomp s hs h) =
+    markedPrecomp (r ≫ s) (by rw [← Category.assoc, hr, hs]) h := by sorry
+end Categorical
+
+section Relative
+variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D]
+variable {L : D ⥤ C} {U : C ⥤ D}
+theorem mate_counit (adj : L ⊣ U) (X : C) :
+    adj.homEquiv (U.obj X) X (adj.counit.app X) = 𝟙 (U.obj X) := by sorry
+theorem marked_mate_iff (adj : L ⊣ U) {X B : C} {Y : D}
+    (y : U.obj X ⟶ Y) (f : X ⟶ B) (h : L.obj Y ⟶ B) :
+    y ≫ adj.homEquiv Y B h = U.map f ↔
+      L.map y ≫ h = adj.counit.app X ≫ f := by sorry
+noncomputable def relativeEquiv (adj : L ⊣ U) {X B : C} {Y : D}
+    (y : U.obj X ⟶ Y) (f : X ⟶ B)
+    [HasPushout (adj.counit.app X) (L.map y)] :
+    MarkedFactor (pushout.inl (adj.counit.app X) (L.map y)) f ≃
+      MarkedFactor y (U.map f) where
+  toFun h := ⟨adj.homEquiv Y B (pushout.inr _ _ ≫ h.1), by
+    apply (marked_mate_iff adj y f _).mpr
+    rw [← Category.assoc, ← pushout.condition, Category.assoc, h.2]⟩
+  invFun h := ⟨pushout.desc f ((adj.homEquiv Y B).symm h.1) (by
+    symm
+    apply (marked_mate_iff adj y f _).mp
+    rw [Equiv.apply_symm_apply]
+    exact h.2), by simp⟩
+  left_inv h := by
+    apply Subtype.ext
+    apply pushout.hom_ext
+    · simpa using h.2.symm
+    · simp
+  right_inv h := by
+    apply Subtype.ext
+    simp
+noncomputable def relativeCounit (adj : L ⊣ U) {X A : C} (e : X ⟶ A)
+    [HasPushout (adj.counit.app X) (L.map (U.map e))] :
+    pushout (adj.counit.app X) (L.map (U.map e)) ⟶ A :=
+  pushout.desc e (adj.counit.app A) (by simp)
+theorem relativeCounit_mark (adj : L ⊣ U) {X A : C} (e : X ⟶ A)
+    [HasPushout (adj.counit.app X) (L.map (U.map e))] :
+    pushout.inl _ _ ≫ relativeCounit adj e = e := by sorry
+theorem relativeCounit_right (adj : L ⊣ U) {X A : C} (e : X ⟶ A)
+    [HasPushout (adj.counit.app X) (L.map (U.map e))] :
+    pushout.inr _ _ ≫ relativeCounit adj e = adj.counit.app A := by sorry
+def interpretedFactor {X A B : C} {e : X ⟶ A} {f : X ⟶ B}
+    (h : MarkedFactor e f) : MarkedFactor (U.map e) (U.map f) :=
+  ⟨U.map h.1, by rw [← U.map_comp, h.2]⟩
+theorem interpreted_factor_is_counit (adj : L ⊣ U) {X A B : C}
+    (e : X ⟶ A) (f : X ⟶ B)
+    [HasPushout (adj.counit.app X) (L.map (U.map e))]
+    (h : MarkedFactor e f) :
+    relativeEquiv adj (U.map e) f
+      (markedPrecomp (relativeCounit adj e) (relativeCounit_mark adj e) h) =
+      interpretedFactor (U := U) h := by sorry
+end Relative
+section Probe
+variable {C : Type u} [Category.{v} C]
+def BoundaryData {P0 A0 P1 B : C} (r0 : P0 ⟶ A0) (i0 : P0 ⟶ P1) :=
+  {f : (A0 ⟶ B) × (P1 ⟶ B) // r0 ≫ f.1 = i0 ≫ f.2}
+noncomputable def boundaryEquiv {P0 A0 P1 B : C} (r0 : P0 ⟶ A0)
+    (i0 : P0 ⟶ P1) [HasPushout r0 i0] :
+    (pushout r0 i0 ⟶ B) ≃ BoundaryData (B := B) r0 i0 where
+  toFun f := ⟨(pushout.inl _ _ ≫ f, pushout.inr _ _ ≫ f), by
+    rw [← Category.assoc, ← Category.assoc, pushout.condition]⟩
+  invFun f := pushout.desc f.1.1 f.1.2 f.2
+  left_inv f := by
+    apply pushout.hom_ext <;> simp
+  right_inv f := by
+    apply Subtype.ext
+    apply Prod.ext <;> simp
+def boundaryRestriction {P0 A0 P1 A1 B : C} {r0 : P0 ⟶ A0}
+    {i0 : P0 ⟶ P1} (i1 : A0 ⟶ A1) (r1 : P1 ⟶ A1)
+    (h : r0 ≫ i1 = i0 ≫ r1) (f : A1 ⟶ B) :
+      BoundaryData (B := B) r0 i0 :=
+  ⟨(i1 ≫ f, r1 ≫ f), by rw [← Category.assoc, ← Category.assoc, h]⟩
+theorem boundary_factor {P0 A0 P1 A1 B : C} {r0 : P0 ⟶ A0}
+    {i0 : P0 ⟶ P1} (i1 : A0 ⟶ A1) (r1 : P1 ⟶ A1)
+    (h : r0 ≫ i1 = i0 ≫ r1) [HasPushout r0 i0] (f : A1 ⟶ B) :
+    boundaryRestriction i1 r1 h f =
+      boundaryEquiv r0 i0 (pushout.desc i1 r1 h ≫ f) := by sorry
+theorem probe_surj_iff_split {P0 A0 P1 A1 : C} {r0 : P0 ⟶ A0}
+    {i0 : P0 ⟶ P1} (i1 : A0 ⟶ A1) (r1 : P1 ⟶ A1)
+    (h : r0 ≫ i1 = i0 ≫ r1) [HasPushout r0 i0] :
+    (∀ B : C, Function.Surjective (boundaryRestriction (B := B) i1 r1 h)) ↔
+    ∃ s : A1 ⟶ pushout r0 i0, pushout.desc i1 r1 h ≫ s = 𝟙 _ := by sorry
+theorem probe_inj_iff_epi {P0 A0 P1 A1 : C} {r0 : P0 ⟶ A0}
+    {i0 : P0 ⟶ P1} (i1 : A0 ⟶ A1) (r1 : P1 ⟶ A1)
+    (h : r0 ≫ i1 = i0 ≫ r1) [HasPushout r0 i0] :
+    (∀ B : C, Function.Injective (boundaryRestriction (B := B) i1 r1 h)) ↔
+    Epi (pushout.desc i1 r1 h) := by sorry
+theorem probe_bij_iff_iso {P0 A0 P1 A1 : C} {r0 : P0 ⟶ A0}
+    {i0 : P0 ⟶ P1} (i1 : A0 ⟶ A1) (r1 : P1 ⟶ A1)
+    (h : r0 ≫ i1 = i0 ≫ r1) [HasPushout r0 i0] :
+    (∀ B : C, Function.Bijective (boundaryRestriction (B := B) i1 r1 h)) ↔
+    IsIso (pushout.desc i1 r1 h) := by sorry
+end Probe
+
+section Mates
+variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D]
+theorem postcomp_bij_iff_iso {P A : C} (r : P ⟶ A) :
+    (∀ B : C, Function.Bijective (fun h : B ⟶ P => h ≫ r)) ↔ IsIso r := by sorry
+variable {F G : C ⥤ D} {U V : D ⥤ C}
+def rightMateApp (a : F ⊣ U) (b : G ⊣ V) (β : G ⟶ F) (Y : D) :
+    U.obj Y ⟶ V.obj Y :=
+  b.homEquiv (U.obj Y) Y (β.app (U.obj Y) ≫ a.counit.app Y)
+theorem mate_intertwines (a : F ⊣ U) (b : G ⊣ V) (β : G ⟶ F)
+    {X : C} {Y : D} (f : F.obj X ⟶ Y) :
+    b.homEquiv X Y (β.app X ≫ f) =
+      a.homEquiv X Y f ≫ rightMateApp a b β Y := by sorry
+theorem rightMate_natural (a : F ⊣ U) (b : G ⊣ V) (β : G ⟶ F)
+    {X Y : D} (f : X ⟶ Y) :
+    U.map f ≫ rightMateApp a b β Y =
+      rightMateApp a b β X ≫ V.map f := by sorry
+theorem mate_equivalent_exactness (a : F ⊣ U) (b : G ⊣ V) (β : G ⟶ F) :
+    (∀ X : C, IsIso (β.app X)) ↔ (∀ Y : D, IsIso (rightMateApp a b β Y)) := by sorry
+end Mates
+section ActualRepresentatives
+universe w z
+variable {C : Type u} {B : Type u'} [Category.{v} C] [Category.{v'} B]
+abbrev Rep (P : C ⥤ Type w) (ρ : C ⥤ B) (t : B) :=
+  Σ x : C, (P.obj x) × (ρ.obj x ⟶ t)
+inductive RepRel (P : C ⥤ Type w) (ρ : C ⥤ B) (t : B) :
+    Rep P ρ t → Rep P ρ t → Prop
+  | step {x y : C} (f : x ⟶ y) (a : P.obj x) (h : ρ.obj y ⟶ t) :
+      RepRel P ρ t ⟨x, a, ρ.map f ≫ h⟩ ⟨y, P.map f a, h⟩
+def postRep {P : C ⥤ Type w} {ρ : C ⥤ B} {t t' : B} (k : t ⟶ t') :
+    Rep P ρ t → Rep P ρ t'
+  | ⟨x, a, h⟩ => ⟨x, a, h ≫ k⟩
+theorem postRep_rel {P : C ⥤ Type w} {ρ : C ⥤ B} {t t' : B}
+    (k : t ⟶ t') {a b : Rep P ρ t} (h : RepRel P ρ t a b) :
+    RepRel P ρ t' (postRep k a) (postRep k b) := by sorry
+theorem postRep_equiv {P : C ⥤ Type w} {ρ : C ⥤ B} {t t' : B}
+    (k : t ⟶ t') {a b : Rep P ρ t}
+    (h : Relation.EqvGen (RepRel P ρ t) a b) :
+    Relation.EqvGen (RepRel P ρ t') (postRep k a) (postRep k b) := by sorry
+def adjRepValue {P : C ⥤ Type w} {ρ : C ⥤ B} {g : B ⥤ C}
+    (a : ρ ⊣ g) {t : B} (r : Rep P ρ t) : P.obj (g.obj t) :=
+  P.map (a.homEquiv r.1 t r.2.2) r.2.1
+theorem adjRepValue_rel {P : C ⥤ Type w} {ρ : C ⥤ B} {g : B ⥤ C}
+    (a : ρ ⊣ g) {t : B} {r s : Rep P ρ t}
+    (h : RepRel P ρ t r s) :
+    adjRepValue a r = adjRepValue a s := by sorry
+theorem adjRepValue_eqv {P : C ⥤ Type w} {ρ : C ⥤ B} {g : B ⥤ C}
+    (a : ρ ⊣ g) {t : B} {r s : Rep P ρ t}
+    (h : Relation.EqvGen (RepRel P ρ t) r s) :
+    adjRepValue a r = adjRepValue a s := by sorry
+theorem adjRep_canonical {P : C ⥤ Type w} {ρ : C ⥤ B} {g : B ⥤ C}
+    (a : ρ ⊣ g) {t : B} (r : Rep P ρ t) :
+    Relation.EqvGen (RepRel P ρ t) r
+      ⟨g.obj t, adjRepValue a r, a.counit.app t⟩ := by sorry
+theorem adjRep_canonical_value {P : C ⥤ Type w} {ρ : C ⥤ B} {g : B ⥤ C}
+    (a : ρ ⊣ g) {t : B} (w : P.obj (g.obj t)) :
+    adjRepValue a ⟨g.obj t, w, a.counit.app t⟩ = w := by sorry
+theorem adjRepValue_surj {P : C ⥤ Type w} {ρ : C ⥤ B} {g : B ⥤ C}
+    (a : ρ ⊣ g) (t : B) : Function.Surjective (adjRepValue (P := P) a (t := t)) := by sorry
+theorem adjRepValue_eq_iff {P : C ⥤ Type w} {ρ : C ⥤ B} {g : B ⥤ C}
+    (a : ρ ⊣ g) {t : B} (r s : Rep P ρ t) :
+    adjRepValue a r = adjRepValue a s ↔ Relation.EqvGen (RepRel P ρ t) r s := by sorry
+structure ActualCone (P : C ⥤ Type w) (ρ : C ⥤ B) (m : B) where
+  leg : ∀ x : C, P.obj x → (m ⟶ ρ.obj x)
+  compat : ∀ {x y : C} (f : x ⟶ y) (a : P.obj x),
+    leg x a ≫ ρ.map f = leg y (P.map f a)
+def coneValue {P : C ⥤ Type w} {ρ : C ⥤ B} {m t : B} (k : ActualCone P ρ m)
+    (r : Rep P ρ t) : m ⟶ t := k.leg r.1 r.2.1 ≫ r.2.2
+theorem coneValue_rel {P : C ⥤ Type w} {ρ : C ⥤ B} {m t : B}
+    (k : ActualCone P ρ m) {r s : Rep P ρ t} (h : RepRel P ρ t r s) :
+    coneValue k r = coneValue k s := by sorry
+theorem coneValue_eqv {P : C ⥤ Type w} {ρ : C ⥤ B} {m t : B}
+    (k : ActualCone P ρ m) {r s : Rep P ρ t}
+    (h : Relation.EqvGen (RepRel P ρ t) r s) : coneValue k r = coneValue k s := by sorry
+def SplitRecord {P : C ⥤ Type w} {ρ : C ⥤ B} {m : B} (k : ActualCone P ρ m) :=
+  ∃ (x : C) (a : P.obj x) (s : ρ.obj x ⟶ m), k.leg x a ≫ s = 𝟙 m
+theorem cone_surj_iff_split_record {P : C ⥤ Type w} {ρ : C ⥤ B} {m : B}
+    (k : ActualCone P ρ m) :
+    (∀ t : B, Function.Surjective (coneValue (t := t) k)) ↔ SplitRecord k := by sorry
+def ZigzagCondition {P : C ⥤ Type w} {ρ : C ⥤ B} {m : B}
+    (k : ActualCone P ρ m) (x : C) (a : P.obj x) (s : ρ.obj x ⟶ m) : Prop :=
+  ∀ (y : C) (b : P.obj y),
+    Relation.EqvGen (RepRel P ρ (ρ.obj y))
+      ⟨y,b,𝟙 (ρ.obj y)⟩ ⟨x,a,s ≫ k.leg y b⟩
+theorem zigzag_iff_cone_eq_implies_rel {P : C ⥤ Type w} {ρ : C ⥤ B}
+    {m : B} (k : ActualCone P ρ m) (x : C) (a : P.obj x)
+    (s : ρ.obj x ⟶ m) (hs : k.leg x a ≫ s = 𝟙 m) :
+    ZigzagCondition k x a s ↔
+      ∀ (t : B) (r r' : Rep P ρ t),
+        coneValue k r = coneValue k r' → Relation.EqvGen (RepRel P ρ t) r r' := by sorry
+theorem complete_cone_iff_record_and_zigzags {P : C ⥤ Type w} {ρ : C ⥤ B}
+    {m : B} (k : ActualCone P ρ m) :
+    ((∀ t : B, Function.Surjective (coneValue (t := t) k)) ∧
+      ∀ (t : B) (r r' : Rep P ρ t),
+        coneValue k r = coneValue k r' → Relation.EqvGen (RepRel P ρ t) r r') ↔
+    ∃ (x : C) (a : P.obj x) (s : ρ.obj x ⟶ m),
+      k.leg x a ≫ s = 𝟙 m ∧ ZigzagCondition k x a s := by sorry
+end ActualRepresentatives
+section Absolute
+universe w z z'
+variable {C : Type u} {B : Type u'} {E : Type z}
+  [Category.{v} C] [Category.{v'} B] [Category.{z'} E]
+structure ImageCone (P : C ⥤ Type w) (ρ : C ⥤ B) (H : B ⥤ E) (q : E) where
+  leg : ∀ x : C, P.obj x → (q ⟶ H.obj (ρ.obj x))
+  compat : ∀ {x y : C} (f : x ⟶ y) (a : P.obj x),
+    leg x a ≫ H.map (ρ.map f) = leg y (P.map f a)
+def imageConeValue {P : C ⥤ Type w} {ρ : C ⥤ B} {H : B ⥤ E} {q : E} {t : B}
+    (k : ImageCone P ρ H q) (r : Rep P ρ t) : q ⟶ H.obj t :=
+  k.leg r.1 r.2.1 ≫ H.map r.2.2
+theorem imageConeValue_rel {P : C ⥤ Type w} {ρ : C ⥤ B} {H : B ⥤ E}
+    {q : E} {t : B} (k : ImageCone P ρ H q) {r s : Rep P ρ t}
+    (h : RepRel P ρ t r s) : imageConeValue k r = imageConeValue k s := by sorry
+theorem imageConeValue_eqv {P : C ⥤ Type w} {ρ : C ⥤ B} {H : B ⥤ E}
+    {q : E} {t : B} (k : ImageCone P ρ H q) {r s : Rep P ρ t}
+    (h : Relation.EqvGen (RepRel P ρ t) r s) : imageConeValue k r = imageConeValue k s := by sorry
+theorem split_zigzag_absolute_limit {P : C ⥤ Type w} {ρ : C ⥤ B} {m : B}
+    {H : B ⥤ E} {q : E} (k : ActualCone P ρ m)
+    (x : C) (a : P.obj x) (s : ρ.obj x ⟶ m)
+    (hs : k.leg x a ≫ s = 𝟙 m) (hz : ZigzagCondition k x a s)
+    (c : ImageCone P ρ H q) :
+    ∃! f : q ⟶ H.obj m, ∀ (y : C) (b : P.obj y),
+      f ≫ H.map (k.leg y b) = c.leg y b := by sorry
+end Absolute
+
+section Combined
+universe w w' z z' q q'
+variable {C : Type u} {D : Type u'} {B : Type w} {E : Type z}
+  [Category.{v} C] [Category.{v'} D] [Category.{w'} B] [Category.{z'} E]
+variable {ρ : C ⥤ B} {σ : D ⥤ E} {U : C ⥤ D} {T : B ⥤ E} {M : E ⥤ B}
+variable {g : B ⥤ C} {h : E ⥤ D} {L : D ⥤ C}
+def principalApp (a : ρ ⊣ g) (b : σ ⊣ h) (α : U ⋙ σ ⟶ ρ ⋙ T) (z : B) :
+    U.obj (g.obj z) ⟶ h.obj (T.obj z) :=
+  b.homEquiv _ _ (α.app (g.obj z) ≫ T.map (a.counit.app z))
+def directMateApp (m : M ⊣ T) (α : U ⋙ σ ⟶ ρ ⋙ T) (x : C) :
+    M.obj (σ.obj (U.obj x)) ⟶ ρ.obj x :=
+  (m.homEquiv _ _).symm (α.app x)
+def leftMateApp (l : L ⊣ U) (m : M ⊣ T) (α : U ⋙ σ ⟶ ρ ⋙ T) (y : D) :
+    M.obj (σ.obj y) ⟶ ρ.obj (L.obj y) :=
+  (m.homEquiv _ _).symm (σ.map (l.unit.app y) ≫ α.app (L.obj y))
+theorem directMate_factor (l : L ⊣ U) (m : M ⊣ T) (α : U ⋙ σ ⟶ ρ ⋙ T)
+    (x : C) :
+    leftMateApp l m α (U.obj x) ≫ ρ.map (l.counit.app x) = directMateApp m α x := by sorry
+theorem actual_recomputed_mate (a : ρ ⊣ g) (b : σ ⊣ h) (m : M ⊣ T)
+    (α : U ⋙ σ ⟶ ρ ⋙ T) {x : C} {z : B} (f : x ⟶ g.obj z) :
+    (m.homEquiv (σ.obj (U.obj x)) z).symm
+      ((b.homEquiv (U.obj x) (T.obj z)).symm
+        (U.map f ≫ principalApp a b α z)) =
+    directMateApp m α x ≫ (a.homEquiv x z).symm f := by sorry
+end Combined
+section Thin
+universe w z
+variable {C : Type u} {D : Type u'} {B : Type w} {E : Type z}
+  [PartialOrder C] [PartialOrder D] [PartialOrder B] [PartialOrder E]
+variable {ρ : C → B} {σ : D → E} {g : B → C} {h : E → D}
+variable {U : C → D} {T : B → E} {M : E → B} {L : D → C}
+theorem thin_principal_inequality (a : GaloisConnection ρ g) (b : GaloisConnection σ h)
+    (sq : ∀ x, σ (U x) ≤ T (ρ x)) (ht : Monotone T) (z : B) :
+    U (g z) ≤ h (T z) := by sorry
+theorem thin_nonadjoint_exact (a : GaloisConnection ρ g) (b : GaloisConnection σ h)
+    (m : GaloisConnection M T) (hu : Monotone U)
+    (sq : ∀ x, σ (U x) ≤ T (ρ x)) :
+    (∀ z, U (g z) = h (T z)) ↔
+      ∀ y, ∃ x, y ≤ U x ∧ ρ x = M (σ y) := by sorry
+theorem thin_left_mate_iff (a : GaloisConnection ρ g) (b : GaloisConnection σ h)
+    (m : GaloisConnection M T) (l : GaloisConnection L U)
+    (sq : ∀ x, σ (U x) ≤ T (ρ x)) :
+    (∀ z, U (g z) = h (T z)) ↔ ∀ y, M (σ y) = ρ (L y) := by sorry
+theorem thin_composite_no_hide {B : Type u'} {C : Type w}
+    [PartialOrder B] [PartialOrder C]
+    {x y : B} {z : C} (v : B → C)
+    (hv : ∀ {a b}, v a ≤ v b → a ≤ b)
+    (hv' : Monotone v) (hxy : x ≤ y) (hyz : v y ≤ z) (he : v x = z) :
+    x = y ∧ v y = z := by sorry
+end Thin
+section FiniteCounterexamples
+def diagonal (b : Bool) := (b,b)
+def firstBound (b : Bool × Bool) := b.1
+def firstPrincipal (b : Bool) := (b,true)
+theorem diagonal_first_law (b : Bool) : firstBound (diagonal b) = b := by sorry
+theorem first_bound_principal : GaloisConnection firstBound firstPrincipal := by sorry
+theorem principal_diag_fails : diagonal false ≠ firstPrincipal false := by sorry
+theorem diag_recomputed_exact (a b : Bool) :
+    (a ≤ b) ↔ diagonal a ≤ firstPrincipal b := by sorry
+theorem diagonal_witness_not_surjective :
+    ¬ Function.Surjective (fun x : Bool => (x,x)) := by sorry
+theorem projected_endpoint_witness_exact :
+    Function.Bijective (fun x : Bool => ((x,x) : Bool × Bool).1) := by sorry
+end FiniteCounterexamples
+end RelativeDoctrine

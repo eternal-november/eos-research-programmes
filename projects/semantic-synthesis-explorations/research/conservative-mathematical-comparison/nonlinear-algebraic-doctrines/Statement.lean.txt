@@ -1,0 +1,396 @@
+import Mathlib
+
+open Set
+namespace AlgebraicCommonDoctrine
+section Paths
+variable {X : Type*}
+
+def Reach (r : X → X → Prop) : ℕ → X → X → Prop
+  | 0, x, y => x=y
+  | n+1, x, y => Reach r n x y ∨ ∃ z,Reach r n x z ∧ r z y
+
+theorem reach_zero (r : X → X → Prop) (x y : X) : Reach r 0 x y ↔ x=y := by sorry
+
+theorem reach_step (r : X → X → Prop) (n : ℕ) (x y : X) :
+    Reach r (n+1) x y ↔ Reach r n x y ∨ ∃ z,Reach r n x z ∧ r z y := by sorry
+
+theorem reach_refl (r : X → X → Prop) (n : ℕ) (x : X) : Reach r n x x := by sorry
+
+theorem reach_succ_mono (r : X → X → Prop) (n : ℕ) {x y : X}
+    (h : Reach r n x y) : Reach r (n+1) x y := by sorry
+
+theorem reach_mono (r : X → X → Prop) {m n : ℕ} (h : m≤n) {x y : X}
+    (hr : Reach r m x y) : Reach r n x y := by sorry
+
+theorem reach_tail (r : X → X → Prop) (n : ℕ) {x y z : X}
+    (h : Reach r n x y) (he : r y z) : Reach r (n+1) x z := by sorry
+
+theorem reach_concat (r : X → X → Prop) (m n : ℕ) {x y z : X}
+    (hxy : Reach r m x y) (hyz : Reach r n y z) : Reach r (m+n) x z := by sorry
+
+theorem reach_to_rtc (r : X → X → Prop) (n : ℕ) {x y : X}
+    (h : Reach r n x y) : Relation.ReflTransGen r x y := by sorry
+
+theorem rtc_to_some_reach (r : X → X → Prop) {x y : X}
+    (h : Relation.ReflTransGen r x y) : ∃ n,Reach r n x y := by sorry
+
+theorem reach_union_rtc (r : X → X → Prop) (x y : X) :
+    (∃ n,Reach r n x y) ↔ Relation.ReflTransGen r x y := by sorry
+
+theorem reach_stage_eq_future (r : X → X → Prop) (n : ℕ) (x : X)
+    (h : ∀ y,Reach r (n+1) x y → Reach r n x y) (m : ℕ) :
+    ∀ y,Reach r (n+m) x y → Reach r n x y := by sorry
+
+theorem reach_stage_eq_all (r : X → X → Prop) (n : ℕ) (x : X)
+    (h : ∀ y,Reach r (n+1) x y → Reach r n x y) (y : X) :
+    Reach r n x y ↔ Relation.ReflTransGen r x y := by sorry
+
+theorem global_stage_eq_iff_all (r : X → X → Prop) (n : ℕ) :
+    (∀ x y,Reach r (n+1) x y → Reach r n x y) ↔
+      ∀ x y,Reach r n x y ↔ Relation.ReflTransGen r x y := by sorry
+
+noncomputable def FiniteBall (r : X → X → Prop) (x : X) (S : Finset X) (n : ℕ) :
+    Finset X := by
+  classical
+  exact S.filter (Reach r n x)
+
+theorem finiteBall_mem (r : X → X → Prop) (x : X) (S : Finset X) (n : ℕ) (y : X) :
+    y∈FiniteBall r x S n ↔ y∈S ∧ Reach r n x y := by sorry
+
+theorem finiteBall_mono (r : X → X → Prop) (x : X) (S : Finset X) {m n : ℕ}
+    (h : m≤n) : FiniteBall r x S m ⊆ FiniteBall r x S n := by sorry
+
+theorem finiteBall_initial (r : X → X → Prop) (x : X) (S : Finset X) (hx : x∈S) :
+    (FiniteBall r x S 0).card=1 := by sorry
+
+theorem finiteBall_card_bound (r : X → X → Prop) (x : X) (S : Finset X) (n : ℕ) :
+    (FiniteBall r x S n).card≤S.card := by sorry
+
+theorem finiteBall_eq_imp_stage (r : X → X → Prop) (x : X) (S : Finset X)
+    (hS : ∀ y,Relation.ReflTransGen r x y → y∈S) (n : ℕ)
+    (he : FiniteBall r x S n=FiniteBall r x S (n+1)) :
+    ∀ y,Reach r (n+1) x y → Reach r n x y := by sorry
+
+theorem finiteBall_growth (r : X → X → Prop) (x : X) (S : Finset X)
+    (hx : x∈S) (n : ℕ)
+    (hne : ∀ j<n,FiniteBall r x S j≠FiniteBall r x S (j+1)) :
+    n+1≤(FiniteBall r x S n).card := by sorry
+
+theorem finite_reach_stabilizes (r : X → X → Prop) (x : X) (S : Finset X)
+    (hS : ∀ y,Relation.ReflTransGen r x y → y∈S) (y : X) :
+    Reach r (S.card-1) x y ↔ Relation.ReflTransGen r x y := by sorry
+
+theorem uniform_bound_stabilization (r : X → X → Prop) (N : ℕ)
+    (hS : ∀ x,∃ S : Finset X,S.card≤N ∧ ∀ y,Relation.ReflTransGen r x y → y∈S) :
+    ∀ x y,Reach r (N-1) x y ↔ Relation.ReflTransGen r x y := by sorry
+
+theorem compatible_finite_fibers_bound {Y : Type*} (r : X → X → Prop) (q : X → Y)
+    (hq : ∀ x y,r x y → q x=q y) (N : ℕ)
+    (hf : ∀ x,∃ S : Finset X,S.card≤N ∧ ∀ y,q y=q x → y∈S) :
+    ∀ x y,Reach r (N-1) x y ↔ Relation.ReflTransGen r x y := by sorry
+
+end Paths
+
+
+section ObservableRelation
+variable {X Y I V : Type*}
+
+def Compatible (r : X → X → Prop) (f : X → V) : Prop :=
+  ∀ x y,r x y → f x=f y
+
+theorem compatible_rtc_iff (r : X → X → Prop) (f : X → V) :
+    Compatible r f ↔ ∀ x y,Relation.ReflTransGen r x y → f x=f y := by sorry
+
+def ObservableEq (F : Set (X → V)) (x y : X) : Prop :=
+  ∀ f∈F,f x=f y
+
+theorem observableEq_refl (F : Set (X → V)) (x : X) : ObservableEq F x x := by sorry
+
+theorem observableEq_symm (F : Set (X → V)) {x y : X}
+    (h : ObservableEq F x y) : ObservableEq F y x := by sorry
+
+theorem observableEq_trans (F : Set (X → V)) {x y z : X}
+    (h : ObservableEq F x y) (h' : ObservableEq F y z) : ObservableEq F x z := by sorry
+
+theorem path_implies_observable_eq (r : X → X → Prop) (F : Set (X → V))
+    (hF : ∀ f∈F,Compatible r f) {x y : X}
+    (h : Relation.ReflTransGen r x y) : ObservableEq F x y := by sorry
+
+theorem exact_class_profile_iff (r : X → X → Prop) (F : Set (X → V))
+    (hF : ∀ f∈F,Compatible r f) :
+    (∀ x y,ObservableEq F x y ↔ Relation.ReflTransGen r x y) ↔
+      ∀ x y,¬ Relation.ReflTransGen r x y → ∃ f∈F,f x≠f y := by sorry
+
+def KernelEq (q : X → Y) (x y : X) : Prop := q x=q y
+
+theorem compatible_quotient_contains_paths (r : X → X → Prop) (q : X → Y)
+    (hq : Compatible r q) : ∀ x y,Relation.ReflTransGen r x y → KernelEq q x y := by sorry
+
+theorem factor_through_surjective_exact (q : X → Y) (f : X → V)
+    (hq : Function.Surjective q)
+    (hf : ∀ x y,KernelEq q x y → f x=f y) :
+    ∃! g : Y → V,∀ x,g (q x)=f x := by sorry
+
+end ObservableRelation
+
+section CommonRing
+variable {A B C R S : Type*}
+variable [CommRing A] [CommRing B] [CommRing C] [CommRing R] [CommRing S]
+
+def EqualizerRing (l r : B →+* C) : Subring B where
+  carrier := {x | l x=r x}
+  zero_mem' := by simp
+  one_mem' := by simp
+  add_mem' := by intro x y hx hy; change l x=r x at hx; change l y=r y at hy; simp [hx,hy]
+  mul_mem' := by intro x y hx hy; change l x=r x at hx; change l y=r y at hy; simp [hx,hy]
+  neg_mem' := by intro x hx; change l x=r x at hx; simp [hx]
+
+theorem equalizer_membership (l r : B →+* C) (x : B) :
+    x∈EqualizerRing l r ↔ l x=r x := by sorry
+
+theorem compatible_ring_factor (l r : B →+* C) (f : A →+* B)
+    (h : ∀ a,l (f a)=r (f a)) :
+    ∃! g : A →+* EqualizerRing l r,
+      ∀ a,(g a : B)=f a := by sorry
+
+theorem noetherian_span_finite_subset [IsNoetherianRing R] (D : Set R) :
+    ∃ T : Finset R,(T : Set R)⊆D ∧ Ideal.span (T : Set R)=Ideal.span D := by sorry
+
+theorem finite_difference_test_exact [IsNoetherianRing R] (f g : B →+* R)
+    (D : Set B) :
+    ∃ L : Finset B,(L : Set B)⊆D ∧
+      Ideal.span ((fun b=>f b-g b) '' (L : Set B)) =
+      Ideal.span ((fun b=>f b-g b) '' D) := by sorry
+
+theorem same_difference_ideal_same_probe (f g : B →+* R) (D E : Set B)
+    (h : Ideal.span ((fun b=>f b-g b) '' D) =
+      Ideal.span ((fun b=>f b-g b) '' E))
+    (q : R →+* S) :
+    (∀ b∈D,q (f b)=q (g b)) ↔ ∀ b∈E,q (f b)=q (g b) := by sorry
+
+theorem noetherian_finite_tests_all_probes [IsNoetherianRing R] (f g : B →+* R)
+    (D : Set B) :
+    ∃ L : Finset B,(L : Set B)⊆D ∧
+      ∀ q : R →+* S,(∀ b∈L,q (f b)=q (g b)) ↔ ∀ b∈D,q (f b)=q (g b) := by sorry
+
+end CommonRing
+
+
+section IntegralSections
+variable {A B : Type*} [CommRing A] [CommRing B]
+variable [Nontrivial A] [IsDomain B] [Algebra A B] [Algebra.IsIntegral A B]
+
+theorem integral_retraction_kernel_zero (s : B→+*A)
+    (hs : Function.LeftInverse s (algebraMap A B)) :
+    RingHom.ker s=⊥ := by sorry
+
+theorem integral_retraction_injective (s : B→+*A)
+    (hs : Function.LeftInverse s (algebraMap A B)) :
+    Function.Injective s := by sorry
+
+theorem integral_retraction_bijective (s : B→+*A)
+    (hs : Function.LeftInverse s (algebraMap A B)) :
+    Function.Bijective s := by sorry
+
+theorem integral_section_is_two_sided (s : B→+*A)
+    (hs : Function.LeftInverse s (algebraMap A B)) :
+    Function.RightInverse s (algebraMap A B) := by sorry
+
+theorem integral_retractions_unique (s t : B→+*A)
+    (hs : Function.LeftInverse s (algebraMap A B))
+    (ht : Function.LeftInverse t (algebraMap A B)) : s=t := by sorry
+
+end IntegralSections
+
+section PolynomialGrade
+variable {K : Type*} [Field K]
+
+theorem root_iff_mutual_power_divisibility (P Q : Polynomial K) (d : ℕ)
+    (hQP : Q∣P) (hPQ : P∣Q^d) (x : K) :
+    P.IsRoot x ↔ Q.IsRoot x := by sorry
+
+theorem specialized_roots_same {R : Type*} [CommRing R] (p q : Polynomial R) (d : ℕ)
+    (hpq : q∣p) (hqp : p∣q^d) (f : R→+*K) (x : K) :
+    (p.map f).IsRoot x ↔ (q.map f).IsRoot x := by sorry
+
+theorem injective_root_bound {X : Type*} (S : Finset X) (f : X→K) (p : Polynomial K)
+    (hp : p≠0) (hinj : Set.InjOn f (S : Set X))
+    (hr : ∀ x∈S,p.IsRoot (f x)) : S.card≤p.natDegree := by sorry
+
+theorem monic_injective_root_bound {X : Type*} (S : Finset X) (f : X→K)
+    (p : Polynomial K) (hp : p.Monic)
+    (hinj : Set.InjOn f (S : Set X))
+    (hr : ∀ x∈S,p.IsRoot (f x)) : S.card≤p.natDegree := by sorry
+
+theorem class_polynomials_distinguish {X : Type*} (r : X→X→Prop)
+    (F : Set (X→K)) (p : (X→K)→X→Polynomial K)
+    (hr : ∀ f∈F,∀ x a,(p f x).IsRoot a ↔ ∃ y,Relation.ReflTransGen r x y ∧ f y=a)
+    (hsep : ∀ x y,¬ Relation.ReflTransGen r x y →
+      ∃ f∈F,(∀ z,Relation.ReflTransGen r x z → f z=0) ∧
+        (∀ z,Relation.ReflTransGen r y z → f z=1))
+    (x y : X) (hxy : ¬ Relation.ReflTransGen r x y) :
+    ∃ f∈F,p f x≠p f y := by sorry
+
+theorem root_support_fiber_size_bound {X : Type*} (r : X→X→Prop)
+    (F : Set (X→K)) (p : (X→K)→X→Polynomial K) (d : ℕ)
+    (hmon : ∀ f∈F,∀ x,(p f x).Monic)
+    (hdegree : ∀ f∈F,∀ x,(p f x).natDegree≤d)
+    (hroot : ∀ f∈F,∀ x y,Relation.ReflTransGen r x y → (p f x).IsRoot (f y))
+    (hsep : ∀ S : Finset X,∃ f∈F,Set.InjOn f (S : Set X))
+    (x : X) (S : Finset X) (hS : ∀ y∈S,Relation.ReflTransGen r x y) :
+    S.card≤d := by sorry
+
+end PolynomialGrade
+
+section ActualWitnesses
+variable {B W K : Type*}
+
+def SectionOn (f : W→B) (A : Set B) (s : B→W) : Prop :=
+  ∀ b∈A,f (s b)=b
+
+def AllowedSection (f : W→B) (A : Set B) (L : Set W) (s : B→W) : Prop :=
+  SectionOn f A s ∧ ∀ b∈A,s b∈L
+
+theorem sections_patch (f : W→B) (A C : Set B) (L : Set W)
+    (s t : B→W) (hs : AllowedSection f A L s) (ht : AllowedSection f C L t) :
+    ∃ u,AllowedSection f (A∪C) L u := by sorry
+
+theorem finite_section_component_choice (f : W→B) (A : Set B)
+    (S : Set (B→W)) (L : B→Set W)
+    (hsec : ∀s∈S,SectionOn f A s) :
+    (∃s∈S,∀b∈A,s b∈L b) ↔
+      ∃s,SectionOn f A s ∧ s∈S ∧ ∀b∈A,s b∈L b := by sorry
+
+def FixedRecord (a : K→W→W) (w : W) : Prop := ∀ k,a k w=w
+
+theorem fixed_witness_exact_image (f : W→B) (a : K→W→W) (b : B) :
+    b∈f '' {w | FixedRecord a w} ↔ ∃ w,f w=b ∧ FixedRecord a w := by sorry
+
+theorem fixed_target_marginals_not_enough
+    {A C : Type*} (f : W→A) (g : W→C) (act : K→W→W)
+    (a : A) (c : C)
+    (ha : ∃w,f w=a ∧ FixedRecord act w)
+    (hc : ∃w,g w=c ∧ FixedRecord act w)
+    (hbad : ∀w,f w=a → g w=c → ¬ FixedRecord act w) :
+    a∈f '' {w | FixedRecord act w} ∧
+      c∈g '' {w | FixedRecord act w} ∧
+      (a,c)∉(fun w=>(f w,g w)) '' {w | FixedRecord act w} := by sorry
+
+end ActualWitnesses
+
+
+section ComponentSections
+variable {A B : Type*} [CommRing A] [IsDomain A] [CommRing B]
+variable [Algebra A B] [Algebra.IsIntegral A B]
+
+theorem prime_below_section_kernel_exact (s : B→+*A)
+    (hs : Function.LeftInverse s (algebraMap A B))
+    (J : Ideal B) [J.IsPrime] (hJ : J≤RingHom.ker s) :
+    J=RingHom.ker s := by sorry
+
+theorem section_kernel_is_minimal_prime (s : B→+*A)
+    (hs : Function.LeftInverse s (algebraMap A B)) :
+    RingHom.ker s∈(⊥:Ideal B).minimalPrimes := by sorry
+
+theorem section_exact_component_bijective (s : B→+*A)
+    (hs : Function.LeftInverse s (algebraMap A B)) :
+    Function.Bijective (algebraMap A (B ⧸ RingHom.ker s)) := by sorry
+
+theorem sections_same_kernel_equal (s t : B→+*A)
+    (hs : Function.LeftInverse s (algebraMap A B))
+    (ht : Function.LeftInverse t (algebraMap A B))
+    (he : RingHom.ker s=RingHom.ker t) : s=t := by sorry
+
+end ComponentSections
+
+section NormalBirational
+variable {A B K : Type*} [CommRing A] [IsDomain A] [CommRing B] [Field K]
+variable [Algebra A B] [Algebra.IsIntegral A B] [Algebra A K] [IsFractionRing A K]
+variable [IsIntegrallyClosed A]
+
+theorem normal_integral_embedding_surjective (e : B→ₐ[A] K)
+    (he : Function.Injective e) : Function.Surjective (algebraMap A B) := by sorry
+
+theorem normal_integral_birational_bijective (e : B→ₐ[A] K)
+    (he : Function.Injective e) : Function.Bijective (algebraMap A B) := by sorry
+
+end NormalBirational
+
+section InfiniteTranslation
+variable {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+
+theorem polynomial_constant_from_integer_values (p : Polynomial R) (c : R)
+    (h : ∀ n : ℤ,p.eval (n:R)=c) : p=Polynomial.C c := by sorry
+
+theorem integer_step_bound (x y : ℤ) (n : ℕ)
+    (h : Reach (fun a b : ℤ=>b=a+1 ∨ b=a-1) n x y) :
+    x-(n:ℤ)≤y ∧ y≤x+(n:ℤ) := by sorry
+
+theorem integer_positive_walk (x : ℤ) (n : ℕ) :
+    Reach (fun a b : ℤ=>b=a+1∨b=a-1) n x (x+(n:ℤ)) := by sorry
+
+theorem integer_step_never_stable (n : ℕ) :
+    ¬ ∀ x y : ℤ,Reach (fun a b : ℤ=>b=a+1∨b=a-1) (n+1) x y →
+      Reach (fun a b : ℤ=>b=a+1∨b=a-1) n x y := by sorry
+
+end InfiniteTranslation
+
+section GenericBoundary
+variable {X I : Type*} [TopologicalSpace X]
+
+theorem dense_component_test_global (C : I→Set X) (A R : Set X)
+    (hR : IsClosed R) (hD : ∀ i,C i⊆closure (C i∩A))
+    (hGood : ∀ i,C i∩A⊆R) :
+    (⋃ i,C i)⊆R := by sorry
+
+end GenericBoundary
+
+
+section RelativeLinearGrades
+variable {K V Z W B : Type*} [Field K]
+variable [AddCommGroup V] [Module K V] [AddCommGroup Z] [Module K Z]
+
+def FiberSeparates (q : W→B) (v : W→V) (L : V→ₗ[K]Z) : Prop :=
+  ∀ x y,q x=q y → L (v x)=L (v y) → x=y
+
+def ActualDifferences (q : W→B) (v : W→V) : Set V :=
+  {d | ∃ x y,q x=q y ∧ x≠y ∧ d=v x-v y}
+
+theorem exact_fiber_difference_test (q : W→B) (v : W→V) (L : V→ₗ[K]Z) :
+    FiberSeparates q v L ↔ ∀ d∈ActualDifferences q v,L d≠0 := by sorry
+
+theorem original_collision_cannot_repair (q : W→B) (v : W→V) (L : V→ₗ[K] Z)
+    (x y : W) (hq : q x=q y) (hv : v x=v y) (hne : x≠y) :
+    ¬ FiberSeparates q v L := by sorry
+
+theorem covered_ray_directions_force_injective (q : W→B) (v : W→V) (L : V→ₗ[K] Z)
+    (hCover : ∀ d : V,d≠0 → ∃ a : K,a≠0 ∧ a • d∈ActualDifferences q v)
+    (hsep : FiberSeparates q v L) : Function.Injective L := by sorry
+
+theorem tangent_restriction_iff (T : Submodule K V) (L : V→ₗ[K] Z) :
+    Function.Injective (L.comp T.subtype) ↔ Disjoint L.ker T := by sorry
+
+theorem exact_cotangent_generation_iff (T : Submodule K V) (L : V→ₗ[K] Z) :
+    Function.Surjective (L.comp T.subtype).dualMap ↔ Disjoint L.ker T := by sorry
+
+theorem point_and_cotangent_grade_exact (q : W→B) (v : W→V)
+    (T : W→Submodule K V) (L : V→ₗ[K] Z) :
+    (FiberSeparates q v L ∧ ∀ w,Function.Surjective (L.comp (T w).subtype).dualMap) ↔
+      (∀ d∈ActualDifferences q v,L d≠0) ∧ ∀ w,Disjoint L.ker (T w) := by sorry
+
+theorem full_relative_tangent_forces_injective (T : Submodule K V) (L : V→ₗ[K] Z)
+    (hT : T=⊤) (h : Function.Surjective (L.comp T.subtype).dualMap) :
+    Function.Injective L := by sorry
+
+end RelativeLinearGrades
+
+section FiniteModuleGrade
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable [AddCommGroup N] [Module R N]
+
+theorem finite_noetherian_kernel_presentation [IsNoetherian R M] (d : M→ₗ[R]N) :
+    (LinearMap.ker d).FG := by sorry
+
+end FiniteModuleGrade
+
+end AlgebraicCommonDoctrine

@@ -1,0 +1,389 @@
+import Mathlib
+
+namespace TypedBoundaryCertificates
+open Set
+universe u v w z
+variable {X : Type u} {I : Type v} {Y : I → Type w}
+
+/-- The existential profile; no identities of witnesses are identified here. -/
+def feasible (K : X → (∀ i, Y i) → Prop) (P : ∀ i, Set (Y i)) : Set X :=
+  {x | ∃ y, K x y ∧ ∀ i, y i ∈ P i}
+
+/-- Universal exclusion by native child regions across a genuine typed bridge. -/
+def forbid (K : X → (∀ i, Y i) → Prop) (U : ∀ i, Set (Y i)) : Set X :=
+  {x | ∀ y, K x y → ∃ i, y i ∈ U i}
+
+theorem forbid_mono (K : X → (∀ i, Y i) → Prop)
+    {U V : ∀ i, Set (Y i)} (h : ∀ i, U i ⊆ V i) :
+    forbid K U ⊆ forbid K V := by
+  sorry
+
+theorem feasible_mono (K : X → (∀ i, Y i) → Prop)
+    {P Q : ∀ i, Set (Y i)} (h : ∀ i, P i ⊆ Q i) :
+    feasible K P ⊆ feasible K Q := by
+  sorry
+
+theorem not_feasible_iff (K : X → (∀ i, Y i) → Prop)
+    (P : ∀ i, Set (Y i)) (x : X) :
+    x ∉ feasible K P ↔ x ∈ forbid K (fun i => (P i)ᶜ) := by
+  sorry
+
+theorem not_forbid_iff (K : X → (∀ i, Y i) → Prop)
+    (U : ∀ i, Set (Y i)) (x : X) :
+    x ∉ forbid K U ↔ ∃ y, K x y ∧ ∀ i, y i ∉ U i := by
+  sorry
+
+theorem forbid_sound (K : X → (∀ i, Y i) → Prop)
+    (P U : ∀ i, Set (Y i)) (h : ∀ i, U i ⊆ (P i)ᶜ) :
+    forbid K U ⊆ (feasible K P)ᶜ := by
+  sorry
+
+theorem forbid_largest (K : X → (∀ i, Y i) → Prop)
+    (U : ∀ i, Set (Y i)) (D : Set X) :
+    D ⊆ forbid K U ↔ ∀ x ∈ D, ∀ y, K x y → ∃ i, y i ∈ U i := by
+  sorry
+
+theorem forbid_id (U : Unit → Set X) :
+    forbid (fun x (y : Unit → X) => y () = x) U = U () := by
+  sorry
+
+theorem forbid_nullary (A : Set X) (Y : Empty → Type w) (U : ∀ i, Set (Y i)) :
+    forbid (fun x (_ : ∀ i, Y i) => x ∈ A) U = Aᶜ := by
+  sorry
+
+section Nesting
+variable {J : I → Type z} {Z : (i : I) → J i → Type w}
+
+def flat (K : X → (∀ i, Y i) → Prop)
+    (L : ∀ i, Y i → (∀ j, Z i j) → Prop) :
+    X → (∀ p : Sigma J, Z p.1 p.2) → Prop :=
+  fun x z => ∃ y, K x y ∧ ∀ i, L i (y i) (fun j => z ⟨i,j⟩)
+
+theorem feasible_flat (K : X → (∀ i, Y i) → Prop)
+    (L : ∀ i, Y i → (∀ j, Z i j) → Prop)
+    (P : ∀ p : Sigma J, Set (Z p.1 p.2)) :
+    feasible (flat K L) P =
+      feasible K (fun i => feasible (L i) (fun j => P ⟨i,j⟩)) := by
+  sorry
+
+theorem forbid_flat (K : X → (∀ i, Y i) → Prop)
+    (L : ∀ i, Y i → (∀ j, Z i j) → Prop)
+    (U : ∀ p : Sigma J, Set (Z p.1 p.2)) :
+    forbid (flat K L) U =
+      forbid K (fun i => forbid (L i) (fun j => U ⟨i,j⟩)) := by
+  sorry
+
+/-- Native certificate ideals, viewed simply as downward-directed sets of regions. -/
+def combine (K : X → (∀ i, Y i) → Prop) (A : ∀ i, Set (Set (Y i))) :
+    Set (Set X) :=
+  {D | ∃ U : ∀ i, Set (Y i), (∀ i, U i ∈ A i) ∧ D ⊆ forbid K U}
+
+theorem combine_down (K : X → (∀ i, Y i) → Prop) (A : ∀ i, Set (Set (Y i)))
+    {D E : Set X} (hd : D ∈ combine K A) (he : E ⊆ D) :
+    E ∈ combine K A := by
+  sorry
+
+theorem combine_union (K : X → (∀ i, Y i) → Prop) (A : ∀ i, Set (Set (Y i)))
+    (h : ∀ i, ∀ U ∈ A i, ∀ V ∈ A i, U ∪ V ∈ A i)
+    {D E : Set X} (hd : D ∈ combine K A) (he : E ∈ combine K A) :
+    D ∪ E ∈ combine K A := by
+  sorry
+
+theorem combine_flat (K : X → (∀ i, Y i) → Prop)
+    (L : ∀ i, Y i → (∀ j, Z i j) → Prop)
+    (A : ∀ p : Sigma J, Set (Set (Z p.1 p.2))) :
+    combine (flat K L) A =
+      combine K (fun i => combine (L i) (fun j => A ⟨i,j⟩)) := by
+  sorry
+
+end Nesting
+
+section Change
+variable {X' : Type z} {Y' : I → Type z}
+
+def outer (K : X → (∀ i, Y i) → Prop) (f : X' → X) :
+    X' → (∀ i, Y i) → Prop := fun x y => K (f x) y
+
+def inner (K : X → (∀ i, Y i) → Prop) (f : ∀ i, Y' i → Y i) :
+    X → (∀ i, Y' i) → Prop := fun x y => K x (fun i => f i (y i))
+
+theorem forbid_outer (K : X → (∀ i, Y i) → Prop) (f : X' → X)
+    (U : ∀ i, Set (Y i)) :
+    forbid (outer K f) U = f ⁻¹' (forbid K U) := by
+  sorry
+
+theorem feasible_outer (K : X → (∀ i, Y i) → Prop) (f : X' → X)
+    (P : ∀ i, Set (Y i)) :
+    feasible (outer K f) P = f ⁻¹' feasible K P := by
+  sorry
+
+theorem forbid_inner_le (K : X → (∀ i, Y i) → Prop) (f : ∀ i, Y' i → Y i)
+    (U : ∀ i, Set (Y i)) :
+    forbid K U ⊆ forbid (inner K f) (fun i => (f i) ⁻¹' U i) := by
+  sorry
+
+theorem forbid_inner_eq_of_lifts (K : X → (∀ i, Y i) → Prop) (f : ∀ i, Y' i → Y i)
+    (h : ∀ x y, K x y → ∃ y' : ∀ i, Y' i, ∀ i, f i (y' i) = y i)
+    (U : ∀ i, Set (Y i)) :
+    forbid K U = forbid (inner K f) (fun i => (f i) ⁻¹' U i) := by
+  sorry
+
+theorem forbid_inner_exact_iff (K : X → (∀ i, Y i) → Prop) (f : ∀ i, Y' i → Y i) :
+    (∀ U : ∀ i, Set (Y i), forbid K U =
+      forbid (inner K f) (fun i => (f i) ⁻¹' U i)) ↔
+      (∀ x y, K x y → ∃ y' : ∀ i, Y' i, ∀ i, f i (y' i) = y i) := by
+  sorry
+
+/-- Actual old tuple lift fiber is a dependent product, retaining each coordinate. -/
+def liftTupleEquiv (f : ∀ i, Y' i → Y i) (y : ∀ i, Y i) :
+    {y' : ∀ i, Y' i // ∀ i, f i (y' i) = y i} ≃
+      (∀ i, {a : Y' i // f i a = y i}) where
+  toFun a i := ⟨a.1 i,a.2 i⟩
+  invFun a := ⟨fun i => (a i).1,fun i => (a i).2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Nullary identity transport differs from an internal tuple lift. -/
+def unitPB {A B : Type*} (f : A → B) := {p : A × A // f p.1 = f p.2}
+
+def unitDiagonal {A B : Type*} (f : A → B) (a : A) : unitPB f :=
+  ⟨(a,a),rfl⟩
+
+theorem diagonal_unit_iff {A B : Type*} (f : A → B) :
+    Function.Bijective (unitDiagonal f) ↔ Function.Injective f := by
+  sorry
+
+end Change
+
+section Palette
+variable {C : I → Type z}
+
+/-- An actual finite selection from occurrence-indexed native certificate records. -/
+def selected (U : ∀ i, C i → Set (Y i)) (F : Finset (Sigma C)) : ∀ i, Set (Y i) :=
+  fun i => {y | ∃ c : C i, Sigma.mk i c ∈ F ∧ y ∈ U i c}
+
+def allExcluded (U : ∀ i, C i → Set (Y i)) : ∀ i, Set (Y i) :=
+  fun i => ⋃ c : C i, U i c
+
+theorem selected_mono (U : ∀ i, C i → Set (Y i)) {F G : Finset (Sigma C)}
+    (h : F ⊆ G) : ∀ i, selected U F i ⊆ selected U G i := by
+  sorry
+
+theorem selected_le (U : ∀ i, C i → Set (Y i)) (F : Finset (Sigma C)) :
+    ∀ i, selected U F i ⊆ allExcluded U i := by
+  sorry
+
+theorem finite_sound (K : X → (∀ i, Y i) → Prop)
+    (P : ∀ i, Set (Y i)) (U : ∀ i, C i → Set (Y i))
+    (h : ∀ i c, U i c ⊆ (P i)ᶜ) (F : Finset (Sigma C)) :
+    forbid K (selected U F) ⊆ (feasible K P)ᶜ := by
+  sorry
+
+theorem all_excluded_exact (K : X → (∀ i, Y i) → Prop)
+    (P : ∀ i, Set (Y i)) (U : ∀ i, C i → Set (Y i))
+    (h : ∀ i, allExcluded U i = (P i)ᶜ) :
+    forbid K (allExcluded U) = (feasible K P)ᶜ := by
+  sorry
+
+/-- Joint compact slice: finite native certificates, not merely a scalar score. -/
+theorem compact_query_finite [TopologicalSpace X] [∀ i, TopologicalSpace (Y i)]
+    (K : X → (∀ i, Y i) → Prop) (D : Set X) (U : ∀ i, C i → Set (Y i))
+    (hcompact : IsCompact {p : X × (∀ i, Y i) | p.1 ∈ D ∧ K p.1 p.2})
+    (hopen : ∀ i c, IsOpen (U i c))
+    (hcover : D ⊆ forbid K (allExcluded U)) :
+    ∃ F : Finset (Sigma C), D ⊆ forbid K (selected U F) := by
+  sorry
+
+/-- The exact directed-continuity condition restricted to a given bridge fiber. -/
+def directedExclusion (K : X → (∀ i, Y i) → Prop) (x : X)
+    (U : ∀ i, C i → Set (Y i)) : Prop :=
+  x ∈ forbid K (allExcluded U) → ∃ F : Finset (Sigma C), x ∈ forbid K (selected U F)
+
+theorem fiber_compact_directed [∀ i, TopologicalSpace (Y i)]
+    (K : X → (∀ i, Y i) → Prop) (x : X) (U : ∀ i, C i → Set (Y i))
+    (hcompact : IsCompact {y : (∀ i, Y i) | K x y})
+    (hopen : ∀ i c, IsOpen (U i c)) :
+    directedExclusion K x U := by
+  sorry
+
+theorem directed_joint_union (K : X → (∀ i, Y i) → Prop)
+    (U : ∀ i, C i → Set (Y i))
+    (h : ∀ x, directedExclusion K x U) :
+    forbid K (allExcluded U) = ⋃ F : Finset (Sigma C), forbid K (selected U F) := by
+  sorry
+
+theorem no_finite_refutation_of_noncover (K : X → (∀ i, Y i) → Prop)
+    (U : ∀ i, C i → Set (Y i)) (x : X)
+    (h : ∀ F : Finset (Sigma C), ∃ y, K x y ∧ ∀ i, y i ∉ selected U F i) :
+    ∀ F : Finset (Sigma C), x ∉ forbid K (selected U F) := by
+  sorry
+
+end Palette
+
+section Topology
+variable [TopologicalSpace X] [∀ i, TopologicalSpace (Y i)]
+
+theorem open_forbid_of_compact [T2Space X]
+    (K : X → (∀ i, Y i) → Prop) (U : ∀ i, Set (Y i))
+    (hcompact : IsCompact {p : X × (∀ i, Y i) | K p.1 p.2})
+    (hu : ∀ i, IsOpen (U i)) :
+    IsOpen (forbid K U) := by
+  sorry
+
+theorem compact_query_of_closed [T2Space X]
+    (K : X → (∀ i, Y i) → Prop) (D : Set X)
+    (hcompact : IsCompact {p : X × (∀ i, Y i) | K p.1 p.2})
+    (hD : IsClosed D) :
+    IsCompact {p : X × (∀ i, Y i) | p.1 ∈ D ∧ K p.1 p.2} := by
+  sorry
+
+end Topology
+
+section ActualRecords
+variable {W : I → Type z}
+def records (p : ∀ i, W i → Y i) (K : X → (∀ i, Y i) → Prop) (x : X) :=
+  {w : ∀ i, W i // K x (fun i => p i (w i))}
+
+theorem records_support (p : ∀ i, W i → Y i)
+    (K : X → (∀ i, Y i) → Prop) (x : X) :
+    Nonempty (records p K x) ↔ x ∈ feasible K (fun i => Set.range (p i)) := by
+  sorry
+
+theorem exact_records_opt (p : ∀ i, W i → Y i) (K : X → (∀ i, Y i) → Prop)
+    (x : X) {A : Type*} (e : records p K x ≃ A) {V : Type*} [Preorder V]
+    (v : records p K x → V) (vA : A → V) (h : ∀ w, vA (e w) = v w)
+    (w : records p K x) :
+    (∀ z, v w ≤ v z) ↔ (∀ a, vA (e w) ≤ vA a) := by
+  sorry
+
+end ActualRecords
+section FullSubbase
+variable [∀ i, TopologicalSpace (Y i)]
+
+def cyl (i : I) (U : Set (Y i)) : Set (∀ i, Y i) := {y | y i ∈ U}
+
+def cylinders : Set (Set (∀ i, Y i)) :=
+  {V | ∃ (i : I) (U : Set (Y i)), IsOpen U ∧ V = cyl i U}
+
+theorem cylinders_generate :
+    (inferInstance : TopologicalSpace (∀ i, Y i)) =
+      TopologicalSpace.generateFrom (cylinders (Y := Y)) := by
+  sorry
+
+theorem compact_fiber_iff_finite_cylinders
+    (K : X → (∀ i, Y i) → Prop) (x : X) :
+    IsCompact {y : (∀ i, Y i) | K x y} ↔
+      ∀ (C : I → Type w) (U : ∀ i, C i → Set (Y i)),
+        (∀ i c, IsOpen (U i c)) → directedExclusion K x U := by
+  sorry
+
+end FullSubbase
+
+section ActualBridge
+variable {W : I → Type z} {B : Type*}
+
+def fullRecords (p : ∀ i, W i → Y i) (b : B → X × (∀ i, Y i)) (x : X) :=
+  (k : {b' : B // (b b').1 = x}) × (∀ i, {w' : W i // p i w' = (b k.1).2 i})
+
+def bridgeSupport (b : B → X × (∀ i, Y i)) (x : X) (y : ∀ i, Y i) : Prop :=
+  ∃ k : B, b k = (x,y)
+
+theorem fullRecords_support (p : ∀ i, W i → Y i) (b : B → X × (∀ i, Y i))
+    (x : X) : Nonempty (fullRecords p b x) ↔
+      x ∈ feasible (bridgeSupport b) (fun i => Set.range (p i)) := by
+  sorry
+
+/-- Specified actual comparison maps preserve *and reflect* exact proof-grade judgments. -/
+theorem exact_relation_transport {A B' : Type*} (e : A ≃ B')
+    (R : A → A → Prop) (S : B' → B' → Prop)
+    (h : ∀ a a', R a a' ↔ S (e a) (e a')) (a : A) :
+    (∀ a', ¬ R a' a) ↔ (∀ b', ¬ S b' (e a)) := by
+  sorry
+
+end ActualBridge
+
+section DirectedFull
+variable [∀ i, TopologicalSpace (Y i)]
+
+theorem selected_open {C : I → Type z} (U : ∀ i, C i → Set (Y i))
+    (hopen : ∀ i c, IsOpen (U i c)) (F : Finset (Sigma C)) (i : I) :
+    IsOpen (selected U F i) := by
+  sorry
+
+theorem compact_fiber_Scott {A : Type z} [Nonempty A]
+    (K : X → (∀ i, Y i) → Prop) (x : X) (U : A → (∀ i, Set (Y i)))
+    (hcompact : IsCompact {y : (∀ i,Y i) | K x y})
+    (hopen : ∀ a i, IsOpen (U a i))
+    (hdir : ∀ a b, ∃ c, ∀ i, U a i ⊆ U c i ∧ U b i ⊆ U c i) :
+    x ∈ forbid K (fun i => ⋃ a, U a i) ↔ ∃ a, x ∈ forbid K (U a) := by
+  sorry
+
+theorem compact_fiber_iff_Scott
+    (K : X → (∀ i,Y i) → Prop) (x : X) :
+    IsCompact {y : (∀ i,Y i) | K x y} ↔
+      ∀ (A : Type (max v w)) [Nonempty A]
+        (U : A → (∀ i, Set (Y i))),
+        (∀ a i, IsOpen (U a i)) →
+        (∀ a b, ∃ c, ∀ i, U a i ⊆ U c i ∧ U b i ⊆ U c i) →
+        (x ∈ forbid K (fun i => ⋃ a, U a i) ↔ ∃ a, x ∈ forbid K (U a)) := by
+  sorry
+
+theorem forbid_inner_open_iff [∀ i, T1Space (Y i)]
+    {Y' : I → Type z} (K : X → (∀ i, Y i) → Prop) (f : ∀ i, Y' i → Y i) :
+    (∀ U : ∀ i, Set (Y i), (∀ i, IsOpen (U i)) →
+      forbid K U = forbid (inner K f) (fun i => (f i) ⁻¹' U i)) ↔
+      (∀ x y, K x y → ∃ y' : ∀ i,Y' i, ∀ i, f i (y' i) = y i) := by
+  sorry
+
+end DirectedFull
+
+section ConditionalExchange
+
+/-- Closure under exchanging one actual child record in a fixed bridge fiber. -/
+def Exchange (S : Set (∀ i, Y i)) : Prop :=
+  ∀ (a b : ∀ i, Y i), a ∈ S → b ∈ S → ∀ i,
+    ∃ c ∈ S, c i = b i ∧ ∀ j, j ≠ i → c j = a j
+
+def CoordinateFull (S : Set (∀ i, Y i)) : Prop :=
+  ∀ (i : I) (y : Y i), ∃ a ∈ S, a i = y
+
+theorem finite_match_from_exchange (S : Set (∀ i, Y i))
+    (seed : S.Nonempty) (cov : CoordinateFull S) (ex : Exchange S)
+    (target : ∀ i, Y i) (F : Finset I) :
+    ∃ a ∈ S, ∀ i ∈ F, a i = target i := by
+  sorry
+
+theorem finite_exchange_full [Finite I] (S : Set (∀ i,Y i))
+    (seed : S.Nonempty) (cov : CoordinateFull S) (ex : Exchange S) :
+    S = univ := by
+  sorry
+
+theorem closed_exchange_full [∀ i, TopologicalSpace (Y i)]
+    (S : Set (∀ i,Y i)) (hclosed : IsClosed S)
+    (seed : S.Nonempty) (cov : CoordinateFull S) (ex : Exchange S) :
+    S = univ := by
+  sorry
+
+theorem full_exchange (S : Set (∀ i, Y i)) (h : S = univ) : Exchange S := by
+  sorry
+
+theorem full_coordinate (S : Set (∀ i,Y i)) (h : S = univ)
+    [Nonempty (∀ i,Y i)] : CoordinateFull S := by
+  sorry
+
+theorem finite_decomposition_exact [Finite I] [Nonempty (∀ i,Y i)] {W : Type*}
+    (r : W → (∀ i,Y i)) :
+    Function.Bijective r ↔ Function.Injective r ∧
+      (Set.range r).Nonempty ∧ CoordinateFull (Set.range r) ∧ Exchange (Set.range r) := by
+  sorry
+
+theorem closed_decomposition_exact [∀ i, TopologicalSpace (Y i)]
+    [Nonempty (∀ i,Y i)] {W : Type*} (r : W → (∀ i,Y i))
+    (hclosed : IsClosed (Set.range r)) :
+    Function.Bijective r ↔ Function.Injective r ∧
+      (Set.range r).Nonempty ∧ CoordinateFull (Set.range r) ∧ Exchange (Set.range r) := by
+  sorry
+
+end ConditionalExchange
+
+end TypedBoundaryCertificates

@@ -1,0 +1,13 @@
+# Review and formal scope
+
+Transport of principal mathematical grades and structured witness identities
+
+Independent mathematical review was completed at the declared static mathematical scope. The supporting formal core contains 48 named theorem/lemma declarations (occurrences), independently checked in Lean 4.28.0. This historical check is not a new repository-local build or complete manuscript mechanization.
+
+**Independent written verdict: pass with one load-bearing enrichment qualification.** The [categorical comparison manuscript](../transport-principal-grades/Manuscript.tex) is correct at the actual supplied grade and law enriched categories, including the absolute weighted-limit equivalence and ordinary split/zigzag test. However its formula (18) for literal strict marks is correct for terminal-unit enrichment (Set, Cat, simplicial sets), not arbitrary monoidal enrichment. In Ab, old mark id:Z→Z yields Hom pullback Z with every integer multiplier, not the literal marked factor set {id}. For nonterminal units the pullback can instead describe a separately declared selector/scalar-mark grade. The relative counit/pushout theorem needs this qualification for literal marking; the arbitrary enriched comparison, actual tensor-boundary and direct-mate obstruction theorems are unaffected.
+
+**Independent formal and finite checks.** All 48 exact Lean declarations passed a fresh uncached strict AXLE check ([verification receipt retained privately], zero errors/warnings). Direct coend comparison on 5,196 nonthin walking-arrow cases, including all 9,824 actual split records, and 229,896 thin squares agreed with the stated characterizations without discrepancy. The written review checks Garner–Street's exact primary theorem, all countermodels, actual marked representation laws, mate coherence and coefficient-change scope. No repo edit. Concatenate the TeX blocks with LF.
+
+**Material enrichment correction:** equations (18)–(22), interpreting the marked enriched Hom as a pullback against the tensor unit I, require a terminal tensor unit for literal strict marked factors or a separately supplied genuine marked enriched category. In Ab with X=A=B=ℤ and identity marks, the pullback allows every multiplier rather than just the identity. The nonterminal-unit construction describes a different selector/scalar grade.
+
+The manuscript's private research links are replaced by repository-relative references where available. The proof source is provided independently of the statement template; a Statement.lean.txt is a historical verification target with deliberate proof holes, not a buildable or accepted formal file.

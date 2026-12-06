@@ -1,0 +1,144 @@
+import Mathlib
+open CategoryTheory
+namespace ScalarEffectivity
+universe u v
+section GroupSubsets
+variable {G : Type u} [Group G]
+def smul (A B : Set G) : Set G := {g | ∃ a∈A,∃ b∈B,g=a*b}
+def rdiv (H F : Set G) : Set G := {g | ∀ f∈F,g*f∈H}
+def ldiv (G₀ H : Set G) : Set G := {f | ∀ g∈G₀,g*f∈H}
+def Native (K : Subgroup G) (A : Set G) : Prop := A⊆(K : Set G) ∨ A=Set.univ
+theorem rdiv_adj (A B H : Set G) : smul A B⊆H ↔ A⊆rdiv H B := by sorry
+theorem ldiv_adj (A B H : Set G) : smul A B⊆H ↔ B⊆ldiv A H := by sorry
+theorem rdiv_empty (H : Set G) : rdiv H ∅=Set.univ := by sorry
+theorem rdiv_top (F : Set G) : rdiv Set.univ F=Set.univ := by sorry
+theorem ldiv_empty (H : Set G) : ldiv ∅ H=Set.univ := by sorry
+theorem ldiv_top (F : Set G) : ldiv F Set.univ=Set.univ := by sorry
+theorem smul_empty_left (B : Set G) : smul ∅ B=∅ := by sorry
+theorem smul_empty_right (A : Set G) : smul A ∅=∅ := by sorry
+theorem smul_top_left {B : Set G} (h : B.Nonempty) : smul Set.univ B=Set.univ := by sorry
+theorem smul_top_right {A : Set G} (h : A.Nonempty) : smul A Set.univ=Set.univ := by sorry
+theorem rdiv_subgroup (K : Subgroup G) {H F : Set G}
+    (hh : H⊆(K : Set G)) (hf : F⊆(K : Set G)) (hne : F.Nonempty) :
+    rdiv H F⊆(K : Set G) := by sorry
+theorem ldiv_subgroup (K : Subgroup G) {H F : Set G}
+    (hh : H⊆(K : Set G)) (hf : F⊆(K : Set G)) (hne : F.Nonempty) :
+    ldiv F H⊆(K : Set G) := by sorry
+theorem rdiv_full_denom {H : Set G} (h : H≠Set.univ) : rdiv H Set.univ=∅ := by sorry
+theorem ldiv_full_denom {H : Set G} (h : H≠Set.univ) : ldiv Set.univ H=∅ := by sorry
+theorem native_bottom (K : Subgroup G) : Native K ∅ := by sorry
+theorem native_top (K : Subgroup G) : Native K Set.univ := by sorry
+theorem native_unit (K : Subgroup G) : Native K ({1} : Set G) := by sorry
+theorem native_iUnion (K : Subgroup G) {I : Type v} (A : I→Set G)
+    (h : ∀ i,Native K (A i)) : Native K (⋃ i,A i) := by sorry
+theorem native_iInter (K : Subgroup G) {I : Type v} (A : I→Set G)
+    (h : ∀ i,Native K (A i)) : Native K (⋂ i,A i) := by sorry
+theorem native_product (K : Subgroup G) {A B : Set G}
+    (ha : Native K A) (hb : Native K B) : Native K (smul A B) := by sorry
+theorem native_right_residual (K : Subgroup G) {H F : Set G}
+    (hh : Native K H) (hf : Native K F) : Native K (rdiv H F) := by sorry
+theorem native_left_residual (K : Subgroup G) {H F : Set G}
+    (hh : Native K H) (hf : Native K F) : Native K (ldiv F H) := by sorry
+theorem subgroup_top_strict (K : Subgroup G) {g : G} (h : g∉K) :
+    (K : Set G)≠Set.univ := by sorry
+end GroupSubsets
+
+section Gauge
+variable {C : Type u} [Category.{v} C] {A B D : C}
+structure Gauge (A B D : C) where
+  u : A⟶B
+  uinv : B⟶A
+  v : B⟶D
+  q : A⟶D
+  qinv : D⟶A
+  uu : u≫uinv=𝟙 A
+  iu : uinv≫u=𝟙 B
+  qq : q≫qinv=𝟙 A
+  iq : qinv≫q=𝟙 D
+  uv : u≫v=q
+variable (T : Gauge A B D)
+structure Copy (T : Gauge A B D) where
+  a : A⟶B
+  b : B⟶D
+  c : A⟶D
+  av : a≫T.v=c
+  ub : T.u≫b=c
+def loop (X : Copy T) : A⟶A := X.a≫T.uinv
+theorem gauge_copy01 (X : Copy T) : loop T X≫T.u=X.a := by sorry
+theorem gauge_copy02 (X : Copy T) : loop T X≫T.q=X.c := by sorry
+theorem gauge_copy12 (X : Copy T) : T.uinv≫(loop T X≫T.q)=X.b := by sorry
+theorem gauge_triangle (X Y Z : Copy T) (h : X.a≫Y.b=Z.c) :
+    loop T X≫loop T Y=loop T Z := by sorry
+theorem gauge_unit (X : Copy T) (h : X.a=T.u) : loop T X=𝟙 A := by sorry
+theorem gauge_loop_invertible (X : Copy T) (b : B⟶A)
+    (h1 : X.a≫b=𝟙 A) (h2 : b≫X.a=𝟙 B) :
+    (loop T X)≫(T.u≫b)=𝟙 A ∧ (T.u≫b)≫loop T X=𝟙 A := by sorry
+end Gauge
+
+section Lamps
+variable {G : Type u} [Group G] [DecidableEq G]
+def lamp (g : G) : G→Bool := fun x=> if x=g then true else false
+def zeroLamp : G→Bool := fun _=>false
+def toggle (f h : G→Bool) : G→Bool := fun x=> xor (f x) (h x)
+def shift (g : G) (f : G→Bool) : G→Bool := fun x=>f (g⁻¹*x)
+theorem shift_lamp (g h : G) : shift g (lamp h)=lamp (g*h) := by sorry
+theorem toggle_self (f : G→Bool) : toggle f f=zeroLamp := by sorry
+theorem lamp_pair_nonzero {w : G} (h : w≠1) :
+    toggle (lamp (1 : G)) (lamp w)≠zeroLamp := by sorry
+theorem lamp_pair_zero_iff (w : G) :
+    toggle (lamp (1:G)) (lamp w)=zeroLamp ↔ w=1 := by sorry
+theorem lamp_pair_support (w : G) :
+    {x : G | toggle (lamp (1:G)) (lamp w) x = true} ⊆ ({1,w} : Set G) := by sorry
+theorem conjugation_relation_collapses (w a t : G)
+    (h : t=a⁻¹*w*a*w⁻¹) (hw : w=1) : t=1 := by sorry
+end Lamps
+
+section Rank
+theorem strictly_ranked_length (b n : ℕ) (r : Fin (n+1)→ℕ)
+    (h : ∀ i,r i<b) (hstep : ∀ i : Fin n,r i.castSucc<r i.succ) : n<b := by sorry
+theorem bounded_form_length (b cross internal : ℕ)
+    (hc : cross<b) (hi : internal≤cross+1) : cross+internal<2*b := by sorry
+theorem infinite_support_forces_top {L : Type u} [CompleteLattice L]
+    (a : ℕ→L) (x : L) (htop : (⨆ n,a n)=⊤)
+    (hm : Monotone a) (u : ℕ→ℕ)
+    (hunb : ∀ n,∃ i,n≤u i)
+    (hx : ∀ i,a (u i)≤x) : x=⊤ := by sorry
+theorem bounded_support_supplier {L : Type u} [Preorder L]
+    (a : ℕ→L) (hm : Monotone a) (u : ℕ→ℕ) (N : ℕ)
+    (hb : ∀ i,u i≤N) : ∀ i,a (u i)≤a N := by sorry
+end Rank
+
+section Corners
+variable {S : Type u} [Monoid S]
+def Corner (e f x : S) : Prop := f*x*e=x
+theorem corner_left {e f x : S} (hf : f*f=f) (h : Corner e f x) : f*x=x := by sorry
+theorem corner_right {e f x : S} (he : e*e=e) (h : Corner e f x) : x*e=x := by sorry
+theorem corner_id {e : S} (he : e*e=e) : Corner e e e := by sorry
+theorem corner_product {e f g x y : S}
+    (he : e*e=e) (hg : g*g=g) (hx : Corner e f x) (hy : Corner f g y) :
+    Corner e g (y*x) := by sorry
+end Corners
+
+section Polar
+variable {A B : Type u}
+def Pol (C : B→Set A) (S : Set A) : Set A := {p | ∀ i,S⊆C i → p∈C i}
+theorem pol_extensive (C : B→Set A) (S : Set A) : S⊆Pol C S := by sorry
+theorem pol_mono (C : B→Set A) {S T : Set A} (h : S⊆T) : Pol C S⊆Pol C T := by sorry
+theorem pol_column (C : B→Set A) (i : B) : Pol C (C i)=C i := by sorry
+theorem pol_idempotent (C : B→Set A) (S : Set A) : Pol C (Pol C S)=Pol C S := by sorry
+theorem pol_principal (C : B→Set A) (p : A) (D : Set A)
+    (i : B) (hi : C i=D) (hp : p∈D)
+    (hleast : ∀ j,p∈C j→D⊆C j) : Pol C {p}=D := by sorry
+theorem section_compatibility {M N I J : Type u}
+    (C : I→Set M) (D : J→Set N) (act : M→N→N)
+    (h1 : ∀ i p,∃ j, D j={t | act p t∈D i})
+    (h2 : ∀ i t,∃ j, C j={p | act p t∈D i})
+    (S : Set M) (T : Set N)
+    (p : M) (t : N) (hp : p∈Pol C S) (ht : t∈Pol D T) :
+    act p t∈Pol D {z | ∃ a∈S,∃ b∈T,z=act a b} := by sorry
+theorem no_strict_upset_chain {P : Type u} [Preorder P]
+    (wqo : ∀ f : ℕ→P,∃ i j,i<j ∧ f i≤f j)
+    (U : ℕ→Set P) (hu : ∀ n,IsUpperSet (U n))
+    (hm : Monotone U) : ¬ (∀ n,U n⊂U (n+1)) := by sorry
+end Polar
+end ScalarEffectivity
