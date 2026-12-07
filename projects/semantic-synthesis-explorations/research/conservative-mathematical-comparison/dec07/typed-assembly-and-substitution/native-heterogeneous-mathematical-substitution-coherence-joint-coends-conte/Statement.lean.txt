@@ -1,0 +1,272 @@
+import Mathlib
+open CategoryTheory Opposite
+namespace NativeCoherence
+
+section Balance
+variable {C : Type*} [Category C] (A:C⥤Type*) (B:Cᵒᵖ⥤Type*)
+abbrev Raw := Σ c:C,A.obj c × B.obj (op c)
+def Step (r s:Raw A B): Prop :=
+  ∃ (c d:C) (f:c⟶d) (a:A.obj c) (b:B.obj (op d)),
+    r=⟨c,a,B.map f.op b⟩ ∧ s=⟨d,A.map f a,b⟩
+
+def Coend := Quotient (⟨Relation.EqvGen (Step A B), Relation.EqvGen.is_equivalence _⟩ :
+  Setoid (Raw A B))
+
+theorem eqvgen_eq {X Y:Type*} {R:X→X→Prop} (e:X→Y)
+    (he:∀x y,R x y→e x=e y) {x y:X} (h:Relation.EqvGen R x y) : e x=e y := sorry
+
+variable {T:Type*} (e:Raw A B→T)
+    (he:∀c d (f:c⟶d) (a:A.obj c) (b:B.obj (op d)),
+      e ⟨c,a,B.map f.op b⟩=e ⟨d,A.map f a,b⟩)
+
+include he in
+theorem balanced_step {r s:Raw A B} (h:Step A B r s) : e r=e s := sorry
+
+def induced : Coend A B→T :=
+  Quotient.lift e (fun _ _ h=>eqvgen_eq e (fun _ _=>balanced_step A B e he) h)
+theorem induced_mk (r:Raw A B) :
+    induced A B e he (Quotient.mk _ r)=e r := sorry
+
+theorem induced_surj_iff :
+    Function.Surjective (induced A B e he) ↔ Function.Surjective e := sorry
+
+theorem induced_inj_iff :
+    Function.Injective (induced A B e he) ↔
+    ∀r s,e r=e s→Relation.EqvGen (Step A B) r s := sorry
+
+theorem induced_bijective_iff :
+    Function.Bijective (induced A B e he) ↔
+    Function.Surjective e ∧
+      (∀r s,e r=e s→Relation.EqvGen (Step A B) r s) := sorry
+
+end Balance
+
+section CoYoneda
+variable {C : Type*} [Category C] (A:C⥤Type*) (q:C)
+abbrev YRaw := Σ c:C,A.obj c × (c⟶q)
+def yStep (r s:YRaw A q): Prop :=
+  ∃ (c d:C) (f:c⟶d) (a:A.obj c) (b:d⟶q),
+    r=⟨c,a,f≫b⟩ ∧ s=⟨d,A.map f a,b⟩
+def yEv (r:YRaw A q):A.obj q := A.map r.2.2 r.2.1
+def yCanon (a:A.obj q):YRaw A q := ⟨q,a,𝟙 q⟩
+theorem yEvCanon (a:A.obj q):yEv A q (yCanon A q a)=a := sorry
+
+theorem yEvBalanced {r s:YRaw A q}(h:yStep A q r s):yEv A q r=yEv A q s := sorry
+
+theorem yNormalize (r:YRaw A q):yStep A q r (yCanon A q (yEv A q r)) := sorry
+
+theorem yEqvgen_iff (r s:YRaw A q):
+    Relation.EqvGen (yStep A q) r s ↔ yEv A q r=yEv A q s := sorry
+
+theorem yEv_surj : Function.Surjective (yEv A q) := sorry
+
+def YCoend := Quotient (⟨Relation.EqvGen (yStep A q),Relation.EqvGen.is_equivalence _⟩:
+  Setoid (YRaw A q))
+def yCoendEquiv : YCoend A q ≃ A.obj q where
+  toFun := Quotient.lift (yEv A q) (fun r s h=>(yEqvgen_iff A q r s).1 h)
+  invFun a := Quotient.mk _ (yCanon A q a)
+  left_inv := by
+    intro x
+    obtain ⟨r,rfl⟩:=Quotient.exists_rep x
+    exact Quotient.sound (.symm _ _ (.rel _ _ (yNormalize A q r)))
+  right_inv := yEvCanon A q
+end CoYoneda
+
+section Param
+variable {C D : Type*} [Category C] [Category D]
+variable (Q:D→C) (P:D→Cᵒᵖ⥤Type*) 
+variable (z:∀x,(P x).obj (op (Q x)))
+variable (rep:∀x c,Function.Bijective (fun f:c⟶Q x=>(P x).map f.op (z x)))
+variable (act:∀{x y:D},(x⟶y)→((P x)⟶(P y)))
+variable (hactid:∀x,act (𝟙 x)=𝟙 (P x))
+variable (hactcomp:∀{x y t:D}(f:x⟶y)(g:y⟶t),act (f≫g)=act f≫act g)
+noncomputable def lift {x y:D}(f:x⟶y):Q x⟶Q y :=
+  Classical.choose ((rep y (Q x)).2 ((act f).app (op (Q x)) (z x)))
+theorem lift_record {x y:D}(f:x⟶y) :
+    (P y).map (lift Q P z rep act f).op (z y)=(act f).app (op (Q x)) (z x) := sorry
+
+theorem lift_unique {x y:D}(f:x⟶y)(g:Q x⟶Q y)
+    (hg:(P y).map g.op (z y)=(act f).app (op (Q x)) (z x)) :
+    g=lift Q P z rep act f := sorry
+
+include hactid in
+theorem lift_id (x:D):lift Q P z rep act (𝟙 x)=𝟙 (Q x) := sorry
+
+include hactcomp in
+theorem lift_comp {x y t:D}(f:x⟶y)(g:y⟶t):
+    lift Q P z rep act (f≫g)=lift Q P z rep act f≫lift Q P z rep act g := sorry
+
+end Param
+
+section Generator
+variable {X Y:Type*} (f:X→Y) (g:Y→X)
+theorem inverse_if_generates {C:Type*}(a:C→X)(b:C→Y)
+    (ha:Function.Surjective a)(hb:Function.Surjective b)
+    (h₁:∀c,g (f (a c))=a c)(h₂:∀c,f (g (b c))=b c):
+    Function.Bijective f := sorry
+
+end Generator
+
+
+section ActualBalance
+variable {C E D:Type*} [Category C] [Category E] [Category D]
+variable (J:C⥤E) (A:E⥤D) {u:E} {v y:D} (a:A.obj u⟶v)
+theorem actual_cone_balanced {c d:C} (h:c⟶d)
+    (f:y⟶A.obj (J.obj c)) (g:J.obj d⟶u) :
+    f≫A.map (J.map h≫g)≫a = (f≫A.map (J.map h))≫A.map g≫a := sorry
+
+theorem actual_cone_identity {c:C} (f:y⟶A.obj (J.obj c)) :
+    f≫A.map (𝟙 (J.obj c))=f := sorry
+
+end ActualBalance
+
+section Products
+variable {I:Type*} {A B:I→Type*} (f:∀i,A i→B i)
+def prodMap (x:∀i,A i) :∀i,B i := fun i=>f i (x i)
+theorem prod_surj_of_all (h:∀i,Function.Surjective (f i)) :
+    Function.Surjective (prodMap f) := sorry
+
+theorem prod_inj_of_all (h:∀i,Function.Injective (f i)) :
+    Function.Injective (prodMap f) := sorry
+
+theorem prod_surj_to_components (hn:∀i,Nonempty (B i))
+    (hs:Function.Surjective (prodMap f)) :
+    ∀i,Function.Surjective (f i) := sorry
+
+theorem prod_inj_to_components (hn:∀i,Nonempty (A i))
+    (hs:Function.Injective (prodMap f)) :
+    ∀i,Function.Injective (f i) := sorry
+
+theorem nonempty_source_of_surj (hn:∀i,Nonempty (B i))
+    (hs:Function.Surjective (prodMap f)) : ∀i,Nonempty (A i) := sorry
+
+theorem bijective_on_viable :
+    Function.Bijective (prodMap f) ↔
+      ((∀i,Nonempty (B i)) → ∀i,Function.Bijective (f i)) := sorry
+
+end Products
+
+section Whole
+variable {S I:Type*} {A B:S→I→Type*} (f:∀s i,A s i→B s i)
+def wholeMap (x:Σs:S,∀i,A s i):Σs:S,∀i,B s i :=⟨x.1,prodMap (f x.1) x.2⟩
+theorem whole_bijective_iff :
+    Function.Bijective (wholeMap f) ↔ ∀s,Function.Bijective (prodMap (f s)) := sorry
+
+theorem whole_viable_iff :
+    Function.Bijective (wholeMap f) ↔
+      ∀s, (∀i,Nonempty (B s i)) → ∀i,Function.Bijective (f s i) := sorry
+
+end Whole
+
+section Tag
+variable {I:Type*} (V:I→Prop)
+def Tag := {b:Bool // b=false ∨ ∀i,V i}
+def CTag := Σ b:Bool,∀i:I,{t:Bool//(t=false∨V i) ∧ t=b}
+def toTag (b:CTag V):Tag V := ⟨b.1,by
+  cases hb:b.1 with
+  | false => exact Or.inl rfl
+  | true =>
+    apply Or.inr
+    intro i
+    have hi: ((b.2 i).1=false∨V i) := (b.2 i).2.1
+    rcases hi with h|h
+    · have e:=((b.2 i).2.2).symm.trans h
+      simp [hb] at e
+    · exact h⟩
+def fromTag (b:Tag V):CTag V :=
+  ⟨b.1,fun i=>⟨b.1, b.2.elim Or.inl (fun h=>Or.inr (h i)),rfl⟩⟩
+theorem tag_left (b:Tag V):toTag V (fromTag V b)=b := sorry
+
+theorem tag_right (c:CTag V):fromTag V (toTag V c)=c := sorry
+
+def tagEquiv : CTag V ≃ Tag V :=⟨toTag V,fromTag V,tag_right V,tag_left V⟩
+def zeroTag :Tag V :=⟨false,Or.inl rfl⟩
+theorem tag_singleton_iff :
+    Subsingleton (Tag V) ↔ ¬ ∀i,V i := sorry
+
+theorem all_proper_fail_to_see (h:∃i,¬V i) :
+    Subsingleton (CTag V) := sorry
+
+theorem all_upgrade_distinct (h:∀i,V i) : ¬Subsingleton (CTag V) := sorry
+
+theorem proper_upgrade_map_exact (h:∃i,¬V i) :
+    Function.Bijective (fun _:Unit=>fromTag V (zeroTag V)) := sorry
+
+theorem joint_upgrade_map_not_exact (h:∀i,V i) :
+    ¬Function.Surjective (fun _:Unit=>fromTag V (zeroTag V)) := sorry
+
+end Tag
+
+section Associator
+def omega (a b c:ZMod 2):ZMod 2 := a*b*c
+theorem omega_normalized (a b:ZMod 2):
+    omega 0 a b=0 ∧ omega a 0 b=0 ∧ omega a b 0=0 := sorry
+
+theorem omega_cocycle (a b c d:ZMod 2):
+    omega b c d - omega (a+b) c d + omega a (b+c) d -
+      omega a b (c+d) + omega a b c=0 := sorry
+
+theorem no_normalized_primitive (β:ZMod 2→ZMod 2→ZMod 2)
+    (h₀:∀a,β 0 a=0) (h₁:∀a,β a 0=0) :
+    ¬∀a b c,β b c - β (a+b) c + β a (b+c) - β a b=omega a b c := sorry
+
+end Associator
+
+
+section NatGenerators
+universe w
+variable {C:Type*} [Category C] {P Q:Cᵒᵖ⥤Type w}
+variable {I:Type*} (G:I→C) (x:∀i,P.obj (op (G i)))
+variable (cv:∀(c:C)(z:P.obj (op c)),∃(i:I)(h:c⟶G i),P.map h.op (x i)=z)
+
+include cv in
+theorem nat_eq_on_generators (u v:P⟶Q)
+    (he:∀i,u.app (op (G i)) (x i)=v.app (op (G i)) (x i)) :
+    ∀c (z:P.obj (op c)),u.app (op c) z=v.app (op c) z := sorry
+
+include cv in
+theorem nat_eq_of_generators (u v:P⟶Q)
+    (he:∀i,u.app (op (G i)) (x i)=v.app (op (G i)) (x i)) : u=v := sorry
+
+variable {J:Type*} (H:J→C) (y:∀j,Q.obj (op (H j)))
+variable (cw:∀(c:C)(z:Q.obj (op c)),∃(i:J)(h:c⟶H i),Q.map h.op (y i)=z)
+
+include cv cw in
+theorem inverse_gen_test (u:P⟶Q)(v:Q⟶P)
+    (he:∀i,v.app (op (G i)) (u.app (op (G i)) (x i))=x i)
+    (hf:∀j,u.app (op (H j)) (v.app (op (H j)) (y j))=y j):
+    u≫v=𝟙 P ∧ v≫u=𝟙 Q := sorry
+
+end NatGenerators
+
+section Family
+variable {C:Type*} [Category C] {I J K:Type*}
+variable {G:I→C} {H:J→C} {V:K→C}
+abbrev FamTerm (G:I→C)(c:C):=Σ i,c⟶G i
+def famMap (σ:I→J)(u:∀i,G i⟶H (σ i))(c:C)(x:FamTerm G c):FamTerm H c :=
+  ⟨σ x.1,x.2≫u x.1⟩
+theorem fam_identity (c:C)(x:FamTerm G c):
+    famMap (H:=G) id (fun i=>𝟙 (G i)) c x=x := sorry
+
+theorem fam_composition (σ:I→J)(τ:J→K)
+    (u:∀i,G i⟶H (σ i))(v:∀j,H j⟶V (τ j))(c:C)(x:FamTerm G c):
+    famMap τ v c (famMap σ u c x)=famMap (τ∘σ) (fun i=>u i≫v (σ i)) c x := sorry
+
+theorem fam_pointwise_surj_indices (σ:I→J)(u:∀i,G i⟶H (σ i))
+    (hs:∀c,Function.Surjective (famMap σ u c)) : Function.Surjective σ := sorry
+
+theorem fam_inverse_indices (σ:I→J)(τ:J→I)
+    (u:∀i,G i⟶H (σ i))(v:∀j,H j⟶G (τ j))
+    (h:∀c x,famMap τ v c (famMap σ u c x)=x)
+    (hh:∀c x,famMap σ u c (famMap τ v c x)=x):
+    Function.Bijective σ := sorry
+
+end Family
+
+section Unit
+def nativeUnit {X A:Type*}(x:X):A→X×A:=fun a=>(x,a)
+theorem native_unit_not_surj (x:Unit) :
+    ¬Function.Surjective (nativeUnit (X:=Unit) (A:=Bool)) := sorry
+
+end Unit
+end NativeCoherence

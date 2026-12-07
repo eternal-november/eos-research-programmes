@@ -1,0 +1,226 @@
+import Mathlib
+open CategoryTheory Opposite
+namespace NativeMaterialization
+
+section
+universe u v w
+variable {C : Type u} [Category.{v} C]
+variable {F : Cᵒᵖ ⥤ Type w}
+variable {I J : Type*}
+variable (G : I → C) (x : ∀ i, F.obj (op (G i)))
+variable (R : J → C) (a b : J → I)
+variable (l : ∀ j, R j ⟶ G (a j)) (r : ∀ j, R j ⟶ G (b j))
+
+abbrev Term (c : C) := Σ i, c ⟶ G i
+def ev (c : C) (t : Term G c) : F.obj (op c) :=
+  F.map t.2.op (x t.1)
+def step (c : C) (s t : Term G c) : Prop :=
+  ∃ (j:J) (h:c ⟶ R j), s=⟨a j,h≫l j⟩ ∧ t=⟨b j,h≫r j⟩
+
+variable {G x R a b l r}
+theorem ev_precomp {c d:C} (h:c⟶d) (t:Term G d) :
+    ev G x c ⟨t.1,h≫t.2⟩ = F.map h.op (ev G x d t) := sorry
+
+theorem ev_step {c:C} (he:∀j, F.map (l j).op (x (a j)) = F.map (r j).op (x (b j)))
+    {s t:Term G c} (h:step G R a b l r c s t) :
+    ev G x c s=ev G x c t := sorry
+
+theorem eqvgen_congr {A B:Type*} {P:A→A→Prop} (f:A→B)
+    (h:∀x y,P x y→f x=f y) (x y:A) :
+    Relation.EqvGen P x y → f x=f y := sorry
+
+theorem ev_eqvgen {c:C} (he:∀j, F.map (l j).op (x (a j)) = F.map (r j).op (x (b j)))
+    {s t:Term G c} (h:Relation.EqvGen (step G R a b l r c) s t) :
+    ev G x c s=ev G x c t := sorry
+
+variable (k:I) (α:∀i,G i⟶G k)
+def norm (c:C) (t:Term G c) : c⟶G k := t.2≫α t.1
+theorem norm_comp {c d:C} (h:c⟶d) (t:Term G d) :
+    norm k α c ⟨t.1,h≫t.2⟩=h≫norm k α d t := sorry
+
+theorem norm_step (he:∀j,l j≫α (a j)=r j≫α (b j))
+    {c:C} {s t:Term G c} (h:step G R a b l r c s t) :
+    norm k α c s=norm k α c t := sorry
+
+theorem norm_eqvgen (he:∀j,l j≫α (a j)=r j≫α (b j))
+    {c:C} {s t:Term G c} (h:Relation.EqvGen (step G R a b l r c) s t) :
+    norm k α c s=norm k α c t := sorry
+
+theorem norm_preserves_record (hα:∀i,F.map (α i).op (x k)=x i)
+    (c:C) (t:Term G c) : F.map (norm k α c t).op (x k)=ev G x c t := sorry
+
+theorem norm_resolves (he:∀j,l j≫α (a j)=r j≫α (b j))
+    (hK:∀c (s t:Term G c),ev G x c s=ev G x c t →
+      Relation.EqvGen (step G R a b l r c) s t)
+    {c:C} {s t:Term G c} (h:ev G x c s=ev G x c t) :
+    norm k α c s=norm k α c t := sorry
+
+theorem resolving_idempotent (hα:∀i,F.map (α i).op (x k)=x i)
+    (he:∀j,l j≫α (a j)=r j≫α (b j))
+    (hK:∀c (s t:Term G c),ev G x c s=ev G x c t →
+      Relation.EqvGen (step G R a b l r c) s t) :
+    α k≫α k=α k := sorry
+
+variable (surj:∀c,Function.Surjective (ev G x c))
+noncomputable def sectionMap (c:C) (z:F.obj (op c)) : c⟶G k :=
+  norm k α c (Classical.choose (surj c z))
+theorem section_eval (hα:∀i,F.map (α i).op (x k)=x i)
+    (c:C) (z:F.obj (op c)) :
+    F.map (sectionMap k α surj c z).op (x k)=z := sorry
+
+theorem section_on_term
+    (he:∀j,l j≫α (a j)=r j≫α (b j))
+    (hK:∀c (s t:Term G c),ev G x c s=ev G x c t →
+      Relation.EqvGen (step G R a b l r c) s t)
+    (c:C) (t:Term G c) :
+    sectionMap k α surj c (ev G x c t)=norm k α c t := sorry
+
+theorem section_natural (he:∀j,l j≫α (a j)=r j≫α (b j))
+    (hK:∀c (s t:Term G c),ev G x c s=ev G x c t →
+      Relation.EqvGen (step G R a b l r c) s t)
+    {c d:C} (h:c⟶d) (z:F.obj (op d)) :
+    sectionMap k α surj c (F.map h.op z)=h≫sectionMap k α surj d z := sorry
+
+theorem section_fixed (hα:∀i,F.map (α i).op (x k)=x i)
+    (he:∀j,l j≫α (a j)=r j≫α (b j))
+    (hK:∀c (s t:Term G c),ev G x c s=ev G x c t →
+      Relation.EqvGen (step G R a b l r c) s t)
+    (c:C) (z:F.obj (op c)) :
+    sectionMap k α surj c z≫α k=sectionMap k α surj c z := sorry
+
+include surj in
+theorem split_bijective
+    (hα:∀i,F.map (α i).op (x k)=x i)
+    (he:∀j,l j≫α (a j)=r j≫α (b j))
+    (hK:∀c (s t:Term G c),ev G x c s=ev G x c t →
+      Relation.EqvGen (step G R a b l r c) s t)
+    {Q:C} (p:G k⟶Q) (i:Q⟶G k)
+    (hpi:p≫i=α k) (hip:i≫p=𝟙 Q) (c:C) :
+    Function.Bijective (fun f:c⟶Q => F.map (f≫i).op (x k)) := sorry
+
+include surj in
+theorem represented_resolver
+    (he:∀j, F.map (l j).op (x (a j)) = F.map (r j).op (x (b j)))
+    {Q:C} (z:F.obj (op Q))
+    (hQ:∀c, Function.Bijective (fun f:c⟶Q=>F.map f.op z)) :
+    ∃(k:I) (α:∀i,G i⟶G k) (p:G k⟶Q) (i:Q⟶G k),
+      (∀a,F.map (α a).op (x k)=x a) ∧
+      (∀j,l j≫α (a j)=r j≫α (b j)) ∧
+      p≫i=α k ∧ i≫p=𝟙 Q := sorry
+
+def edge (i i':I):Prop:=∃j,a j=i ∧ b j=i'
+
+theorem step_edge {c:C} {s t:Term G c}
+    (h:step G R a b l r c s t) :
+    edge (a:=a) (b:=b) s.1 t.1 := sorry
+
+theorem terms_same_branch {c:C} {s t:Term G c}
+    (h:Relation.EqvGen (step G R a b l r c) s t) :
+    Relation.EqvGen (edge (a:=a) (b:=b)) s.1 t.1 := sorry
+
+end
+
+section Unique
+variable {C : Type*} [Category C] {F:Cᵒᵖ⥤Type*}
+variable {P Q:C} (x:F.obj (op P)) (y:F.obj (op Q))
+variable (hP:∀c,Function.Bijective (fun f:c⟶P=>F.map f.op x))
+variable (hQ:∀c,Function.Bijective (fun f:c⟶Q=>F.map f.op y))
+include hQ in
+theorem unique_marked_arrow :
+    ∃!f:P⟶Q,F.map f.op y=x := sorry
+
+include hP hQ in
+theorem marked_representers_iso :
+    ∃f:P⟶Q,∃g:Q⟶P,F.map f.op y=x ∧ F.map g.op x=y ∧
+      f≫g=𝟙 P ∧ g≫f=𝟙 Q := sorry
+
+theorem local_absorber_idem {g:C} (x:F.obj (op g)) (e:g⟶g)
+    (he:F.map e.op x=x)
+    (h:∀(c:C)(f f':c⟶g),F.map f.op x=F.map f'.op x→f≫e=f'≫e) :
+    e≫e=e := sorry
+
+theorem compare_fixed {g:C} (x:F.obj (op g)) (e:g⟶g)
+    (he:F.map e.op x=x)
+    (h:∀(c:C)(f f':c⟶g),F.map f.op x=F.map f'.op x→f≫e=f'≫e)
+    {c:C}(f:c⟶g) : (f≫e)≫e=f≫e := sorry
+
+end Unique
+
+section Powers
+variable {I A B :Type*} [Nonempty I] (f:A→B)
+theorem power_inj_iff :
+    Function.Injective (fun x:I→A=>f∘x) ↔ Function.Injective f := sorry
+
+theorem power_surj_iff :
+    Function.Surjective (fun x:I→A=>f∘x) ↔ Function.Surjective f := sorry
+
+theorem power_bijective_iff :
+    Function.Bijective (fun x:I→A=>f∘x) ↔ Function.Bijective f := sorry
+
+end Powers
+
+section Orbit
+variable {G : Type*} [Group G]
+def twoOrbit (w:G) (p:Bool×G):Bool×G :=
+  if p.1 then (true,w*p.2) else p
+theorem first_orbit_fixed (w g:G) : twoOrbit w (false,g)=(false,g) := sorry
+
+theorem second_orbit_fixed_iff (w g:G) :
+    twoOrbit w (true,g)=(true,g) ↔ w=1 := sorry
+
+theorem match_orbits (w:G) (p:Bool×G) :
+    twoOrbit w p=p ↔ p.1=false ∨ w=1 := sorry
+
+theorem match_nonempty (w:G):∃p:Bool×G,twoOrbit w p=p := sorry
+
+theorem all_orbits_iff (w:G) :
+    (∀p:Bool×G,twoOrbit w p=p) ↔ w=1 := sorry
+
+theorem equivariant_one_two_not_surj (f:G→Bool×G)
+    (h:∀g t,(f (g*t)).1=(f g).1) : ¬Function.Surjective f := sorry
+
+theorem equivariant_two_one_not_inj (f:Bool×G→G)
+    (h:∀i g t,f (i,g*t)=f (i,g)*t) : ¬Function.Injective f := sorry
+
+end Orbit
+
+section Factorization
+variable {A B D : Type*} (f:A→B) (g:B→D) (h: Function.Bijective (g∘f))
+include h in
+theorem inner_injective : Function.Injective f := sorry
+
+include h in
+theorem outer_surjective : Function.Surjective g := sorry
+
+include h in
+theorem middle_guard_iff : Function.Surjective f ↔ Function.Injective g := sorry
+
+end Factorization
+
+section Absorber
+variable {C : Type*} [Category C] {F:Cᵒᵖ⥤Type*} {G:C} (x:F.obj (op G))
+variable (z:Σ d:C,(d⟶G)×(d⟶G))
+def Stable (e:G⟶G) : Prop := F.map e.op x=x
+def Kills (e:G⟶G) : Prop := z.2.1≫e=z.2.2≫e
+def Valid : Prop := F.map z.2.1.op x=F.map z.2.2.op x
+
+theorem stable_id : Stable x (𝟙 G) := sorry
+
+theorem stable_comp {e e':G⟶G} (he:Stable x e) (he':Stable x e') :
+    Stable x (e≫e') := sorry
+
+theorem kill_comp {e e':G⟶G} (he:Kills z e) : Kills z (e≫e') := sorry
+
+theorem finite_absorber
+    (hs:∀ z:Σ d:C,(d⟶G)×(d⟶G),Valid x z→∃e:G⟶G, Stable x e ∧ Kills z e)
+    (L:List (Σ d:C,(d⟶G)×(d⟶G))) (hv:∀z∈L,Valid x z) :
+    ∃e:G⟶G,Stable x e ∧ ∀z∈L,Kills z e := sorry
+
+theorem resolvers_absorb_each_other (e e':G⟶G)
+    (he:Stable x e) (he':Stable x e')
+    (h:∀ z:Σ d:C,(d⟶G)×(d⟶G),Valid x z→Kills z e')
+    (hh:∀ z:Σ d:C,(d⟶G)×(d⟶G),Valid x z→Kills z e) :
+    e≫e'=e' ∧ e'≫e=e := sorry
+
+end Absorber
+end NativeMaterialization

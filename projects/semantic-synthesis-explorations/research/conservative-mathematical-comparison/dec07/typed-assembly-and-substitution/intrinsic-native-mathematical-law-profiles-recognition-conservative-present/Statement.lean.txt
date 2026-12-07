@@ -1,0 +1,333 @@
+import Mathlib
+namespace IntrinsicNativeLaws
+open scoped BigOperators
+
+section Native
+variable {I J K X Y : Type*}
+
+def Pres (R : Set (J → X)) (f : (I → X) → X) : Prop :=
+  ∀ x : I → J → X, (∀ i, x i ∈ R) → (fun j => f (fun i => x i j)) ∈ R
+
+theorem pres_projection (R : Set (J → X)) (i : I) :
+    Pres R (fun x : I → X => x i) := sorry
+
+theorem pres_minor {R : Set (J → X)} {f : (I → X) → X} (h : Pres R f)
+    (s : I → K) : Pres R (fun x : K → X => f (x ∘ s)) := sorry
+
+theorem pres_comp {R : Set (J → X)} {f : (I → X) → X}
+    {g : I → (K → X) → X} (hf : Pres R f) (hg : ∀ i, Pres R (g i)) :
+    Pres R (fun x : K → X => f (fun i => g i x)) := sorry
+
+theorem pres_product_context {A : Type*} (R : A → Set (J → X))
+    (f : (I → X) → X) :
+    Pres (⋂ a, R a) f ↔
+    ∀ x : I → J → X, (∀ i a, x i ∈ R a) → ∀ a, (fun j => f (fun i => x i j)) ∈ R a := sorry
+
+def Commutes (q : X → Y) (f : (I → X) → X) (g : (I → Y) → Y) : Prop :=
+  ∀ x, q (f x) = g (q ∘ x)
+
+theorem descends_iff_kernel (q : X → Y) (f : (I → X) → X)
+    (s : Y → X) (hs : ∀ y, q (s y) = y) :
+    (∃ g : (I → Y) → Y, Commutes q f g) ↔
+    ∀ x x' : I → X, (∀ i, q (x i) = q (x' i)) → q (f x) = q (f x') := sorry
+
+theorem descent_unique (q : X → Y) (f : (I → X) → X)
+    (s : Y → X) (hs : ∀ y, q (s y) = y)
+    (g h : (I → Y) → Y) (hg : Commutes q f g) (hh : Commutes q f h) : g = h := sorry
+
+theorem descent_comp (q : X → Y) (f : (I → X) → X) (f' : (I → Y) → Y)
+    (g : I → (K → X) → X) (g' : I → (K → Y) → Y)
+    (hf : Commutes q f f') (hg : ∀ i, Commutes q (g i) (g' i)) :
+    Commutes q (fun x => f (fun i => g i x)) (fun y => f' (fun i => g' i y)) := sorry
+
+theorem graph_iff (q : X → Y) (f : (I → X) → X) (g : (I → Y) → Y) :
+    (∀ z : I → X × Y, (∀ i, (z i).2 = q (z i).1) →
+      g (fun i => (z i).2) = q (f (fun i => (z i).1))) ↔ Commutes q f g := sorry
+
+theorem conjugate_commutes (e : X ≃ Y) (f : (I → X) → X) :
+    Commutes e f (fun y => e (f (e.symm ∘ y))) := sorry
+
+end Native
+
+section Independent
+variable {ι : Type*} {D : ι → Type*}
+
+def ProductVisible (R : Set ((i : ι) → D i)) : Set ((i : ι) → D i) :=
+  {x | ∀ i, ∃ r ∈ R, r i = x i}
+
+def IndependentSelectors (R : Set ((i : ι) → D i)) : Prop :=
+  ∀ x : ι → ((i : ι) → D i), (∀ i, x i ∈ R) → (fun i => x i i) ∈ R
+
+theorem selectors_product_iff (R : Set ((i : ι) → D i)) :
+    IndependentSelectors R ↔ R = ProductVisible R := sorry
+
+theorem pair_splice_product {A B : Type*} (R : Set (A × B)) :
+    (∀ a a' b b', (a,b) ∈ R → (a',b') ∈ R → (a,b') ∈ R) ↔
+      R = (Prod.fst '' R) ×ˢ (Prod.snd '' R) := sorry
+
+end Independent
+
+section Scalar
+variable {A B : Type*}
+def Corner (c : A → B → ℝ) : Prop :=
+  ∀ a a' b b', c a b + c a' b' = c a b' + c a' b
+
+theorem opposite_swap_forces_corner (c : A → B → ℝ)
+    (h : ∀ a a' b b', c a b' + c a' b ≤ c a b + c a' b') : Corner c := sorry
+
+theorem corner_additive_iff (c : A → B → ℝ) (a₀ : A) (b₀ : B) :
+    Corner c ↔ ∀ a b, c a b = (c a b₀ - c a₀ b₀) + c a₀ b := sorry
+
+theorem additive_swap (c : A → ℝ) (d : B → ℝ) (a a' : A) (b b' : B) :
+    (c a+d b')+(c a'+d b)=(c a+d b)+(c a'+d b') := sorry
+
+theorem independent_anchor (u : A → ℝ) (v : B → ℝ) (a₀ : A) (b₀ : B)
+    (ha : 0 ≤ u a₀) (hb : 0 ≤ v b₀)
+    (h : ∀ a b, u a + v b ≤ 0) : (∀ a, u a ≤ 0) ∧ (∀ b, v b ≤ 0) := sorry
+
+theorem independent_sup_budget (u : A → ℝ) (v : B → ℝ) (s t c : ℝ)
+    (hu : ∀ a, u a ≤ s) (hv : ∀ b, v b ≤ t)
+    (ha : ∃ a, u a = s) (hb : ∃ b, v b = t) :
+    (∀ a b, c + u a + v b ≤ 0) ↔ c+s+t ≤ 0 := sorry
+
+theorem independent_sup_budget_approx (u : A → ℝ) (v : B → ℝ) (s t c : ℝ)
+    (hu : ∀ a, u a ≤ s) (hv : ∀ b, v b ≤ t)
+    (ha : ∀ ε>0, ∃ a, s-ε < u a)
+    (hb : ∀ ε>0, ∃ b, t-ε < v b) :
+    (∀ a b, c + u a + v b ≤ 0) ↔ c+s+t ≤ 0 := sorry
+
+theorem independent_finite_budget {ι : Type*} [Fintype ι] {D : ι → Type*}
+    (u : (i : ι) → D i → ℝ) (s : ι → ℝ) (c : ℝ)
+    (hu : ∀ i a, u i a ≤ s i) (ha : ∀ i, ∃ a, u i a = s i) :
+    (∀ x : (i : ι) → D i, c + ∑ i, u i (x i) ≤ 0) ↔ c+∑ i, s i ≤ 0 := sorry
+
+theorem gauge_sum (a d e h k : ℝ) :
+    (a-h-k)+(d+h)+(e+k)=a+d+e := sorry
+
+theorem neutral_debt {ι : Type*} [Fintype ι] (d : ι → ℝ) (h : ∀ i, 0 ≤ d i) :
+    (∑ i, d i) ≤ 0 ↔ ∀ i, d i=0 := sorry
+
+theorem normalized_debt_nonnegative {I K : Type*} [Fintype I] [Fintype K]
+    (out : K → ℝ) (inp : I → ℝ) (w : K → ℝ) (p : I → ℝ)
+    (hw : ∀ k, 0 ≤ w k) (ho : ∀ k, 0 ≤ out k) (hi : ∀ i, inp i = 0) :
+    0 ≤ (∑ k, w k*out k) - ∑ i, p i*inp i := sorry
+
+theorem free_interval_probe {I : Type*} [Fintype I] (d : ℝ) (p : I → ℝ) (hp : ∀ i, 0 ≤ p i) :
+    (∀ x : I → ℝ, (∀ i, 0 ≤ x i) → d-∑ i, p i*x i ≤ d) ∧
+    (∃ x : I → ℝ, (∀ i, 0 ≤ x i) ∧ d-∑ i, p i*x i = d) := sorry
+
+end Scalar
+
+section Pareto
+variable {I : Type*}
+def Accept (S : Set (I → ℝ)) (a e : I → ℝ) : Prop :=
+  ∃ d ∈ S, ∀ i, d i + e i ≤ a i
+
+def Viable (S : Set (I → ℝ)) (a : I → ℝ) : Set (I → ℝ) :=
+  {d | d ∈ S ∧ ∀ i, d i ≤ a i}
+
+theorem accept_monotone_complement (S : Set (I → ℝ)) (a e f : I → ℝ)
+    (h : ∀ i, f i ≤ e i) (he : Accept S a e) : Accept S a f := sorry
+
+theorem accept_monotone_debt (a e d d' : I → ℝ)
+    (h : ∀ i, d' i ≤ d i) (hd : ∀ i, d i + e i ≤ a i) :
+    ∀ i, d' i + e i ≤ a i := sorry
+
+theorem accept_iff_viable (S : Set (I → ℝ)) (a e : I → ℝ) (he : ∀ i, 0 ≤ e i) :
+    Accept S a e ↔ Accept (Viable S a) a e := sorry
+
+theorem saturated_acceptance_iff_domination (S T : Set (I → ℝ)) (a : I → ℝ) :
+    (∀ e : I → ℝ, (∀ i, 0 ≤ e i) → Accept S a e → Accept T a e) ↔
+      ∀ d ∈ Viable S a, ∃ d' ∈ T, ∀ i, d' i ≤ d i := sorry
+
+def MinimalDebt (S : Set (I → ℝ)) : Set (I → ℝ) :=
+  {d | d ∈ S ∧ ∀ e ∈ S, (∀ i, e i ≤ d i) → e = d}
+
+theorem minimal_same_under_mutual_domination (S T : Set (I → ℝ))
+    (hs : ∀ d ∈ S, ∃ e ∈ T, ∀ i,e i≤d i)
+    (ht : ∀ e ∈ T, ∃ d ∈ S, ∀ i,d i≤e i) :
+    MinimalDebt S = MinimalDebt T := sorry
+
+theorem minimal_sets_recover_domination (S T : Set (I → ℝ))
+    (hs : ∀ d ∈ S, ∃ e ∈ MinimalDebt S, ∀ i,e i≤d i)
+    (ht : ∀ d ∈ T, ∃ e ∈ MinimalDebt T, ∀ i,e i≤d i) :
+    MinimalDebt S = MinimalDebt T ↔
+    (∀ d ∈ S, ∃ e ∈ T, ∀ i,e i≤d i) ∧ (∀ d ∈ T, ∃ e ∈ S, ∀ i,e i≤d i) := sorry
+
+end Pareto
+
+section Boolean
+variable {I J : Type*}
+
+def PosRel : Set (J → Bool) := {r | ∃ j, r j=true}
+
+theorem bool_cover_iff (f : (I → Bool) → Bool) :
+    Pres (PosRel (J:=J)) f ↔
+    ∀ z : J → I → Bool, (∀ j, f (z j)=false) → ∃ i, ∀ j, z j i=false := sorry
+
+theorem bool_low_arity_iff [Nonempty I] (f : (I → Bool) → Bool)
+    (q : J → I) (hq : Function.Surjective q) :
+    Pres (PosRel (J:=J)) f ↔ ∃ i, ∀ x : I → Bool, f x=false → x i=false := sorry
+
+theorem bool_same_low_arity [Nonempty I] {K : Type*}
+    (f : (I → Bool) → Bool) (q : J → I) (r : K → I)
+    (hq : Function.Surjective q) (hr : Function.Surjective r) :
+    Pres (PosRel (J:=J)) f ↔ Pres (PosRel (J:=K)) f := sorry
+
+noncomputable def TwoTrue (x : I → Bool) : Bool :=
+  by classical exact if ∃ i j, i≠j ∧ x i=true ∧ x j=true then true else false
+
+theorem twoTrue_pres [Fintype I] [Fintype J] (hcard : Fintype.card J < Fintype.card I) :
+    Pres (PosRel (J:=J)) (TwoTrue (I:=I)) := sorry
+
+theorem twoTrue_fails_same [Nonempty I] : ¬ Pres (PosRel (J:=I)) (TwoTrue (I:=I)) := sorry
+
+end Boolean
+
+section ExactSupport
+variable {K : Type*} [Fintype K]
+
+theorem positive_weight_saturation (w x : K → ℝ) (base : ℝ)
+    (hw : ∀ k, 0 ≤ w k) (hx : ∀ k,base≤x k) (hs : ∑ k,w k=1)
+    (havg : ∑ k,w k*x k≤base) (k : K) (hk : 0<w k) :
+    x k=base := sorry
+
+theorem additive_bool_is_projection {I : Type*} [Fintype I] [DecidableEq I]
+    (f : Finset I → ℝ)
+    (hbin : ∀ s, f s=0 ∨ f s=1) (he : f ∅=0) (hu : f Finset.univ=1)
+    (ha : ∀ s t, Disjoint s t → f (s∪t)=f s+f t) :
+    ∃ i, ∀ s, f s=if i∈s then 1 else 0 := sorry
+
+end ExactSupport
+
+section Weighted
+variable {I K H X : Type*} [Fintype I] [Fintype K] [Fintype H]
+
+def Improves (c : X → ℝ) (f : K → (I → X) → X)
+    (w : K → ℝ) (p : I → ℝ) : Prop :=
+  ∀ x, (∑ k, w k*c (f k x)) ≤ ∑ i, p i*c (x i)
+
+theorem weighted_single_projection [DecidableEq I] (c : X → ℝ) (i : I) :
+    Improves c (fun _ : Unit => fun x : I → X => x i)
+      (fun _=>1) (fun j=>if j=i then 1 else 0) := sorry
+
+theorem weighted_mix (c : X → ℝ) (f : K → (I → X) → X)
+    (w v : K → ℝ) (p q : I → ℝ) (t : ℝ) (ht : 0≤t) (h1 : t≤1)
+    (hw : Improves c f w p) (hv : Improves c f v q) :
+    Improves c f (fun k=>t*w k+(1-t)*v k) (fun i=>t*p i+(1-t)*q i) := sorry
+
+theorem weighted_minor [DecidableEq H] (c : X → ℝ) (f : K → (I → X) → X)
+    (w : K → ℝ) (p : I → ℝ) (q : H → ℝ) (s : I → H)
+    (hs : ∀ j, q j = ∑ i∈Finset.univ.filter (fun i=>s i=j),p i)
+    (h : Improves c f w p) :
+    Improves c (fun k x=>f k (x∘s)) w q := sorry
+
+theorem weighted_independent_inner (u : K → ℝ) (p : I → ℝ)
+    (v : I → H → ℝ) (q : I → H → ℝ)
+    (hu : ∀ i,0≤p i) (h : ∑ k,u k≤∑ i,p i*(∑ j,v i j))
+    (he : ∀ i, ∑ j,v i j≤∑ j,q i j) :
+    ∑ k,u k≤∑ i,p i*(∑ j,q i j) := sorry
+
+end Weighted
+
+section BooleanWeighted
+variable {I K : Type*} [Fintype I] [Fintype K] [DecidableEq I]
+
+def Bit (b : Bool) : ℝ := if b then 1 else 0
+def Char (s : Finset I) : I→Bool := fun i=>if i∈s then true else false
+
+theorem bit_nonneg (b : Bool) : 0 ≤ Bit b := sorry
+
+theorem bit_binary (b : Bool) : Bit b=0 ∨ Bit b=1 := sorry
+
+theorem char_unary_cost (p : I → ℝ) (s : Finset I) :
+    (∑ i,p i*Bit (Char s i))=∑ i∈s,p i := sorry
+
+theorem disjoint_complement_weight (p : I → ℝ) (s t : Finset I) (hd : Disjoint s t) :
+    (∑ i∈s,p i)+(∑ i∈t,p i)+(∑ i∈Finset.univ \ (s∪t),p i)=∑ i,p i := sorry
+
+theorem partition_averages_force_each (f : K → Finset I → ℝ)
+    (w : K → ℝ) (p : I → ℝ) (hw : ∀ k,0≤w k) (hsw : ∑ k,w k=1)
+    (hsp : ∑ i,p i=1)
+    (hMean : ∀ s,∑ k,w k*f k s≤∑ i∈s,p i)
+    (hCover : ∀ k,0<w k → ∀ s t,Disjoint s t →
+       1≤f k s+f k t+f k (Finset.univ \ (s∪t)))
+    (k : K) (hk : 0<w k) (s t : Finset I) (hd : Disjoint s t) :
+    f k s+f k t+f k (Finset.univ \ (s∪t))=1 := sorry
+
+theorem partition_identity_additive (f : Finset I → ℝ) (he : f ∅=0)
+    (h : ∀ s t,Disjoint s t → f s+f t+f (Finset.univ \ (s∪t))=1) :
+    ∀ s t,Disjoint s t → f (s∪t)=f s+f t := sorry
+
+theorem partition_identity_projection (f : Finset I→ℝ)
+    (he : f ∅=0) (hbin : ∀ s,f s=0 ∨ f s=1)
+    (h : ∀ s t,Disjoint s t → f s+f t+f (Finset.univ \ (s∪t))=1) :
+    ∃ i,∀ s,f s=if i∈s then 1 else 0 := sorry
+
+omit [Fintype I] [DecidableEq I] in
+theorem pos_pres_ones {J : Type*} (f : (I→Bool)→Bool)
+    (h : Pres (PosRel (J:=J)) f) (j : J) :
+    f (fun _=>true)=true := sorry
+
+theorem pos_partition_cover (n : ℕ) (f : (I→Bool)→Bool)
+    (h : Pres (PosRel (J:=Fin (n+3))) f) (hz : f (fun _=>false)=false)
+    (s t : Finset I) :
+    1≤Bit (f (Char s))+Bit (f (Char t))+Bit (f (Char (Finset.univ \ (s∪t)))) := sorry
+
+theorem weighted_bool_projection_collapse (n : ℕ)
+    (f : K→(I→Bool)→Bool) (w : K→ℝ) (p : I→ℝ)
+    (hw : ∀ k,0≤w k) (hsw : ∑ k,w k=1) (hsp : ∑ i,p i=1)
+    (hR : ∀ k,0<w k → Pres (PosRel (J:=Fin (n+3))) (f k))
+    (hMean : ∀ x : I→Bool,∑ k,w k*Bit (f k x)≤∑ i,p i*Bit (x i))
+    (k : K) (hk : 0<w k) :
+    ∃ i : I,∀ x : I→Bool,f k x=x i := sorry
+
+end BooleanWeighted
+section ActualObjective
+variable {I K : Type*} [Fintype I] [Fintype K] [DecidableEq I]
+
+def Pad (m : ℕ) (b : Bool) : Fin (m+1)→Bool :=
+  fun j=>if j=0 then b else true
+
+theorem pad_cost (m : ℕ) (b : Bool) :
+    (∑ j,Bit (Pad m b j))=Bit b+m := sorry
+
+omit [DecidableEq I] in
+theorem weighted_source_sum_implies_unary (n : ℕ)
+    (f : K→(I→Bool)→Bool) (w : K→ℝ) (p : I→ℝ)
+    (hw : ∀ k,0≤w k) (hsw : ∑ k,w k=1) (hsp : ∑ i,p i=1)
+    (hR : ∀ k,0<w k → Pres (PosRel (J:=Fin (n+3))) (f k))
+    (hC : ∀ z : I→Fin (n+3)→Bool, (∀ i,z i∈PosRel (J:=Fin (n+3))) →
+       (∑ k,w k*(∑ j,Bit (f k (fun i=>z i j))))≤∑ i,p i*(∑ j,Bit (z i j))) :
+    ∀ x : I→Bool,∑ k,w k*Bit (f k x)≤∑ i,p i*Bit (x i) := sorry
+
+theorem actual_sum_native_projection_collapse (n : ℕ)
+    (f : K→(I→Bool)→Bool) (w : K→ℝ) (p : I→ℝ)
+    (hw : ∀ k,0≤w k) (hsw : ∑ k,w k=1) (hsp : ∑ i,p i=1)
+    (hR : ∀ k,0<w k → Pres (PosRel (J:=Fin (n+3))) (f k))
+    (hC : ∀ z : I→Fin (n+3)→Bool, (∀ i,z i∈PosRel (J:=Fin (n+3))) →
+       (∑ k,w k*(∑ j,Bit (f k (fun i=>z i j))))≤∑ i,p i*(∑ j,Bit (z i j)))
+    (k : K) (hk : 0<w k) :
+    ∃ i,∀ x : I→Bool,f k x=x i := sorry
+
+omit [DecidableEq I] in
+theorem projection_weights_equal (p q : I→ℝ) (hp : ∑ i,p i=1) (hq : ∑ i,q i=1)
+    (h : ∀ i,q i≤p i) : q=p := sorry
+
+end ActualObjective
+
+section NativeBound
+variable {I J K X : Type*}
+
+theorem minor_failure_uses_actual_rows (R : Set (J→X)) (f : (I→X)→X)
+    (q : I→K) (z : K→J→X) (hz : ∀ k,z k∈R)
+    (h : (fun j=>f (fun i=>z (q i) j))∉R) :
+    ¬Pres R (fun x : K→X=>f (x∘q)) := sorry
+
+theorem same_sort_graph_restricts {I X Y : Type*}
+    (q : X→Y) (f : (I→X)→X) (g : (I→Y)→Y) :
+    (∀ t : I→X, (f t, g (fun i=>q (t i))) ∈ {z : X×Y | z.2=q z.1}) ↔ Commutes q f g := sorry
+
+end NativeBound
+
+end IntrinsicNativeLaws

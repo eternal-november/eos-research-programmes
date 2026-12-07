@@ -1,0 +1,329 @@
+import Mathlib
+
+namespace MixedGrade
+universe u v w
+section Abstract
+variable {Q : Type u} [CompleteLattice Q] [Monoid Q]
+variable {X : Type v} {Y : Type w}
+
+def GradeMatrix (d : X → X → Q) : Prop :=
+  (∀ x, d x x = 1) ∧ (∀ x y z, d y z * d x y ≤ d x z)
+
+def GradeMap (d : X → X → Q) (e : Y → Y → Q) (f : X → Y) : Prop :=
+  ∀ x y, d x y ≤ e (f x) (f y)
+
+def GradeExact (d : X → X → Q) (e : Y → Y → Q) (f : X → Y) : Prop :=
+  ∀ x y, d x y = e (f x) (f y)
+
+def ProfileOK (d : X → X → Q) (p q : X → Q) : Prop :=
+  (∀ i j, q j * p i ≤ d i j) ∧
+  (∀ i j, p j * d i j ≤ p i) ∧
+  (∀ i j, d i j * q i ≤ q j)
+
+def extendMatrix (d : X → X → Q) (p q : X → Q) : Option X → Option X → Q
+  | none, none => 1
+  | some i, none => p i
+  | none, some i => q i
+  | some i, some j => d i j
+
+theorem exact_profile_iff (d : X → X → Q) (p q : X → Q)
+    (hTop : ∀ a : Q, a ≤ 1) :
+    GradeMatrix (extendMatrix d p q) ↔ GradeMatrix d ∧ ProfileOK d p q := sorry
+
+omit [Monoid Q] in
+theorem exact_to_lower (d : X → X → Q) (e : Y → Y → Q) (f : X → Y)
+    (h : GradeExact d e f) : GradeMap d e f := sorry
+
+theorem profile_composition_necessary (d : Y → Y → Q)
+    (h : GradeMatrix d) (a : X → Y) (y : Y) (p q : X → Q)
+    (hm : ∀ {a b c d : Q}, a ≤ b → c ≤ d → a*c ≤ b*d)
+    (hp : ∀ i, p i ≤ d (a i) y) (hq : ∀ i, q i ≤ d y (a i)) :
+    ∀ i j, q j * p i ≤ d (a i) (a j) := sorry
+
+theorem profile_exact_necessary (d : Y → Y → Q)
+    (h : GradeMatrix d) (a : X → Y) (y : Y) (p q : X → Q)
+    (hp : ∀ i, p i = d (a i) y) (hq : ∀ i, q i = d y (a i)) :
+    ProfileOK (fun i j => d (a i) (a j)) p q := sorry
+
+def optionMap (f : X → Y) (y : Y) : Option X → Y
+  | none => y
+  | some i => f i
+
+theorem extend_lower_map (d : X → X → Q) (e : Y → Y → Q)
+    (p q : X → Q) (f : X → Y) (he : GradeMatrix e)
+    (hf : GradeMap d e f) (y : Y)
+    (hp : ∀ i, p i ≤ e (f i) y) (hq : ∀ i, q i ≤ e y (f i)) :
+    GradeMap (extendMatrix d p q) e (optionMap f y) := sorry
+
+theorem extend_exact_map (d : X → X → Q) (e : Y → Y → Q)
+    (p q : X → Q) (f : X → Y) (he : GradeMatrix e)
+    (hf : GradeExact d e f) (y : Y)
+    (hp : ∀ i, p i = e (f i) y) (hq : ∀ i, q i = e y (f i)) :
+    GradeExact (extendMatrix d p q) e (optionMap f y) := sorry
+
+theorem optionMap_fresh (f : X → Y) (y : Y) (hf : Function.Injective f)
+    (hy : ∀ i, y ≠ f i) : Function.Injective (optionMap f y) := sorry
+
+theorem exact_map_injective_if_separated (d : X → X → Q) (e : Y → Y → Q)
+    (h : GradeMatrix e) (f : X → Y) (hf : GradeExact d e f)
+    (sep : ∀ x y, d x y = 1 → d y x = 1 → x = y) :
+    Function.Injective f := sorry
+
+theorem mutual_unit_same_profiles (d : X → X → Q) (h : GradeMatrix d)
+    (a b : X) (hab : d a b = 1) (hba : d b a = 1) :
+    (∀ x, d a x = d b x) ∧ (∀ x, d x a = d x b) := sorry
+
+variable {Z : Type*}
+
+def cross (p q : Z → X → Q) (a b : Z) : Q :=
+  ⨆ i : X, p b i * q a i
+
+theorem cross_from_center (p q : Z → X → Q) (a b : Z) (i : X) :
+    p b i * q a i ≤ cross p q a b := sorry
+
+theorem cross_after_p (D : X → X → Q) (p q : Z → X → Q)
+    (ok : ∀ z, ProfileOK D (p z) (q z))
+    (hm : ∀ {a b c d : Q}, a ≤ b → c ≤ d → a*c ≤ b*d)
+    (hMul : ∀ (f : X → Q) (a : Q), (⨆ i, f i)*a = ⨆ i, f i*a)
+    (a b : Z) (i : X) : cross p q a b * p a i ≤ p b i := sorry
+
+theorem cross_before_q (D : X → X → Q) (p q : Z → X → Q)
+    (ok : ∀ z, ProfileOK D (p z) (q z))
+    (hm : ∀ {a b c d : Q}, a ≤ b → c ≤ d → a*c ≤ b*d)
+    (hMul : ∀ (f : X → Q) (a : Q), a*(⨆ i, f i) = ⨆ i, a*f i)
+    (a b : Z) (j : X) : q b j * cross p q a b ≤ q a j := sorry
+
+theorem cross_trans (D : X → X → Q) (p q : Z → X → Q)
+    (ok : ∀ z, ProfileOK D (p z) (q z))
+    (hm : ∀ {a b c d : Q}, a ≤ b → c ≤ d → a*c ≤ b*d)
+    (hL : ∀ (f : X → Q) (a : Q), a*(⨆ i, f i) = ⨆ i, a*f i)
+    (hR : ∀ (f : X → Q) (a : Q), (⨆ i, f i)*a = ⨆ i, f i*a)
+    (a b c : Z) : cross p q b c * cross p q a b ≤ cross p q a c := sorry
+
+def parallel [DecidableEq Z] (D : X → X → Q) (p q : Z → X → Q) :
+    X ⊕ Z → X ⊕ Z → Q
+  | Sum.inl i, Sum.inl j => D i j
+  | Sum.inl i, Sum.inr a => p a i
+  | Sum.inr a, Sum.inl i => q a i
+  | Sum.inr a, Sum.inr b => if a=b then 1 else cross p q a b
+
+theorem parallel_old_exact [DecidableEq Z] (D : X → X → Q) (p q : Z → X → Q)
+    (a b : X) : parallel D p q (Sum.inl a) (Sum.inl b) = D a b := sorry
+
+theorem parallel_incoming_exact [DecidableEq Z] (D : X → X → Q) (p q : Z → X → Q)
+    (i : X) (z : Z) : parallel D p q (Sum.inl i) (Sum.inr z) = p z i := sorry
+
+theorem parallel_outgoing_exact [DecidableEq Z] (D : X → X → Q) (p q : Z → X → Q)
+    (i : X) (z : Z) : parallel D p q (Sum.inr z) (Sum.inl i) = q z i := sorry
+
+theorem parallel_grade [DecidableEq Z] (D : X → X → Q) (p q : Z → X → Q)
+    (hd : GradeMatrix D) (ok : ∀ z, ProfileOK D (p z) (q z))
+    (hTop : ∀ a : Q, a ≤ 1)
+    (hm : ∀ {a b c d : Q}, a ≤ b → c ≤ d → a*c ≤ b*d)
+    (hL : ∀ (f : X → Q) (a : Q), a*(⨆ i, f i) = ⨆ i, a*f i)
+    (hR : ∀ (f : X → Q) (a : Q), (⨆ i, f i)*a = ⨆ i, f i*a) :
+    GradeMatrix (parallel D p q) := sorry
+
+inductive WeightedPath (W : X → X → Q) : X → X → Q → Prop where
+  | id (x : X) : WeightedPath W x x 1
+  | edge (x y : X) : WeightedPath W x y (W x y)
+  | comp {x y z : X} {p q : Q} : WeightedPath W x y p →
+      WeightedPath W y z q → WeightedPath W x z (q*p)
+
+def closure (W : X → X → Q) (a b : X) : Q :=
+  ⨆ p : {p : Q // WeightedPath W a b p}, (p : Q)
+
+theorem path_le_closure (W : X → X → Q) (a b : X) (p : Q)
+    (h : WeightedPath W a b p) : p ≤ closure W a b := sorry
+
+theorem closure_cap_iff (W : X → X → Q) (a b : X) (c : Q) :
+    closure W a b ≤ c ↔ ∀ p, WeightedPath W a b p → p ≤ c := sorry
+
+theorem bad_cap_path_witness (W : X → X → Q) (a b : X) (c : Q)
+    (h : ¬ closure W a b ≤ c) : ∃ p, WeightedPath W a b p ∧ ¬ p ≤ c := sorry
+
+theorem closure_ge_edge (W : X → X → Q) (a b : X) :
+    W a b ≤ closure W a b := sorry
+
+theorem closure_grade (W : X → X → Q)
+    (htop : ∀ q : Q, q ≤ 1)
+    (hL : ∀ (S : Set Q) (f : S → Q) (a : Q), a*(⨆ i, f i)=⨆ i, a*f i)
+    (hR : ∀ (S : Set Q) (f : S → Q) (a : Q), (⨆ i, f i)*a=⨆ i, f i*a) :
+    GradeMatrix (closure W) := sorry
+
+theorem path_le_native (W : X → X → Q) (D : Y → Y → Q)
+    (hD : GradeMatrix D) (f : X → Y)
+    (hW : ∀ a b, W a b ≤ D (f a) (f b))
+    (hm : ∀ {a b c d : Q}, a ≤ b → c ≤ d → a*c ≤ b*d)
+    {a b : X} {p : Q} (h : WeightedPath W a b p) : p ≤ D (f a) (f b) := sorry
+
+theorem closure_map_iff (W : X → X → Q) (D : Y → Y → Q)
+    (hD : GradeMatrix D) (f : X → Y)
+    (hm : ∀ {a b c d : Q}, a ≤ b → c ≤ d → a*c ≤ b*d) :
+    GradeMap (closure W) D f ↔ ∀ a b, W a b ≤ D (f a) (f b) := sorry
+
+theorem closure_of_matrix (D : X → X → Q) (hD : GradeMatrix D)
+    (hm : ∀ {a b c d : Q}, a ≤ b → c ≤ d → a*c ≤ b*d) :
+    closure D = D := sorry
+
+variable {T : Type*}
+
+def TypeCap (d : X → X → Q) (ty : X → T) (B : T → T → Q) : Prop :=
+  ∀ a b, d a b ≤ B (ty a) (ty b)
+
+theorem closure_respects_type (W : X → X → Q) (ty : X → T) (B : T → T → Q)
+    (hB : GradeMatrix B) (hW : TypeCap W ty B)
+    (hm : ∀ {a b c d : Q}, a ≤ b → c ≤ d → a*c ≤ b*d) :
+    TypeCap (closure W) ty B := sorry
+
+def BallProperty (D : Y → Y → Q) (ty : Y → T) (B : T → T → Q) : Prop :=
+  ∀ (a : X → Y) (t : T) (p q : X → Q),
+    (∀ i j, q j*p i ≤ D (a i) (a j)) →
+    (∀ i, p i ≤ B (ty (a i)) t ∧ q i ≤ B t (ty (a i))) →
+    ∃ y, ty y=t ∧ ∀ i, p i≤D (a i) y ∧ q i≤D y (a i)
+
+theorem lower_extension_from_ball (d : X → X → Q) (D : Y → Y → Q)
+    (tyX : X → T) (tyY : Y → T) (B : T → T → Q) (t : T)
+    (p q : X → Q) (f : X → Y)
+    (hD : GradeMatrix D) (hf : GradeMap d D f)
+    (ht : ∀ i, tyY (f i)=tyX i)
+    (hcomp : ∀ i j, q j*p i ≤ d i j)
+    (hcap : ∀ i, p i ≤ B (tyX i) t ∧ q i ≤ B t (tyX i))
+    (ball : BallProperty (X:=X) D tyY B) :
+    ∃ g : Option X → Y, GradeMap (extendMatrix d p q) D g ∧
+      (∀ i, g (some i)=f i) ∧ tyY (g none)=t := sorry
+
+def ExactFreshProperty (D : Y → Y → Q) (ty : Y → T) (B : T → T → Q) : Prop :=
+  ∀ (a : X → Y) (t : T) (p q : X → Q),
+    Function.Injective a → ProfileOK (fun i j => D (a i) (a j)) p q →
+    (∀ i, p i ≤ B (ty (a i)) t ∧ q i ≤ B t (ty (a i))) →
+    ∃ y, ty y=t ∧ (∀ i, y ≠ a i) ∧ ∀ i, p i=D (a i) y ∧ q i=D y (a i)
+
+theorem exact_extension_from_fresh_profile (d : X → X → Q) (D : Y → Y → Q)
+    (tyX : X → T) (tyY : Y → T) (B : T → T → Q) (t : T)
+    (p q : X → Q) (f : X → Y)
+    (hD : GradeMatrix D) (hf : GradeExact d D f) (hi : Function.Injective f)
+    (ht : ∀ i, tyY (f i)=tyX i) (hok : ProfileOK d p q)
+    (hcap : ∀ i, p i ≤ B (tyX i) t ∧ q i ≤ B t (tyX i))
+    (prof : ExactFreshProperty (X:=X) D tyY B) :
+    ∃ g : Option X → Y, GradeExact (extendMatrix d p q) D g ∧
+      Function.Injective g ∧ (∀ i, g (some i)=f i) ∧ tyY (g none)=t := sorry
+
+theorem lower_compatibility_transport (d : X → X → Q) (e : Y → Y → Q)
+    (f : X → Y) (p q : X → Q) (hf : GradeMap d e f)
+    (hp : ∀ i j, q j * p i ≤ d i j) :
+    ∀ i j, q j * p i ≤ e (f i) (f j) := sorry
+
+theorem exact_profile_transport_iff (d : X → X → Q) (e : Y → Y → Q)
+    (f : X → Y) (p q : X → Q) (hf : GradeMap d e f)
+    (hp : ∀ i j, q j * p i ≤ d i j)
+    (he : GradeMatrix (fun i j => e (f i) (f j)))
+    (htop : ∀ a : Q, a ≤ 1) :
+    GradeMatrix (extendMatrix (fun i j => e (f i) (f j)) p q) ↔
+      (∀ i j, p j * e (f i) (f j) ≤ p i) ∧
+      (∀ i j, e (f i) (f j) * q i ≤ q j) := sorry
+
+end Abstract
+
+section Product
+variable {I : Type*} {A : I → Type*}
+variable (J : Set ((i : I) → A i))
+
+def ProjValue (i : I) (a : A i) : Prop := ∃ x ∈ J, x i = a
+
+def Independent : Prop := ∀ x : (i : I) → A i,
+  (∀ i, ProjValue J i (x i)) → x ∈ J
+
+theorem independent_iff_product : Independent J ↔
+    J = {x | ∀ i, ProjValue J i (x i)} := sorry
+
+theorem missing_tuple_obstruction (x : (i : I) → A i)
+    (hx : ∀ i, ProjValue J i (x i)) (hn : x ∉ J) :
+    ¬ Independent J := sorry
+
+variable {R : Type*}
+
+def Incident (p : R → (i : I) → A i) (r : R) (x : (i : I) → A i) : Prop :=
+  ∀ i, p r i=x i
+
+theorem incident_exact (p : R → (i : I) → A i) (r : R) (x : (i : I) → A i) :
+    Incident p r x ↔ p r = x := sorry
+
+theorem incident_preserves_witness (p : R → (i : I) → A i)
+    (r r' : R) (x : (i : I) → A i) (h : r ≠ r')
+    (hr : Incident p r x) (hr' : Incident p r' x) :
+    (⟨r,hr⟩ : {s // Incident p s x}) ≠ ⟨r',hr'⟩ := sorry
+
+theorem witness_fibre_noncollapse (p : R → (i : I) → A i)
+    (x : (i : I) → A i) :
+    Function.Injective (fun r : {s // Incident p s x} => (r : R)) := sorry
+
+end Product
+
+section Numeric
+open scoped BigOperators
+
+theorem separation_from_anchor (a b x y : ℝ) (r s : ℝ)
+    (ha : |a-x| ≤ r) (hb : |b-y| ≤ s) :
+    |a-b| ≤ r + |x-y| + s := sorry
+
+theorem separation_prevents_collapse (a b x y : ℝ) (r s : ℝ)
+    (ha : |a-x| ≤ r) (hb : |b-y| ≤ s) (h : r+s < |a-b|) :
+    x ≠ y := sorry
+
+theorem real_metric_reflection_failure :
+    ¬ ∃ x : ℝ, |x-0|=1 ∧ |x-1|=1 := sorry
+
+theorem chain_bound (f : ℕ → ℝ) (r : ℕ → ℝ)
+    (h : ∀ i, |f (i+1)-f i| ≤ r i) (n : ℕ) :
+    |f n-f 0| ≤ ∑ i ∈ Finset.range n, r i := sorry
+
+theorem uniform_chain_budget (f : ℕ → ℝ) (r : ℝ) (n : ℕ)
+    (h : ∀ i, |f (i+1)-f i| ≤ r) (h0 : f 0=0) (hn : f n=1) :
+    1 ≤ (n:ℝ)*r := sorry
+
+theorem linear_chain_attains (n : ℕ) (hn : n ≠ 0) :
+    ∃ f : ℕ → ℝ, f 0=0 ∧ f n=1 ∧ ∀ i, |f (i+1)-f i| = 1/(n:ℝ) := sorry
+
+theorem simplex_lower {m : ℕ} (hm : 0 < m) (x : Fin m → ℝ) (ε : ℝ)
+    (hx : ∀ i, 1-ε ≤ x i) (hs : ∑ i, x i ≤ (m:ℝ)-1) :
+    1/(m:ℝ) ≤ ε := sorry
+
+theorem simplex_attains {m : ℕ} (hm : 0 < m) :
+    ∃ x : Fin m → ℝ, (∀ i, 0 ≤ x i ∧ x i ≤ 1) ∧
+      (∑ i, x i ≤ (m:ℝ)-1) ∧ (∀ i, |x i-1| = 1/(m:ℝ)) := sorry
+
+theorem simplex_proper_exact {m : ℕ} (s : Finset (Fin m)) (h : s ≠ Finset.univ) :
+    ∃ x : Fin m → ℝ, (∀ i ∈ s, x i=1) ∧
+      (∀ i, 0 ≤ x i ∧ x i ≤ 1) ∧ ∑ i, x i ≤ (m:ℝ)-1 := sorry
+
+variable {I : Type*}
+
+theorem profile_repair_defect_lower (r s : I → ℝ) (d : I → I → ℝ)
+    (ε : ℝ) (h : ∀ i, |s i-r i|≤ε)
+    (hl : ∀ i j, s i-s j≤d i j) (i j : I) :
+    (r i-r j-d i j)/2 ≤ ε := sorry
+
+theorem profile_minorant_pair_sum (r g : I → ℝ) (d : I → I → ℝ)
+    (hS : ∀ i j, d i j≤r i+r j)
+    (hT : ∀ i j k, d i k≤d i j+d j k)
+    (hSym : ∀ i j, d i j=d j i)
+    (i j a b : I)
+    (hi : g i=r a+d i a) (hj : g j=r b+d j b) :
+    d i j≤g i+g j := sorry
+
+theorem profile_minorant_lipschitz (r g : I → ℝ) (d : I → I → ℝ)
+    (hmin : ∀ i j, g i≤r j+d i j)
+    (ht : ∀ i j k, d i k≤d i j+d j k)
+    (i j a : I) (ha : g j=r a+d j a) :
+    g i-g j≤d i j := sorry
+
+theorem profile_half_shift (r g δ : ℝ)
+    (hl : r-δ≤g) (hu : g≤r) :
+    |(g+δ/2)-r|≤δ/2 := sorry
+
+theorem profile_shift_preserve_sum (a b d δ : ℝ)
+    (h : d≤a+b) (hδ : 0≤δ) : d≤(a+δ/2)+(b+δ/2) := sorry
+
+end Numeric
+end MixedGrade

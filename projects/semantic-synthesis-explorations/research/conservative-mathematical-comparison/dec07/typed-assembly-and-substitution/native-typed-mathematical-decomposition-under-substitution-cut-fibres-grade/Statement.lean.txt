@@ -1,0 +1,267 @@
+import Mathlib
+namespace TypedSubstitution
+open scoped BigOperators
+
+section Exact
+variable {I S R : Type*} {A B : I → Type*}
+def Fiber (f : S → R) (r : R) := {s : S // f s = r}
+
+def Graft (p : S → (i : I) → A i) (d : (i : I) → B i → A i) :=
+  Σ s : S, (i : I) → Fiber (d i) (p s i)
+
+def Graft.decode (p : S → (i : I) → A i) (d : (i : I) → B i → A i)
+    (q : S → R) : Graft p d → R := fun w => q w.1
+
+def Graft.fiberEquiv (p : S → (i : I) → A i) (d : (i : I) → B i → A i)
+    (q : S → R) (r : R) :
+    Fiber (Graft.decode p d q) r ≃
+      Σ s : Fiber q r, (i : I) → Fiber (d i) (p s.1 i) where
+  toFun w := ⟨⟨w.1.1,w.2⟩,w.1.2⟩
+  invFun w := ⟨⟨w.1.1,w.2⟩,w.1.2⟩
+  left_inv := by intro w; cases w; rfl
+  right_inv := by intro w; cases w; rfl
+
+theorem graft_coverage_iff (p : S → (i : I) → A i) (d : (i : I) → B i → A i)
+    (q : S → R) :
+    Function.Surjective (Graft.decode p d q) ↔
+      ∀ r : R, ∃ s, q s = r ∧ ∀ i, ∃ b : B i, d i b = p s i := sorry
+
+theorem graft_outer_coverage (p : S → (i : I) → A i) (d : (i : I) → B i → A i) :
+    Function.Surjective (fun w : Graft p d=>w.1) ↔
+      ∀ s i, ∃ b : B i, d i b = p s i := sorry
+
+theorem graft_coverage_of_surj (p : S → (i : I) → A i) (d : (i : I) → B i → A i)
+    (q : S → R) (hq : Function.Surjective q) (hd : ∀ i,Function.Surjective (d i)) :
+    Function.Surjective (Graft.decode p d q) := sorry
+
+theorem graft_inner_inj (p : S → (i : I) → A i) (d : (i : I) → B i → A i)
+    (hd : ∀ i,Function.Injective (d i)) :
+    Function.Injective (fun w : Graft p d=>w.1) := sorry
+
+theorem graft_decode_inj (p : S → (i : I) → A i) (d : (i : I) → B i → A i)
+    (q : S → R) (hq : Function.Injective q) (hd : ∀ i,Function.Injective (d i)) :
+    Function.Injective (Graft.decode p d q) := sorry
+
+theorem graft_decode_bijective (p : S → (i : I) → A i) (d : (i : I) → B i → A i)
+    (q : S → R) (hq : Function.Bijective q) (hd : ∀ i,Function.Bijective (d i)) :
+    Function.Bijective (Graft.decode p d q) := sorry
+
+theorem graft_unique_iff (p : S → (i : I) → A i) (d : (i : I) → B i → A i)
+    (q : S → R) (hq : Function.Bijective q) :
+    Function.Bijective (Graft.decode p d q) ↔
+      ∀ s i, ∃! b, d i b = p s i := sorry
+
+variable {S' S'' : Type*} {B' B'' : I → Type*}
+def Graft.map {p : S → (i:I)→A i} {p' : S'→(i:I)→A i}
+    {d : (i:I)→B i→A i} {d' : (i:I)→B' i→A i}
+    (u:S→S') (v:(i:I)→B i→B' i)
+    (hp : ∀ s i,p' (u s) i=p s i) (hd : ∀ i b,d' i (v i b)=d i b) :
+    Graft p d → Graft p' d' :=
+  fun w=>⟨u w.1,fun i=>⟨v i (w.2 i).1,(hd i _).trans ((w.2 i).2.trans (hp w.1 i).symm)⟩⟩
+
+theorem graft_map_identity (p : S→(i:I)→A i) (d : (i:I)→B i→A i) :
+    Graft.map (p:=p) (p':=p) (d:=d) (d':=d) id (fun _=>id)
+      (fun _ _=>rfl) (fun _ _=>rfl) = id := sorry
+
+theorem graft_map_comp
+    {p : S→(i:I)→A i} {p' : S'→(i:I)→A i} {p'' : S''→(i:I)→A i}
+    {d : (i:I)→B i→A i} {d' : (i:I)→B' i→A i} {d'' : (i:I)→B'' i→A i}
+    (u:S→S') (u':S'→S'') (v:(i:I)→B i→B' i) (v':(i:I)→B' i→B'' i)
+    (hp:∀ s i,p' (u s) i=p s i) (hp':∀ s i,p'' (u' s) i=p' s i)
+    (hd:∀ i b,d' i (v i b)=d i b) (hd':∀ i b,d'' i (v' i b)=d' i b) :
+    Graft.map u' v' hp' hd' ∘ Graft.map u v hp hd =
+      Graft.map (p:=p) (p':=p'') (d:=d) (d':=d'') (u'∘u) (fun i=>v' i∘v i)
+         (fun s i=>(hp' (u s) i).trans (hp s i))
+         (fun i b=>(hd' i (v i b)).trans (hd i b)) := sorry
+
+theorem context_map_iff {A T T' : Type*} (d:T→A) (d':T'→A) (u:T→T') :
+    (∀ a t,d t=a → d' (u t)=a) ↔ ∀ t,d' (u t)=d t := sorry
+
+end Exact
+
+section Reindex
+variable {I J A : Type*}
+
+theorem reindex_inj_iff [Nontrivial A] (σ : J→I) :
+    Function.Injective (fun x:I→A => x∘σ) ↔ Function.Surjective σ := sorry
+
+theorem reindex_surj_iff [Nontrivial A] (σ : J→I) :
+    Function.Surjective (fun x:I→A=>x∘σ) ↔ Function.Injective σ := sorry
+
+theorem reindex_bijective_iff [Nontrivial A] (σ:J→I) :
+    Function.Bijective (fun x:I→A=>x∘σ) ↔ Function.Bijective σ := sorry
+
+theorem grouped_product_surj {I J A B : Type*} [Nonempty B]
+    (σ : J→I) (h : J→A→B) :
+    Function.Surjective (fun x:I→A=>fun j=>h j (x (σ j))) ↔
+      ∀ i,Function.Surjective (fun a:A=>fun j:{j:J//σ j=i}=>h j.1 a) := sorry
+
+theorem grouped_product_inj {I J A B : Type*} [Nonempty A]
+    (σ : J→I) (h : J→A→B) :
+    Function.Injective (fun x:I→A=>fun j=>h j (x (σ j))) ↔
+      ∀ i,Function.Injective (fun a:A=>fun j:{j:J//σ j=i}=>h j.1 a) := sorry
+
+end Reindex
+
+section Values
+variable {I J A B C : Type*} [CompleteLattice A] [CompleteLattice B] [CompleteLattice C]
+
+theorem binary_inf_substitution (f:A→B→C) (x:I→A) (y:J→B)
+    (h₁:∀ b, f (⨅ i,x i) b=⨅ i,f (x i) b)
+    (h₂:∀ a, f a (⨅ j,y j)=⨅ j,f a (y j)) :
+    f (⨅ i,x i) (⨅ j,y j)=⨅ i,⨅ j,f (x i) (y j) := sorry
+
+end Values
+section Attained
+variable {I : Type*} {A V : I→Type*} {W : Type*}
+  [∀ i, Preorder (V i)] [Preorder W]
+
+theorem product_attained_min (g : ((i:I)→V i)→W)
+    (c : (i:I)→A i→V i) (a : (i:I)→A i)
+    (hm : ∀ v w, (∀ i,v i≤w i) → g v≤g w)
+    (ha : ∀ i x,c i (a i)≤c i x) :
+    ∀ x : (i:I)→A i, g (fun i=>c i (a i))≤g (fun i=>c i (x i)) := sorry
+
+omit [(i : I) → Preorder (V i)] [Preorder W] in
+theorem all_min_lifts_iff
+    (g : ((i:I)→V i)→W) (c:(i:I)→A i→V i) (a:(i:I)→A i) :
+    (∀ x:(i:I)→A i, g (fun i=>c i (x i))=g (fun i=>c i (a i)) ↔ ∀ i,c i (x i)=c i (a i)) ↔
+      ∀ x:(i:I)→A i, g (fun i=>c i (x i))=g (fun i=>c i (a i)) → ∀ i,c i (x i)=c i (a i) := sorry
+
+theorem strict_monotone_reflects_all_min
+    (g : ((i:I)→V i)→W) (c:(i:I)→A i→V i) (a:(i:I)→A i)
+    (ha : ∀ i x,c i (a i)≤c i x)
+    (hs : ∀ v w, (∀ i,v i≤w i) → (∃ i,v i≠w i) → g v<g w) :
+    ∀ x:(i:I)→A i, g (fun i=>c i (x i))=g (fun i=>c i (a i)) ↔ ∀ i,c i (x i)=c i (a i) := sorry
+
+end Attained
+
+section Count
+def SumClosed (K:Set ℕ):Prop :=
+  ∀ n∈K, ∀ f:Fin n→ℕ, (∀i,f i∈K)→(∑ i,f i)∈K
+
+theorem count_shift_add (K:Set ℕ) (h1:1∈K) (h:SumClosed K)
+    (a b:ℕ) (ha:a+1∈K) (hb:b+1∈K) : a+b+1∈K := sorry
+
+theorem count_linear_family (K:Set ℕ) (h1:1∈K) (h:SumClosed K)
+    (a:ℕ) (ha:a+1∈K) : ∀ k,k*a+1∈K := sorry
+
+theorem nontrivial_grade_unbounded (K:Set ℕ) (h1:1∈K) (h:SumClosed K)
+    (a:ℕ) (ha:0<a) (hk:a+1∈K) : ∀ N,∃ n∈K,N<n := sorry
+
+theorem zero_two_grade_all (K:Set ℕ) (h0:0∈K) (h1:1∈K)
+    (h2:2∈K) (h:SumClosed K) : ∀ n,n∈K := sorry
+
+end Count
+
+section Principal
+variable {W U C : Type*}
+def Lifts (q:U→C) (f:W→C) := {g:W→U//∀w,q (g w)=f w}
+def liftsEquiv (q:U→C) (f:W→C) :
+    Lifts q f ≃ ((w:W)→Fiber q (f w)) where
+  toFun g w := ⟨g.1 w,g.2 w⟩
+  invFun a := ⟨fun w=>(a w).1,fun w=>(a w).2⟩
+  left_inv := by intro x; rfl
+  right_inv := by intro x; rfl
+
+theorem unique_lifts_iff (q:U→C) (f:W→C) :
+    (∃! g:W→U,∀w,q (g w)=f w) ↔ ∀w,∃!u:U,q u=f w := sorry
+
+theorem principal_boundary_iff (q:U→C) :
+    (∀ b:C, ∃!g:Unit→U,∀w,q (g w)=b) ↔ Function.Bijective q := sorry
+
+theorem duplicate_middle_obstruction :
+    ¬ Function.Bijective (fun _:Bool=>()) := sorry
+
+end Principal
+
+section Kernels
+variable {I X Y : Type*}
+
+def KernelBelow (f:I→X) (g:I→Y) : Prop :=
+  ∀ i j,f i=f j → g i=g j
+
+theorem factor_iff_kernel [Nonempty Y] (f:I→X) (g:I→Y) :
+    (∃ h:X→Y, h∘f=g) ↔ KernelBelow f g := sorry
+
+theorem factor_unique_surj (f:I→X) (g:I→Y) (hs:Function.Surjective f)
+    (u v:X→Y) (hu:u∘f=g) (hv:v∘f=g) : u=v := sorry
+
+theorem natural_subset_kernel_upward
+    {I:Type u} (P:∀X:Type v,(I→X)→Prop)
+    (hn:∀ {X Y:Type v},∀ f:I→X,∀ h:X→Y,P X f→P Y (h∘f))
+    {X Y:Type v} [Nonempty Y] (f:I→X) (g:I→Y)
+    (hp:P X f) (hk:KernelBelow f g) : P Y g := sorry
+
+theorem natural_subset_same_kernel
+    {I:Type u} (P:∀X:Type v,(I→X)→Prop)
+    (hn:∀ {X Y:Type v},∀ f:I→X,∀ h:X→Y,P X f→P Y (h∘f))
+    {X Y:Type v} [Nonempty X] [Nonempty Y] (f:I→X) (g:I→Y)
+    (h1:KernelBelow f g) (h2:KernelBelow g f) : P X f ↔ P Y g := sorry
+
+theorem shared_partition_no_distinct_tags {J K A : Type*} (f:I→J) (g:I→K) (a:A) : (fun _ : J=>a)∘f=(fun _ : K=>a)∘g := sorry
+
+theorem union_branches_not_injective {J K : Type*} (f:I→J) (g:I→K) :
+    ¬ Function.Injective (fun z:(J→Unit) ⊕ (K→Unit)=>
+      match z with | .inl h => h∘f | .inr h=>h∘g) := sorry
+
+end Kernels
+section CompleteCount
+
+theorem count_sum_closed_positive_iff (K:Set ℕ) (h1:1∈K) (h0:0∉K) :
+    SumClosed K ↔ ∀ a b, a+1∈K → b+1∈K → a+b+1∈K := sorry
+
+theorem count_grade_downward (K:Set ℕ) (h0:0∈K) (h1:1∈K)
+    (h:SumClosed K) (n m:ℕ) (hn:n∈K) (hbound:m≤n) : m∈K := sorry
+
+theorem zero_positive_grade_all (K:Set ℕ) (h0:0∈K) (h1:1∈K) (h:SumClosed K)
+    (n:ℕ) (hn:2≤n) (hmem:n∈K) : ∀ m,m∈K := sorry
+
+end CompleteCount
+
+section CompleteExact
+variable {I S R : Type*} {A B : I→Type*}
+
+def Viable (p:S→(i:I)→A i) (d:(i:I)→B i→A i) (s:S) : Prop :=
+  ∀i,∃b:B i,d i b=p s i
+
+theorem graft_bijective_general_iff (p:S→(i:I)→A i) (d:(i:I)→B i→A i) (q:S→R):
+    Function.Bijective (Graft.decode p d q) ↔
+    (∀r,∃!s,q s=r ∧ Viable p d s) ∧
+    (∀s,Viable p d s→∀i,∃!b:B i,d i b=p s i) := sorry
+
+end CompleteExact
+
+section LinearChange
+variable {I:Type*} [Fintype I] [DecidableEq I]
+
+theorem independent_coefficients_exact (a b:I→ℝ) (c d:ℝ)
+    (h:∀v:I→ℝ,c+∑i,a i*v i=d+∑i,b i*v i) :
+    c=d ∧ a=b := sorry
+
+end LinearChange
+
+theorem nonstrict_outer_plateau :
+    max (1:ℝ) 3 = max 2 3 ∧ (1:ℝ)<2 := sorry
+
+section Nested
+variable {S I : Type*} {F : S → I → Type*}
+    {G : (s:S) → (i:I) → F s i → Type*}
+def dependent_reassociate :
+    (Σ s:S, (i:I) → Σ t:F s i, G s i t) ≃
+      (Σ z:(Σ s:S, (i:I) → F s i), (i:I) → G z.1 i (z.2 i)) where
+  toFun w := ⟨⟨w.1,fun i=>(w.2 i).1⟩,fun i=>(w.2 i).2⟩
+  invFun w := ⟨w.1.1,fun i=>⟨w.1.2 i,w.2 i⟩⟩
+  left_inv := by
+    rintro ⟨s,g⟩
+    rfl
+  right_inv := by
+    rintro ⟨⟨s,f⟩,g⟩
+    rfl
+theorem dependent_reassociate_nonempty :
+    Nonempty (Σ s:S, (i:I) → Σ t:F s i,G s i t) ↔
+      Nonempty (Σ z:(Σ s:S, (i:I)→F s i), (i:I)→G z.1 i (z.2 i)) := sorry
+
+end Nested
+
+end TypedSubstitution
