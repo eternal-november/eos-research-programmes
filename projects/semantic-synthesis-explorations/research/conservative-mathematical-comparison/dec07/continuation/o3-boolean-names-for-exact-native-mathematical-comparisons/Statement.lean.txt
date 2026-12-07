@@ -1,0 +1,168 @@
+import Mathlib
+
+namespace ComparisonNames
+
+variable {X Z I A S T : Type*}
+
+def Cell (U : I → A → Set X) (F : Finset I) (p : I → A) : Set X :=
+  {x | ∀ i ∈ F, x ∈ U i (p i)}
+
+def Germ [TopologicalSpace X] (U : I → A → Set X) (x : X) (p : I → A) : Prop :=
+  ∀ F : Finset I, x ∈ closure (Cell U F p)
+
+theorem cell_antitone (U : I → A → Set X) {F G : Finset I} (h : F ⊆ G) (p : I → A) :
+    Cell U G p ⊆ Cell U F p := by sorry
+
+theorem cell_agree (U : I → A → Set X) (F : Finset I) {p q : I → A}
+    (h : ∀ i ∈ F, p i = q i) : Cell U F p = Cell U F q := by sorry
+
+theorem cell_union [DecidableEq I] (U : I → A → Set X) (F G : Finset I) (p : I → A) :
+    Cell U (F ∪ G) p = Cell U F p ∩ Cell U G p := by sorry
+
+theorem cell_empty (U : I → A → Set X) (p : I → A) : Cell U ∅ p = Set.univ := by sorry
+
+theorem germ_forces_single [TopologicalSpace X] (U : I → A → Set X) {x : X} {p : I → A}
+    (h : Germ U x p) (i : I) : x ∈ closure (U i (p i)) := by sorry
+
+theorem germ_project [TopologicalSpace X] (U : I → A → Set X) {x : X} {p : I → A}
+    (h : Germ U x p) (j : S → I) : Germ (fun s => U (j s)) x (p ∘ j) := by sorry
+
+theorem finite_obstruction [TopologicalSpace X] (U : I → A → Set X) (x : X) (p : I → A) :
+    ¬ Germ U x p ↔ ∃ F : Finset I, x ∉ closure (Cell U F p) := by sorry
+
+theorem germ_of_point [TopologicalSpace X] (U : I → A → Set X) {x : X} {p : I → A}
+    (h : ∀ i, x ∈ U i (p i)) : Germ U x p := by sorry
+
+theorem germ_correct [TopologicalSpace X] (U : I → A → Set X)
+    (op : ∀ i a, IsOpen (U i a))
+    (excl : ∀ i a b x, x ∈ U i a → x ∈ U i b → a = b)
+    {x : X} {p : I → A} (h : Germ U x p) {i : I} {a : A} (ha : x ∈ U i a) :
+    p i = a := by sorry
+
+def Holds (π : Z → X) (b : Z → S) (x : X) (s : S) : Prop := ∃ z, π z = x ∧ b z = s
+
+theorem forced_closed_image [TopologicalSpace X] (π : Z → X) (b : Z → S) (V : S → Set X)
+    (hit : ∀ s x, x ∈ V s → Holds π b x s)
+    (closed : ∀ s, IsClosed {x | Holds π b x s}) (s : S) :
+    closure (V s) ⊆ {x | Holds π b x s} := by sorry
+
+theorem compact_tag_image [TopologicalSpace X] [T2Space X] [TopologicalSpace Z]
+    [CompactSpace Z] [TopologicalSpace S] [T1Space S]
+    {π : Z → X} {b : Z → S} (hp : Continuous π) (hb : Continuous b) (s : S) :
+    IsClosed {x | Holds π b x s} := by sorry
+
+theorem finite_separating_menu [Fintype S] (p : S → I → A)
+    (h : Function.Injective p) :
+    ∃ F : Finset I, ∀ s t, (∀ i ∈ F, p s i = p t i) → s = t := by sorry
+
+theorem finite_germs_fit_menu [TopologicalSpace X] [Fintype S] (U : I → A → Set X)
+    {x : X} (p : S → I → A) (inj : Function.Injective p) (h : ∀ s, Germ U x (p s)) :
+    ∃ F : Finset I, (∀ s, x ∈ closure (Cell U F (p s))) ∧
+        ∀ s t, (∀ i ∈ F, p s i = p t i) → s = t := by sorry
+
+theorem names_in_fibre (π : Z → X) (b : Z → S) (x : X) (h : ∀ s, Holds π b x s) :
+    Nonempty (S ↪ {z : Z // π z = x}) := by sorry
+
+theorem at_least_distinct_labels [Fintype S] (π : Z → X) (b : Z → S) (x : X)
+    [Fintype {z : Z // π z = x}] (h : ∀ s, Holds π b x s) :
+    Fintype.card S ≤ Fintype.card {z : Z // π z = x} := by sorry
+
+theorem independent_profiles_upper [Fintype S] [Fintype T] [Fintype A]
+    (p : S → T → A) (h : Function.Injective p) :
+    Fintype.card S ≤ Fintype.card A ^ Fintype.card T := by sorry
+
+theorem all_profiles_attained [Fintype S] [Fintype T] [Fintype A]
+    (p : S → T → A) (h : Function.Bijective p) :
+    Fintype.card S = Fintype.card A ^ Fintype.card T := by sorry
+
+theorem compatible_coordinates (q : I → A) (d : S → I) (a : S → A)
+    (h : ∀ s, q (d s) = a s) {s t : S} (e : d s = d t) : a s = a t := by sorry
+
+theorem two_contradictory_marks (b : Z → Bool) (z : Z) : ¬ (b z = true ∧ b z = false) := by sorry
+
+theorem budget_lower (n m d k : ℕ) (hn : 1 ≤ n) (hd : d+1 ≤ k) (hk : k+(n-1) ≤ m) :
+    n+d ≤ m := by sorry
+
+theorem budget_upper (n m e : ℕ) (hn : n ≤ m) (he : ¬ (m-n+1 ≤ e)) : n+e ≤ m := by sorry
+
+theorem branch_sum (entries : List ℕ) :
+    (entries.map (fun k => 1+k)).sum = entries.length + entries.sum := by sorry
+
+theorem charge_split (n e b : ℕ) (h : n=1+e) :
+    n+b = 1+(e+b) := by sorry
+
+theorem binary_charge_induction (k : ℕ) (a b : Fin k → ℕ)
+    (h : ∀ i, a i = 1 + b i) : (∑ i, a i) = k + ∑ i, b i := by sorry
+
+theorem normalized_readout_conflict (π : Z → X) (sur : Function.Surjective π)
+    (b : Z → A) {u v : A} (ne : u ≠ v) {V W : Set X}
+    (hu : ∀ z, π z ∈ V → b z = u) (hv : ∀ z, π z ∈ W → b z = v) :
+    Disjoint V W := by sorry
+
+theorem exact_decode_descends (π : Z → X) (sur : Function.Surjective π) (f : X → A)
+    (g : Z → A) (h : ∀ z, g z = f (π z)) {a : A} :
+    π '' {z | g z = a} = {x | f x = a} := by sorry
+
+theorem forced_threshold_disagreement {a b : ℝ} (h : a < b) :
+    ∃ t : ℝ, a < t ∧ t < b := by sorry
+
+theorem sign_conflict_prevents_one_name (π : Z → X) (b : Z → Bool) {x : X}
+    (h0 : Holds π b x false) (h1 : Holds π b x true) :
+    ¬ Subsingleton {z : Z // π z = x} := by sorry
+
+def Stage (π : Z → X) (b : I → Z → A) (x : X) (p : I → A) (F : Finset I) : Set Z :=
+  {z | π z = x ∧ ∀ i ∈ F, b i z = p i}
+
+theorem stage_antitone (π : Z → X) (b : I → Z → A) (x : X) (p : I → A)
+    {F G : Finset I} (h : F ⊆ G) : Stage π b x p G ⊆ Stage π b x p F := by sorry
+
+theorem stage_closed [TopologicalSpace Z] [TopologicalSpace X] [T1Space X]
+    [TopologicalSpace A] [T1Space A] {π : Z → X} {b : I → Z → A}
+    (hp : Continuous π) (hb : ∀ i, Continuous (b i)) (x : X) (p : I → A) (F : Finset I) :
+    IsClosed (Stage π b x p F) := by sorry
+
+theorem simultaneous_lift [TopologicalSpace Z] [CompactSpace Z] [TopologicalSpace X]
+    [T1Space X] [TopologicalSpace A] [T1Space A] {π : Z → X} {b : I → Z → A}
+    (hp : Continuous π) (hb : ∀ i, Continuous (b i)) (x : X) (p : I → A)
+    (h : ∀ F, (Stage π b x p F).Nonempty) : ∃ z, π z = x ∧ ∀ i, b i z = p i := by sorry
+
+theorem finite_image_closed [TopologicalSpace Z] [CompactSpace Z] [TopologicalSpace X]
+    [T2Space X] [TopologicalSpace A] [T1Space A] {π : Z → X} {b : I → Z → A}
+    (hp : Continuous π) (hb : ∀ i, Continuous (b i)) (p : I → A) (F : Finset I) :
+    IsClosed {x | (Stage π b x p F).Nonempty} := by sorry
+
+theorem germ_has_real_name [TopologicalSpace Z] [CompactSpace Z] [TopologicalSpace X]
+    [T2Space X] [TopologicalSpace A] [T1Space A] {π : Z → X} {b : I → Z → A}
+    (hs : Function.Surjective π) (hp : Continuous π) (hb : ∀ i, Continuous (b i))
+    (U : I → A → Set X) (respects : ∀ i z a, π z ∈ U i a → b i z = a)
+    {x : X} {p : I → A} (hg : Germ U x p) : ∃ z, π z = x ∧ ∀ i, b i z = p i := by sorry
+
+theorem closed_native_values [TopologicalSpace X] [T2Space X] [TopologicalSpace Z]
+    [CompactSpace Z] [TopologicalSpace A] [T1Space A] {π : Z → X} {b : Z → A}
+    (hp : Continuous π) (hs : Function.Surjective π) (hb : Continuous b) {f : X → A}
+    (hf : ∀ z, b z = f (π z)) (a : A) : IsClosed {x | f x = a} := by sorry
+
+def Projected (H : Set (X × (I → A))) (F : Finset I) (p : I → A) : Set X :=
+  {x | ∃ q, (x,q) ∈ H ∧ ∀ i ∈ F, q i = p i}
+
+theorem projection_mono (H : Set (X × (I → A))) {F G : Finset I} (h : F ⊆ G) (p : I → A) :
+    Projected H G p ⊆ Projected H F p := by sorry
+
+theorem projection_marks (H : Set (X × (I → A))) {x : X} {p : I → A} (hp : (x,p) ∈ H)
+    (F : Finset I) : x ∈ Projected H F p := by sorry
+
+theorem distinct_cylinders_distinct_lifts (F : Finset I) (p : S → I → A)
+    (sep : ∀ s t, (∀ i ∈ F, p s i = p t i) → s=t)
+    (q : S → I → A) (hq : ∀ s i, i ∈ F → q s i = p s i) : Function.Injective q := by sorry
+
+theorem simultaneous_cylinder_count [Fintype S] (H : Set (X × (I → A))) (x : X)
+    (F : Finset I) (p : S → I → A) (atx : ∀ s, x ∈ Projected H F (p s))
+    (sep : ∀ s t, (∀ i ∈ F, p s i = p t i) → s=t) :
+    Nonempty (S ↪ {q : I → A // (x,q) ∈ H}) := by sorry
+
+theorem finite_witness_strata_iff [Fintype S] (H : Set (X × (I → A))) (x : X) :
+    Nonempty (S ↪ {q : I → A // (x,q) ∈ H}) ↔
+    ∃ (F : Finset I) (p : S → I → A), (∀ s, x ∈ Projected H F (p s)) ∧
+      ∀ s t, (∀ i ∈ F, p s i = p t i) → s=t := by sorry
+
+end ComparisonNames

@@ -1,0 +1,97 @@
+import Mathlib
+namespace O7ApproxTopology
+
+section Relative
+variable {X Y B C : Type*} [TopologicalSpace X] [TopologicalSpace B]
+  [TopologicalSpace Y] [TopologicalSpace C]
+variable (f : X → B) (A : Set X) (S : Set B)
+
+def NativeOpenAt (x : X) : Prop :=
+  ∀ U : Set X, IsOpen U → x ∈ U →
+    ∃ V : Set B, IsOpen V ∧ f x ∈ V ∧
+      ∀ b ∈ S, b ∈ V → ∃ a ∈ A, a ∈ U ∧ f a = b
+
+def Matched (g : Y → B) (T : Set Y) (x : X) (y : Y) : Prop :=
+  ∀ (U : Set X) (W : Set Y), IsOpen U → x ∈ U → IsOpen W → y ∈ W →
+    ∃ a ∈ A, a ∈ U ∧ ∃ t ∈ T, t ∈ W ∧ f a = g t
+
+theorem native_open_pullback {x : X} (hf : NativeOpenAt f A S x)
+    (g : Y → B) (T : Set Y) (hg : Continuous g) (hT : Set.MapsTo g T S)
+    {y : Y} (hy : y ∈ closure T) (hm : f x = g y) :
+    Matched f A g T x y := by sorry
+
+theorem native_open_test_id {x : X} (hf : NativeOpenAt f A S x)
+    (T : Set B) (hT : T ⊆ S) (hy : f x ∈ closure T) :
+    Matched f A id T x (f x) := by sorry
+
+theorem native_open_necessary {x : X}
+    (H : ∀ T : Set B, T ⊆ S → f x ∈ closure T → Matched f A id T x (f x)) :
+    NativeOpenAt f A S x := by sorry
+
+theorem native_open_exact_universal_id (x : X) :
+    NativeOpenAt f A S x ↔
+      ∀ T : Set B, T ⊆ S → f x ∈ closure T → Matched f A id T x (f x) := by sorry
+
+theorem native_open_comp (h : B → C) (R : Set C) {x : X}
+    (hf : NativeOpenAt f A S x) (hh : NativeOpenAt h S R (f x)) :
+    NativeOpenAt (h ∘ f) A R x := by sorry
+
+theorem native_open_for_identity (x : X) : NativeOpenAt id Set.univ Set.univ x := by sorry
+
+theorem native_open_implies_actual_onto_near (x : X) (h : NativeOpenAt f A S x) :
+    ∃ V : Set B, IsOpen V ∧ f x ∈ V ∧ S ∩ V ⊆ f '' A := by sorry
+
+theorem actual_point_missing_blocks_open (x : X) (hx : f x ∈ S)
+    (hmiss : f x ∉ f '' A) : ¬ NativeOpenAt f A S x := by sorry
+
+end Relative
+
+section Mismatch
+variable {Z : Type*} [TopologicalSpace Z]
+variable (A : Set Z) (r : Z → ℝ)
+def Relax (e : ℝ) : Set Z := {x | x ∈ A ∧ r x ≤ e}
+def Virtual : Set Z := {x | r x = 0}
+
+omit [TopologicalSpace Z] in
+theorem relax_mono {e t : ℝ} (h : e ≤ t) : Relax A r e ⊆ Relax A r t := by sorry
+
+omit [TopologicalSpace Z] in
+theorem native_zero_in_relax {e : ℝ} (he : 0 ≤ e) :
+    A ∩ Virtual r ⊆ Relax A r e := by sorry
+
+theorem closure_relax_bound (hr : Continuous r) (e : ℝ) :
+    closure (Relax A r e) ⊆ {x | r x ≤ e} := by sorry
+
+theorem virtual_in_every_relax (hA : Dense A) (hr : Continuous r)
+    {x : Z} (hx : r x = 0) (e : ℝ) (he : 0 < e) :
+    x ∈ closure (Relax A r e) := by sorry
+
+theorem relaxation_limit_exact (hA : Dense A) (hr : Continuous r) (hpos : ∀ x, 0 ≤ r x) :
+    {x | ∀ e > (0:ℝ), x ∈ closure (Relax A r e)} = Virtual r := by sorry
+
+theorem exact_closure_subset_virtual (hr : Continuous r) :
+    closure (A ∩ Virtual r) ⊆ Virtual r := by sorry
+
+theorem exact_closure_subset_relax_limit {e : ℝ} (he : 0 ≤ e) :
+    closure (A ∩ Virtual r) ⊆ closure (Relax A r e) := by sorry
+
+end Mismatch
+
+section Projection
+variable {P Z : Type*} [TopologicalSpace P] [TopologicalSpace Z]
+variable (f : P → Z)
+
+theorem closed_image_closure (hf : Continuous f) (hc : IsClosedMap f) (A : Set P) :
+    f '' closure A = closure (f '' A) := by sorry
+
+theorem all_closure_images_closed (h : ∀ A : Set P, f '' closure A = closure (f '' A)) :
+    IsClosedMap f := by sorry
+
+theorem projection_closed_iff (hf : Continuous f) :
+    IsClosedMap f ↔ ∀ A : Set P, f '' closure A = closure (f '' A) := by sorry
+
+theorem dense_projection_closure (hf : Continuous f) (hc : IsClosedMap f) (A : Set P)
+    (hA : Dense A) : closure (f '' A) = Set.range f := by sorry
+
+end Projection
+end O7ApproxTopology

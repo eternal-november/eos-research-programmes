@@ -1,0 +1,131 @@
+import Mathlib
+
+namespace FinitePorts
+section Duality
+variable {R X T E : Type*} [Semiring R] [AddCommMonoid T] [Module R T]
+  [AddCommMonoid E] [Module R E]
+variable (p : X → T →ₗ[R] E)
+
+def polar (B : Set T) : Set X := {x | ∀ t ∈ B, p x t = 0}
+
+def ann (H : Set X) : Submodule R T where
+  carrier := {t | ∀ x ∈ H, p x t = 0}
+  zero_mem' := by simp
+  add_mem' := by intro a b ha hb x hx; simp [ha x hx, hb x hx]
+  smul_mem' := by intro a b hb x hx; simp [hb x hx]
+
+theorem polar_anti {B C : Set T} (h : B ⊆ C) : polar p C ⊆ polar p B := by sorry
+
+theorem ann_anti {H G : Set X} (h : H ⊆ G) : ann p G ≤ ann p H := by sorry
+
+theorem polar_galois {H : Set X} {B : Set T} :
+    H ⊆ polar p B ↔ B ⊆ (ann p H : Set T) := by sorry
+
+theorem polar_span (B : Set T) :
+    polar p (Submodule.span R B : Set T) = polar p B := by sorry
+
+theorem subset_double (H : Set X) : H ⊆ polar p (ann p H : Set T) := by sorry
+
+theorem ann_polar_ann (H : Set X) : ann p (polar p (ann p H : Set T)) = ann p H := by sorry
+
+theorem polar_ann_polar (B : Set T) : polar p (ann p (polar p B) : Set T) = polar p B := by sorry
+
+def LocalRows (H : Set X) (ok : T → Prop) : Set T := {t | t ∈ ann p H ∧ ok t}
+
+theorem local_span_le (H : Set X) (ok : T → Prop) :
+    Submodule.span R (LocalRows p H ok) ≤ ann p H := by sorry
+
+theorem local_envelope (H : Set X) (ok : T → Prop) :
+    H ⊆ polar p (LocalRows p H ok) := by sorry
+
+theorem strongest_local (H : Set X) (ok : T → Prop) {B : Set T}
+    (valid : H ⊆ polar p B) (locality : ∀ t ∈ B, ok t) :
+    polar p (LocalRows p H ok) ⊆ polar p B := by sorry
+
+theorem sparse_exact_iff (sep : ∀ N : Submodule R T, ann p (polar p (N : Set T)) = N)
+    (H : Set X) (closedH : polar p (ann p H : Set T) = H) (ok : T → Prop) :
+    polar p (LocalRows p H ok) = H ↔ Submodule.span R (LocalRows p H ok) = ann p H := by sorry
+
+theorem missing_law_witness (sep : ∀ N : Submodule R T, ann p (polar p (N : Set T)) = N)
+    (B : Set T) {t : T} (ht : t ∉ Submodule.span R B) :
+    ∃ x ∈ polar p B, p x t ≠ 0 := by sorry
+
+end Duality
+section NaturalJoins
+variable {X I : Type*} {Y : I → Type*} (q : (i : I) → X → Y i)
+
+def joinCharts (S : Set X) : Set X := {x | ∀ i, q i x ∈ q i '' S}
+
+theorem join_extensive (S : Set X) : S ⊆ joinCharts q S := by sorry
+
+theorem join_monotone {S S' : Set X} (h : S ⊆ S') : joinCharts q S ⊆ joinCharts q S' := by sorry
+
+theorem chart_same (S : Set X) (i : I) : q i '' joinCharts q S = q i '' S := by sorry
+
+theorem join_idempotent (S : Set X) : joinCharts q (joinCharts q S) = joinCharts q S := by sorry
+
+theorem choose_witness_per_chart (S : Set X) (x : X) :
+    x ∈ joinCharts q S ↔ ∃ w : I → X, ∀ i, w i ∈ S ∧ q i (w i) = q i x := by sorry
+
+theorem loose_implies_tight {S : Set X} {B : (i : I) → Set (Y i)}
+    (exactS : ∀ x, x ∈ S ↔ ∀ i, q i x ∈ B i) : joinCharts q S = S := by sorry
+
+end NaturalJoins
+section Fields
+variable {F : Type*} [Field F] (K : Subfield F)
+theorem slope_direction (a : F) :
+    (∃ x ∈ K, x ≠ (0:F) ∧ a*x ∈ K) ↔ a ∈ K := by sorry
+
+def demands (V : Set F) : Subfield F := Subfield.closure ((K : Set F) ∪ V)
+
+theorem demands_iff (V : Set F) (L : Subfield F) :
+    demands K V ≤ L ↔ K ≤ L ∧ V ⊆ L := by sorry
+
+theorem demands_min (V : Set F) : K ≤ demands K V ∧ V ⊆ demands K V := by sorry
+
+theorem common_demands_iff {J : Type*} (rows : J → Set F) (L : Subfield F) :
+    demands K (⋃ i, rows i) ≤ L ↔ K ≤ L ∧ ∀ i, rows i ⊆ L := by sorry
+
+theorem slope_disguised {a b u : F} (hb : b ∈ K) (hu : u ∈ K) (hn : u ≠ 0) :
+    b + u*a ∈ K ↔ a ∈ K := by sorry
+
+end Fields
+section Precision
+variable {R : Type*} [CommRing R] (J : ℕ → Ideal R)
+
+def graphApproximant (a : ℕ → R) (n : ℕ) (x y : R) : Prop := y-a n*x ∈ J n
+
+theorem change_approximant (a b x y : R) (n : ℕ) (hab : a-b ∈ J n) :
+    y-a*x ∈ J n ↔ y-b*x ∈ J n := by sorry
+
+theorem limit_graph (separated : ∀ z : R, (∀ n, z ∈ J n) → z = 0)
+    (a : ℕ → R) (b : R) (congruent : ∀ n, a n-b ∈ J n) (x y : R) :
+    (∀ n, graphApproximant J a n x y) ↔ y = b*x := by sorry
+
+end Precision
+section SparseCountermodel
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [Field R]
+
+def hyperplane (c : ι → R) (x : ι → R) : Prop := ∑ i, c i * x i = 0
+
+theorem repair_by_one_coordinate (c x : ι → R) (j : ι) (hj : c j ≠ 0) :
+    ∃ y : ι → R, hyperplane c y ∧ ∀ i, i ≠ j → y i = x i := by sorry
+
+theorem proper_scope_all (c : ι → R) (hc : ∀ i, c i ≠ 0) (s : Set ι)
+    (proper : ∃ j, j ∉ s) (x : ι → R) :
+    ∃ y, hyperplane c y ∧ ∀ i ∈ s, y i = x i := by sorry
+
+end SparseCountermodel
+section PrecisionFilters
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+theorem ambient_ambiguity (H W P : Submodule R M) (hw : H ≤ W) :
+    W ⊓ (H ⊔ P) = H ⊔ (W ⊓ P) := by sorry
+
+theorem ambient_depth_exact (H W P : Submodule R M) (hw : H ≤ W) :
+    W ⊓ (H ⊔ P) = H ↔ W ⊓ P ≤ H := by sorry
+
+theorem depth_monotone (H W P Q : Submodule R M) (hq : Q ≤ P)
+    (h : W ⊓ P ≤ H) : W ⊓ Q ≤ H := by sorry
+
+end PrecisionFilters
+end FinitePorts

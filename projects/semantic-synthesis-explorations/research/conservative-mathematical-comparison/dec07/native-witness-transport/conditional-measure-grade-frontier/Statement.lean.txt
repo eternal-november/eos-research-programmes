@@ -1,0 +1,250 @@
+import Mathlib
+
+open MeasureTheory ProbabilityTheory Set Filter
+open scoped ENNReal
+
+namespace RelativeMeasureGrade
+
+variable {X Y Z W I : Type*}
+
+section Kernels
+variable [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Z]
+
+def Pos (κ : Kernel X Y) (s : Set Y) : Set X := {x | κ x s ≠ 0}
+
+theorem measurable_pos (κ : Kernel X Y) {s : Set Y} (hs : MeasurableSet s) :
+    MeasurableSet (Pos κ s) := by sorry
+
+theorem pos_empty (κ : Kernel X Y) : Pos κ ∅ = ∅ := by sorry
+
+theorem pos_monotone (κ : Kernel X Y) {s t : Set Y} (h : s ⊆ t) :
+    Pos κ s ⊆ Pos κ t := by sorry
+
+theorem pos_union (κ : Kernel X Y) (s t : Set Y) :
+    Pos κ (s ∪ t) = Pos κ s ∪ Pos κ t := by sorry
+
+theorem pos_iUnion (κ : Kernel X Y) [Countable I] (s : I → Set Y) :
+    Pos κ (⋃ i, s i) = ⋃ i, Pos κ (s i) := by sorry
+
+theorem comp_zero_iff (κ : Kernel X Y) (η : Kernel Y Z) (x : X)
+    {s : Set Z} (hs : MeasurableSet s) :
+    (η ∘ₖ κ) x s = 0 ↔ κ x (Pos η s) = 0 := by sorry
+
+theorem pos_composition (κ : Kernel X Y) (η : Kernel Y Z)
+    {s : Set Z} (hs : MeasurableSet s) :
+    Pos (η ∘ₖ κ) s = Pos κ (Pos η s) := by sorry
+
+theorem bind_zero_iff (μ : Measure X) (κ : Kernel X Y) {s : Set Y}
+    (hs : MeasurableSet s) :
+    Measure.bind μ κ s = 0 ↔ ∀ᵐ x ∂μ, κ x s = 0 := by sorry
+
+theorem bind_null_pos_iff (μ : Measure X) (κ : Kernel X Y) {s : Set Y}
+    (hs : MeasurableSet s) :
+    Measure.bind μ κ s = 0 ↔ μ (Pos κ s) = 0 := by sorry
+
+theorem null_fibre_transfer (μ : Measure X) (ν : Measure Y) (κ : Kernel X Y)
+    (h : Measure.bind μ κ ≪ ν) {s : Set Y} (hs : MeasurableSet s)
+    (hn : ν s = 0) : ∀ᵐ x ∂μ, κ x s = 0 := by sorry
+
+theorem contextual_version_transport (μ ρ : Measure X) (κ η : Kernel X Y)
+    [IsSFiniteKernel κ] [IsSFiniteKernel η]
+    (h : ⇑κ =ᵐ[μ] ⇑η) (hac : ρ ≪ μ) :
+    ρ ⊗ₘ κ = ρ ⊗ₘ η := by sorry
+
+def RectLE (μ : Measure X) (κ η : Kernel X Y) : Prop :=
+  ∀ s : Set Y, MeasurableSet s → ∀ᵐ x ∂μ, κ x s ≠ 0 → η x s ≠ 0
+
+theorem rect_refl (μ : Measure X) (κ : Kernel X Y) : RectLE μ κ κ := by sorry
+
+theorem rect_trans (μ : Measure X) (κ η ξ : Kernel X Y)
+    (h : RectLE μ κ η) (k : RectLE μ η ξ) : RectLE μ κ ξ := by sorry
+
+theorem pos_of_null_difference {μ : Measure X} {s t : Set X}
+    (h : μ (s \ t) = 0) : μ s ≠ 0 → μ t ≠ 0 := by sorry
+
+theorem rect_comp_mono (μ : Measure X) (ν : Measure Y)
+    (κ κ' : Kernel X Y) (η η' : Kernel Y Z)
+    (hκ : RectLE μ κ κ') (hη : RectLE ν η η')
+    (hac : Measure.bind μ κ ≪ ν) :
+    RectLE μ (η ∘ₖ κ) (η' ∘ₖ κ') := by sorry
+
+theorem joint_ac_of_fibre_ac (μ : Measure X) [SFinite μ]
+    (κ η : Kernel X Y) [IsSFiniteKernel κ] [IsSFiniteKernel η]
+    (h : ∀ᵐ x ∂μ, κ x ≪ η x) :
+    μ ⊗ₘ κ ≪ μ ⊗ₘ η := by sorry
+
+theorem joint_zero_iff (μ : Measure X) [SFinite μ]
+    (κ : Kernel X Y) [IsSFiniteKernel κ] {s : Set (X × Y)}
+    (hs : MeasurableSet s) :
+    (μ ⊗ₘ κ) s = 0 ↔ ∀ᵐ x ∂μ, κ x (Prod.mk x ⁻¹' s) = 0 := by sorry
+
+theorem joint_test_ac (μ : Measure X) [SFinite μ]
+    (κ η : Kernel X Y) [IsSFiniteKernel κ] [IsSFiniteKernel η]
+    (h : μ ⊗ₘ κ ≪ μ ⊗ₘ η) {s : Set (X × Y)} (hs : MeasurableSet s)
+    (hn : ∀ᵐ x ∂μ, η x (Prod.mk x ⁻¹' s) = 0) :
+    ∀ᵐ x ∂μ, κ x (Prod.mk x ⁻¹' s) = 0 := by sorry
+
+theorem joint_test_ac_iff (μ : Measure X) [SFinite μ]
+    (κ η : Kernel X Y) [IsSFiniteKernel κ] [IsSFiniteKernel η] :
+    (μ ⊗ₘ κ ≪ μ ⊗ₘ η) ↔
+      ∀ s : Set (X × Y), MeasurableSet s →
+        (∀ᵐ x ∂μ, η x (Prod.mk x ⁻¹' s) = 0) →
+        (∀ᵐ x ∂μ, κ x (Prod.mk x ⁻¹' s) = 0) := by sorry
+
+end Kernels
+
+section Atomic
+variable [MeasurableSpace X] [MeasurableSpace Y]
+variable [MeasurableSingletonClass X] [MeasurableSingletonClass Y]
+
+theorem coupling_snd_cylinder (τ : Measure (X × Y)) (ν : Measure Y)
+    (hm : Measure.map Prod.snd τ = ν) {B : Set Y} (hB : MeasurableSet B) :
+    τ (Set.univ ×ˢ B) = ν B := by sorry
+
+theorem coupling_fst_cylinder (τ : Measure (X × Y)) (μ : Measure X)
+    (hm : Measure.map Prod.fst τ = μ) {A : Set X} (hA : MeasurableSet A) :
+    τ (A ×ˢ Set.univ) = μ A := by sorry
+
+theorem source_atomic_slice_null (μ : Measure X) (ν : Measure Y) [SFinite ν]
+    (τ : Measure (X × Y)) (hm : Measure.map Prod.snd τ = ν)
+    {H : Set (X × Y)} (hH : MeasurableSet H) (h0 : (μ.prod ν) H = 0)
+    (a : X) (ha : μ {a} ≠ 0) :
+    τ (H ∩ ({a} ×ˢ Set.univ)) = 0 := by sorry
+
+theorem target_atomic_slice_null (μ : Measure X) (ν : Measure Y) [SFinite ν]
+    (τ : Measure (X × Y)) (hm : Measure.map Prod.fst τ = μ)
+    {H : Set (X × Y)} (hH : MeasurableSet H) (h0 : (μ.prod ν) H = 0)
+    (b : Y) (hb : ν {b} ≠ 0) :
+    τ (H ∩ (Set.univ ×ˢ {b})) = 0 := by sorry
+
+theorem source_countable_atoms_null (μ : Measure X) (ν : Measure Y) [SFinite ν]
+    (τ : Measure (X × Y)) (hm : Measure.map Prod.snd τ = ν)
+    {H : Set (X × Y)} (hH : MeasurableSet H) (h0 : (μ.prod ν) H = 0)
+    (A : Set X) (hc : A.Countable) (ha : ∀ a ∈ A, μ {a} ≠ 0) :
+    τ (H ∩ (A ×ˢ Set.univ)) = 0 := by sorry
+
+theorem target_countable_atoms_null (μ : Measure X) (ν : Measure Y) [SFinite ν]
+    (τ : Measure (X × Y)) (hm : Measure.map Prod.fst τ = μ)
+    {H : Set (X × Y)} (hH : MeasurableSet H) (h0 : (μ.prod ν) H = 0)
+    (B : Set Y) (hc : B.Countable) (hb : ∀ b ∈ B, ν {b} ≠ 0) :
+    τ (H ∩ (Set.univ ×ˢ B)) = 0 := by sorry
+
+theorem source_hidden_mass_bound (μ : Measure X) (ν : Measure Y) [SFinite ν]
+    (τ : Measure (X × Y)) (hfst : Measure.map Prod.fst τ = μ)
+    (hsnd : Measure.map Prod.snd τ = ν)
+    {H : Set (X × Y)} (hH : MeasurableSet H) (h0 : (μ.prod ν) H = 0)
+    (A : Set X) (hc : A.Countable) (ha : ∀ a ∈ A, μ {a} ≠ 0) :
+    τ H ≤ μ Aᶜ := by sorry
+
+theorem target_hidden_mass_bound (μ : Measure X) (ν : Measure Y) [SFinite ν]
+    (τ : Measure (X × Y)) (hfst : Measure.map Prod.fst τ = μ)
+    (hsnd : Measure.map Prod.snd τ = ν)
+    {H : Set (X × Y)} (hH : MeasurableSet H) (h0 : (μ.prod ν) H = 0)
+    (B : Set Y) (hc : B.Countable) (hb : ∀ b ∈ B, ν {b} ≠ 0) :
+    τ H ≤ ν Bᶜ := by sorry
+
+theorem joint_hidden_mass_bound (μ : Measure X) (ν : Measure Y) [SFinite ν]
+    (τ : Measure (X × Y)) (hfst : Measure.map Prod.fst τ = μ)
+    (hsnd : Measure.map Prod.snd τ = ν)
+    {H : Set (X × Y)} (hH : MeasurableSet H) (h0 : (μ.prod ν) H = 0)
+    (A : Set X) (B : Set Y) (hc : A.Countable) (hd : B.Countable)
+    (ha : ∀ a ∈ A, μ {a} ≠ 0) (hb : ∀ b ∈ B, ν {b} ≠ 0) :
+    τ H ≤ min (μ Aᶜ) (ν Bᶜ) := by sorry
+
+theorem atomic_source_coupling_ac (μ : Measure X) (ν : Measure Y) [SFinite ν]
+    (τ : Measure (X × Y)) (hfst : Measure.map Prod.fst τ = μ)
+    (hsnd : Measure.map Prod.snd τ = ν)
+    (A : Set X) (hc : A.Countable) (ha : ∀ a ∈ A, μ {a} ≠ 0)
+    (hfull : μ Aᶜ = 0) : τ ≪ μ.prod ν := by sorry
+
+theorem atomic_target_coupling_ac (μ : Measure X) (ν : Measure Y) [SFinite ν]
+    (τ : Measure (X × Y)) (hfst : Measure.map Prod.fst τ = μ)
+    (hsnd : Measure.map Prod.snd τ = ν)
+    (B : Set Y) (hc : B.Countable) (hb : ∀ b ∈ B, ν {b} ≠ 0)
+    (hfull : ν Bᶜ = 0) : τ ≪ μ.prod ν := by sorry
+
+end Atomic
+
+section Diagonal
+variable [MeasurableSpace X] [MeasurableEq X] [MeasurableSingletonClass X]
+
+theorem diagonal_sections (x : X) :
+    Prod.mk x ⁻¹' Set.diagonal X = {x} := by sorry
+
+theorem diagonal_product_null (μ : Measure X) [SFinite μ] [NoAtoms μ] :
+    (μ.prod μ) (Set.diagonal X) = 0 := by sorry
+
+theorem diagonal_native_mass (μ : Measure X) [SFinite μ] :
+    (μ ⊗ₘ Kernel.deterministic id measurable_id) (Set.diagonal X) = μ Set.univ := by sorry
+
+theorem diagonal_mixture_rect_equiv (μ : Measure X) :
+    RectLE μ (Kernel.const X μ) (Kernel.const X μ + Kernel.deterministic id measurable_id) ∧
+      RectLE μ (Kernel.const X μ + Kernel.deterministic id measurable_id) (Kernel.const X μ) := by sorry
+
+theorem diagonal_mixture_hidden (μ : Measure X) [SFinite μ] [NoAtoms μ]
+    [IsProbabilityMeasure μ] :
+    (μ ⊗ₘ Kernel.const X μ) (Set.diagonal X) = 0 ∧
+      (μ ⊗ₘ (Kernel.const X μ + Kernel.deterministic id measurable_id))
+        (Set.diagonal X) = 1 := by sorry
+
+end Diagonal
+
+section Reference
+variable [MeasurableSpace X]
+
+theorem contextual_universal_reference_iff (μ ρ : Measure X) [SFinite ρ] :
+    ρ ≪ μ ↔
+      ∀ κ η : Kernel X Bool, IsMarkovKernel κ → IsMarkovKernel η →
+        (⇑κ =ᵐ[μ] ⇑η) → ρ ⊗ₘ κ = ρ ⊗ₘ η := by sorry
+
+end Reference
+
+section MarkAtoms
+variable [MeasurableSpace X] [MeasurableSingletonClass X]
+
+theorem weighted_mark_positive (m : ℕ → X) (w : ℕ → ℝ≥0∞)
+    (hw : ∀ n, w n ≠ 0) (i : ℕ) :
+    (Measure.sum (fun n => w n • Measure.dirac (m n))) {m i} ≠ 0 := by sorry
+
+theorem countable_mark_law_exact (m : ℕ → X) (w : ℕ → ℝ≥0∞)
+    (hw : ∀ n, w n ≠ 0) (x : X) :
+    (Measure.sum (fun n => w n • Measure.dirac (m n))) {x} ≠ 0 ↔ x ∈ Set.range m := by sorry
+
+end MarkAtoms
+
+section Joint
+variable [MeasurableSpace X] [MeasurableSpace Y]
+
+theorem section_restrict_source (H : Set (X × Y)) (B : Set X) (x : X)
+    (hx : x ∈ B) :
+    Prod.mk x ⁻¹' (H ∩ (B ×ˢ Set.univ)) = Prod.mk x ⁻¹' H := by sorry
+
+theorem section_restrict_source_empty (H : Set (X × Y)) (B : Set X) (x : X)
+    (hx : x ∉ B) :
+    Prod.mk x ⁻¹' (H ∩ (B ×ˢ Set.univ)) = ∅ := by sorry
+
+theorem joint_ac_imp_joint_pos (μ : Measure X) [SFinite μ]
+    (κ η : Kernel X Y) [IsSFiniteKernel κ] [IsSFiniteKernel η]
+    (h : μ ⊗ₘ κ ≪ μ ⊗ₘ η) {H : Set (X × Y)} (hH : MeasurableSet H) :
+    ∀ᵐ x ∂μ, κ x (Prod.mk x ⁻¹' H) ≠ 0 → η x (Prod.mk x ⁻¹' H) ≠ 0 := by sorry
+
+theorem joint_pos_test_iff_ac (μ : Measure X) [SFinite μ]
+    (κ η : Kernel X Y) [IsSFiniteKernel κ] [IsSFiniteKernel η] :
+    (μ ⊗ₘ κ ≪ μ ⊗ₘ η) ↔
+      ∀ H : Set (X × Y), MeasurableSet H →
+        ∀ᵐ x ∂μ, κ x (Prod.mk x ⁻¹' H) ≠ 0 → η x (Prod.mk x ⁻¹' H) ≠ 0 := by sorry
+
+theorem joint_ac_implies_rect (μ : Measure X) [SFinite μ]
+    (κ η : Kernel X Y) [IsSFiniteKernel κ] [IsSFiniteKernel η]
+    (h : μ ⊗ₘ κ ≪ μ ⊗ₘ η) : RectLE μ κ η := by sorry
+
+theorem countable_common_conull (μ : Measure X) [Countable I] (P : X → I → Prop)
+    (h : ∀ i, ∀ᵐ x ∂μ, P x i) : ∀ᵐ x ∂μ, ∀ i, P x i := by sorry
+
+theorem integrated_hidden_bound (μ : Measure X) (h a b : X → ℝ≥0∞)
+    (Hb : ∀ᵐ x ∂μ, h x ≤ min (a x) (b x)) :
+    (∫⁻ x, h x ∂μ) ≤ ∫⁻ x, min (a x) (b x) ∂μ := by sorry
+
+end Joint
+
+end RelativeMeasureGrade

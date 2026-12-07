@@ -4,7 +4,7 @@ This directory collects static abstract mathematical research on exact witness r
 
 ## Scope and evidence
 
-There are 66 contemporary mathematical packages and 26 older discrete sources, cores or written excerpts in this collection. The files contain 4,497 named Lean theorem/lemma declaration occurrences (3,497 contemporary, 1,000 earlier), of which 287 older occurrences are labeled author-side or independent review not established. These are **not** 4,497 distinct mathematical theorems, and not all are independently reviewed. In particular, 26 identical declaration signatures are reused in the joint scalar/module transport package; earlier integration chapters also cite antecedent packages rather than asserting independent novelty.
+The original archive indexed below contains 66 contemporary mathematical packages and 26 older discrete sources, cores or written excerpts. The files contain 4,497 named Lean theorem/lemma declaration occurrences (3,497 contemporary, 1,000 earlier), of which 287 older occurrences are labeled author-side or independent review not established. These are **not** 4,497 distinct mathematical theorems, and not all are independently reviewed. In particular, 26 identical declaration signatures are reused in the joint scalar/module transport package; earlier integration chapters also cite antecedent packages rather than asserting independent novelty.
 
 - **Text:** `Manuscript.tex` or specifically named TeX/Markdown manuscript files are written mathematical proofs or, where labeled, exact discrete excerpts. The entire written theorem is not generally machine formalized.
 - **Lean:** `Proof.lean` and clearly named `.lean` companions are the actual supporting mathematical proof sources. Historical checks in Lean 4.28.0 with compatible Mathlib are distinguished from a new clean repository-local build. Standard axioms are used. Some proofs are supporting finite or algebraic cores, not the full categorical/analytic theorem.
@@ -138,3 +138,7 @@ Important review qualifications include the affine-submodular sparse monomial gr
 ## Reading order
 
 The successive common-doctrine integrations, followed by the intrinsic-comparison consolidation, scalar/higher comparison consolidation, and native-choice/higher-transport consolidation, give a dependency and obligation map. They do not merely combine local hypotheses into an unconditional theorem. The recent native interpretation and dependent record packages supply actual qualification and exact obstruction criteria at progressively wider mathematical grades. Older isolated excerpts are retained separately so their narrower evidence does not disappear or get upgraded. Mixed or unverified material outside these declared mathematical scopes is not part of this collection.
+
+## December 7 continuation
+
+The [December 7 continuation](dec07/README.md) adds 70 separately reviewed mathematical packages and an isolated supplementary mathematical proof corpus. It maintains its own evidence counts, scope and review qualifications.

@@ -1,0 +1,168 @@
+import Mathlib
+open CategoryTheory
+namespace LawCutBridge
+
+section Orthogonality
+variable {C:Type*} [Category C]
+def ExactLift {B P A D:C} (e:B⟶P) (u:A⟶D) : Prop :=
+  ∀ (b:B⟶A) (v:P⟶D), b≫u=e≫v →
+    ∃! t:P⟶A, e≫t=b ∧ t≫u=v
+
+theorem unique_of_lift {B P A D:C} {e:B⟶P} {u:A⟶D}
+    (h:ExactLift e u) {b:B⟶A} {v:P⟶D} {t t':P⟶A}
+    (h1:e≫t=b) (h2:t≫u=v) (h3:e≫t'=b) (h4:t'≫u=v) : t=t' := sorry
+
+theorem exact_identity_left {B A D:C} (u:A⟶D):ExactLift (𝟙 B) u := sorry
+
+theorem exact_identity_right {B P A:C} (e:B⟶P):ExactLift e (𝟙 A) := sorry
+
+theorem exact_composite_left {B P Q A D:C} {e:B⟶P} {f:P⟶Q} {u:A⟶D}
+    (he:ExactLift e u) (hf:ExactLift f u):ExactLift (e≫f) u := sorry
+
+theorem exact_composite_right {B P A D E:C} {e:B⟶P} {u:A⟶D} {v:D⟶E}
+    (hu:ExactLift e u) (hv:ExactLift e v):ExactLift e (u≫v) := sorry
+
+theorem exact_right_cancel {B P A D E:C} {e:B⟶P} {u:A⟶D} {v:D⟶E}
+    (huv:ExactLift e (u≫v)) (hv:ExactLift e v):ExactLift e u := sorry
+
+theorem exact_left_postcancel {B P Q A D:C} {e:B⟶P} {f:P⟶Q} {u:A⟶D}
+    (hef:ExactLift (e≫f) u) (he:ExactLift e u):ExactLift f u := sorry
+
+def PushoutLaw {B P Q R:C} (e:B⟶P) (a:B⟶Q) (b:P⟶R) (f:Q⟶R):Prop :=
+  e≫b=a≫f ∧
+  ∀ (X:C) (p:P⟶X) (q:Q⟶X), e≫p=a≫q →
+    ∃! t:R⟶X,b≫t=p ∧ f≫t=q
+
+theorem po_maps_equal {B P Q R X:C} {e:B⟶P}{a:B⟶Q}{b:P⟶R}{f:Q⟶R}
+    (h:PushoutLaw e a b f) (k k':R⟶X)
+    (hp:b≫k=b≫k') (hq:f≫k=f≫k'):k=k' := sorry
+
+theorem exact_pushout {B P Q R A D:C} {e:B⟶P}{a:B⟶Q}{b:P⟶R}{f:Q⟶R}{u:A⟶D}
+    (h:PushoutLaw e a b f) (he:ExactLift e u):ExactLift f u := sorry
+
+theorem exact_fold {B P R A D:C} {e:B⟶P}{b c:P⟶R}{u:A⟶D}
+    (h:PushoutLaw e e b c) (he:ExactLift e u) (d:R⟶P)
+    (hb:b≫d=𝟙 P) (hc:c≫d=𝟙 P):ExactLift d u := sorry
+
+theorem exact_retract_left {B P B' P' A D:C} {e:B⟶P}{e':B'⟶P'}{u:A⟶D}
+    (he':ExactLift e' u) (i:B⟶B') (j:P⟶P') (r:B'⟶B) (s:P'⟶P)
+    (hi:i≫e'=e≫j) (hr:r≫e=e'≫s)
+    (hir:i≫r=𝟙 B) (hjs:j≫s=𝟙 P):ExactLift e u := sorry
+
+theorem exact_iso_left {B P A D:C} (e:B⟶P) (r:P⟶B) (u:A⟶D)
+    (he:e≫r=𝟙 B) (hr:r≫e=𝟙 P):ExactLift e u := sorry
+
+theorem compare_factor {B P Q R:C} {e:B⟶P} (l:B⟶Q)(r:Q⟶P)
+    (h:l≫r=e) (l':B⟶R)(r':R⟶P)(h':l'≫r'=e)
+    (ho:ExactLift l' r):
+    ∃! f:R⟶Q,l'≫f=l∧f≫r=r' := sorry
+
+theorem orth_self_iso {B P:C} {e:B⟶P} (h:ExactLift e e):
+    ∃ r:P⟶B,e≫r=𝟙 B ∧ r≫e=𝟙 P := sorry
+
+end Orthogonality
+
+section YonedaDecoder
+variable {C:Type*} [Category C] {B P:C} (e:B⟶P)
+theorem coverage_split_iff:
+    (∀ A:C,Function.Surjective (fun t:P⟶A=>e≫t))↔
+      ∃ r:P⟶B,e≫r=𝟙 B := sorry
+
+theorem uniqueness_epi_iff:
+    (∀ A:C,Function.Injective (fun t:P⟶A=>e≫t))↔Epi e := sorry
+
+theorem bijective_decoder_iff:
+    (∀ A:C,Function.Bijective (fun t:P⟶A=>e≫t))↔
+      ∃ r:P⟶B,e≫r=𝟙 B∧r≫e=𝟙 P := sorry
+
+theorem exact_and_target_bij {A D:C} {u:A⟶D}
+    (h:ExactLift e u) (hs:Function.Bijective (fun t:P⟶D=>e≫t)):
+    Function.Bijective (fun t:P⟶A=>e≫t) := sorry
+
+theorem exact_target_bij_iff_on_old {A D:C} {u:A⟶D}
+    (h:ExactLift e u) (b:B⟶A):
+    Nonempty {p:P⟶A//e≫p=b} ↔
+      Nonempty {q:P⟶D//e≫q=b≫u} := sorry
+
+end YonedaDecoder
+
+section AdjunctionExact
+variable {C D:Type*} [Category C] [Category D] {L:C⥤D} {I:D⥤C} (adj:L⊣I)
+theorem hom_map_unit {X A:C}(b:X⟶A):
+    adj.homEquiv X (L.obj A) (L.map b)=b≫adj.unit.app A := sorry
+
+theorem hom_compare_comp {B P A:C}(e:B⟶P)(f:L.obj P⟶L.obj A):
+    adj.homEquiv B (L.obj A) (L.map e≫f)=
+      e≫adj.homEquiv P (L.obj A) f := sorry
+
+theorem exact_translated_iff {B P A:C}(e:B⟶P):
+    ExactLift e (adj.unit.app A) ↔
+      ∀ (b:B⟶A)(v:L.obj P⟶L.obj A), L.map b=L.map e≫v →
+        ∃! t:P⟶A,e≫t=b∧L.map t=v := sorry
+
+end AdjunctionExact
+
+section ActualBoundary
+variable {X R S X' R' S':Type*} (f:X→R) (g:X→S)
+variable (f':X'→R') (g':X'→S') (u:X→X') (v:R→R') (w:S→S')
+def FibreExact {X R X' R':Type*}(f:X→R)(f':X'→R')(u:X→X')(v:R→R'):Prop :=
+  ∀ r x',f' x'=v r→∃! x,f x=r∧u x=x'
+variable (hf:∀x,f' (u x)=v (f x)) (hg:∀x,g' (u x)=w (g x))
+include hf hg in
+theorem root_exact_add_leaf_iff
+    (he:FibreExact f f' u v):
+    FibreExact (fun x=>(f x,g x)) (fun x'=>(f' x',g' x')) u
+      (fun b=>(v b.1,w b.2)) ↔
+        ∀ (x:X)(s:S),w (g x)=w s → g x=s := sorry
+
+include hf hg in
+theorem root_exact_injective_leaf
+    (he:FibreExact f f' u v)(hw:Function.Injective w):
+    FibreExact (fun x=>(f x,g x)) (fun x'=>(f' x',g' x')) u
+      (fun b=>(v b.1,w b.2)) := sorry
+
+theorem fibre_exact_right_paste {X Y R T U V:Type*}
+    (f₁:X→R)(f₂:Y→T)(f₃:U→V)(u₁:X→Y)(v₁:R→T)(u₂:Y→U)(v₂:T→V)
+    (h₁:FibreExact f₁ f₂ u₁ v₁)(h₂:FibreExact f₂ f₃ u₂ v₂)
+    (hc:∀x,f₂ (u₁ x)=v₁ (f₁ x)):
+    FibreExact f₁ f₃ (u₂∘u₁) (v₂∘v₁) := sorry
+
+end ActualBoundary
+
+section SetUnit
+variable {B P:Type*} (e:B→P)
+def SetExact {A D:Type*}(u:A→D):Prop :=
+  ∀ (b:B→A)(v:P→D),(∀ x,u (b x)=v (e x))→
+    ∃! t:P→A,(∀ x,t (e x)=b x)∧(∀ p,u (t p)=v p)
+theorem diagonal_surj {A:Type*}(he:Function.Surjective e):
+    SetExact e (fun a:A=>(a,a)) := sorry
+
+theorem diagonal_detect_surj :
+    SetExact e (fun a:Bool=>(a,a))→Function.Surjective e := sorry
+
+theorem diagonal_exact_iff :
+    SetExact e (fun a:Bool=>(a,a))↔Function.Surjective e := sorry
+
+theorem identity_set_exact {A:Type*}:SetExact e (id:A→A) := sorry
+
+theorem endpoint_exact_intermediate_fails :
+    SetExact (fun x : Empty => (Empty.elim x : Unit)) (id:Bool→Bool) ∧
+      ¬ SetExact (fun x : Empty => (Empty.elim x : Unit)) (fun a:Bool=>(a,a)) := sorry
+
+end SetUnit
+
+section AbstractDiagonal
+variable {C:Type*} [Category C] {B P:C} (e:B⟶P)
+variable (D:C→C) (fst:∀A:C,D A⟶A) (snd:∀A:C,D A⟶A)
+variable (delta:∀A:C,A⟶D A)
+variable (pair:∀{X A:C},(X⟶A)→(X⟶A)→(X⟶D A))
+variable (p1:∀{X A:C}(f g:X⟶A),pair f g≫fst A=f)
+variable (p2:∀{X A:C}(f g:X⟶A),pair f g≫snd A=g)
+variable (d1:∀A,delta A≫fst A=𝟙 A) (d2:∀A,delta A≫snd A=𝟙 A)
+variable (ext:∀{X A:C}(u v:X⟶D A),u≫fst A=v≫fst A→u≫snd A=v≫snd A→u=v)
+include p1 p2 d1 d2 ext in
+theorem categorical_diagonal_iff_epi :
+    (∀A,ExactLift e (delta A))↔Epi e := sorry
+
+end AbstractDiagonal
+end LawCutBridge

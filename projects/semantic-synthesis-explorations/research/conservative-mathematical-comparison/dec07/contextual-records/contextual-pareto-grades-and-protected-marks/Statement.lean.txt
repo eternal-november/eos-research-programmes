@@ -1,0 +1,230 @@
+import Mathlib
+
+namespace ContextualFrontiers
+
+open Set
+
+variable {X Y Z L W : Type*}
+
+def Up (r : X → X → Prop) (S : Set X) : Set X :=
+  {x | ∃ y ∈ S, r y x}
+
+def Covers (r : X → X → Prop) (S T : Set X) : Prop :=
+  ∀ x ∈ T, ∃ y ∈ S, r y x
+
+def Image (R : X → Set Y) (S : Set X) : Set Y :=
+  {y | ∃ x ∈ S, y ∈ R x}
+
+def Pull (R : X → Set Y) (B : Set Y) : Set X :=
+  {x | ∃ y ∈ R x, y ∈ B}
+
+def Hit (S B : Set X) : Prop := ∃ x ∈ S, x ∈ B
+
+def Obs (T : Set (Set X)) (S : Set X) : Set (Set X) :=
+  {B | B ∈ T ∧ Hit S B}
+
+def Close (T : Set (Set X)) (S : Set X) : Set X :=
+  {x | ∀ B ∈ T, x ∈ B → Hit S B}
+
+def Dom (T : Set (Set X)) (p q : X) : Prop :=
+  ∀ B ∈ T, q ∈ B → p ∈ B
+
+def LocalLaw (r : X → X → Prop) (s : Y → Y → Prop) (R : X → Set Y) : Prop :=
+  ∀ x x', r x x' → ∀ y ∈ R x', ∃ z ∈ R x, s z y
+
+def LeastTest (T : Set (Set X)) (x : X) : Prop :=
+  {y | Dom T y x} ∈ T
+
+def LocalRefinement (T : Set (Set X)) : Prop :=
+  ∀ x B C, B ∈ T → C ∈ T → x ∈ B → x ∈ C →
+    ∃ D ∈ T, x ∈ D ∧ D ⊆ B ∩ C
+
+def MarkLE [PartialOrder Y] (p q : Y × W) : Prop :=
+  p.1 < q.1 ∨ p = q
+
+def MinMarked [PartialOrder Y] (S : Set (Y × W)) : Set (Y × W) :=
+  {p | p ∈ S ∧ ∀ q ∈ S, ¬ q.1 < p.1}
+
+def TagOrder (r : X → X → Prop) (tag : X → L) (x y : X) : Prop :=
+  r x y ∧ tag x = tag y
+
+def BinImage (R : X → Y → Set Z) (S : Set X) (T : Set Y) : Set Z :=
+  {z | ∃ x ∈ S, ∃ y ∈ T, z ∈ R x y}
+
+theorem up_extensive (r : X → X → Prop) (hr : Reflexive r) (S : Set X) :
+    S ⊆ Up r S := sorry
+
+theorem up_mono (r : X → X → Prop) {S T : Set X} (h : S ⊆ T) :
+    Up r S ⊆ Up r T := sorry
+
+theorem up_idempotent (r : X → X → Prop) (hr : Reflexive r) (ht : Transitive r) (S : Set X) :
+    Up r (Up r S) = Up r S := sorry
+
+theorem cover_iff_up_subset (r : X → X → Prop) (hr : Reflexive r) (ht : Transitive r) (S T : Set X) :
+    Covers r S T ↔ Up r T ⊆ Up r S := sorry
+
+theorem localLaw_cover {r : X → X → Prop} {s : Y → Y → Prop} {R : X → Set Y}
+    (h : LocalLaw r s R) {S T : Set X} (hc : Covers r S T) :
+    Covers s (Image R S) (Image R T) := sorry
+
+theorem localLaw_preserves_up_eq {r : X → X → Prop} {s : Y → Y → Prop} {R : X → Set Y}
+    (hr : Reflexive r) (ht : Transitive r) (hs : Reflexive s) (hu : Transitive s)
+    (h : LocalLaw r s R) {S T : Set X} (he : Up r S=Up r T) :
+    Up s (Image R S)=Up s (Image R T) := sorry
+
+theorem up_single_pair {r : X → X → Prop} (ht : Transitive r)
+    {x y : X} (h : r x y) :
+    Up r ({x,y} : Set X) = Up r ({x} : Set X) := sorry
+
+theorem preserve_up_eq_localLaw {r : X → X → Prop} {s : Y → Y → Prop}
+    {R : X→Set Y} (ht : Transitive r) (hs : Reflexive s)
+    (h : ∀ S T, Up r S=Up r T → Up s (Image R S)=Up s (Image R T)) :
+    LocalLaw r s R := sorry
+
+theorem localLaw_iff_preserve {r : X → X → Prop} {s : Y → Y → Prop}
+    {R : X→Set Y} (hr : Reflexive r) (ht : Transitive r) (hs : Reflexive s) (hu : Transitive s) :
+    LocalLaw r s R ↔ ∀ S T, Up r S=Up r T → Up s (Image R S)=Up s (Image R T) := sorry
+
+theorem hit_image_iff_pull (R : X→Set Y) (S : Set X) (B : Set Y) :
+    Hit (Image R S) B ↔ Hit S (Pull R B) := sorry
+
+theorem obs_mono (T : Set (Set X)) {S U : Set X} (h : S ⊆ U) :
+    Obs T S ⊆ Obs T U := sorry
+
+theorem obs_union (T : Set (Set X)) (S U : Set X) :
+    Obs T (S∪U)=Obs T S∪Obs T U := sorry
+
+theorem obs_iUnion {I : Type*} (T : Set (Set X)) (S : I→Set X) :
+    Obs T (⋃ i, S i)=⋃ i, Obs T (S i) := sorry
+
+theorem close_extensive (T : Set (Set X)) (S : Set X) :
+    S ⊆ Close T S := sorry
+
+theorem close_mono (T : Set (Set X)) {S U : Set X} (h : S⊆U) :
+    Close T S⊆Close T U := sorry
+
+theorem obs_close (T : Set (Set X)) (S : Set X) :
+    Obs T (Close T S)=Obs T S := sorry
+
+theorem close_idempotent (T : Set (Set X)) (S : Set X) :
+    Close T (Close T S)=Close T S := sorry
+
+theorem close_eq_of_obs_eq (T : Set (Set X)) {S U : Set X} (h : Obs T S=Obs T U) :
+    Close T S=Close T U := sorry
+
+theorem obs_eq_iff_close_eq (T : Set (Set X)) (S U : Set X) :
+    Obs T S=Obs T U ↔ Close T S=Close T U := sorry
+
+theorem obs_subset_iff_subset_close (T : Set (Set X)) (S U : Set X) :
+    Obs T S⊆Obs T U ↔ S⊆Close T U := sorry
+
+theorem close_greatest_same_obs (T : Set (Set X)) (S U : Set X)
+    (h : Obs T U=Obs T S) : U ⊆ Close T S := sorry
+
+theorem observation_congruence (T : Set (Set X)) (U : Set (Set Y))
+    (R : X→Set Y) (h : ∀ B∈U, Pull R B∈T)
+    {S S' : Set X} (he : Obs T S=Obs T S') :
+    Obs U (Image R S)=Obs U (Image R S') := sorry
+
+theorem bin_congruence_left (R : X→Y→Set Z)
+    (TX : Set (Set X)) (TZ : Set (Set Z))
+    (h : ∀ y B, B∈TZ → Pull (fun x => R x y) B ∈ TX)
+    {S S' : Set X} (he : Obs TX S=Obs TX S') (U : Set Y) :
+    Obs TZ (BinImage R S U)=Obs TZ (BinImage R S' U) := sorry
+
+theorem bin_flip (R : X→Y→Set Z) (S : Set X) (U : Set Y) :
+    BinImage R S U=BinImage (fun y x => R x y) U S := sorry
+
+theorem bin_congruence_both (R : X→Y→Set Z)
+    (TX : Set (Set X)) (TY : Set (Set Y)) (TZ : Set (Set Z))
+    (h : ∀ y B, B∈TZ → Pull (fun x => R x y) B∈TX)
+    (k : ∀ x B, B∈TZ → Pull (fun y => R x y) B∈TY)
+    {S S' : Set X} {U U' : Set Y}
+    (he : Obs TX S=Obs TX S') (hf : Obs TY U=Obs TY U') :
+    Obs TZ (BinImage R S U)=Obs TZ (BinImage R S' U') := sorry
+
+theorem dom_refl (T : Set (Set X)) : Reflexive (Dom T) := sorry
+
+theorem dom_trans (T : Set (Set X)) : Transitive (Dom T) := sorry
+
+theorem dom_iff_singleton_obs (T : Set (Set X)) (p q : X) :
+    Dom T p q ↔ Obs T ({q}:Set X) ⊆ Obs T ({p}:Set X) := sorry
+
+theorem dom_eq_singleton_close (T : Set (Set X)) (p q : X) :
+    Dom T p q ↔ q∈Close T ({p}:Set X) := sorry
+
+theorem up_dom_subset_close (T : Set (Set X)) (S : Set X) :
+    Up (Dom T) S⊆Close T S := sorry
+
+theorem cover_dom_obs_eq (T : Set (Set X)) {S U : Set X} (hSU : U⊆S)
+    (h : Covers (Dom T) U S) : Obs T U=Obs T S := sorry
+
+theorem leastTest_contains (T : Set (Set X)) (x : X) :
+    x∈{y | Dom T y x} := sorry
+
+theorem leastTest_subset (T : Set (Set X)) {x : X} {B : Set X}
+    (hT : B∈T) (hx : x∈B) : {y | Dom T y x}⊆B := sorry
+
+theorem leastTest_up_eq (T : Set (Set X)) (h : ∀ x, LeastTest T x) (S : Set X) :
+    Close T S=Up (Dom T) S := sorry
+
+theorem absent_leastTest_obstruction (T : Set (Set X)) {x : X}
+    (h : ¬ LeastTest T x) :
+    x∈Close T ({y | Dom T y x}ᶜ) ∧ x∉Up (Dom T) ({y | Dom T y x}ᶜ) := sorry
+
+theorem pointClosure_iff_leastTest (T : Set (Set X)) :
+    (∀ S, Close T S=Up (Dom T) S) ↔ ∀ x, LeastTest T x := sorry
+
+theorem localRefinement_binary_union (T : Set (Set X)) (h : LocalRefinement T)
+    (S U : Set X) : Close T (S∪U)=Close T S∪Close T U := sorry
+
+theorem binary_union_localRefinement (T : Set (Set X))
+    (h : ∀ S U, Close T (S∪U)=Close T S∪Close T U) : LocalRefinement T := sorry
+
+theorem binaryUnion_iff_localRefinement (T : Set (Set X)) :
+    (∀ S U, Close T (S∪U)=Close T S∪Close T U) ↔ LocalRefinement T := sorry
+
+theorem close_empty_of_covered (T : Set (Set X)) (h : ∀ x, ∃ B∈T, x∈B) :
+    Close T ∅=∅ := sorry
+
+theorem markLE_refl [PartialOrder Y] : Reflexive (MarkLE (Y:=Y) (W:=W)) := sorry
+
+theorem markLE_trans [PartialOrder Y] : Transitive (MarkLE (Y:=Y) (W:=W)) := sorry
+
+theorem markLE_antisymm [PartialOrder Y] {p q : Y×W}
+    (h : MarkLE p q) (k : MarkLE q p) : p=q := sorry
+
+theorem markLE_implies_value [PartialOrder Y] {p q : Y×W}
+    (h : MarkLE p q) : p.1≤q.1 := sorry
+
+theorem equal_value_markLE [PartialOrder Y] {p q : Y×W} (h : p.1=q.1) :
+    MarkLE p q ↔ p=q := sorry
+
+theorem marked_min_up_eq [PartialOrder Y] (S : Set (Y×W))
+    (h : ∀ p∈S, ∃ q∈MinMarked S, q.1≤p.1 ∧ (q.1=p.1 → q=p)) :
+    Up MarkLE (MinMarked S)=Up MarkLE S := sorry
+
+theorem marked_min_of_up [PartialOrder Y] {S : Set (Y×W)} {p : Y×W} :
+    p∈MinMarked S ↔ p∈MinMarked (Up MarkLE S) := sorry
+
+theorem tagOrder_refines (r : X→X→Prop) (tag : X→L) {x y : X} :
+    TagOrder r tag x y → r x y := sorry
+
+theorem tagOrder_path_equal (r s : X→X→Prop) (tag : X→L)
+    (h : ∀ x y, s x y → TagOrder r tag x y) {x y : X}
+    (p : Relation.ReflTransGen s x y) : tag x=tag y := sorry
+
+theorem tag_exact_unsafe_connected (r s : X→X→Prop) (tag : X→L)
+    (h : ∀ x y, s x y ↔ TagOrder r tag x y)
+    {a b c : X} (hab : s a b) (hac : s a c) (hbc : r b c) (hno : ¬ s b c) : False := sorry
+
+theorem private_probe_necessary_record (T : Set (Set X)) {S : Set X} {x : X}
+    (hx : x∈S) {B : Set X} (hT : B∈T) (hb : x∈B)
+    (hunique : ∀ y∈S, y∈B → y=x)
+    {U : Set X} (hu : U⊆S) (he : Obs T U=Obs T S) : x∈U := sorry
+
+theorem no_private_probe_removable (T : Set (Set X)) {S : Set X} {x : X}
+    (h : ∀ B∈T, x∈B → ∃ y∈S, y∈B ∧ y≠x) :
+    Obs T (S\{x})=Obs T S := sorry
+
+end ContextualFrontiers

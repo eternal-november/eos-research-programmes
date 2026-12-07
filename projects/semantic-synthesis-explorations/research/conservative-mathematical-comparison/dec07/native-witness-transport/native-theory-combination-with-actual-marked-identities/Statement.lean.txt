@@ -1,0 +1,230 @@
+import Mathlib
+
+namespace MarkedCombination
+
+open Set
+open scoped Pointwise
+
+variable {G X Y Z I B A : Type*}
+
+section Cosets
+
+variable [Group G]
+
+theorem avoid_finitely_many_infinite_index_cosets
+    (s : Finset I) (H : I → Subgroup G) (a : I → G)
+    (hinf : ∀ i ∈ s, ¬ (H i).FiniteIndex) :
+    ∃ g : G, ∀ i ∈ s, g ∉ a i • (H i : Set G) := by sorry
+
+variable [MulAction G X]
+
+theorem mover_coset (x y : X) (a g : G) (ha : a • x = y) :
+    g • x = y ↔ g ∈ a • (MulAction.stabilizer G x : Set G) := by sorry
+
+theorem finite_index_stabilizer_iff_finite_orbit (x : X) :
+    (MulAction.stabilizer G x).FiniteIndex ↔ Finite (MulAction.orbit G x) := by sorry
+
+theorem avoid_finitely_many_actual_labels
+    (s : Finset I) (x y : I → X)
+    (hinf : ∀ i ∈ s, (MulAction.orbit G (x i)).Infinite) :
+    ∃ g : G, ∀ i ∈ s, g • x i ≠ y i := by sorry
+
+end Cosets
+
+def sharedElementary (probe : X → Y → Prop) (x y : X) : Prop :=
+  ∀ p : Y, probe x p ↔ probe y p
+
+theorem sharedElementary_refl (probe : X → Y → Prop) (x : X) :
+    sharedElementary probe x x := by sorry
+
+theorem sharedElementary_symm (probe : X → Y → Prop) {x y : X}
+    (h : sharedElementary probe x y) :
+    sharedElementary probe y x := by sorry
+
+theorem sharedElementary_trans (probe : X → Y → Prop) {x y z : X}
+    (h : sharedElementary probe x y) (h' : sharedElementary probe y z) :
+    sharedElementary probe x z := by sorry
+
+theorem complete_type_separator (probe : X → Y → Prop) {x y : X}
+    (h : ¬ sharedElementary probe x y) :
+    ∃ p, ¬ (probe x p ↔ probe y p) := by sorry
+
+theorem finite_atomic_menu_exact (probe : X → Y → Prop) (atom : X → Z → Prop)
+    (covers : ∀ p, ∃ c : (Z → Prop) → Prop, ∀ x, probe x p ↔ c (atom x))
+    {x y : X} (h : atom x = atom y) :
+    sharedElementary probe x y := by sorry
+
+theorem finite_atomic_menu_iff (probe : X → Y → Prop) (atom : X → Z → Prop)
+    (covers : ∀ p, ∃ c : (Z → Prop) → Prop, ∀ x, probe x p ↔ c (atom x))
+    (included : ∀ z, ∃ p, ∀ x, atom x z ↔ probe x p)
+    (x y : X) :
+    sharedElementary probe x y ↔ atom x = atom y := by sorry
+
+def outsideDisjoint (U V C : Set X) : Prop :=
+  ∀ x, x ∈ U → x ∈ V → x ∈ C
+
+theorem exact_intersection (U V C : Set X)
+    (h1 : C ⊆ U) (h2 : C ⊆ V) (hout : outsideDisjoint U V C) :
+    U ∩ V = C := by sorry
+
+theorem outside_disjoint_iff (U V C : Set X) :
+    outsideDisjoint U V C ↔ U ∩ V ⊆ C := by sorry
+
+theorem outside_parts_disjoint (U V C : Set X) (h : outsideDisjoint U V C) :
+    Disjoint (U \ C) (V \ C) := by sorry
+
+theorem full_disjoint_outside_iff (U V C : Set X) :
+    outsideDisjoint U V C ↔ Disjoint (U \ C) (V \ C) := by sorry
+
+theorem cross_equality_only_core (f : X → B) (g : Y → B)
+    (core : Set B) (hout : outsideDisjoint (range f) (range g) core)
+    (x : X) (y : Y) :
+    f x = g y ↔ f x ∈ core ∧ g y ∈ core ∧ f x = g y := by sorry
+
+theorem cross_inequality_if_outside (f : X → B) (g : Y → B)
+    (core : Set B) (hout : outsideDisjoint (range f) (range g) core)
+    (x : X) (y : Y) (h : f x ∉ core ∨ g y ∉ core) : f x ≠ g y := by sorry
+
+theorem old_distinction_obstruction (U V C : Set X) (h1 : C ⊆ U) (h2 : C ⊆ V)
+    {a : Set X} (h : outsideDisjoint U V a) : C ⊆ a := by sorry
+
+theorem core_union_marks (U V C : Set X) :
+    (U ∪ V) ∩ C = (U ∩ C) ∪ (V ∩ C) := by sorry
+
+theorem noncore_union_disjoint (U V C : Set X) (h : outsideDisjoint U V C) :
+    ((U ∪ V) \ C) = (U \ C) ∪ (V \ C) ∧ Disjoint (U \ C) (V \ C) := by sorry
+
+section Gauge
+
+variable [Group G] [MulAction G X]
+
+theorem gauge_rebase_action (g h : G) (x : X) :
+    (g * h⁻¹) • (h • x) = g • x := by sorry
+
+theorem gauge_rebase_identity (g h k l : G) (x y : X) :
+    g • x = k • y ↔
+      (g * h⁻¹) • (h • x) = (k * l⁻¹) • (l • y) := by sorry
+
+theorem gauge_rebase_inequality (g h k l : G) (x y : X) :
+    g • x ≠ k • y ↔
+      (g * h⁻¹) • (h • x) ≠ (k * l⁻¹) • (l • y) := by sorry
+
+theorem orbit_invariance (g : G) (x : X) :
+    MulAction.orbit G (g • x) = MulAction.orbit G x := by sorry
+
+end Gauge
+
+def matching (q : G → Z) (localOK : I → Z → Prop) : Prop :=
+  ∃ g : I → G, ∀ i, localOK i (q (g i))
+
+theorem finite_restriction_lift (q : G → Z) (surj : Function.Surjective q)
+    (condition : (I → Z) → Prop) :
+    (∃ g : I → G, condition (fun i => q (g i))) ↔
+    ∃ z : I → Z, condition z := by sorry
+
+theorem finite_restriction_image (q : G → Z) (condition : (I → Z) → Prop) :
+    (∃ g : I → G, condition (fun i => q (g i))) ↔
+    ∃ z : I → Z, (∀ i, z i ∈ range q) ∧ condition z := by sorry
+
+theorem cross_constraints_from_restriction (q : G → Z)
+    (condition : (I → Z) → Prop) (s : Set Z) (h : s = range q) :
+    (∃ g : I → G, condition (fun i => q (g i))) ↔
+    ∃ z : I → Z, (∀ i, z i ∈ s) ∧ condition z := by sorry
+
+section Evidence
+
+variable {Q : I → Type*} {E : I → Type*}
+
+def Accepted (r : (i : I) → X → Q i)
+    (check : (i : I) → Q i → E i → Prop) (x : X) : Prop :=
+  ∃ e : (i : I) → E i, ∀ i, check i (r i x) (e i)
+
+theorem evidence_exact (r : (i : I) → X → Q i)
+    (check : (i : I) → Q i → E i → Prop) (x : X) :
+    Accepted r check x ↔ ∀ i, ∃ e : E i, check i (r i x) e := by sorry
+
+theorem actual_joint_evidence (r : (i : I) → X → Q i)
+    (check : (i : I) → Q i → E i → Prop) (base : X → Prop) :
+    (∃ x, base x ∧ Accepted r check x) ↔
+      ∃ x, base x ∧ ∀ i, ∃ e : E i, check i (r i x) e := by sorry
+
+theorem reject_candidate (r : (i : I) → X → Q i)
+    (check : (i : I) → Q i → E i → Prop) (x : X)
+    (i : I) (h : ∀ e : E i, ¬ check i (r i x) e) :
+    ¬ Accepted r check x := by sorry
+
+theorem negative_complete_cover (r : (i : I) → X → Q i)
+    (check : (i : I) → Q i → E i → Prop) (base : X → Prop)
+    (reject : ∀ x, base x → ∃ i, ∀ e : E i, ¬ check i (r i x) e) :
+    ¬ ∃ x, base x ∧ Accepted r check x := by sorry
+
+theorem negative_complete_iff (r : (i : I) → X → Q i)
+    (check : (i : I) → Q i → E i → Prop) (base : X → Prop) :
+    (¬ ∃ x, base x ∧ Accepted r check x) ↔
+      ∀ x, base x → ∃ i, ∀ e : E i, ¬ check i (r i x) e := by sorry
+
+theorem retain_actual_evidence_labels (r : (i : I) → X → Q i)
+    (check : (i : I) → Q i → E i → Prop) (x : X)
+    (e e' : {u : (i : I) → E i // ∀ i, check i (r i x) (u i)})
+    (h : e = e') :
+    ∀ i, e.val i = e'.val i := by sorry
+
+end Evidence
+
+section Pigeonhole
+
+variable [Fintype X] [Fintype Y]
+
+theorem finite_algebraic_collision (f : X → Y)
+    (h : Fintype.card Y < Fintype.card X) :
+    ∃ x y : X, x ≠ y ∧ f x = f y := by sorry
+
+end Pigeonhole
+
+section Graph
+
+def adjacent (p q : ℤ) : Prop := q = p + 1 ∨ q = p - 1
+
+theorem adjacent_reflection (p q : ℤ) :
+    adjacent (-p) (-q) ↔ adjacent p q := by sorry
+
+theorem adjacent_symmetric (p q : ℤ) : adjacent p q ↔ adjacent q p := by sorry
+
+theorem two_root_neighbors (x : ℤ) : adjacent 0 x ↔ x = 1 ∨ x = -1 := by sorry
+
+theorem root_reflection (x : ℤ) : -x = 0 ↔ x = 0 := by sorry
+
+theorem actual_two_distinct_neighbors : (1 : ℤ) ≠ -1 := by sorry
+
+theorem abs_reflection_distance (x y : ℤ) : |(-x) - (-y)| = |x-y| := by sorry
+
+theorem both_marks_in_ball_bound (r c h : ℤ)
+    (hroot : |c| ≤ r) (hmark : |h-c| ≤ r) :
+    |h| ≤ 2*r := by sorry
+
+theorem remote_mark_outside_named_balls (r c x h : ℤ)
+    (hc : |c| ≤ r+1) (hx : |x-c| ≤ r)
+    (hh : 2*r+1 < h) : x ≠ h ∧ -x ≠ h := by sorry
+
+theorem positive_marker_blocks_swap (h : ℤ) (hh : 0 < h) :
+    |1 - h| ≠ |(-1)-h| := by sorry
+
+theorem no_isometric_rooted_marker_swap (f : ℤ → ℤ) (h : ℤ) (hh : 0 < h)
+    (dist : ∀ x y, |f x - f y| = |x-y|)
+    (fixed : f h = h) : f 1 ≠ -1 := by sorry
+
+theorem marker_not_reflected (h : ℤ) (hh : 0 < h) :
+    (-h : ℤ) ≠ h := by sorry
+
+theorem bounded_cutoff_cert (event : ℕ → Prop) (b : ℕ)
+    (bound : ∀ h, event h → h ≤ b) :
+    (∃ h, event h) ↔ ∃ h ≤ b, event h := by sorry
+
+theorem nonempty_marker_orbit_blocked (f : ℤ → ℤ) (h : ℤ)
+    (hh : 0 < h) (dist : ∀ x y, |f x - f y| = |x-y|)
+    (fixed : f h = h) (root : f 0 = 0) :
+    f 1 = 1 := by sorry
+
+end Graph
+
+end MarkedCombination

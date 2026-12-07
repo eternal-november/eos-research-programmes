@@ -1,0 +1,189 @@
+import Mathlib
+
+namespace NativeAdditive
+open scoped BigOperators
+universe u v w z
+
+section Pair
+variable {X : Type u} {Y : Type v} {Z : Type w} (p : X → Z) (q : Y → Z)
+
+abbrev Cost := (x : X) → (y : Y) → p x = q y → ℝ
+
+def Rectangular (c : Cost p q) : Prop :=
+  ∀ x x' y y' (h : p x = q y) (h' : p x = q y')
+    (k : p x' = q y) (k' : p x' = q y'),
+    c x y h + c x' y' k' = c x y' h' + c x' y k
+
+def Separable (c : Cost p q) : Prop :=
+  ∃ a : X → ℝ, ∃ b : Y → ℝ, ∀ x y h, c x y h = a x + b y
+
+theorem additive_rectangle {c : Cost p q} (H : Separable p q c) :
+    Rectangular p q c := sorry
+
+theorem rectangle_additive {c : Cost p q}
+    (l : Z → X) (r : Z → Y)
+    (hl : ∀ z, p (l z) = z) (hr : ∀ z, q (r z) = z)
+    (H : Rectangular p q c) : Separable p q c := sorry
+
+theorem rectangle_iff_additive {c : Cost p q}
+    (l : Z → X) (r : Z → Y)
+    (hl : ∀ z, p (l z) = z) (hr : ∀ z, q (r z) = z) :
+    Rectangular p q c ↔ Separable p q c := sorry
+
+def SameSum (a a' : X → ℝ) (b b' : Y → ℝ) : Prop :=
+  ∀ x y, p x = q y → a x + b y = a' x + b' y
+
+theorem separator_gauge_sound (a a' : X → ℝ) (b b' : Y → ℝ)
+    (g : Z → ℝ)
+    (ha : ∀ x, a' x = a x + g (p x))
+    (hb : ∀ y, b' y = b y - g (q y)) :
+    SameSum p q a a' b b' := sorry
+
+theorem separator_gauge_exists (l : Z → X) (r : Z → Y)
+    (hl : ∀ z, p (l z) = z) (hr : ∀ z, q (r z) = z)
+    (a a' : X → ℝ) (b b' : Y → ℝ)
+    (H : SameSum p q a a' b b') :
+    ∃ g : Z → ℝ, (∀ x, a' x = a x + g (p x)) ∧
+      (∀ y, b' y = b y - g (q y)) := sorry
+
+theorem separator_gauge_unique (l : Z → X) (hl : ∀ z, p (l z) = z)
+    (a a' : X → ℝ) (g g' : Z → ℝ)
+    (ha : ∀ x, a' x = a x + g (p x))
+    (ha' : ∀ x, a' x = a x + g' (p x)) :
+    g = g' := sorry
+
+theorem leaf_norm_identity (a : X → ℝ) (b : Y → ℝ) (m : Z → ℝ)
+    (x : X) (y : Y) (h : p x = q y) :
+    a x + b y = (a x - m (p x)) + (b y + m (q y)) := sorry
+
+theorem leaf_norm_nonneg (a : X → ℝ) (m : Z → ℝ)
+    (hm : ∀ x, m (p x) ≤ a x) (x : X) :
+    0 ≤ a x - m (p x) := sorry
+
+theorem rest_norm_nonneg (l : Z → X) (hl : ∀ z, p (l z) = z)
+    (a : X → ℝ) (b : Y → ℝ) (m : Z → ℝ)
+    (hm : ∀ z, a (l z) = m z)
+    (hc : ∀ x y, p x = q y → 0 ≤ a x + b y) (y : Y) :
+    0 ≤ b y + m (q y) := sorry
+
+theorem normalized_leaf_min (l : Z → X) (hl : ∀ z, p (l z) = z)
+    (a : X → ℝ) (m : Z → ℝ) (hm : ∀ z, a (l z) = m z) (z : Z) :
+    a (l z) - m (p (l z)) = 0 := sorry
+
+theorem normalized_gauge_zero (g : Z → ℝ)
+    (a a' : X → ℝ) (ha : ∀ x, a' x = a x + g (p x))
+    (hn : ∀ x, 0 ≤ a x) (hn' : ∀ x, 0 ≤ a' x)
+    (h0 : ∀ z, ∃ x, p x = z ∧ a x = 0)
+    (h0' : ∀ z, ∃ x, p x = z ∧ a' x = 0) :
+    ∀ z, g z = 0 := sorry
+
+theorem node_marginal_law (a : X → ℝ) (b : Y → ℝ)
+    (mL mR : Z → ℝ) (x : X) (y : Y) (h : p x = q y) :
+    a x + b y =
+      (a x + mR (p x)) + (b y + mL (q y)) -
+        (mL (p x) + mR (p x)) := sorry
+
+theorem leaf_marginal_diff (a : X → ℝ) (mL mR : Z → ℝ) (x : X) :
+    (a x + mR (p x)) - (mL (p x) + mR (p x)) =
+       a x - mL (p x) := sorry
+
+theorem marginal_attained_left (r : Z → Y) (hr : ∀ z, q (r z) = z)
+    (a : X → ℝ) (b : Y → ℝ) (mR : Z → ℝ)
+    (hb : ∀ y, mR (q y) ≤ b y)
+    (hm : ∀ z, b (r z) = mR z) (x : X) :
+    (∀ y, p x = q y → a x + mR (p x) ≤ a x + b y) ∧
+      ∃ y, p x = q y ∧ a x + mR (p x) = a x + b y := sorry
+
+theorem separator_min_attained (l : Z → X) (r : Z → Y)
+    (hl : ∀ z, p (l z) = z) (hr : ∀ z, q (r z) = z)
+    (a : X → ℝ) (b : Y → ℝ) (mL mR : Z → ℝ)
+    (ha : ∀ x, mL (p x) ≤ a x) (hb : ∀ y, mR (q y) ≤ b y)
+    (hma : ∀ z, a (l z) = mL z) (hmb : ∀ z, b (r z) = mR z) (z : Z) :
+    (∀ x y, p x = z → q y = z → mL z + mR z ≤ a x + b y) ∧
+    ∃ x y, p x = z ∧ q y = z ∧ a x + b y = mL z + mR z := sorry
+
+end Pair
+
+section FiniteTrade
+variable {S : Type u} {I : Type v} {Q : I → Type w}
+variable [Fintype S] [Fintype I] [∀ i, Fintype (Q i)] [∀ i, DecidableEq (Q i)]
+
+def Marginal (q : (i : I) → S → Q i) (z : S → ℝ) (i : I) (a : Q i) : ℝ :=
+  ∑ s, if q i s = a then z s else 0
+
+omit [Fintype I] in
+theorem marginal_pairing (q : (i : I) → S → Q i) (z : S → ℝ)
+    (i : I) (f : Q i → ℝ) :
+    ∑ a, Marginal q z i a * f a = ∑ s, z s * f (q i s) := sorry
+
+def Balanced (q : (i : I) → S → Q i) (z : S → ℝ) : Prop :=
+  ∀ i a, Marginal q z i a = 0
+
+def ScopeSum (q : (i : I) → S → Q i) (f : (i : I) → Q i → ℝ) (s : S) :=
+  ∑ i, f i (q i s)
+
+theorem balanced_kills_scope_sum (q : (i : I) → S → Q i)
+    (z : S → ℝ) (H : Balanced q z) (f : (i : I) → Q i → ℝ) :
+    ∑ s, z s * ScopeSum q f s = 0 := sorry
+
+theorem nonnegative_marginals_positive_sum (q : (i : I) → S → Q i) (z : S → ℝ)
+    (H : ∀ i a, 0 ≤ Marginal q z i a)
+    (f : (i : I) → Q i → ℝ) (hf : ∀ i a, 0 ≤ f i a) :
+    0 ≤ ∑ s, z s * ScopeSum q f s := sorry
+
+theorem additive_trade_obstruction (q : (i : I) → S → Q i)
+    (z : S → ℝ) (H : Balanced q z) (c : S → ℝ)
+    (hc : (∑ s, z s * c s) ≠ 0) :
+    ¬ ∃ f : (i : I) → Q i → ℝ, ∀ s, c s = ScopeSum q f s := sorry
+
+theorem positive_trade_obstruction (q : (i : I) → S → Q i)
+    (z : S → ℝ) (H : ∀ i a, 0 ≤ Marginal q z i a)
+    (c : S → ℝ) (hc : (∑ s, z s * c s) < 0) :
+    ¬ ∃ f : (i : I) → Q i → ℝ, (∀ i a, 0 ≤ f i a) ∧
+      (∀ s, c s = ScopeSum q f s) := sorry
+
+theorem approximate_trade_bound (q : (i : I) → S → Q i)
+    (z : S → ℝ) (H : Balanced q z) (c : S → ℝ)
+    (f : (i : I) → Q i → ℝ) (eps : ℝ)
+    (he : ∀ s, |c s - ScopeSum q f s| ≤ eps) :
+    |∑ s, z s * c s| ≤ (∑ s, |z s|) * eps := sorry
+
+end FiniteTrade
+
+section Concrete
+def bit (b : Bool) : ℝ := if b then 1 else 0
+
+def eqPenalty (x y : Bool) : ℝ := if x = y then 1 else 0
+
+def triangleCost (x y z : Bool) : ℝ :=
+  eqPenalty x y + eqPenalty y z + eqPenalty z x - 1
+
+theorem triangle_nonnegative (x y z : Bool) : 0 ≤ triangleCost x y z := sorry
+
+theorem triangle_zero_completions (x y : Bool) :
+    ∃ z : Bool, triangleCost x y z = 0 := sorry
+
+theorem triangle_rotate (x y z : Bool) :
+    triangleCost x y z = triangleCost y z x := sorry
+
+theorem triangle_no_positive_factors (a b c : Bool → Bool → ℝ)
+    (ha : ∀ x y, 0 ≤ a x y) (hb : ∀ y z, 0 ≤ b y z) (hc : ∀ z x, 0 ≤ c z x)
+    (H : ∀ x y z, triangleCost x y z = a x y + b y z + c z x) : False := sorry
+
+theorem path_has_signed_factors :
+    ∃ a b : Bool → ℝ, a false + b false = 0 ∧
+      a true + b false = 1 ∧ a true + b true = 0 := sorry
+
+theorem path_no_positive_factors (a b : Bool → ℝ)
+    (ha : ∀ x, 0 ≤ a x) (hb : ∀ y, 0 ≤ b y)
+    (h0 : a false + b false = 0) (h1 : a true + b false = 1)
+    (h2 : a true + b true = 0) : False := sorry
+
+theorem max_cost_not_unary_sum (a b : Bool → ℝ)
+    (H : ∀ x y, max (bit x) (bit y) = a x + b y) : False := sorry
+
+theorem sum_cost_not_unary_max (a b : Bool → ℝ)
+    (H : ∀ x y, bit x + bit y = max (a x) (b y)) : False := sorry
+
+end Concrete
+end NativeAdditive

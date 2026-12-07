@@ -1,0 +1,171 @@
+import Mathlib
+namespace IntrinsicNativeType
+
+section Relation
+variable {X:Type*}
+def Included (r s:X  →  X  →  Prop):Prop:=∀⦃x y⦄,r x y  →  s x y
+def RelComp (r s:X  →  X  →  Prop):X  →  X  →  Prop:=fun x y=>∃z,r x z ∧ s z y
+def RelMeet (r s:X  →  X  →  Prop):X  →  X  →  Prop:=fun x y=>r x y ∧ s x y
+def RelEq (r s:X  →  X  →  Prop):Prop:=∀ x y,r x y ↔ s x y
+
+theorem comp_mono {r r' s s':X  →  X  →  Prop}
+    (h:Included r r') (h':Included s s'):Included (RelComp r s) (RelComp r' s') := sorry
+
+theorem comp_inside {r s j:X  →  X  →  Prop}(hr:Included r j)(hs:Included s j)
+    (ht:Transitive j):Included (RelComp r s) j := sorry
+
+theorem comp_contains_left {r s:X  →  X  →  Prop}(hs:Reflexive s):Included r (RelComp r s) := sorry
+
+theorem comp_contains_right {r s:X  →  X  →  Prop}(hr:Reflexive r):Included s (RelComp r s) := sorry
+
+theorem comp_flip {r s:X  →  X  →  Prop}(hr:Symmetric r)(hs:Symmetric s):
+    ∀x y,RelComp r s x y ↔ RelComp s r y x := sorry
+
+theorem compose_commute_of_symmetric {r s j:X  →  X  →  Prop}(hr:Symmetric r)(hs:Symmetric s)
+    (hj:Symmetric j)(he:RelEq (RelComp r s) j):RelEq (RelComp r s) (RelComp s r) := sorry
+
+theorem comp_least_common {r s j:X  →  X  →  Prop} (he:RelEq (RelComp r s) j)
+    (k:X  →  X  →  Prop)(hkr:Included r k)(hks:Included s k)(ht:Transitive k):Included j k := sorry
+
+theorem commute_comp_trans {r s:X  →  X  →  Prop}(hr:Transitive r)(hs:Transitive s)
+    (hc:RelEq (RelComp r s) (RelComp s r)):Transitive (RelComp r s) := sorry
+
+theorem commute_comp_equivalence {r s:X  →  X  →  Prop}(hr:Equivalence r)(hs:Equivalence s)
+    (hc:RelEq (RelComp r s) (RelComp s r)):Equivalence (RelComp r s) := sorry
+
+theorem pair_exact_iff {r s j:X  →  X  →  Prop}(hr:Included r j)(hs:Included s j)(ht:Transitive j):
+    (∀x y,j x y  →  ∃z,r x z ∧ s z y) ↔ RelEq (RelComp r s) j := sorry
+
+theorem exact_pair_unique {r s:X  →  X  →  Prop}(hr:Equivalence r)(hs:Equivalence s)
+    (hsep:∀x y,r x y  →  s x y  →  x=y) {x y z z':X}
+    (h1:r x z)(h2:s z y)(h1':r x z')(h2':s z' y):z=z' := sorry
+
+theorem common_seam_forced {r s j j':X  →  X  →  Prop}
+    (he:RelEq (RelComp r s) j)(he':RelEq (RelComp r s) j'):RelEq j j' := sorry
+
+theorem weaken_seam_not_repair {r s j k:X  →  X  →  Prop}
+    (hjk:Included j k)(h:∃x y,j x y ∧ ¬RelComp r s x y):
+    ∃x y,k x y ∧ ¬RelComp r s x y := sorry
+
+end Relation
+
+section Cut
+variable {X I:Type*} (r:I  →  X  →  X  →  Prop)
+def BlockRel (p:I  →  Prop):X  →  X  →  Prop:=fun x y=>∀i,p i  →  r i x y
+theorem block_equivalence (p:I  →  Prop)(h:∀i,Equivalence (r i)):Equivalence (BlockRel r p) := sorry
+
+theorem block_antitone {p q:I  →  Prop}(h:∀i,p i  →  q i):
+    Included (BlockRel r q) (BlockRel r p) := sorry
+
+theorem block_to_member (p:I  →  Prop)(i:I)(hi:p i):Included (BlockRel r p) (r i) := sorry
+
+theorem block_union (p q:I  →  Prop):RelEq (BlockRel r (fun i=>p i ∨ q i)) (RelMeet (BlockRel r p) (BlockRel r q)) := sorry
+
+theorem cut_restrict {p q p' q':I  →  Prop}{j:X  →  X  →  Prop}
+    (hp:∀i,p' i  →  p i)(hq:∀i,q' i  →  q i)
+    (he:RelEq (RelComp (BlockRel r p) (BlockRel r q)) j)
+    (h1:Included (BlockRel r p') j)(h2:Included (BlockRel r q') j)(hj:Transitive j):
+    RelEq (RelComp (BlockRel r p') (BlockRel r q')) j := sorry
+
+theorem merge_two_blocks (p q:I  →  Prop)(h:∀i,Equivalence (r i))
+    {j:X  →  X  →  Prop}(he:∀x y,j x y  →  RelComp (BlockRel r p) (BlockRel r q) x y)
+    (labels:I  →  X) {x y:X}(hx:∀i,p i  →  r i (labels i) x)
+    (hy:∀i,q i  →  r i (labels i) y)(hj:j x y):
+    ∃z,∀i,p i ∨ q i  →  r i (labels i) z := sorry
+
+def CompatFamily (edge:I  →  I  →  Prop)(j:I  →  I  →  X  →  X  →  Prop)(labels:I  →  X):Prop:=
+  ∀i k,edge i k  →  j i k (labels i) (labels k)
+theorem cut_necessary (edge:I  →  I  →  Prop)(j:I  →  I  →  X  →  X  →  Prop)
+    (hself:∀ i k,Reflexive (j i k))
+    (hsym:∀i k,∀x y,j i k x y ↔ j k i y x)
+    (cut:I  →  Bool)(a b:I)(ha:cut a=true)(hb:cut b=false)
+    (hcross:∀i k,edge i k  →  cut i ≠ cut k  →  (i=a ∧ k=b) ∨ (i=b ∧ k=a))
+    (hex:∀ l,CompatFamily edge j l  →  ∃z,∀i,r i (l i) z)
+    (hr:∀i,Symmetric (r i)):
+    ∀x y,j a b x y  →  RelComp (BlockRel r (fun i=>cut i=true)) (BlockRel r (fun i=>cut i=false)) x y := sorry
+
+theorem joint_injective_of_intersection (hsep:∀x y,(∀i,r i x y)  →  x=y)
+    (p:I  →  Prop)(q:I  →  Prop)(hall:∀i,p i ∨ q i){x y:X}
+    (hp:BlockRel r p x y)(hq:BlockRel r q x y):x=y := sorry
+
+end Cut
+
+section Kernel
+variable {X A B V:Type*}
+def Ker (f:X  →  A):X  →  X  →  Prop:=fun x y=>f x=f y
+theorem ker_equiv (f:X  →  A):Equivalence (Ker f) := sorry
+
+theorem joint_ker (f:X  →  A)(g:X  →  B):RelEq (Ker (fun x=>(f x,g x))) (RelMeet (Ker f) (Ker g)) := sorry
+
+theorem kernel_joint_separation (f:X  →  A)(g:X  →  B):
+    Function.Injective (fun x=>(f x,g x)) ↔ ∀x y,Ker f x y  →  Ker g x y  →  x=y := sorry
+
+theorem native_kernel_invariant {f:X  →  A}{g:X  →  B}(v:A  →  B)(hv:Function.Injective v)
+    (h:∀x,g x=v (f x)):RelEq (Ker f) (Ker g) := sorry
+
+theorem value_descends_iff (f:X  →  A)(c:X  →  V)(hf:Function.Surjective f):
+    (∃d:A  →  V,∀x,d (f x)=c x) ↔ Included (Ker f) (Ker c) := sorry
+
+theorem quotient_factor_unique (f:X  →  A)(c:X  →  V)(hf:Function.Surjective f)
+    (d d':A  →  V)(h:∀x,d (f x)=c x)(h':∀x,d' (f x)=c x):d=d' := sorry
+
+end Kernel
+
+section NativeSymmetry
+variable {X:Type*} (r:X  →  X  →  Prop)
+def Preserves₂ (f:X  →  X  →  X):Prop:=∀{a b c d:X},r a b  →  r c d  →  r (f a c) (f b d)
+theorem idempotent_violation (hr:Equivalence r){a b c:X}
+    (hab:r a b)(hne:a ≠ b)(hnac:¬r a c):
+    ∃f:X  →  X  →  X,(∀x,f x x=x) ∧ ¬Preserves₂ r f := sorry
+
+theorem all_idempotent_equivalences_trivial (hr:Equivalence r)
+    (h:∀f:X  →  X  →  X,(∀x,f x x=x)  →  Preserves₂ r f):
+    (∀x y,r x y ↔ x=y) ∨ (∀x y,r x y) := sorry
+
+end NativeSymmetry
+
+section Lattice
+variable {L:Type*} [DistribLattice L]
+def MeetIrred (m:L):Prop:=∀a b,a ⊓ b=m  →  a=m ∨ b=m
+theorem meet_irred_prime {m:L}(hm:MeetIrred m)(a b:L):
+    a ⊓ b ≤ m ↔ a ≤ m ∨ b ≤ m := sorry
+
+def Labels (M:Set L)(a:L):Set L:={m|m ∈ M ∧ a ≤ m}
+theorem labels_join (M:Set L)(a b:L):Labels M (a ⊔ b)=Labels M a ∩ Labels M b := sorry
+
+theorem labels_meet (M:Set L)(hm:∀m ∈ M,MeetIrred m)(a b:L):
+    Labels M (a ⊓ b)=Labels M a ∪ Labels M b := sorry
+
+theorem labels_detect (M:Set L)(hsep:∀a b,(∀m ∈ M,a ≤ m  →  b ≤ m)  →  b ≤ a)
+    {a b:L}(h:Labels M a=Labels M b):a=b := sorry
+
+end Lattice
+
+section Tree
+variable {X I:Type*}
+inductive CutTree (I:Type*)
+  | leaf : I  →  CutTree I
+  | join : I  →  I  →  CutTree I  →  CutTree I  →  CutTree I
+
+def Support : CutTree I  →  I  →  Prop
+  | .leaf i => fun j=>j=i
+  | .join _ _ t u => fun j=>Support t j ∨ Support u j
+
+def ValidTree (r:I → X → X → Prop)(j:I → I → X → X → Prop):CutTree I → Prop
+  | .leaf _ => True
+  | .join a b t u =>
+      Support t a ∧ Support u b ∧ ValidTree r j t ∧ ValidTree r j u ∧
+      RelEq (RelComp (BlockRel r (Support t)) (BlockRel r (Support u))) (j a b)
+
+def TreeCompatible (j:I → I → X → X → Prop)(labels:I → X):CutTree I → Prop
+  | .leaf _=>True
+  | .join a b t u=>TreeCompatible j labels t ∧ TreeCompatible j labels u ∧ j a b (labels a) (labels b)
+
+theorem actual_tree_merge (r:I → X → X → Prop)(j:I → I → X → X → Prop)
+    (hr:∀i,Equivalence (r i))(hj:∀a b,Equivalence (j a b))
+    (h₁:∀a b,Included (r a) (j a b))(h₂:∀a b,Included (r b) (j a b))
+    (labels:I → X)(tree:CutTree I)(hv:ValidTree r j tree)(hc:TreeCompatible j labels tree):
+    ∃x,∀i,Support tree i  →  r i (labels i) x := sorry
+
+end Tree
+end IntrinsicNativeType

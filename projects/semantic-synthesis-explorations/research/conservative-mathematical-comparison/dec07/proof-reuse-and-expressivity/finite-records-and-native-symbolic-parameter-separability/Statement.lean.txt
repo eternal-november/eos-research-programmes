@@ -1,0 +1,287 @@
+import Mathlib
+
+namespace ParametricComparison
+
+universe u v w z
+
+def Row {X : Type u} {P : Type v} {Y : Type w}
+    (F : X → P → Y) (x : X) : P → Y := F x
+
+def Col {X : Type u} {P : Type v} {Y : Type w}
+    (F : X → P → Y) (p : P) : X → Y := fun x => F x p
+
+def Agree {X : Type u} {P : Type v} {Y : Type w}
+    (F : X → P → Y) (x y : X) : Prop := ∀ p, F x p = F y p
+
+def SafeCode {X : Type u} {P : Type v} {Y : Type w} {Q : Type z}
+    (F : X → P → Y) (q : X → Q) : Prop :=
+  ∀ x y, q x = q y → Agree F x y
+
+def ExactCode {X : Type u} {P : Type v} {Y : Type w} {Q : Type z}
+    (F : X → P → Y) (q : X → Q) : Prop :=
+  ∀ x y, q x = q y ↔ Agree F x y
+
+variable {X : Type u} {P : Type v} {Y : Type w}
+
+theorem agree_iff_row_eq (F : X → P → Y) (x y : X) :
+    Agree F x y ↔ Row F x = Row F y := sorry
+
+theorem agree_refl (F : X → P → Y) (x : X) : Agree F x x := sorry
+
+theorem agree_symm (F : X → P → Y) {x y : X} (h : Agree F x y) :
+    Agree F y x := sorry
+
+theorem agree_trans (F : X → P → Y) {x y z : X}
+    (h : Agree F x y) (g : Agree F y z) : Agree F x z := sorry
+
+theorem row_exact (F : X → P → Y) : ExactCode F (Row F) := sorry
+
+theorem safe_of_factor {Q : Type z} (F : X → P → Y) (q : X → Q)
+    (D : Q → P → Y) (h : ∀ x p, F x p = D (q x) p) : SafeCode F q := sorry
+
+noncomputable def onRangeDecoder {Q : Type z} (F : X → P → Y)
+    (q : X → Q) (c : Set.range q) : P → Y :=
+  F (Classical.choose c.property)
+
+theorem decoder_on_range {Q : Type z} (F : X → P → Y) (q : X → Q)
+    (h : SafeCode F q) (x : X) (p : P) :
+    F x p = onRangeDecoder F q ⟨q x, ⟨x, rfl⟩⟩ p := sorry
+
+theorem decoder_unique_on_range {Q : Type z} (F : X → P → Y) (q : X → Q)
+    (D D' : Set.range q → P → Y)
+    (h : ∀ x p, F x p = D ⟨q x, ⟨x, rfl⟩⟩ p)
+    (h' : ∀ x p, F x p = D' ⟨q x, ⟨x, rfl⟩⟩ p) : D = D' := sorry
+
+theorem exact_safe {Q : Type z} (F : X → P → Y) (q : X → Q)
+    (h : ExactCode F q) : SafeCode F q := sorry
+
+theorem exact_reflection {Q : Type z} (F : X → P → Y) (q : X → Q)
+    (h : ExactCode F q) {x y : X} (e : Agree F x y) : q x = q y := sorry
+
+theorem row_difference_obstruction {Q : Type z} (F : X → P → Y) (q : X → Q)
+    {x y : X} {p : P} (e : q x = q y) (d : F x p ≠ F y p) : ¬ SafeCode F q := sorry
+
+def FiniteCode (F : X → P → Y) : Prop :=
+  ∃ (Q : Type) (_ : Finite Q) (q : X → Q), SafeCode F q
+
+theorem finite_rows_safe_code {Q : Type z} (F : X → P → Y) (q : X → Q)
+    (h : SafeCode F q) [Finite (Set.range q)] : Finite (Set.range (Row F)) := sorry
+
+theorem finite_rows_code_equiv (F : X → P → Y) :
+    FiniteCode F ↔ Finite (Set.range (Row F)) := sorry
+
+def RestrictAgree (F : X → P → Y) (J : Set P) (x y : X) : Prop :=
+  ∀ p ∈ J, F x p = F y p
+
+theorem restriction_monotone (F : X → P → Y) {I J : Set P}
+    (h : I ⊆ J) {x y : X} (e : RestrictAgree F J x y) :
+    RestrictAgree F I x y := sorry
+
+theorem restriction_union (F : X → P → Y) (I J : Set P) (x y : X) :
+    RestrictAgree F (I ∪ J) x y ↔ RestrictAgree F I x y ∧ RestrictAgree F J x y := sorry
+
+theorem finite_pair_separator (F : X → P → Y) (x y : X) (h : ¬ Agree F x y) :
+    ∃ p, F x p ≠ F y p := sorry
+
+theorem row_col_finite (F : X → P → Y)
+    [Finite (Set.range (Row F))] [Finite Y] :
+    Finite (Set.range (Col F)) := sorry
+
+theorem all_values_finite_of_finite_rows_cols (F : X → P → Y)
+    [Finite (Set.range (Row F))] [Finite (Set.range (Col F))] :
+    Finite (Set.range (fun a : X × P => F a.1 a.2)) := sorry
+
+section FourAxes
+
+variable {A B C D : Type*} {V : Type*}
+
+def CutS (F : A → B → C → D → V) (a : A) (b : B) : C → D → V := F a b
+def CutT (F : A → B → C → D → V) (a : A) (c : C) : B → D → V :=
+  fun b d => F a b c d
+def CutA (F : A → B → C → D → V) (a : A) : B → C → D → V := F a
+
+-- A finite distinguishing family for the first cut transports to one for the intersection,
+-- with genuine values of the second code at the pinned coordinates.
+theorem intersection_record {I QS QT : Type*}
+    (F : A → B → C → D → V) (s : A → B → QS) (t : A → C → QT)
+    (c : I → C) (d : I → D)
+    (hs : ∀ a b a' b', (∀ i, F a b (c i) (d i) = F a' b' (c i) (d i)) →
+      s a b = s a' b')
+    (hS : ∀ a b a' b', s a b = s a' b' → CutS F a b = CutS F a' b')
+    (hT : ∀ a c a' c', t a c = t a' c' → CutT F a c = CutT F a' c')
+    {a a' : A} (h : ∀ i, t a (c i) = t a' (c i)) :
+    CutA F a = CutA F a' := sorry
+
+theorem union_record {QS QT : Type*}
+    (F : A → B → C → D → V) (s : A → B → QS) (t : A → C → QT)
+    (rA : QS → A) (rB : QS → B)
+    (hr : ∀ a b, s (rA (s a b)) (rB (s a b)) = s a b)
+    (hS : ∀ a b a' b', s a b = s a' b' → CutS F a b = CutS F a' b')
+    (hT : ∀ a c a' c', t a c = t a' c' → CutT F a c = CutT F a' c')
+    {a a' : A} {b b' : B} {c c' : C}
+    (e : s a b = s a' b')
+    (e' : t (rA (s a b)) c = t (rA (s a' b')) c') :
+    F a b c = F a' b' c' := sorry
+
+variable {K : Type*} [CommSemiring K]
+
+def Separated (F : X → P → K) (ι : Type*) [Fintype ι]
+    (u : ι → X → K) (v : ι → P → K) : Prop :=
+  ∀ x p, F x p = ∑ i, u i x * v i p
+
+theorem separated_transpose {ι : Type*} [Fintype ι]
+    (F : X → P → K) (u : ι → X → K) (v : ι → P → K)
+    (h : Separated F ι u v) : Separated (fun p x => F x p) ι v u := sorry
+
+theorem separated_row_same {ι : Type*} [Fintype ι]
+    (F : X → P → K) (u : ι → X → K) (v : ι → P → K)
+    (h : Separated F ι u v) {x x' : X} (e : ∀ i, u i x = u i x') :
+    Agree F x x' := sorry
+
+theorem separated_restrict {ι : Type*} [Fintype ι]
+    {X' P' : Type*} (F : X → P → K) (u : ι → X → K) (v : ι → P → K)
+    (h : Separated F ι u v) (f : X' → X) (g : P' → P) :
+    Separated (fun x p => F (f x) (g p)) ι (fun i x => u i (f x)) (fun i p => v i (g p)) := sorry
+
+theorem crossing_formula {I J : Type*} [Fintype I] [Fintype J]
+    (F : A → B → C → D → K) (c : I → C) (d : I → D)
+    (v : I → C → D → K) (u : J → A → C → K) (w : J → B → D → K)
+    (hS : ∀ a b c' d', F a b c' d' = ∑ i, F a b (c i) (d i) * v i c' d')
+    (hT : ∀ a b c' d', F a b c' d' = ∑ j, u j a c' * w j b d') :
+    ∀ a b c' d', F a b c' d' =
+      ∑ i, ∑ j, u j a (c i) * (w j b (d i) * v i c' d') := sorry
+
+theorem crossing_product_rank {I J : Type*} [Fintype I] [Fintype J]
+    (F : A → B → C → D → K) (c : I → C) (d : I → D)
+    (v : I → C → D → K) (u : J → A → C → K) (w : J → B → D → K)
+    (hS : ∀ a b c' d', F a b c' d' = ∑ i, F a b (c i) (d i) * v i c' d')
+    (hT : ∀ a b c' d', F a b c' d' = ∑ j, u j a c' * w j b d') :
+    Separated (fun a (bcd : B × C × D) => F a bcd.1 bcd.2.1 bcd.2.2) (I × J)
+      (fun ij a => u ij.2 a (c ij.1))
+      (fun ij bcd => w ij.2 bcd.1 (d ij.1) * v ij.1 bcd.2.1 bcd.2.2) := sorry
+
+theorem three_axis_grid {I J : Type*} [Fintype I] [Fintype J]
+    (F : A → B → C → K) (a : I → A) (b : J → B)
+    (u : I → A → K) (v : J → B → K)
+    (hA : ∀ x y z, F x y z = ∑ i, u i x * F (a i) y z)
+    (hB : ∀ x y z, F x y z = ∑ j, v j y * F x (b j) z) :
+    ∀ x y z, F x y z = ∑ i, ∑ j, u i x * v j y * F (a i) (b j) z := sorry
+
+end FourAxes
+
+section Marks
+
+variable {M : Type*}
+
+def MarkAgree (R : X → P → M → Prop) (x y : X) : Prop :=
+  ∀ p m, R x p m ↔ R y p m
+
+theorem marked_implies_exists (R : X → P → M → Prop) {x y : X}
+    (h : MarkAgree R x y) : ∀ p, (∃ m, R x p m) ↔ ∃ m, R y p m := sorry
+
+theorem singleton_mark_identifies (X : Type*) (x y : X) :
+    MarkAgree (fun a (_ : Unit) m => m = a) x y ↔ x = y := sorry
+
+theorem singleton_mark_forget_all (X : Type*) (x : X) :
+    ∃ m, (fun a (_ : Unit) m => m = a) x () m := sorry
+
+end Marks
+
+section Differences
+
+variable {K : Type*} [CommRing K]
+
+theorem difference_certificate {ι : Type*} [Fintype ι]
+    (f : X → K) (g : ι → X → K) (c : ι → X → X → K)
+    (h : ∀ x y, f x - f y = ∑ i, c i x y * (g i x - g i y))
+    {x y : X} (e : ∀ i, g i x = g i y) : f x = f y := sorry
+
+theorem difference_certificate_compose {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (f : X → K) (g : ι → X → K) (h : κ → X → K)
+    (c : ι → X → X → K) (d : ι → κ → X → X → K)
+    (hf : ∀ x y, f x - f y = ∑ i, c i x y * (g i x - g i y))
+    (hg : ∀ i x y, g i x - g i y = ∑ j, d i j x y * (h j x - h j y))
+    {x y : X} (e : ∀ j, h j x = h j y) : f x = f y := sorry
+
+theorem separate_denom_identity {ι : Type*} [Fintype ι]
+    (n d : X → P → K) (a : X → K) (b : P → K)
+    (u : ι → X → K) (v : ι → P → K)
+    (h : ∀ x p, n x p * (a x * b p) = d x p * ∑ i, u i x * v i p) :
+    ∀ x p, d x p ∣ n x p * (a x * b p) := sorry
+
+end Differences
+
+section Examples
+
+theorem hinge_no_finite_probes (J : Finset ℝ) (hJ : ∀ p ∈ J, 0 < p) :
+    ∃ x : ℝ, 0 < x ∧ x ≤ 1 ∧
+      (∀ p ∈ J, max (x-p) 0 = max ((0:ℝ)-p) 0) := sorry
+
+theorem hinge_full_distinguishes (x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y)
+    (hx1 : x ≤ 1) (hy1 : y ≤ 1)
+    (h : ∀ p : ℝ, 0 < p → p ≤ 1 → max (x-p) 0 = max (y-p) 0) : x = y := sorry
+
+theorem diagonal_indicator_distinguishes (X : Type*) (x y : X)
+    (h : ∀ p : X, (x = p) ↔ (y = p)) : x = y := sorry
+
+theorem threshold_distinguishes (x y : ℝ) (h : ∀ p : ℝ, x ≤ p ↔ y ≤ p) : x = y := sorry
+
+theorem equalities_from_square_real (x y : ℝ) : (x-y)^2 = 0 ↔ x = y := sorry
+
+theorem crossing_delta_sharp_labeled {A C : Type*} [DecidableEq A] [DecidableEq C]
+    (a a' : A) (c c' : C)
+    (h : ∀ b d, (if a = b then (1:ℕ) else 0)*(if c = d then 1 else 0) =
+      (if a' = b then 1 else 0)*(if c' = d then 1 else 0)) :
+    a = a' ∧ c = c' := sorry
+
+end Examples
+
+
+section NoetherianExtraction
+
+variable {K M : Type*} [Semiring K] [AddCommMonoid M] [Module K M]
+
+theorem finite_native_span (S : Set M) (h : (Submodule.span K S).FG) :
+    ∃ T : Finset M, (↑T : Set M) ⊆ S ∧
+      Submodule.span K (↑T : Set M) = Submodule.span K S := sorry
+
+theorem noetherian_native_span [IsNoetherian K M] (S : Set M) :
+    ∃ T : Finset M, (↑T : Set M) ⊆ S ∧
+      Submodule.span K (↑T : Set M) = Submodule.span K S := sorry
+
+theorem finite_native_ideal {R : Type*} [CommRing R] [IsNoetherianRing R]
+    (S : Set R) : ∃ T : Finset R, (↑T : Set R) ⊆ S ∧
+      Ideal.span (↑T : Set R) = Ideal.span S := sorry
+
+theorem native_ideal_equalities {R Z : Type*} [CommRing R] [CommRing Z]
+    (S : Set R) (T : Finset R) (h : Ideal.span (↑T : Set R) = Ideal.span S)
+    (φ : R →+* Z) (hT : ∀ t ∈ T, φ t = 0) :
+    ∀ s ∈ S, φ s = 0 := sorry
+
+end NoetherianExtraction
+
+section QuantitativeRecordBounds
+
+variable {A B C D V QS QT I : Type*}
+
+theorem intersection_finite_code
+    (F : A → B → C → D → V) (s : A → B → QS) (t : A → C → QT)
+    (c : I → C) (d : I → D) [Finite I] [Finite QT]
+    (hs : ∀ a b a' b', (∀ i, F a b (c i) (d i) = F a' b' (c i) (d i)) →
+      s a b = s a' b')
+    (hS : ∀ a b a' b', s a b = s a' b' → CutS F a b = CutS F a' b')
+    (hT : ∀ a c a' c', t a c = t a' c' → CutT F a c = CutT F a' c') :
+    Finite (Set.range (CutA F)) := sorry
+
+theorem finite_range_from_vector {F : X → P → Y} {Q : Type*} [Fintype Q]
+    (q : X → Q) (h : SafeCode F q) [Fintype (Set.range (Row F))] [Nonempty X] :
+    Fintype.card (Set.range (Row F)) ≤ Fintype.card Q := sorry
+
+theorem finite_profile_bound_from_samples {I : Type*} [Fintype I] [Fintype Y]
+    (F : X → P → Y) (p : I → P) [Fintype (Set.range (Row F))]
+    (h : ∀ x y, (∀ i, F x (p i) = F y (p i)) → Agree F x y) :
+    Fintype.card (Set.range (Row F)) ≤ Fintype.card Y ^ Fintype.card I := sorry
+
+end QuantitativeRecordBounds
+
+end ParametricComparison

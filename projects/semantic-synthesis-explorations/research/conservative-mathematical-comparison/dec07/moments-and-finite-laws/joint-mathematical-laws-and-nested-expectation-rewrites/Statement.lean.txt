@@ -1,0 +1,230 @@
+import Mathlib
+
+namespace JointLawGrade
+open scoped BigOperators
+
+variable {X Y I J G : Type*}
+
+def ActiveEq (p : X → ℝ) (f g : X → ℝ) : Prop :=
+  ∀ x, p x ≠ 0 → f x = g x
+
+def SupportMap (p : X → ℝ) (q : Y → ℝ) (φ : Y → X) : Prop :=
+  ∀ y, q y ≠ 0 → p (φ y) ≠ 0
+
+theorem support_map_sufficient (p : X → ℝ) (q : Y → ℝ) (φ : Y → X)
+    (h : SupportMap p q φ) (f g : X → ℝ) (he : ActiveEq p f g) :
+    ActiveEq q (f ∘ φ) (g ∘ φ) := by sorry
+
+theorem support_map_iff_all_pullbacks (p : X → ℝ) (q : Y → ℝ) (φ : Y → X) :
+    SupportMap p q φ ↔
+      ∀ f g : X → ℝ, ActiveEq p f g → ActiveEq q (f ∘ φ) (g ∘ φ) := by sorry
+
+theorem supports_compose (p : X → ℝ) (q : Y → ℝ) (r : I → ℝ)
+    (φ : Y → X) (ψ : I → Y) (h : SupportMap p q φ) (h' : SupportMap q r ψ) :
+    SupportMap p r (φ ∘ ψ) := by sorry
+
+inductive Expr (I X : Type*) where
+  | var : I → Expr I X
+  | const : ℝ → Expr I X
+  | add : Expr I X → Expr I X → Expr I X
+  | mul : Expr I X → Expr I X → Expr I X
+  | mean : (X → X → Bool) → Expr I X → Expr I X
+
+noncomputable def Eval [Fintype X] (p : X → ℝ) (env : I → X → ℝ) :
+    Expr I X → X → ℝ
+  | .var i, x => env i x
+  | .const c, _ => c
+  | .add a b, x => Eval p env a x + Eval p env b x
+  | .mul a b, x => Eval p env a x * Eval p env b x
+  | .mean r a, x =>
+    (∑ y, if r x y then p y * Eval p env a y else 0) /
+      (∑ y, if r x y then p y else 0)
+
+theorem nested_active_congruence [Fintype X] (p : X → ℝ)
+    (env env' : I → X → ℝ) (he : ∀ i, ActiveEq p (env i) (env' i))
+    (a : Expr I X) : ActiveEq p (Eval p env a) (Eval p env' a) := by sorry
+
+theorem weighted_active_congruence [Fintype X] (p : X → ℝ) (f g : X → ℝ)
+    (h : ActiveEq p f g) : (∑ x,p x*f x) = ∑ x,p x*g x := by sorry
+
+theorem nested_scalar_congruence [Fintype X] (p : X → ℝ)
+    (env env' : I → X → ℝ) (he : ∀ i, ActiveEq p (env i) (env' i))
+    (a : Expr I X) :
+    (∑ x,p x*Eval p env a x) = ∑ x,p x*Eval p env' a x := by sorry
+
+theorem full_expectation_separates [Fintype X] (p q : X → ℝ) :
+    (∀ f : X → ℝ, (∑ x,p x*f x) = ∑ x,q x*f x) ↔ p=q := by sorry
+
+noncomputable def RowMass [Fintype J] (q : I → J → ℝ) (i : I) : ℝ :=
+  ∑ j,q i j
+
+noncomputable def CondRow [Fintype J] (q : I → J → ℝ) (i : I) (j : J) : ℝ :=
+  q i j / RowMass q i
+
+theorem zero_row_forces_zero [Fintype J] (q : I → J → ℝ)
+    (hn : ∀ i j, 0≤q i j) {i : I} (hz : RowMass q i=0) (j : J) :
+    q i j=0 := by sorry
+
+theorem reconstruct_joint_from_conditionals [Fintype J] (q : I → J → ℝ)
+    (hn : ∀ i j, 0≤q i j) (i : I) (j : J) :
+    RowMass q i * CondRow q i j = q i j := by sorry
+
+theorem joint_signature_necessary [Fintype J] (p q : I → J → ℝ)
+    (hp : ∀ i j, 0≤p i j) (hq : ∀ i j, 0≤q i j)
+    (hm : ∀ i, RowMass p i=RowMass q i)
+    (hc : ∀ i j, RowMass p i≠0 → CondRow p i j=CondRow q i j) :
+    p=q := by sorry
+
+noncomputable def CondMean [Fintype J] (q : I → J → ℝ) (f : J → ℝ) (i : I) : ℝ :=
+  ∑ j, CondRow q i j * f j
+
+theorem conditional_mean_tower [Fintype I] [Fintype J]
+    (q : I → J → ℝ) (hn : ∀ i j,0≤q i j) (f : J → ℝ) :
+    (∑ i, RowMass q i*CondMean q f i) = ∑ i, ∑ j, q i j*f j := by sorry
+
+theorem conditional_indicator_recovers_cell [Fintype J] (q : I → J → ℝ)
+    (i : I) (j : J) [DecidableEq J] :
+    CondMean q (fun k=>if k=j then 1 else 0) i=CondRow q i j := by sorry
+
+theorem zero_conditional_cell_obstruction (a b c d : ℝ)
+    (ha : 0 < a) (hb : 0 < b) (hc : c=0) :
+    c*d≠a*b := by sorry
+
+theorem normalized_mixture_scalar (t m n a b : ℝ)
+    (h : t*m+(1-t)*n≠0) :
+    (t*m*a+(1-t)*n*b)/(t*m+(1-t)*n) =
+    (t*m/(t*m+(1-t)*n))*a+
+      (1-t*m/(t*m+(1-t)*n))*b := by sorry
+
+theorem realize_any_normalized_weight (m n r : ℝ)
+    (hm : 0 < m) (hn : 0 < n) (hr : 0≤r) (hr' : r≤1) :
+    ∃ t : ℝ, 0≤t ∧ t≤1 ∧ (t*m+(1-t)*n) > 0 ∧
+       t*m/(t*m+(1-t)*n)=r := by sorry
+
+theorem mixture_product_difference (t a b c d : ℝ) :
+    t*a*b+(1-t)*c*d-(t*a+(1-t)*c)*(t*b+(1-t)*d)
+        =t*(1-t)*(a-c)*(b-d) := by sorry
+
+theorem mixture_product_rigidity (t : ℝ) (a c : I → ℝ) (b d : J → ℝ)
+    (ht : 0 < t) (ht' : t < 1)
+    (h : ∀ i j, t*a i*b j+(1-t)*c i*d j =
+      (t*a i+(1-t)*c i)*(t*b j+(1-t)*d j)) :
+    a=c ∨ b=d := by sorry
+
+theorem mixture_product_if_common_factor (t : ℝ)
+    (a c : I → ℝ) (b d : J → ℝ) (h : a=c ∨ b=d) :
+    ∀ i j, t*a i*b j+(1-t)*c i*d j =
+      (t*a i+(1-t)*c i)*(t*b j+(1-t)*d j) := by sorry
+
+theorem pairwise_single_change_global (F : X → I → G)
+    (h : ∀ a b j k, j≠k → F a j≠F b j → F a k=F b k)
+    {a b : X} {j : I} (hab : F a j≠F b j) :
+    ∀ c k, k≠j → F c k=F a k := by sorry
+
+theorem mixture_tv_product [Fintype I] [Fintype J]
+    (t : ℝ) (a c : I → ℝ) (b d : J → ℝ) (ht : 0≤t) (ht' : t≤1) :
+    (∑ i, ∑ j, |t*a i*b j+(1-t)*c i*d j-
+      (t*a i+(1-t)*c i)*(t*b j+(1-t)*d j)|)/2 =
+    2*t*(1-t)*((∑ i,|a i-c i|)/2)*((∑ j,|b j-d j|)/2) := by sorry
+
+theorem absolute_overlap_identity (a b : ℝ) :
+    |a-b|=a+b-2*min a b := by sorry
+
+theorem tv_overlap [Fintype I] (p q : I → ℝ)
+    (hp : (∑ i,p i)=1) (hq : (∑ i,q i)=1) :
+    (∑ i,|p i-q i|)/2=1-∑ i,min (p i) (q i) := by sorry
+
+theorem min_uniform_lower (v cmax w : ℝ) (hv : 0 ≤ v) (hm : 0 ≤ w)
+    (hcap : v ≤ cmax) (hmc : w ≤ 1) :
+    v*w ≤ min v (cmax*w) := by sorry
+
+theorem min_product_lower (a b c d : ℝ) (ha : 0≤a) (hb : 0≤b)
+    (hc : 0≤c) (hd : 0≤d) :
+    min a b * min c d ≤ min (a*c) (b*d) := by sorry
+
+noncomputable def DiagLaw [DecidableEq I] (p : I → ℝ) (i j : I) :=
+  if i=j then p i else 0
+
+theorem diagonal_product_overlap [Fintype I] [DecidableEq I]
+    (p : I → ℝ) (h0 : ∀ i,0≤p i) (h1 : ∀ i,p i≤1) :
+    (∑ i,∑ j,min (DiagLaw p i j) (p i*p j))=∑ i,p i^2 := by sorry
+
+theorem diagonal_is_normalized [Fintype I] [DecidableEq I] (p : I → ℝ)
+    (hp : (∑ i,p i)=1) : (∑ i,∑ j,DiagLaw p i j)=1 := by sorry
+
+theorem product_is_normalized [Fintype I] (p : I → ℝ) (hp : (∑ i,p i)=1) :
+    (∑ i,∑ j,p i*p j)=1 := by sorry
+
+theorem cubic_peak_exact (s t : ℝ) (hs' : s≤1/2)
+    (hc : 6*s^2-10*s+3=0) (ht' : t≤1/2) :
+    3*t-5*t^2+2*t^3 ≤ 3*s-5*s^2+2*s^3 := by sorry
+
+theorem normalized_peak_root :
+    0≤(5-Real.sqrt 7)/6 ∧ (5-Real.sqrt 7)/6≤(1:ℝ)/2 ∧
+      6*((5-Real.sqrt 7)/6)^2-10*((5-Real.sqrt 7)/6)+3=0 := by sorry
+
+theorem conditional_variance_identity [Fintype I] (a q : I → ℝ) (b : ℝ)
+    (ha : (∑ i,a i)=1) (hb : (∑ i,a i*q i)=b) :
+    (∑ i,a i*(q i-b)^2)=(∑ i,a i*(q i)^2)-b^2 := by sorry
+
+theorem conditional_variance_nonneg [Fintype I] (a q : I → ℝ) (b : ℝ)
+    (ha : ∀ i,0≤a i) :
+    0 ≤ ∑ i,a i*(q i-b)^2 := by sorry
+
+theorem conditional_variance_zero_of_independent [Fintype I] (a q : I → ℝ) (b : ℝ)
+    (h : ∀ i,a i≠0→q i=b) :
+    (∑ i,a i*(q i-b)^2)=0 := by sorry
+
+theorem conditional_variance_zero_implies [Fintype I] (a q : I → ℝ) (b : ℝ)
+    (ha : ∀ i,0≤a i) (he : (∑ i,a i*(q i-b)^2)=0)
+    (i : I) (hi : 0 < a i) : q i=b := by sorry
+
+theorem weighted_quadratic_point (a b t d : ℝ) (ha : a≠0) :
+    (a*b+t*d)^2/a = a*b^2+2*t*b*d+t^2*d^2/a := by sorry
+
+theorem weighted_quadratic_chord [Fintype I] (a b d : I → ℝ) (t : ℝ)
+    (ha : ∀ i,a i≠0) (hb : (∑ i,b i*d i)=0) :
+    (∑ i,(a i*b i+t*d i)^2/a i) =
+     (∑ i,a i*(b i)^2)+t^2*(∑ i,(d i)^2/a i) := by sorry
+
+theorem positive_weighted_squares [Fintype I] (a d : I → ℝ)
+    (ha : ∀ i,0 < a i) (hex : ∃ i,d i≠0) :
+    0 < ∑ i,(d i)^2/a i := by sorry
+
+theorem strict_weighted_quadratic_chord [Fintype I] (a b d : I → ℝ) (t : ℝ)
+    (ha : ∀ i,0 < a i) (hb : (∑ i,b i*d i)=0)
+    (hd : ∃ i,d i≠0) (ht : t≠0) :
+    (∑ i,a i*(b i)^2) < ∑ i,(a i*b i+t*d i)^2/a i := by sorry
+
+theorem cross_product_exact (a b c d : ℝ) (hb : b≠0) (hd : d≠0) :
+    a/b=c/d ↔ a*d=c*b := by sorry
+
+theorem finite_rank_relative_kernel {V : Type*} [AddCommGroup V] [Module ℝ V]
+    [FiniteDimensional ℝ V] (N : Submodule ℝ V) :
+    Module.finrank ℝ (V ⧸ N)+Module.finrank ℝ N=Module.finrank ℝ V := by sorry
+
+theorem positive_part_identity (a : ℝ) : max a 0 = (|a|+a)/2 := by sorry
+
+theorem tv_positive_part [Fintype I] (p q : I → ℝ)
+    (hp : (∑ i,p i)=1) (hq : (∑ i,q i)=1) :
+    (∑ i,max (p i-q i) 0)=(∑ i,|p i-q i|)/2 := by sorry
+
+theorem bounded_test_difference [Fintype I] (p q f : I → ℝ)
+    (hp : (∑ i,p i)=1) (hq : (∑ i,q i)=1)
+    (hf : ∀ i,0 ≤ f i ∧ f i ≤ 1) :
+    (∑ i,(p i-q i)*f i)≤(∑ i,|p i-q i|)/2 := by sorry
+
+theorem indicator_attains_tv [Fintype I] (p q : I → ℝ)
+    (hp : (∑ i,p i)=1) (hq : (∑ i,q i)=1) :
+    ∃ f : I → ℝ, (∀ i,f i=0 ∨ f i=1) ∧
+      (∑ i,(p i-q i)*f i)=(∑ i,|p i-q i|)/2 := by sorry
+
+theorem simplex_dirac_overlap [Fintype I] [DecidableEq I] (p : I→ℝ)
+    (hp : ∀ i,0 ≤ p i ∧ p i ≤ 1) (j : I) :
+    (∑ i,min (p i) (if i=j then 1 else 0))=p j := by sorry
+
+theorem nonuniform_crossing_exceeds_uniform : 
+    3*((2:ℝ)/5)-5*((2:ℝ)/5)^2+2*((2:ℝ)/5)^3 >
+      3*((1:ℝ)/2)-5*((1:ℝ)/2)^2+2*((1:ℝ)/2)^3 := by sorry
+
+end JointLawGrade

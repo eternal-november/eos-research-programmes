@@ -1,0 +1,261 @@
+import Mathlib
+
+namespace NativeTypeCost
+universe u v
+variable {W : Type u}
+
+def Rel (W : Type u) := W → W → Prop
+def Included (A B : Rel W) : Prop := ∀ x y, A x y → B x y
+def RepGraph (r : W → W) : Rel W := fun x y => r x = y
+def Common (C : Rel W) : Rel W := fun x y => ∃ z, C x z ∧ C y z
+
+theorem included_refl (A : Rel W) : Included A A := sorry
+
+theorem included_trans {A B C : Rel W} (h : Included A B)
+    (k : Included B C) : Included A C := sorry
+
+theorem common_mono {A B : Rel W} (h : Included A B) :
+    Included (Common A) (Common B) := sorry
+
+theorem common_symmetric (C : Rel W) : Symmetric (Common C) := sorry
+
+theorem representative_reflexive {C : Rel W} {r : W → W}
+    (hr : Included (RepGraph r) C) : Reflexive (Common C) := sorry
+
+theorem representative_contains {E C : Rel W} {r : W → W}
+    (hs : ∀ x y, E x y → r x = r y)
+    (hr : Included (RepGraph r) C) : Included E (Common C) := sorry
+
+theorem common_below_equivalence {E C : Rel W} (he : Equivalence E)
+    (h : Included C E) : Included (Common C) E := sorry
+
+theorem representative_map_idempotent {E : Rel W} {r : W → W}
+    (h : ∀ x, E x (r x)) (hs : ∀ x y, E x y → r x = r y) :
+    ∀ x, r (r x) = r x := sorry
+
+theorem native_criterion {E C : Rel W} {r : W → W}
+    (N : Rel W → Prop) (he : Equivalence E)
+    (hrep : ∀ x, E x (r x))
+    (hs : ∀ x y, E x y → r x = r y)
+    (hc : N C) (hr : Included (RepGraph r) C)
+    (least : ∀ D, N D → Included (RepGraph r) D → Included C D)
+    (closed : N C → N (Common C)) :
+    N E ↔ Included C E := sorry
+
+inductive EqClosure (C : Rel W) : Rel W
+  | basic {x y} : C x y → EqClosure C x y
+  | refl (x) : EqClosure C x x
+  | symm {x y} : EqClosure C x y → EqClosure C y x
+  | trans {x y z} : EqClosure C x y → EqClosure C y z → EqClosure C x z
+
+theorem eqClosure_equivalence (C : Rel W) : Equivalence (EqClosure C) := sorry
+
+theorem eqClosure_least {C E : Rel W} (he : Equivalence E)
+    (h : Included C E) : Included (EqClosure C) E := sorry
+
+theorem eqClosure_mono {A B : Rel W} (h : Included A B) :
+    Included (EqClosure A) (EqClosure B) := sorry
+
+theorem eqClosure_of_equivalence {E : Rel W} (he : Equivalence E) :
+    EqClosure E = E := sorry
+
+theorem forced_seed_containment {E C : Rel W} {r : W → W}
+    (hs : ∀ x y, E x y → r x = r y)
+    (hr : Included (RepGraph r) C) : Included E (EqClosure (Common C)) := sorry
+
+theorem forced_native_minimum {E C : Rel W} {r : W → W}
+    (N : Rel W → Prop) (hrep : ∀ x, E x (r x))
+    (hs : ∀ x y, E x y → r x = r y)
+    (hr : Included (RepGraph r) C)
+    (least : ∀ D, N D → Included (RepGraph r) D → Included C D)
+    (hc : N (EqClosure (Common C))) :
+    N (EqClosure (Common C)) ∧ Equivalence (EqClosure (Common C)) ∧
+      Included E (EqClosure (Common C)) ∧
+      (∀ D, N D → Equivalence D → Included E D →
+        Included (EqClosure (Common C)) D) := sorry
+
+theorem minimal_forbidden_iff {E K : Rel W} (N : Rel W → Prop)
+    (hK : N K) (hk : Equivalence K) (h : Included E K)
+    (minimal : ∀ D, N D → Equivalence D → Included E D → Included K D)
+    (F : Rel W) :
+    (∃ D, N D ∧ Equivalence D ∧ Included E D ∧
+      (∀ x y,F x y → ¬ D x y)) ↔ (∀ x y,F x y → ¬ K x y) := sorry
+
+theorem forced_mark_incompatibility {K D F : Rel W}
+    (h : Included K D) {a b : W} (hf : F a b) (hk : K a b)
+    (avoid : ∀ x y, F x y → ¬ D x y) : False := sorry
+
+def Pow (R : Rel W) : Nat → Rel W
+  | 0 => fun x y => x = y
+  | n+1 => fun x y => ∃ z, Pow R n x z ∧ R z y
+
+theorem power_zero (R : Rel W) (x y : W) : Pow R 0 x y ↔ x = y := sorry
+
+theorem power_succ (R : Rel W) (n : Nat) (x y : W) :
+    Pow R (n+1) x y ↔ ∃ z, Pow R n x z ∧ R z y := sorry
+
+theorem power_le_closure (R : Rel W) (n : Nat) :
+    Included (Pow R n) (EqClosure R) := sorry
+
+theorem power_pad {R : Rel W} (hr : Reflexive R) (n : Nat) :
+    Included (Pow R n) (Pow R (n+1)) := sorry
+
+theorem power_mono {R S : Rel W} (h : Included R S) (n : Nat) :
+    Included (Pow R n) (Pow S n) := sorry
+
+theorem power_one (R : Rel W) : Pow R 1 = R := sorry
+
+theorem closure_composition_minimum {R E : Rel W} (he : Equivalence E)
+    (h : Included R E) (n : Nat) : Included (Pow R n) E := sorry
+
+theorem power_add {R : Rel W} (m n : Nat) (x z : W) :
+    Pow R (m+n) x z ↔ ∃ y, Pow R m x y ∧ Pow R n y z := sorry
+
+theorem power_symmetry {R : Rel W} (h : Symmetric R) (n : Nat) :
+    Symmetric (Pow R n) := sorry
+
+theorem finite_path_characterization {R : Rel W} (h : Symmetric R) :
+    ∀ x y, EqClosure R x y ↔ ∃ n, Pow R n x y := sorry
+
+variable {A : Type v}
+
+def Rows (m : Nat) (A : Type v) : Set ((Fin m → A) → A) :=
+  {f | ∃ i, f = fun x => x i}
+
+def ComposeRows {k m : Nat} (p : (Fin k → A) → A)
+    (r : Fin k → ((Fin m → A) → A)) : (Fin m → A) → A :=
+  fun x => p (fun j => r j x)
+
+theorem preserve_projection_rows {k m : Nat} (p : (Fin k → A) → A)
+    (h : ∀ (idx : Fin k → Fin m), ∃ i : Fin m, ∀ x : Fin m → A, p (fun j => x (idx j)) = x i)
+    (r : Fin k → ((Fin m → A) → A))
+    (hr : ∀ j, r j ∈ Rows m A) : ComposeRows p r ∈ Rows m A := sorry
+
+theorem semiprojection_repeated_rows {m : Nat} (hm : 0 < m)
+    (p : (Fin (m+1) → A) → A)
+    (h : ∀ v, (∃ i j, i ≠ j ∧ v i = v j) → p v = v ⟨0,by omega⟩)
+    (r : Fin (m+1) → ((Fin m → A) → A))
+    (hr : ∀ j, r j ∈ Rows m A) : ComposeRows p r ∈ Rows m A := sorry
+
+theorem projection_preserves_equivalence {k : Nat} (E : Rel A)
+    (i : Fin k) (x y : Fin k → A) (h : ∀ j, E (x j) (y j)) :
+    E (x i) (y i) := sorry
+
+theorem projection_index_retained {k m : Nat}
+    (p : (Fin k → A) → A) (a b : A) (hne : a ≠ b)
+    (idx : Fin k → Fin m) (i : Fin m)
+    (h : ∀ x : Fin m → A, p (fun j => x (idx j)) = x i) :
+    ∃ j, idx j = i := sorry
+
+theorem low_arity_projection_law {k m : Nat}
+    (p : (Fin k → A) → A) (a b : A) (hne : a ≠ b)
+    (idx : Fin k → Fin m)
+    (h : ∃ i : Fin m, ∀ x : Fin m → A, p (fun j => x (idx j)) = x i)
+    (surj : Function.Surjective (fun x : Fin m → A => fun j => x (idx j))) :
+    ∃ j : Fin k, ∀ x, p x = x j := sorry
+
+theorem semiprojection_strict_violation {k : Nat} (E : Rel A)
+    (p : (Fin k → A) → A) (x y : Fin k → A)
+    (h : ∀ i, E (x i) (y i)) (a b : A)
+    (hx : p x = a) (hy : p y = b) (hn : ¬ E a b) :
+    ∃ x y : Fin k → A, (∀ i, E (x i) (y i)) ∧ ¬ E (p x) (p y) := sorry
+
+def Agree {I : Type*} (S : Set I) (x y : I → Bool) : Prop :=
+  ∀ i ∈ S, x i = y i
+
+def Diff {I : Type*} (x y : I → Bool) : Set I := {i | x i ≠ y i}
+
+theorem agree_equivalence {I : Type*} (S : Set I) : Equivalence (Agree S) := sorry
+
+theorem agree_diff {I : Type*} (S : Set I) (x y : I → Bool) :
+    Agree S x y ↔ Disjoint S (Diff x y) := sorry
+
+theorem disagree_hit {I : Type*} (S : Set I) (x y : I → Bool) :
+    ¬ Agree S x y ↔ ∃ i ∈ S, i ∈ Diff x y := sorry
+
+def Dropped {I : Type*} (L : Rel (I → Bool)) : Set I :=
+  {i | ∃ x y, L x y ∧ x i ≠ y i}
+
+theorem marks_positive_iff {I : Type*} (L : Rel (I → Bool)) (S : Set I) :
+    Included L (Agree S) ↔ S ⊆ (Dropped L)ᶜ := sorry
+
+theorem finest_retained {I : Type*} (L : Rel (I → Bool)) :
+    Included L (Agree (Dropped L)ᶜ) := sorry
+
+theorem finest_retained_minimum {I : Type*} (L : Rel (I → Bool))
+    (S : Set I) (h : Included L (Agree S)) :
+    Included (Agree (Dropped L)ᶜ) (Agree S) := sorry
+
+theorem marked_coordinates_feasible {I : Type*} (L N : Rel (I → Bool)) :
+    (∃ S : Set I, Included L (Agree S) ∧ (∀ x y,N x y → ¬ Agree S x y)) ↔
+    (∀ x y,N x y → ∃ i ∈ (Dropped L)ᶜ, i ∈ Diff x y) := sorry
+
+theorem cardinal_budget_iff {I : Type*} [Fintype I] (L N : Rel (I → Bool))
+    (k : Nat) :
+    (∃ S : Finset I, S.card ≤ k ∧ Included L (Agree (S : Set I)) ∧
+      ∀ x y, N x y → ¬ Agree (S : Set I) x y) ↔
+    (∃ S : Finset I, S.card ≤ k ∧ (S : Set I) ⊆ (Dropped L)ᶜ ∧
+      ∀ x y, N x y → ∃ i ∈ (S : Set I), i ∈ Diff x y) := sorry
+
+def Disc (x y z : Bool) : Bool := if x = y then z else x
+def PointDisc {I : Type*} (x y z : I → Bool) : I → Bool :=
+  fun i => Disc (x i) (y i) (z i)
+
+theorem disc_same (x z : Bool) : Disc x x z = z := sorry
+
+theorem disc_diff {x y z : Bool} (h : x ≠ y) : Disc x y z = x := sorry
+
+theorem isolated_discriminator_flip {I : Type*} [DecidableEq I]
+    (E : Rel (I → Bool)) (he : Equivalence E)
+    (hd : ∀ a a' b b' c c', E a a' → E b b' → E c c' →
+      E (PointDisc a b c) (PointDisc a' b' c'))
+    {x y : I → Bool} (hxy : E x y) {i : I} (hi : x i ≠ y i)
+    (z : I → Bool) (hz : z i = x i) :
+    E z (Function.update z i (y i)) := sorry
+
+theorem bool_other_unique (a b c : Bool) (h : a ≠ b) (k : a ≠ c) :
+    b = c := sorry
+
+theorem dropped_flip {I : Type*} [DecidableEq I]
+    (E : Rel (I → Bool)) (he : Equivalence E)
+    (hd : ∀ a a' b b' c c', E a a' → E b b' → E c c' →
+      E (PointDisc a b c) (PointDisc a' b' c'))
+    {i : I} (hi : i ∈ Dropped E) (z : I → Bool) (b : Bool) :
+    E z (Function.update z i b) := sorry
+
+theorem mix_native_equivalence {I : Type*} [DecidableEq I]
+    (E : Rel (I → Bool)) (he : Equivalence E)
+    (hd : ∀ a a' b b' c c', E a a' → E b b' → E c c' →
+      E (PointDisc a b c) (PointDisc a' b' c'))
+    (x y : I → Bool) (h : Agree (Dropped E)ᶜ x y)
+    (S : Finset I) : E x (fun i => if i ∈ S then y i else x i) := sorry
+
+theorem full_native_coordinate_classification {I : Type*} [Fintype I] [DecidableEq I]
+    (E : Rel (I → Bool)) (he : Equivalence E)
+    (hd : ∀ a a' b b' c c', E a a' → E b b' → E c c' →
+      E (PointDisc a b c) (PointDisc a' b' c')) : E = Agree (Dropped E)ᶜ := sorry
+
+variable {U V T : Type*}
+def FlagRecord (phi : U → V → Prop) (u : U) (v : V) (s b : Bool) : Prop :=
+  b = false ∨ s = false ∨ phi u v
+
+theorem flag_base_projection [Nonempty V] (phi : U → V → Prop) (u : U) (s : Bool) :
+    ∃ v b, FlagRecord phi u v s b := sorry
+
+theorem flag_other_projection [Nonempty U] [Nonempty V]
+    (phi : U → V → Prop) (b : Bool) : ∃ u v s, FlagRecord phi u v s b := sorry
+
+theorem flag_true_pair (phi : U → V → Prop) (u : U) :
+    (∃ v, FlagRecord phi u v true true) ↔ ∃ v, phi u v := sorry
+
+theorem hidden_fibre_exact_iff [Nonempty V] (phi : U → V → Prop) :
+    (∀ u s b, ∃ v, FlagRecord phi u v s b) ↔ ∀ u, ∃ v, phi u v := sorry
+
+theorem literal_cover_exact_iff (phi : U → Prop) :
+    (∀ u s b, FlagRecord (fun u (_ : Unit) => phi u) u () s b) ↔
+    ∀ u, phi u := sorry
+
+theorem shared_bit_hidden_iff [Nonempty V] [Nonempty T] (phi : U → V → Prop) :
+    (∀ u s b (_ : T), ∃ v, FlagRecord phi u v s b) ↔ ∀ u, ∃ v, phi u v := sorry
+
+end NativeTypeCost

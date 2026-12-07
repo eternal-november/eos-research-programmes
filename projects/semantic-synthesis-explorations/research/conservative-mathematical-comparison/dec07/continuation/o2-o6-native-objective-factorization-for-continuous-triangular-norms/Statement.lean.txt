@@ -1,0 +1,142 @@
+import Mathlib
+
+namespace OrdinalObjective
+
+open scoped BigOperators
+
+section Clip
+variable {M I : Type*} [CommMonoid M] [LinearOrder M] [DecidableEq I]
+
+def Cut (c : M) : Prop := ∀ x, c * x = min c x
+
+theorem cut_fix {c x : M} (h : Cut c) (hx : x ≤ c) : c * x = x := sorry
+
+theorem cut_self {c : M} (h : Cut c) : c * c = c := sorry
+
+theorem cut_clip {c x : M} (h : Cut c) : min c x = c * x := sorry
+
+theorem prod_cuts_fix (H : Finset I) (c : I → M) (f : M)
+    (hc : ∀ i ∈ H, Cut (c i)) (hf : ∀ i ∈ H, f ≤ c i) :
+    (∏ i ∈ H, c i) * f = f := sorry
+
+omit [DecidableEq I] in
+theorem prod_clipped (H : Finset I) (u c : I → M) (hc : ∀ i ∈ H, Cut (c i)) :
+    (∏ i ∈ H, min (c i) (u i)) = (∏ i ∈ H, c i) * (∏ i ∈ H, u i) := sorry
+
+theorem normalize_row (H : Finset I) (u c : I → M) (f : M)
+    (hu : (∏ i ∈ H, u i) = f) (hc : ∀ i ∈ H, Cut (c i)) (hf : ∀ i ∈ H, f ≤ c i) :
+    (∏ i ∈ H, min (c i) (u i)) = f := sorry
+
+omit [CommMonoid M] in
+theorem retract_value (c x : M) : min c (min c x) = min c x := sorry
+
+omit [CommMonoid M] in
+theorem retain_lower {l c x : M} (hc : l ≤ c) (hu : l ≤ x) : l ≤ min c x := sorry
+
+theorem monotone_sandwich {P V : Type*} [Preorder P] [PartialOrder V]
+    {F : P → V} (hF : Monotone F) {a b x : P} (ha : a ≤ x) (hb : x ≤ b)
+    (h : F a = F b) : F x = F a := sorry
+
+end Clip
+
+section Dual
+variable {I J : Type*} [Fintype I] [Fintype J]
+
+def Box (c z : J → ℝ) : Prop := ∀ j, 0 ≤ z j ∧ z j ≤ c j
+
+def suppVal (b c : J → ℝ) : ℝ := ∑ j, max 0 (b j) * c j
+
+theorem scalar_support {b c v : ℝ} (h0 : 0 ≤ v) (hc : v ≤ c) :
+    b * v ≤ max 0 b * c := sorry
+
+theorem support_necessary (b c z : J → ℝ) (hz : Box c z) :
+    (∑ j, b j * z j) ≤ suppVal b c := sorry
+
+theorem support_attained (b c : J → ℝ) (hc : ∀ j, 0 ≤ c j) :
+    ∃ z, Box c z ∧ (∑ j, b j * z j) = suppVal b c := sorry
+
+theorem box_all_iff (b c : J → ℝ) (hc : ∀ j, 0 ≤ c j) (t : ℝ) :
+    (∀ z, Box c z → (∑ j, b j * z j) ≤ t) ↔ suppVal b c ≤ t := sorry
+
+def rowSum (A : I → J → ℝ) (v : J → ℝ) (i : I) : ℝ := ∑ j, A i j * v j
+
+def colSum (A : I → J → ℝ) (μ : I → ℝ) (j : J) : ℝ := ∑ i, μ i * A i j
+
+theorem pairing (A : I → J → ℝ) (v : J → ℝ) (μ : I → ℝ) :
+    (∑ i, μ i * rowSum A v i) = ∑ j, colSum A μ j * v j := sorry
+
+theorem mixed_row_support (B : Set I) (d k μ : I → ℝ) (c z : J → ℝ) (A : I → J → ℝ)
+    (hz : Box c z) (hb : ∀ i ∈ B, 0 ≤ μ i)
+    (he : ∀ i ∉ B, d i = rowSum A z i + k i)
+    (hl : ∀ i ∈ B, d i ≤ rowSum A z i + k i) :
+    (∑ i, μ i * d i) ≤ suppVal (colSum A μ) c + ∑ i, μ i * k i := sorry
+
+theorem cap_row_eq {u d L : ℝ} (h : d < L) : min L u = d ↔ u = d := sorry
+
+theorem cap_row_boundary {u L : ℝ} : min L u = L ↔ L ≤ u := sorry
+
+theorem nil_not_cell : min (1:ℝ) ((3/5:ℝ)+(3/5:ℝ)) = 1 ∧ (3/5:ℝ) < 1 := sorry
+
+theorem trade_closure {r s c d : ℝ} :
+    (r+c)+(s+d)=(r+d)+(s+c) := sorry
+
+theorem local_capacity_not_joint :
+    ¬ ∃ r s c d : ℝ, r+c=1 ∧ r+d=2 ∧ s+c=2 ∧ s+d=1 := sorry
+
+theorem budget_alloc (c : J → ℝ) (hc : ∀ j, 0 ≤ c j) {d : ℝ} (h0 : 0 ≤ d) :
+    (∃ z, Box c z ∧ (∑ j, z j) = d) ↔ d ≤ ∑ j, c j := sorry
+
+end Dual
+
+section Native
+variable {X I Q : Type*}
+
+def Accepts (R : Set X) (H : Set I) (q : I → X → Q) (x : X) : Prop :=
+  ∀ i ∈ H, ∃ y ∈ R, q i y = q i x
+
+theorem actual_accept (R : Set X) (H : Set I) (q : I → X → Q) {x : X}
+    (h : x ∈ R) : Accepts R H q x := sorry
+
+theorem hard_exact (R : Set X) (H : Set I) (q : I → X → Q) :
+    (∀ x, Accepts R H q x ↔ x ∈ R) ↔
+      ∀ x ∉ R, ∃ i ∈ H, ∀ y ∈ R, q i y ≠ q i x := sorry
+
+theorem forced_factor {K : X → X → Prop} {q : X → Q} {x y : X}
+    (h : ∀ a b, K a b → q a=q b) (hk : Relation.EqvGen K x y) : q x=q y := sorry
+
+end Native
+
+section Geometry
+
+theorem interpolate_le {a b t : ℝ} (h : a ≤ b) (ht : 0 ≤ t) (hs : t ≤ 1) :
+    a ≤ (1-t)*a + t*b ∧ (1-t)*a+t*b ≤ b := sorry
+
+theorem fibre_interpolate {I : Type*} {V : Type*} [PartialOrder V]
+    {a b : I → ℝ} {F : (I → ℝ) → V} (hF : Monotone F) (hab : a ≤ b)
+    (he : F a = F b) {t : ℝ} (ht : 0 ≤ t) (hs : t ≤ 1) :
+    F (fun i => (1-t)*a i+t*b i) = F a := sorry
+
+def TwoRep {G : Type*} (T : G → G → G) (f : Bool → Bool → G) : Prop :=
+  ∃ u v : Bool → G, ∀ i j, T (u i) (v j) = f i j
+
+theorem calibration_forces_law {G : Type*} [PartialOrder G] [OrderTop G]
+    (T U : G → G → G) (ht₁ : ∀ x, T ⊤ x=x) (ht₂ : ∀ x, T x ⊤=x)
+    (hu₁ : ∀ x, U ⊤ x=x) (hu₂ : ∀ x, U x ⊤=x)
+    (hle₁ : ∀ x y, U x y ≤ x) (hle₂ : ∀ x y, U x y ≤ y)
+    (h : ∀ f, TwoRep T f → TwoRep U f) (x y : G) : T x y = U x y := sorry
+
+theorem anchor_product_one {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (ha' : a ≤ 1) (hb' : b ≤ 1) (h : a*b=1) : a=1 ∧ b=1 := sorry
+
+theorem copy_and_double {a b a' c d q : ℝ} (hq : q ≠ 0)
+    (h₁ : a*c=q) (h₂ : b*c=q) (h₃ : a*b*d=q) (h₄ : a'*d=q) :
+    a=b ∧ a'=a^2 := sorry
+
+theorem chain_power (a : ℕ → ℝ) (h : ∀ k, a (k+1) = a k ^ 2) :
+    ∀ k, a k = a 0 ^ (2^k) := sorry
+
+theorem chain_integral_obstruction {k : ℕ} (h : 0 < k) (m : ℤ) :
+    (2:ℤ)^k * m ≠ 1 := sorry
+
+end Geometry
+end OrdinalObjective

@@ -1,0 +1,533 @@
+import Mathlib
+
+namespace Mosaic.PortFormation
+
+universe u v w x y z
+
+-- A freely chosen port array need only be checked on a spanning relation.
+def EdgeAgree {P : Type u} {D : Type v} (E : P → P → Prop) (read : P → D) : Prop :=
+  ∀ p q, E p q → read p = read q
+
+theorem agree_of_path {P : Type u} {D : Type v} {E : P → P → Prop}
+    {read : P → D} (h : EdgeAgree E read) {p q : P}
+    (path : Relation.EqvGen E p q) : read p = read q := sorry
+
+theorem sparse_checks_iff_connected {P : Type u} {D : Type v}
+    (E : P → P → Prop) (a b : D) (hab : a ≠ b) :
+    (∀ read : P → D, EdgeAgree E read → ∀ p q, read p = read q) ↔
+    (∀ p q, Relation.EqvGen E p q) := sorry
+
+theorem unique_shared_values {K : Type u} {D : K → Type v} {P : K → Type w}
+    (used : ∀ k, Nonempty (P k)) (read : ∀ k, P k → D k)
+    (edges : ∀ k, P k → P k → Prop)
+    (span : ∀ k p q, Relation.EqvGen (edges k) p q) :
+    (∃! val : (k : K) → D k, ∀ k p, val k = read k p) ↔
+      ∀ k, EdgeAgree (edges k) (read k) := sorry
+
+structure Schema (I : Type u) (Row : I → Type v) where
+  Template : Type w
+  arity : Template → Nat
+  guard : ∀ t (atOcc : Fin (arity t) → I), (∀ j, Row (atOcc j)) → Prop
+  law : ∀ t (atOcc : Fin (arity t) → I), (∀ j, Row (atOcc j)) → Prop
+
+namespace Schema
+
+variable {I : Type u} {Row : I → Type v} (S : Schema.{u,v,w} I Row)
+
+def InstanceOK (r : ∀ i, Row i) (t : S.Template) (occ : Fin (S.arity t) → I) : Prop :=
+  S.guard t occ (fun j => r (occ j)) → S.law t occ (fun j => r (occ j))
+
+def InPart (side : I → Bool) (b : Bool) (t : S.Template) (occ : Fin (S.arity t) → I) : Prop :=
+  ∀ j, side (occ j) = b
+
+def Local (side : I → Bool) (b : Bool) (r : ∀ i, Row i) : Prop :=
+  ∀ t occ, S.InPart side b t occ → S.InstanceOK r t occ
+
+def Mixed (side : I → Bool) (r : ∀ i, Row i) : Prop :=
+  ∀ t occ, ¬ S.InPart side false t occ → ¬ S.InPart side true t occ → S.InstanceOK r t occ
+
+theorem all_laws_iff_parts (side : I → Bool) (r : ∀ i, Row i) :
+    (∀ t occ, S.InstanceOK r t occ) ↔
+    S.Local side false r ∧ S.Local side true r ∧ S.Mixed side r := sorry
+
+theorem formation (side : I → Bool) (r : ∀ i, Row i)
+    (legal : ∀ i, Row i → Prop) {K : Type x} {D : K → Type y} {P : K → Type z}
+    (owner : ∀ k, P k → I) (expose : ∀ k p, Row (owner k p) → D k)
+    (used : ∀ k, Nonempty (P k)) (edges : ∀ k, P k → P k → Prop)
+    (span : ∀ k p q, Relation.EqvGen (edges k) p q) :
+    (∃! val : (k : K) → D k,
+      (∀ i, legal i (r i)) ∧ (∀ k p, val k = expose k p (r (owner k p))) ∧
+      (∀ t occ, S.InstanceOK r t occ)) ↔
+    (∀ i, legal i (r i)) ∧
+    (∀ k, EdgeAgree (edges k) (fun p => expose k p (r (owner k p)))) ∧
+    S.Local side false r ∧ S.Local side true r ∧ S.Mixed side r := sorry
+
+end Schema
+
+-- A is the family of joint witness tuples after the internal laws and public
+-- equality checks. Test j is its guard implication; keep chooses retained tests.
+theorem tests_exact_iff_cover {A : Type u} {J : Type v}
+    (base : A → Prop) (ok : J → A → Prop) (keep : J → Prop) :
+    (∀ a, base a → ((∀ j, keep j → ok j a) ↔ ∀ j, ok j a)) ↔
+    (∀ a, base a → (∃ j, ¬ ok j a) → ∃ j, keep j ∧ ¬ ok j a) := sorry
+
+end Mosaic.PortFormation
+
+namespace Mosaic.ConflictArity
+
+universe u v w
+variable {Atom : Type u} {Model : Type v}
+
+-- Tagged atoms can carry dependent labels. A hereditary valid mask can impose
+-- one label per module or any other hereditary source syntax restriction.
+def Feasible (Lift : Atom → Model → Type w) (p : Finset Atom) : Prop :=
+  ∃ m : Model, ∀ a ∈ p, Nonempty (Lift a m)
+
+def Hereditary (valid : Finset Atom → Prop) : Prop :=
+  ∀ {p q : Finset Atom}, p ⊆ q → valid q → valid p
+
+def MinimalConflict (Lift : Atom → Model → Type w) (c : Finset Atom) : Prop :=
+  ¬ Feasible Lift c ∧ ∀ d, d ⊂ c → Feasible Lift d
+
+def ExactPatterns (Lift : Atom → Model → Type w) (valid bad : Finset Atom → Prop) : Prop :=
+  ∀ p, valid p → (¬ Feasible Lift p ↔ ∃ c, c ⊆ p ∧ bad c)
+
+theorem feasible_restrict {Lift : Atom → Model → Type w} {p q : Finset Atom}
+    (sub : p ⊆ q) (hq : Feasible Lift q) : Feasible Lift p := sorry
+
+theorem has_minimal_conflict (Lift : Atom → Model → Type w) (p : Finset Atom) :
+    ¬ Feasible Lift p → ∃ c, c ⊆ p ∧ MinimalConflict Lift c := sorry
+
+theorem canonical_patterns (Lift : Atom → Model → Type w) (valid : Finset Atom → Prop) :
+    ExactPatterns Lift valid (MinimalConflict Lift) := sorry
+
+theorem every_encoding_contains_minimal {Lift : Atom → Model → Type w}
+    {valid bad : Finset Atom → Prop} (shrink : Hereditary valid)
+    (exactness : ExactPatterns Lift valid bad) {c : Finset Atom}
+    (vc : valid c) (mc : MinimalConflict Lift c) : bad c := sorry
+
+theorem arity_iff (Lift : Atom → Model → Type w)
+    (valid : Finset Atom → Prop) (shrink : Hereditary valid) (k : Nat) :
+    (∃ bad, ExactPatterns Lift valid bad ∧ ∀ c, valid c → bad c → c.card ≤ k) ↔
+    ∀ c, valid c → MinimalConflict Lift c → c.card ≤ k := sorry
+
+theorem no_bounded_encoding (Lift : Atom → Model → Type w)
+    (valid : Finset Atom → Prop) (shrink : Hereditary valid)
+    (unbounded : ∀ k : Nat, ∃ c : Finset Atom, valid c ∧ MinimalConflict Lift c ∧ k < c.card) :
+    ¬ ∃ (k : Nat) (bad : Finset Atom → Prop), ExactPatterns Lift valid bad ∧ ∀ c, valid c → bad c → c.card ≤ k := sorry
+
+def Exclude (n : Nat) (a m : Fin n) : Type := PLift (m ≠ a)
+
+theorem exclusion_minimal (n : Nat) :
+    MinimalConflict (Exclude n) (Finset.univ : Finset (Fin n)) := sorry
+
+theorem exclusion_least_arity (n k : Nat) :
+    (∃ bad, ExactPatterns (Exclude n) (fun _ => True) bad ∧
+      ∀ c, (fun _ : Finset (Fin n) => True) c → bad c → c.card ≤ k) ↔ n ≤ k := sorry
+
+end Mosaic.ConflictArity
+
+namespace Mosaic.VisibleObjective
+
+open scoped BigOperators
+
+variable {I : Type*}
+
+noncomputable def zeta (c : Finset I → ℝ) (s : Finset I) : ℝ :=
+  ∑ t ∈ s.powerset, c t
+
+noncomputable def coefficient (v : Finset I → ℝ) (s : Finset I) : ℝ :=
+  ∑ t ∈ s.powerset, (-1 : ℝ) ^ (s.card - t.card) * v t
+
+theorem coefficient_insert [DecidableEq I] (v : Finset I → ℝ)
+    (a : I) (s : Finset I) (ha : a ∉ s) :
+    coefficient v (insert a s) =
+      coefficient (fun t => v (insert a t) - v t) s := sorry
+
+theorem recover (v : Finset I → ℝ) (s : Finset I) :
+    zeta (coefficient v) s = v s := sorry
+
+theorem forced_on_restrictions (v c : Finset I → ℝ) (s : Finset I)
+    (h : ∀ t ⊆ s, zeta c t = v t) : coefficient v s = c s := sorry
+
+theorem bounded_arity_iff (D : Finset I → Prop)
+    (down : ∀ s t, D s → t ⊆ s → D t) (v : Finset I → ℝ) (k : ℕ) :
+    (∃ c : Finset I → ℝ,
+      (∀ s, D s → zeta c s = v s) ∧
+      (∀ s, D s → k < s.card → c s = 0)) ↔
+    ∀ s, D s → k < s.card → coefficient v s = 0 := sorry
+
+noncomputable def inactive (s : Finset I) : ℝ := by
+  classical
+  exact if s = ∅ then 1 else 0
+
+noncomputable def active (s : Finset I) : ℝ := 1 - inactive s
+
+theorem zeta_inactive (s : Finset I) : zeta inactive s = 1 := sorry
+
+theorem coefficient_inactive (s : Finset I) :
+    coefficient inactive s = (-1 : ℝ) ^ s.card := sorry
+
+theorem active_is_least (s : Finset I) :
+    IsLeast {z : ℝ | 0 ≤ z ∧ ∀ i ∈ s, 1 ≤ z} (active s) := sorry
+
+theorem active_coefficient (s : Finset I) (hs : s.Nonempty) :
+    coefficient active s = -((-1 : ℝ) ^ s.card) := sorry
+
+theorem active_full_order (s : Finset I) (hs : s.Nonempty)
+    (c : Finset I → ℝ) (hmatch : ∀ t ⊆ s, zeta c t = active t) : c s ≠ 0 := sorry
+
+end Mosaic.VisibleObjective
+
+namespace Mosaic.VisibleObjective
+
+open scoped BigOperators
+
+variable {I : Type*}
+
+def part (side : I → Bool) (b : Bool) (s : Finset I) : Finset I :=
+  s.filter (fun i => side i = b)
+
+def uniform (side : I → Bool) (b : Bool) (s : Finset I) : Prop :=
+  ∀ i ∈ s, side i = b
+
+def mixed (side : I → Bool) (s : Finset I) : Prop :=
+  ¬uniform side true s ∧ ¬uniform side false s
+
+noncomputable def purePart (side : I → Bool) (b : Bool)
+    (c : Finset I → ℝ) (s : Finset I) : ℝ := by
+  classical
+  exact if uniform side b s then c s else 0
+
+noncomputable def splitCoefficients (side : I → Bool)
+    (c : Finset I → ℝ) (s : Finset I) : ℝ := by
+  classical
+  exact purePart side true c s + purePart side false c s -
+    (if s = ∅ then c ∅ else 0)
+
+theorem zeta_pure_part (side : I → Bool) (b : Bool)
+    (c : Finset I → ℝ) (s : Finset I) :
+    zeta (purePart side b c) s = zeta c (part side b s) := sorry
+
+theorem zeta_split (side : I → Bool) (c : Finset I → ℝ) (s : Finset I) :
+    zeta (splitCoefficients side c) s =
+      zeta c (part side true s) + zeta c (part side false s) - c ∅ := sorry
+
+theorem split_on_mixed (side : I → Bool) (c : Finset I → ℝ)
+    (s : Finset I) (hm : mixed side s) : splitCoefficients side c s = 0 := sorry
+
+theorem split_on_pure (side : I → Bool) (c : Finset I → ℝ)
+    (s : Finset I) (hp : ¬ mixed side s) : splitCoefficients side c s = c s := sorry
+
+theorem two_fragment_iff (D : Finset I → Prop)
+    (down : ∀ s t, D s → t ⊆ s → D t) (side : I → Bool) (v : Finset I → ℝ) :
+    (∀ s, D s → v s = v (part side true s) + v (part side false s) - v ∅) ↔
+    ∀ s, D s → mixed side s → coefficient v s = 0 := sorry
+
+end Mosaic.VisibleObjective
+
+namespace Mosaic.ProjectionWorlds
+
+universe u v w
+variable {J : Type u} {R : Type v} {Q : Type w}
+
+/-- J is the type of full tuples in the compatibility join.
+    R indexes demanded local rows, and E gives their completion fibers. -/
+def World (E : R → J → Prop) (F : J → Prop) : Prop :=
+  ∀ r, ∃ j, F j ∧ E r j
+
+def Occurs (F : J → Prop) (q : J → Q) (o : Q) : Prop :=
+  ∃ j, F j ∧ q j = o
+
+theorem some_world_iff (E : R → J → Prop) :
+    (∃ F, World E F) ↔ ∀ r, ∃ j, E r j := sorry
+
+theorem world_below_iff (E : R → J → Prop) (P : J → Prop) :
+    (∃ F, World E F ∧ ∀ j, F j → P j) ↔
+      ∀ r, ∃ j, E r j ∧ P j := sorry
+
+theorem forced_outcome_iff (E : R → J → Prop) (q : J → Q) (o : Q) :
+    (∀ F, World E F → Occurs F q o) ↔
+      ∃ r, ∀ j, E r j → q j = o := sorry
+
+theorem exact_spectrum_iff (E : R → J → Prop) (q : J → Q) (S : Q → Prop) :
+    (∃ F, World E F ∧ ∀ o, Occurs F q o ↔ S o) ↔
+      (∀ r, ∃ j, E r j ∧ S (q j)) ∧ (∀ o, S o → ∃ j, q j = o) := sorry
+
+theorem attainable_threshold_iff [LE Q] (E : R → J → Prop) (c : J → Q) (t : Q) :
+    (∃ F, World E F ∧ ∀ j, F j → t ≤ c j) ↔
+      ∀ r, ∃ j, E r j ∧ t ≤ c j := sorry
+
+theorem best_world_value [CompleteLattice Q] (E : R → J → Prop) (c : J → Q)
+    (valid : ∀ r, ∃ j, E r j) :
+    (⨅ F : J → Prop, ⨅ _ : World E F, ⨅ j : J, ⨅ _ : F j, c j) = ⨅ j, c j := sorry
+
+theorem worst_world_by_thresholds [CompleteLattice Q]
+    (E : R → J → Prop) (c : J → Q) :
+    (⨆ F : J → Prop, ⨆ _ : World E F, ⨅ j : J, ⨅ _ : F j, c j) =
+      ⨆ t : Q, ⨆ _ : (∀ r, ∃ j, E r j ∧ t ≤ c j), t := sorry
+
+theorem worst_world_value [CompleteLinearOrder Q]
+    (E : R → J → Prop) (c : J → Q) :
+    (⨆ F : J → Prop, ⨆ _ : World E F, ⨅ j : J, ⨅ _ : F j, c j) =
+      ⨅ r : R, ⨆ j : J, ⨆ _ : E r j, c j := sorry
+
+end Mosaic.ProjectionWorlds
+
+namespace Mosaic.Conservation
+
+universe u v r s t
+
+variable {W : Type u} {N : Type v} {O : Type r} {K : Type s} {V : Type t}
+
+/-- Witnesses may carry any proof-relevant, correlated data. -/
+def Attains (S : W → Prop) (q : W → O) (o : O) : Prop :=
+  ∃ w, S w ∧ q w = o
+
+/-- A future context may hide auxiliary data before presenting its predicate. -/
+def Test (S : W → Prop) (q : W → O) (C : O → Prop) : Prop :=
+  ∃ w, S w ∧ C (q w)
+
+theorem all_tests_iff_fibers (S : W → Prop) (T : N → Prop)
+    (q : W → O) (p : N → O) :
+    (∀ C, Test S q C ↔ Test T p C) ↔
+    (∀ o, Attains S q o ↔ Attains T p o) := sorry
+
+/-- Every admitted new witness must have a well-typed old reduct. -/
+theorem reduct_conservative_iff (S : W → Prop) (T : N → Prop)
+    (d : N → W) (q : W → O) (sound : ∀ n, T n → S (d n)) :
+    (∀ C, Test S q C ↔ Test T (q ∘ d) C) ↔
+    (∀ w, S w → ∃ n, T n ∧ q (d n) = q w) := sorry
+
+/-- Uniform converse, for every restriction of the old source. -/
+theorem all_restrictions_lift_iff_injective (S : W → Prop) (q : W → O) :
+    (∀ G : W → Prop,
+      (∀ C, Test S q C ↔ Test (fun w => S w ∧ G w) q C) →
+      ∀ w, S w → G w) ↔
+    (∀ a, S a → ∀ b, S b → q a = q b → a = b) := sorry
+
+/-- Local law on the extension side and its independently interpreted key. -/
+def Available (T : N → Prop) (p : N → K) (k : K) : Prop :=
+  ∃ n, T n ∧ p n = k
+
+/-- A compatibility relation on keys can be supplied by a typed bridge law. -/
+def Joined (S : W → Prop) (T : N → Prop) (l : W → K) (p : N → V)
+    (B : K → V → Prop) (pair : W × N) : Prop :=
+  S pair.1 ∧ T pair.2 ∧ B (l pair.1) (p pair.2)
+
+theorem bridge_coverage_iff (S : W → Prop) (T : N → Prop)
+    (l : W → K) (p : N → V) (B : K → V → Prop) (q : W → O) :
+    (∀ C, Test S q C ↔ Test (Joined S T l p B) (fun a => q a.1) C) ↔
+    (∀ w, S w → ∃ z, S z ∧ q z = q w ∧
+        ∃ k, Available T p k ∧ B (l z) k) := sorry
+
+theorem bridge_original_iff (S : W → Prop) (T : N → Prop)
+    (l : W → K) (p : N → V) (B : K → V → Prop) :
+    (∀ w, S w → ∃ a, Joined S T l p B a ∧ a.1 = w) ↔
+    (∀ w, S w → ∃ k, Available T p k ∧ B (l w) k) := sorry
+
+/-- Lower-bound certificates of the numerical problem in a public context. -/
+def Lower [LE V] (S : W → Prop) (q : W → O) (c : W → V)
+    (C : O → Prop) (b : V) : Prop :=
+  ∀ w, S w → C (q w) → b ≤ c w
+
+theorem lower_contexts_iff_fiber_cuts [LE V] (S : W → Prop) (T : N → Prop)
+    (q : W → O) (p : N → O) (c : W → V) (e : N → V) :
+    (∀ C b, Lower S q c C b ↔ Lower T p e C b) ↔
+    (∀ o b, Lower S q c (fun z => z = o) b ↔
+            Lower T p e (fun z => z = o) b) := sorry
+
+/-- Joint membership at a value records attainment even if an infimum is absent. -/
+theorem score_graph_preserves_optimum [LE V] (S : W → Prop) (T : N → Prop)
+    (q : W → O) (p : N → O) (c : W → V) (e : N → V)
+    (h : ∀ z : O × V, Attains S (fun w => (q w,c w)) z ↔
+                        Attains T (fun n => (p n,e n)) z)
+    (C : O → Prop) (v : V) :
+    ((∃ w, S w ∧ C (q w) ∧ c w = v) ∧ Lower S q c C v) ↔
+    ((∃ n, T n ∧ C (p n) ∧ e n = v) ∧ Lower T p e C v) := sorry
+
+/-- An optimum reports a selected least score and its attainment in the context. -/
+def Minimum [LE V] (S : W → Prop) (q : W → O) (c : W → V)
+    (C : O → Prop) (v : V) : Prop :=
+  (∃ w, S w ∧ C (q w) ∧ c w = v) ∧ Lower S q c C v
+
+theorem minimum_iff_local_and_lower [LE V] (S : W → Prop)
+    (q : W → O) (c : W → V) (C : O → Prop) (v : V) :
+    Minimum S q c C v ↔
+    Lower S q c C v ∧ ∃ o, C o ∧ Minimum S q c (fun z => z = o) v := sorry
+
+/-- The weakest exact semantic test for these two grades, over all public contexts. -/
+theorem bounds_and_minima_iff_fiberwise [LE V] (S : W → Prop) (T : N → Prop)
+    (q : W → O) (p : N → O) (c : W → V) (e : N → V) :
+    (∀ C v, (Lower S q c C v ↔ Lower T p e C v) ∧
+            (Minimum S q c C v ↔ Minimum T p e C v)) ↔
+    (∀ o v, (Lower S q c (fun z => z = o) v ↔ Lower T p e (fun z => z = o) v) ∧
+            (Minimum S q c (fun z => z = o) v ↔ Minimum T p e (fun z => z = o) v)) := sorry
+
+/-- Every old public feasibility test passes though one particular old witness cannot lift. -/
+theorem hidden_witness_loss :
+    (∀ C : Unit → Prop, Test (fun _ : Bool => True) (fun _ => ()) C ↔
+      Test (fun w : Bool => w = false) (fun _ => ()) C) ∧
+    ¬ (∀ w : Bool, True → ∃ z, z = false ∧ z = w) := sorry
+
+theorem separate_coordinates_unsound :
+    (∀ i : Bool, ∃ h : Bool, h = i) ∧
+    ¬ (∃ h : Bool, ∀ i : Bool, h = i) := sorry
+
+end Mosaic.Conservation
+
+namespace Mosaic.TestLanguage
+
+universe u v
+
+variable {W : Type u} {I : Type v}
+
+/-- The index names one predicate the consuming language can express. -/
+def Hit (tests : I → W → Prop) (S : W → Prop) (i : I) : Prop :=
+  ∃ w, S w ∧ tests i w
+
+def Envelope (tests : I → W → Prop) (S : W → Prop) (w : W) : Prop :=
+  ∀ i, tests i w → Hit tests S i
+
+theorem same_hits_iff_same_envelope (tests : I → W → Prop) (S T : W → Prop) :
+    (∀ i, Hit tests S i ↔ Hit tests T i) ↔
+    (∀ w, Envelope tests S w ↔ Envelope tests T w) := sorry
+
+theorem restricted_context_lifting_iff_isolation (tests : I → W → Prop) (S : W → Prop) :
+    (∀ G : W → Prop,
+      (∀ i, Hit tests S i ↔ Hit tests (fun z => S z ∧ G z) i) →
+      ∀ w, S w → G w) ↔
+    (∀ w, S w → ∃ i, tests i w ∧ ∀ z, S z → tests i z → z = w) := sorry
+
+/-- The tests can separate every ordered pair; deletion of zero is invisible. -/
+theorem pair_separation_without_isolation :
+    (∀ a b : ℕ, a ≠ b → ∃ i : ℕ, a ≠ i ∧ ¬ b ≠ i) ∧
+    (∀ i : ℕ, Hit (fun k n : ℕ => n ≠ k) (fun _ => True) i ↔
+              Hit (fun k n : ℕ => n ≠ k) (fun n => n ≠ 0) i) := sorry
+
+end Mosaic.TestLanguage
+
+namespace Mosaic.Canonical
+
+open CategoryTheory
+universe v u w
+
+variable {C : Type u} [Category.{v} C]
+variable {I J : Type w} {A : I → C} {B : J → C}
+
+abbrev Records (A : I → C) (D : C) := Σ i, A i ⟶ D
+
+def generic (A : I → C) (i : I) : Records A (A i) := ⟨i, 𝟙 (A i)⟩
+
+def post {D E : C} (g : D ⟶ E) (r : Records A D) : Records A E :=
+  ⟨r.1, r.2 ≫ g⟩
+
+theorem generic_spans {D : C} (r : Records A D) :
+    post r.2 (generic A r.1) = r := sorry
+
+theorem post_comp {D E F : C} (g : D ⟶ E) (h : E ⟶ F) (r : Records A D) :
+    post h (post g r) = post (g ≫ h) r := sorry
+
+theorem graded_containment_iff {K : C} (p : ∀ i, K ⟶ A i) (q : ∀ j, K ⟶ B j) :
+    (∀ (D : C) (i : I) (h : A i ⟶ D),
+       ∃ (j : J) (g : B j ⟶ D), q j ≫ g = p i ≫ h) ↔
+    (∀ i, ∃ (j : J) (f : B j ⟶ A i), q j ≫ f = p i) := sorry
+
+structure Lift (A : I → C) (B : J → C) where
+  run : ∀ {D : C}, Records A D → Records B D
+  natural : ∀ {D E : C} (g : D ⟶ E) (r : Records A D),
+    run (post g r) = post g (run r)
+
+def induced (data : ∀ i, Records B (A i)) : Lift A B where
+  run r := post r.2 (data r.1)
+  natural g r := (post_comp r.2 g (data r.1)).symm
+
+theorem natural_lift_formula (L : Lift A B) {D : C} (r : Records A D) :
+    L.run r = post r.2 (L.run (generic A r.1)) := sorry
+
+theorem induced_generic (data : ∀ i, Records B (A i)) (i : I) :
+    (induced data).run (generic A i) = data i := sorry
+
+theorem graded_lift_iff {K : C} (p : ∀ i, K ⟶ A i) (q : ∀ j, K ⟶ B j)
+    (L : Lift A B) :
+    (∀ (D : C) (r : Records A D), q (L.run r).1 ≫ (L.run r).2 = p r.1 ≫ r.2) ↔
+    (∀ i, q (L.run (generic A i)).1 ≫ (L.run (generic A i)).2 = p i) := sorry
+
+theorem natural_round_trip_iff (L : Lift A B) (R : Lift B A) :
+    (∀ (D : C) (r : Records A D), R.run (L.run r) = r) ↔
+    (∀ i, R.run (L.run (generic A i)) = generic A i) := sorry
+
+theorem single_branch_split_iff {X Y : C} (lift : Y ⟶ X) (decode : X ⟶ Y) :
+    (∀ (D : C) (h : X ⟶ D), decode ≫ (lift ≫ h) = h) ↔ decode ≫ lift = 𝟙 X := sorry
+
+theorem doubled_choice_threshold {X : Type u} (c : X → ℝ) (t : ℝ) :
+    (∃ x y, c x + c y ≤ t) ↔ (∃ z, 2 * c z ≤ t) := sorry
+
+theorem doubled_choice_misses_score :
+    let c : Bool → ℕ := fun b => if b then 2 else 1
+    (∃ x y, c x + c y = 3) ∧ ¬ ∃ z, 2 * c z = 3 := sorry
+
+end Mosaic.Canonical
+
+namespace Mosaic.ConvexDomination
+
+open Set
+open scoped BigOperators Pointwise
+
+variable {n : ℕ}
+abbrev Profile (n : ℕ) := Fin n → ℝ
+
+theorem monotone_of_bounded_below_box (a : Profile n) (f : Profile n →L[ℝ] ℝ)
+    (u : ℝ) (hb : ∀ x ∈ Iic a, f x < u) : Monotone f := sorry
+
+noncomputable def price (p : Profile n) : Profile n →ₗ[ℝ] ℝ :=
+  ∑ i, p i • (LinearMap.proj i : Profile n →ₗ[ℝ] ℝ)
+
+theorem price_apply (p x : Profile n) : price p x = ∑ i, p i * x i := sorry
+
+theorem price_mono {p : Profile n} (hp : 0 ≤ p) : Monotone (price p) := sorry
+
+theorem linear_price_coordinates (f : Profile n →L[ℝ] ℝ) (x : Profile n) :
+    f x = ∑ i, f (Pi.single i 1) * x i := sorry
+
+theorem convex_domination_iff (a : Profile n) (V : Set (Profile n)) (hV : V.Finite) :
+    (∃ x ∈ convexHull ℝ V, x ≤ a) ↔
+    (∀ p : Profile n, 0 ≤ p → ∃ v ∈ V, (∑ i, p i * v i) ≤ ∑ i, p i * a i) := sorry
+
+theorem convex_orthant_iff (a : Profile n) (V : Set (Profile n)) (hV : V.Finite) :
+    a ∈ convexHull ℝ V + Ici (0 : Profile n) ↔
+    ∀ p : Profile n, 0 ≤ p → ∃ v ∈ V, (∑ i, p i * v i) ≤ ∑ i, p i * a i := sorry
+
+theorem finite_weight_certificate_iff (a : Profile n) (V : Finset (Profile n)) :
+    (∃ w : Profile n → ℝ, (∀ v ∈ V, 0 ≤ w v) ∧ (∑ v ∈ V, w v) = 1 ∧
+      (∑ v ∈ V, w v • v) ≤ a) ↔
+    ∀ p : Profile n, 0 ≤ p → ∃ v ∈ V, (∑ i, p i * v i) ≤ ∑ i, p i * a i := sorry
+
+end Mosaic.ConvexDomination
+
+namespace Mosaic.PriceTests
+
+open Polynomial
+open scoped BigOperators
+
+variable {n : ℕ}
+
+noncomputable def signaturePolynomial (v : Fin n → ℝ) : Polynomial ℝ :=
+  ∑ i, C (v i) * X ^ (i : ℕ)
+
+theorem signature_coeff (v : Fin n → ℝ) (k : Fin n) :
+    (signaturePolynomial v).coeff (k : ℕ) = v k := sorry
+
+theorem signature_eval (v : Fin n → ℝ) (t : ℝ) :
+    (signaturePolynomial v).eval t = ∑ i, v i * t ^ (i : ℕ) := sorry
+
+theorem price_separation {J : Type*} [Finite J]
+    (a : Fin n → ℝ) (v : J → Fin n → ℝ) (hn : ∀ j, v j ≠ a) :
+    ∃ t : ℝ, 0 < t ∧ ∀ j,
+      (∑ i, v j i * t ^ (i : ℕ)) ≠ ∑ i, a i * t ^ (i : ℕ) := sorry
+
+theorem all_prices_match_iff {J : Type*} [Finite J] (a : Fin n → ℝ) (v : J → Fin n → ℝ) :
+    (∀ p : Fin n → ℝ, (∀ i, 0 < p i) → ∃ j, (∑ i, v j i * p i) = ∑ i, a i * p i) ↔
+    ∃ j, v j = a := sorry
+
+end Mosaic.PriceTests

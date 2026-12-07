@@ -1,0 +1,190 @@
+import Mathlib
+
+namespace AuxiliaryRepresentation
+universe u v w z
+variable {A : Type u} {B : Type v} {Z : Type w} {C : Type z}
+
+def Joined (L : A → Z → Prop) (R : B → Z → Prop) (a : A) (b : B) (z : Z) :=
+  L a z ∧ R b z
+
+def Projects (F : A → B → Prop) (L : A → Z → Prop) (R : B → Z → Prop) : Prop :=
+  ∀ a b, F a b ↔ ∃ z, Joined L R a b z
+
+def UniqueLift (L : A → Z → Prop) (R : B → Z → Prop) : Prop :=
+  ∀ a b z z', Joined L R a b z → Joined L R a b z' → z = z'
+
+def ExactCost (L : A → Z → Prop) (R : B → Z → Prop) (c : A → B → ℝ)
+    (l : A → Z → ℝ) (r : B → Z → ℝ) : Prop :=
+  ∀ a b z, Joined L R a b z → c a b = l a z + r b z
+
+theorem joined_splice (L : A → Z → Prop) (R : B → Z → Prop)
+    (a a' : A) (b b' : B) (z : Z)
+    (h : Joined L R a b z) (h' : Joined L R a' b' z) :
+    Joined L R a b' z ∧ Joined L R a' b z := sorry
+
+theorem feasible_splice (F : A → B → Prop) (L : A → Z → Prop) (R : B → Z → Prop)
+    (hF : Projects F L R) (a a' : A) (b b' : B) (z : Z)
+    (h : Joined L R a b z) (h' : Joined L R a' b' z) :
+    F a b' ∧ F a' b := sorry
+
+theorem cost_rectangle (L : A → Z → Prop) (R : B → Z → Prop)
+    (c : A → B → ℝ) (l : A → Z → ℝ) (r : B → Z → ℝ)
+    (hc : ExactCost L R c l r) (a a' : A) (b b' : B) (z : Z)
+    (h : Joined L R a b z) (h' : Joined L R a' b' z) :
+    c a b + c a' b' = c a b' + c a' b := sorry
+
+theorem unique_state_disjoint (L : A → Z → Prop) (R : B → Z → Prop)
+    (hu : UniqueLift L R) (z z' : Z) (hn : z ≠ z') :
+    ¬ ∃ a b, Joined L R a b z ∧ Joined L R a b z' := sorry
+
+def Sound (F : A → B → Prop) (L : A → Z → Prop) (R : B → Z → Prop) :=
+  ∀ a b z, Joined L R a b z → F a b
+
+theorem unique_projection_iff (F : A → B → Prop) (L : A → Z → Prop) (R : B → Z → Prop) :
+    Projects F L R ∧ UniqueLift L R ↔
+      Sound F L R ∧ ∀ a b, F a b → ∃! z, Joined L R a b z := sorry
+
+section Residual
+
+def RowEq (F : A → B → Prop) (c : A → B → ℝ) (a a' : A) : Prop :=
+  (∀ b, F a b ↔ F a' b) ∧
+    ∃ k : ℝ, ∀ b, F a b → c a b - c a' b = k
+
+theorem roweq_refl (F : A → B → Prop) (c : A → B → ℝ) (a : A) :
+    RowEq F c a a := sorry
+
+theorem roweq_symm (F : A → B → Prop) (c : A → B → ℝ)
+    (a a' : A) (h : RowEq F c a a') : RowEq F c a' a := sorry
+
+theorem roweq_trans (F : A → B → Prop) (c : A → B → ℝ)
+    (a a' a'' : A) (h : RowEq F c a a') (h' : RowEq F c a' a'') :
+    RowEq F c a a'' := sorry
+
+theorem roweq_equivalence (F : A → B → Prop) (c : A → B → ℝ) :
+    Equivalence (RowEq F c) := sorry
+
+theorem roweq_rectangular_cost (F : A → B → Prop) (c : A → B → ℝ)
+    (a a' : A) (b b' : B) (h : RowEq F c a a')
+    (hb : F a b) (hb' : F a b') :
+    c a b + c a' b' = c a b' + c a' b := sorry
+
+theorem deterministic_state_refines (F : A → B → Prop) (c : A → B → ℝ)
+    (σ : A → Z) (R : B → Z → Prop) (l : A → ℝ) (r : B → Z → ℝ)
+    (hF : ∀ a b, F a b ↔ R b (σ a))
+    (hc : ∀ a b, F a b → c a b = l a + r b (σ a))
+    (a a' : A) (h : σ a = σ a') :
+    RowEq F c a a' := sorry
+
+theorem roweq_supported_partial (F : A → B → C → Prop) (c : A → B → C → ℝ)
+    (a a' : A) (b : B)
+    (h : RowEq (fun (a : A) (p : B × C) => F a p.1 p.2)
+      (fun (a : A) (p : B × C) => c a p.1 p.2) a a') :
+    RowEq (fun p : A × B => F p.1 p.2) (fun p : A × B => c p.1 p.2)
+      (a,b) (a',b) := sorry
+
+theorem residual_state_representation (F : A → B → Prop) (c : A → B → ℝ)
+    (σ : A → Z) (pick : Z → A)
+    (h : ∀ a, RowEq F c a (pick (σ a))) :
+    ∃ (L : A → ℝ) (R : B → Z → ℝ),
+      (∀ a b, F a b ↔ F (pick (σ a)) b) ∧
+      (∀ a b, F a b → c a b = L a + R b (σ a)) := sorry
+
+theorem quotient_state_exists_unique (F : A → B → Prop) (c : A → B → ℝ)
+    (σ : A → Z) (hσ : Function.Surjective σ)
+    (h : ∀ a a', σ a = σ a' → RowEq F c a a') :
+    ∃! f : Z → Quot (RowEq F c), ∀ a, f (σ a) = Quot.mk _ a := sorry
+
+end Residual
+
+section Path
+variable {U : Type*} {V : Type*}
+
+def PathLeft (F : A → B → C → Prop) (s : A → B → C → U) (a : A) (u : U) :=
+  ∃ b c, F a b c ∧ s a b c = u
+
+def PathMid (F : A → B → C → Prop) (s : A → B → C → U)
+    (t : A → B → C → V) (b : B) (u : U) (v : V) :=
+  ∃ a c, F a b c ∧ s a b c = u ∧ t a b c = v
+
+def PathRight (F : A → B → C → Prop) (t : A → B → C → V) (c : C) (v : V) :=
+  ∃ a b, F a b c ∧ t a b c = v
+
+def SpliceLeft (F : A → B → C → Prop) (s : A → B → C → U)
+    (t : A → B → C → V) :=
+  ∀ a b c a' b' c', F a b c → F a' b' c' →
+    s a b c = s a' b' c' →
+    F a b' c' ∧ s a b' c' = s a b c ∧ t a b' c' = t a' b' c'
+
+def SpliceRight (F : A → B → C → Prop) (s : A → B → C → U)
+    (t : A → B → C → V) :=
+  ∀ a b c a' b' c', F a b c → F a' b' c' →
+    t a b c = t a' b' c' →
+    F a b c' ∧ s a b c' = s a b c ∧ t a b c' = t a' b' c'
+
+theorem path_projection_sound (F : A → B → C → Prop) (s : A → B → C → U)
+    (t : A → B → C → V) (a : A) (b : B) (c : C)
+    (h : F a b c) :
+    PathLeft F s a (s a b c) ∧ PathMid F s t b (s a b c) (t a b c) ∧
+      PathRight F t c (t a b c) := sorry
+
+theorem path_join_graph (F : A → B → C → Prop) (s : A → B → C → U)
+    (t : A → B → C → V) (hs : SpliceLeft F s t) (ht : SpliceRight F s t)
+    (a : A) (b : B) (c : C) (u : U) (v : V) :
+    (PathLeft F s a u ∧ PathMid F s t b u v ∧ PathRight F t c v) ↔
+      (F a b c ∧ s a b c = u ∧ t a b c = v) := sorry
+
+theorem path_unique_state (F : A → B → C → Prop) (s : A → B → C → U)
+    (t : A → B → C → V) (hs : SpliceLeft F s t) (ht : SpliceRight F s t)
+    (a : A) (b : B) (c : C) (u u' : U) (v v' : V)
+    (h1 : PathLeft F s a u ∧ PathMid F s t b u v ∧ PathRight F t c v)
+    (h2 : PathLeft F s a u' ∧ PathMid F s t b u' v' ∧ PathRight F t c v') :
+    u = u' ∧ v = v' := sorry
+
+end Path
+
+section Examples
+theorem min_diagonal_nonrectangular (x y : ℝ) (h : x < y) :
+    min x x + min y y ≠ min x y + min y x := sorry
+
+theorem min_cost_diagonal_states_distinct (L : ℝ → Z → Prop) (R : ℝ → Z → Prop)
+    (l : ℝ → Z → ℝ) (r : ℝ → Z → ℝ)
+    (hc : ExactCost L R min l r) (a b : ℝ) (z : Z)
+    (hab : a < b) (h1 : Joined L R a a z) (h2 : Joined L R b b z) : False := sorry
+
+theorem min_two_factor (x y : ℝ) : min (x + 0) (0 + y) = min x y := sorry
+
+theorem definition_chain_unique {D : Type*} (f : ℕ → D → D)
+    (a b : ℕ → D) (h0 : a 0 = b 0)
+    (ha : ∀ n, a (n+1) = f n (a n)) (hb : ∀ n, b (n+1) = f n (b n)) :
+    a = b := sorry
+
+theorem state_image_card_le {U V : Type*} [Fintype U] [Fintype V]
+    (f : U → V) (h : Function.Surjective f) :
+    Fintype.card V ≤ Fintype.card U := sorry
+
+theorem min_cover_diagonal_bound {I Z : Type*} [Fintype I] [Fintype Z]
+    (x : I → ℝ) (hx : Function.Injective x)
+    (L : ℝ → Z → Prop) (R : ℝ → Z → Prop)
+    (l : ℝ → Z → ℝ) (r : ℝ → Z → ℝ)
+    (hc : ExactCost L R min l r)
+    (hcover : ∀ i, ∃ z, Joined L R (x i) (x i) z) :
+    Fintype.card I ≤ Fintype.card Z := sorry
+
+def LShape (a : Bool) (_ : Unit) (c : Bool) : Prop := c = false ∨ a = true
+
+theorem independent_path_rows_spurious :
+    PathLeft LShape (fun _ _ c => c) false false ∧
+    PathMid LShape (fun _ _ c => c) (fun a _ _ => a) () false true ∧
+    PathRight LShape (fun a _ _ => a) true true ∧
+    ¬ LShape false () true := sorry
+
+theorem independent_path_not_splice :
+    ¬ SpliceLeft LShape (fun _ _ c => c) (fun a _ _ => a) := sorry
+
+theorem row_state_quotient_surj (F : A → B → Prop) (c : A → B → ℝ)
+    (σ : A → Z) (f : Z → Quot (RowEq F c))
+    (h : ∀ a, f (σ a) = Quot.mk _ a) :
+    Function.Surjective f := sorry
+
+end Examples
+end AuxiliaryRepresentation

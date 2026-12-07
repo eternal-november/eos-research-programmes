@@ -1,0 +1,273 @@
+import Mathlib
+
+namespace NativeLogicalRecognition
+
+section Profiles
+variable {X I : Type*}
+
+def PosLe (g : I → X → Prop) (x y : X) : Prop :=
+  ∀ i, g i x → g i y
+
+def ProfileEq (g : I → X → Prop) (x y : X) : Prop :=
+  ∀ i, g i x ↔ g i y
+
+def PosSep (g : I → X → Prop) (S : Set X) (J : Finset I) : Prop :=
+  ∀ x ∈ S, ∀ y ∉ S, ∃ i ∈ J, g i x ∧ ¬ g i y
+
+def PositiveDNF (g : I → X → Prop) (K : Finset (Finset I)) (x : X) : Prop :=
+  ∃ J ∈ K, ∀ i ∈ J, g i x
+
+theorem pos_refl (g : I → X → Prop) (x : X) : PosLe g x x := sorry
+
+theorem pos_trans (g : I → X → Prop) {x y z : X}
+    (h : PosLe g x y) (h' : PosLe g y z) : PosLe g x z := sorry
+
+theorem profile_eq_iff_both (g : I → X → Prop) (x y : X) :
+    ProfileEq g x y ↔ PosLe g x y ∧ PosLe g y x := sorry
+
+theorem dnf_monotone (g : I → X → Prop) (K : Finset (Finset I)) {x y : X}
+    (h : PosLe g x y) (hK : PositiveDNF g K x) : PositiveDNF g K y := sorry
+
+theorem dnf_support (g : I → X → Prop) (S : Set X) (K : Finset (Finset I))
+    (h : ∀ x, x ∈ S ↔ PositiveDNF g K x) :
+    ∃ J : Finset I, PosSep g S J := sorry
+
+theorem support_dnf (g : I → X → Prop) (S : Set X) (J : Finset I)
+    (h : PosSep g S J) :
+    ∃ K : Finset (Finset I), (∀ L ∈ K, L ⊆ J) ∧
+      ∀ x, x ∈ S ↔ PositiveDNF g K x := sorry
+
+theorem dnf_iff_finite_positive_separator (g : I → X → Prop) (S : Set X) :
+    (∃ K : Finset (Finset I), ∀ x, x ∈ S ↔ PositiveDNF g K x) ↔
+    ∃ J : Finset I, PosSep g S J := sorry
+
+theorem finite_all_tests_dnf (g : I → X → Prop) (S : Set X) [Finite I]
+    (h : ∀ x ∈ S, ∀ y, PosLe g x y → y ∈ S) :
+    ∃ K : Finset (Finset I), ∀ x, x ∈ S ↔ PositiveDNF g K x := sorry
+
+def Signed (g : I → X → Prop) (i : I × Bool) (x : X) : Prop :=
+  if i.2 then g i.1 x else ¬ g i.1 x
+
+theorem signed_domination_is_equality (g : I → X → Prop) (x y : X) :
+    PosLe (Signed g) x y ↔ ProfileEq g x y := sorry
+
+theorem finite_boolean_separator (g : I → X → Prop) (S : Set X) [Finite I]
+    (h : ∀ x ∈ S, ∀ y, ProfileEq g x y → y ∈ S) :
+    ∃ K : Finset (Finset (I × Bool)), ∀ x, x ∈ S ↔ PositiveDNF (Signed g) K x := sorry
+
+def InfPos (g : I → X → Prop) (S : Set X) (y : X) : Prop :=
+  ∃ x ∈ S, PosLe g x y
+
+theorem infpos_exact (g : I → X → Prop) (S : Set X) :
+    (∀ y, y ∈ S ↔ InfPos g S y) ↔ (∀ x ∈ S, ∀ y, PosLe g x y → y ∈ S) := sorry
+
+theorem infboolean_exact (g : I → X → Prop) (S : Set X) :
+    (∀ y, y ∈ S ↔ InfPos (Signed g) S y) ↔
+    (∀ x ∈ S, ∀ y, ProfileEq g x y → y ∈ S) := sorry
+
+def CommonTest (g : I → X → Prop) (S : Set X) (i : I) : Prop :=
+  ∀ x ∈ S, g i x
+
+theorem conjunction_exact (g : I → X → Prop) (S : Set X) (J : Finset I) :
+    (∀ x, x ∈ S ↔ ∀ i ∈ J, g i x) ↔
+    (∀ i ∈ J, CommonTest g S i) ∧ (∀ y ∉ S, ∃ i ∈ J, ¬ g i y) := sorry
+
+end Profiles
+
+section LogicalRanks
+
+variable {X Y : Type*}
+
+def Forth (ext : X → Y → Prop) (r : Y → Y → Prop) (x x' : X) : Prop :=
+  ∀ y, ext x y → ∃ y', ext x' y' ∧ r y y'
+
+theorem forth_refl (ext : X → Y → Prop) {r : Y → Y → Prop}
+    (h : Reflexive r) : Reflexive (Forth ext r) := sorry
+
+theorem forth_trans (ext : X → Y → Prop) {r : Y → Y → Prop}
+    (h : Transitive r) : Transitive (Forth ext r) := sorry
+
+theorem forth_mono (ext : X → Y → Prop) {r s : Y → Y → Prop}
+    (h : ∀ u v,r u v → s u v) {x y : X} (hr : Forth ext r x y) :
+    Forth ext s x y := sorry
+
+def BackForth (ext : X → Y → Prop) (r : Y → Y → Prop) (x y : X) : Prop :=
+  Forth ext r x y ∧ Forth ext r y x
+
+theorem backforth_equivalence (ext : X → Y → Prop) {r : Y → Y → Prop}
+    (hr : Equivalence r) : Equivalence (BackForth ext r) := sorry
+
+theorem existential_preserved_by_forth (ext : X → Y → Prop) {r : Y → Y → Prop}
+    (P : Y → Prop) (hp : ∀ u v,r u v → P u → P v)
+    {x y : X} (h : Forth ext r x y) (hx : ∃ u,ext x u ∧ P u) :
+    ∃ v,ext y v ∧ P v := sorry
+
+theorem existential_exact_by_backforth (ext : X → Y → Prop) {r : Y → Y → Prop}
+    (P : Y → Prop) (hp : ∀ u v,r u v → P u → P v)
+    {x y : X} (h : BackForth ext r x y) :
+    (∃ u,ext x u ∧ P u) ↔ ∃ v,ext y v ∧ P v := sorry
+
+end LogicalRanks
+
+section GeneratedJoins
+
+variable {X I : Type*}
+def Incl (r s : X → X → Prop) : Prop := ∀ a b, r a b → s a b
+def Step (r : I → X → X → Prop) (x y : X) : Prop := ∃ i,r i x y
+
+def Walk (r : X → X → Prop) : ℕ → X → X → Prop
+  | 0 => Eq
+  | n+1 => fun x y => ∃ z, r x z ∧ Walk r n z y
+
+theorem walk_mono {r s : X → X → Prop} (h : Incl r s) (n : ℕ) :
+    Incl (Walk r n) (Walk s n) := sorry
+
+theorem walk_concat (r : X → X → Prop) (n m : ℕ) {x y z : X}
+    (h : Walk r n x y) (h' : Walk r m y z) : Walk r (n+m) x z := sorry
+
+theorem walk_one (r : X → X → Prop) (x y : X) :
+    Walk r 1 x y ↔ r x y := sorry
+
+theorem walk_reverse {r : X → X → Prop} (h : Symmetric r) (n : ℕ)
+    {x y : X} (e : Walk r n x y) : Walk r n y x := sorry
+
+def Gen (r : X → X → Prop) (x y : X) : Prop := ∃ n, Walk r n x y
+
+theorem gen_includes (r : X → X → Prop) : Incl r (Gen r) := sorry
+
+theorem gen_equiv {r : X → X → Prop} (hr : Symmetric r) : Equivalence (Gen r) := sorry
+
+theorem walk_inside {r s : X → X → Prop} (h : Incl r s) (hs : Equivalence s) (n : ℕ) :
+    Incl (Walk r n) s := sorry
+
+theorem gen_least {r s : X → X → Prop} (h : Incl r s) (hs : Equivalence s) :
+    Incl (Gen r) s := sorry
+
+theorem step_symmetric (r : I → X → X → Prop) (h : ∀ i,Symmetric (r i)) :
+    Symmetric (Step r) := sorry
+
+def Sweep (r : I → X → X → Prop) : List I → X → X → Prop
+  | [] => Eq
+  | i::is => fun x y => ∃ z,r i x z ∧ Sweep r is z y
+
+theorem sweep_refl (r : I → X → X → Prop) (h : ∀ i,Reflexive (r i)) (L : List I) :
+    Reflexive (Sweep r L) := sorry
+
+theorem sweep_includes_factor (r : I → X → X → Prop)
+    (h : ∀ i,Reflexive (r i)) (L : List I) (i : I) (hi : i ∈ L) :
+    Incl (r i) (Sweep r L) := sorry
+
+theorem step_in_sweep (r : I → X → X → Prop) (h : ∀ i,Reflexive (r i))
+    (L : List I) (hall : ∀ i,i ∈ L) : Incl (Step r) (Sweep r L) := sorry
+
+theorem sweep_in_gen (r : I → X → X → Prop) (h : ∀ i,Symmetric (r i))
+    (L : List I) : Incl (Sweep r L) (Gen (Step r)) := sorry
+
+theorem bounded_join_as_positive_sweeps (r : I → X → X → Prop)
+    (hr : ∀ i,Equivalence (r i)) (L : List I) (hall : ∀ i,i ∈ L) (n : ℕ)
+    (hbound : Incl (Gen (Step r)) (Walk (Step r) n)) :
+    ∀ x y,Gen (Step r) x y ↔ Walk (Sweep r L) n x y := sorry
+
+theorem gen_map_of_finite_walk {Y : Type*} (r : X → X → Prop) (s : Y → Y → Prop)
+    (f : X → Y) (h : ∀ n x y, Walk r n x y ↔ Walk s n (f x) (f y)) (x y : X) :
+    Gen r x y ↔ Gen s (f x) (f y) := sorry
+
+end GeneratedJoins
+
+section ExtremalQuotient
+
+variable {X : Type*}
+variable (N : Set (X → X → Prop)) (R : X → X → Prop)
+
+def UpperHull (N : Set (X → X → Prop)) (R : X → X → Prop) (x y : X) : Prop :=
+  ∀ E ∈ N, Incl R E → E x y
+
+theorem upper_hull_equiv (hN : ∀ E ∈ N,Equivalence E) :
+    Equivalence (UpperHull N R) := sorry
+
+theorem upper_contains : Incl R (UpperHull N R) := sorry
+
+theorem upper_least (E : X → X → Prop) (hE : E ∈ N) (hr : Incl R E) :
+    Incl (UpperHull N R) E := sorry
+
+theorem upper_principal_iff :
+    (∃ E ∈ N, Incl R E ∧ ∀ F ∈ N, Incl R F → Incl E F) ↔
+    UpperHull N R ∈ N := sorry
+
+def AllowedStep (N : Set (X → X → Prop)) (R : X → X → Prop) (x y : X) : Prop :=
+  ∃ E ∈ N, Incl E R ∧ E x y
+
+def LowerHull (N : Set (X → X → Prop)) (R : X → X → Prop) : X → X → Prop :=
+  Gen (AllowedStep N R)
+
+theorem lower_hull_equiv (hN : ∀ E ∈ N,Equivalence E) :
+    Equivalence (LowerHull N R) := sorry
+
+theorem lower_inside (hR : Equivalence R) : Incl (LowerHull N R) R := sorry
+
+theorem lower_contains (E : X → X → Prop) (hE : E ∈ N) (hr : Incl E R) :
+    Incl E (LowerHull N R) := sorry
+
+theorem lower_principal_iff (hR : Equivalence R) (hN : ∀ E ∈ N,Equivalence E) :
+    (∃ E ∈ N, Incl E R ∧ ∀ F ∈ N, Incl F R → Incl F E) ↔
+    LowerHull N R ∈ N := sorry
+
+end ExtremalQuotient
+
+section InfiniteWitnesses
+
+variable {X I : Type*} (r : I → X → X → Prop)
+
+def FullMatch (r : I → X → X → Prop) (l : I → X) : Prop :=
+  ∃ x,∀ i,r i (l i) x
+
+def FiniteMatch (r : I → X → X → Prop) (l : I → X) : Prop :=
+  ∀ J : Finset I, ∃ x,∀ i ∈ J,r i (l i) x
+
+def FiberCompact (r : I → X → X → Prop) : Prop :=
+  ∀ l,FiniteMatch r l → FullMatch r l
+
+def LocalMatch (edge : I → I → Prop) (s : I → I → X → X → Prop) (l : I → X) : Prop :=
+  ∀ i j,edge i j → s i j (l i) (l j)
+
+theorem full_implies_finite (l : I → X) (h : FullMatch r l) : FiniteMatch r l := sorry
+
+theorem finite_implies_local (edge : I → I → Prop) (s : I → I → X → X → Prop)
+    (hS : ∀ i j,Equivalence (s i j))
+    (h₁ : ∀ i j,Incl (r i) (s i j)) (h₂ : ∀ i j,Incl (r j) (s i j))
+    (l : I → X) (h : FiniteMatch r l) : LocalMatch edge s l := sorry
+
+theorem local_exact_iff_finite_plus_compact (edge : I → I → Prop)
+    (s : I → I → X → X → Prop) (hS : ∀ i j,Equivalence (s i j))
+    (h₁ : ∀ i j,Incl (r i) (s i j)) (h₂ : ∀ i j,Incl (r j) (s i j)) :
+    (∀ l,LocalMatch edge s l → FullMatch r l) ↔
+    (∀ l,LocalMatch edge s l → FiniteMatch r l) ∧ FiberCompact r := sorry
+
+theorem family_identity_exact (l l' : I → X) (x x' : X)
+    (hr : ∀ i,Equivalence (r i)) (hsep : ∀ a b,(∀ i,r i a b) → a=b)
+    (h : ∀ i,r i (l i) x) (h' : ∀ i,r i (l' i) x')
+    (he : ∀ i,r i (l i) (l' i)) : x=x' := sorry
+
+end InfiniteWitnesses
+
+section ConcreteFailure
+
+def MemEq (i : ℕ) (x y : Finset ℕ) : Prop := (i ∈ x ↔ i ∈ y)
+
+theorem mem_eq_equiv (i : ℕ) : Equivalence (MemEq i) := sorry
+
+theorem finite_bits_labels_realized (l : ℕ → Finset ℕ) :
+    FiniteMatch MemEq l := sorry
+
+theorem all_ones_missing : ¬ FullMatch MemEq (fun i => {i}) := sorry
+
+theorem bit_fibres_not_compact : ¬ FiberCompact MemEq := sorry
+
+theorem bit_splice_all_cuts (p : ℕ → Prop) (x y : Finset ℕ) :
+    ∃ z : Finset ℕ,(∀ i,p i → MemEq i x z) ∧ (∀ i,¬ p i → MemEq i z y) := sorry
+
+theorem bit_family_separates (x y : Finset ℕ) (h : ∀ i, MemEq i x y) : x=y := sorry
+
+end ConcreteFailure
+
+end NativeLogicalRecognition

@@ -1,0 +1,366 @@
+import Mathlib
+set_option autoImplicit false
+namespace ParetoNative
+section Universal
+variable {A I : Type*}
+def MinOn (R : A → A → Prop) (S : Set A) (x : A) : Prop :=
+  x ∈ S ∧ ∀ y ∈ S, ¬R y x
+def RootSafe (R F : A → A → Prop) (x : A) : Prop :=
+  ∀ y, F y x → R y x
+def DominRefine (R F : A → A → Prop) : Prop := ∀ x y, R x y → F x y
+def CriticalMenu (R : A → A → Prop) (x : A) : Set A := {y | ¬R y x}
+theorem min_refine (R F : A → A → Prop) (h : DominRefine R F) {S : Set A} {x : A} :
+    MinOn F S x → MinOn R S x := by sorry
+theorem safe_min (R F : A → A → Prop) {x : A} (h : RootSafe R F x) {S : Set A} :
+    MinOn R S x → MinOn F S x := by sorry
+theorem min_critical (R : A → A → Prop) (hirr : ∀ x, ¬R x x) (x : A) :
+    MinOn R (CriticalMenu R x) x := by sorry
+theorem safe_iff_critical (R F : A → A → Prop) (hirr : ∀ x, ¬R x x) (x : A) :
+    RootSafe R F x ↔ MinOn F (CriticalMenu R x) x := by sorry
+theorem universal_minimal_iff (R : A → A → Prop) (F : I → A → A → Prop)
+    (hirr : ∀ x, ¬R x x) (href : ∀ i, DominRefine R (F i)) :
+    (∀ S x, MinOn R S x ↔ ∃ i, MinOn (F i) S x) ↔
+      ∀ x, ∃ i, RootSafe R (F i) x := by sorry
+theorem missing_safe_witness (R : A → A → Prop) (F : I → A → A → Prop)
+    (hirr : ∀ x, ¬R x x) (x : A) (h : ¬∃ i, RootSafe R (F i) x) :
+    MinOn R (CriticalMenu R x) x ∧ ¬∃ i, MinOn (F i) (CriticalMenu R x) x := by sorry
+theorem safe_iff_min_every_menu (R F : A → A → Prop) (hirr : ∀ x, ¬R x x) (x : A) :
+    RootSafe R F x ↔ ∀ S, MinOn R S x → MinOn F S x := by sorry
+theorem safe_cover_reflects_strict (R : A → A → Prop) (F : I → A → A → Prop)
+    (hcover : ∀ x, ∃ i, RootSafe R (F i) x) (href : ∀ i, DominRefine R (F i)) :
+    ∀ x y, R x y ↔ ∀ i, F i x y := by sorry
+end Universal
+
+section Marks
+variable {A X : Type*} (g : X → A) (R : A → A → Prop)
+theorem min_mark_iff (S : Set X) (x : X) :
+    MinOn (fun y z => R (g y) (g z)) S x ↔
+      x ∈ S ∧ MinOn R (g '' S) (g x) := by sorry
+theorem marks_tied (S : Set X) {x y : X} (hx : x ∈ S) (hy : y ∈ S) (he : g x=g y) :
+    MinOn (fun z w => R (g z) (g w)) S x ↔
+      MinOn (fun z w => R (g z) (g w)) S y := by sorry
+theorem reconstruction_all_marks (S : Set X) :
+    {x | MinOn (fun y z => R (g y) (g z)) S x} =
+      S ∩ g ⁻¹' {a | MinOn R (g '' S) a} := by sorry
+end Marks
+
+section Scalar
+variable {A : Type*} [PartialOrder A]
+def Down (x : A) : Set A := {z | z < x}
+def ScalarStrict (f : A → ℝ) : Prop := ∀ x y, x < y → f x < f y
+def Privileged (f : A → ℝ) (x : A) : Prop :=
+  ∀ y, ¬ y < x → f x ≤ f y
+def Incomp (x y : A) : Prop := ¬ x ≤ y ∧ ¬ y ≤ x
+def TieConflict (x y : A) : Prop := Incomp x y ∧ Down x ≠ Down y
+theorem privilege_safe (f : A → ℝ) (x : A) :
+    Privileged f x ↔ RootSafe (fun a b : A => a < b) (fun a b => f a < f b) x := by sorry
+theorem scalar_refines (f : A → ℝ) (h : ScalarStrict f) :
+    DominRefine (fun x y : A => x < y) (fun x y => f x < f y) := by sorry
+theorem privilege_both_tied (f : A → ℝ) {x y : A}
+    (hx : Privileged f x) (hy : Privileged f y) (hi : Incomp x y) : f x=f y := by sorry
+theorem privilege_tied_down (f : A → ℝ) (hf : ScalarStrict f)
+    {x y : A} (hx : Privileged f x) (hy : Privileged f y) (he : f x=f y) :
+    Down x=Down y := by sorry
+theorem privilege_incomp_down (f : A → ℝ) (hf : ScalarStrict f)
+    {x y : A} (hx : Privileged f x) (hy : Privileged f y) (hi : Incomp x y) :
+    Down x=Down y := by sorry
+theorem conflicts_separate (f : A → ℝ) (hf : ScalarStrict f)
+    {x y : A} (h : TieConflict x y) (hx : Privileged f x) :
+    ¬ Privileged f y := by sorry
+theorem down_incl_of_le {x y : A} (h : x ≤ y) : Down x ⊆ Down y := by sorry
+theorem down_strict_of_lt {x y : A} (h : x < y) : Down x ⊂ Down y := by sorry
+theorem down_eq_incomp_or_eq {x y : A} (h : Down x=Down y) :
+    Incomp x y ∨ x=y := by sorry
+def NoConflictOn (T : Set A) : Prop := ∀ x ∈ T, ∀ y ∈ T, Incomp x y → Down x=Down y
+theorem privileged_set_conflict_free (f : A → ℝ) (hf : ScalarStrict f) (T : Set A)
+    (h : ∀ x ∈ T, Privileged f x) : NoConflictOn T := by sorry
+theorem weak_segment (T : Set A) (h : NoConflictOn T) {x y : A}
+    (hx : x∈T) (hy : y∈T) (hne : ¬y<x) : Down x ⊆ Down y := by sorry
+theorem strict_segment (T : Set A) (h : NoConflictOn T) {x y z : A}
+    (hx : x∈T) (hy : y∈T) (hn : ¬z<x) (hz : z<y) : x<y := by sorry
+theorem strict_segment_down (T : Set A) (h : NoConflictOn T) {x y z : A}
+    (hx : x∈T) (hy : y∈T) (hn : ¬z<x) (hz : z<y) : Down x ⊂ Down y := by sorry
+end Scalar
+section Product
+variable {A I : Type*} {P : I → Type*} [∀ i, PartialOrder (P i)]
+variable (q : ∀ i, A → P i)
+structure Profile (P : I → Type*) [∀ i, PartialOrder (P i)] where
+  rel : ∀ i, P i → P i → Prop
+  refl : ∀ i x, rel i x x
+  trans : ∀ i x y z, rel i x y → rel i y z → rel i x z
+  antisymm : ∀ i x y, rel i x y → rel i y x → x=y
+  total : ∀ i x y, rel i x y ∨ rel i y x
+  preserves : ∀ i x y, x≤y → rel i x y
+def JLE (x y : A) : Prop := ∀ i, q i x ≤ q i y
+def JLT (x y : A) : Prop := JLE q x y ∧ ¬JLE q y x
+def PLE (p : Profile P) (x y : A) : Prop := ∀ i, p.rel i (q i x) (q i y)
+def PLT (p : Profile P) (x y : A) : Prop := PLE q p x y ∧ ¬PLE q p y x
+def JInc (x y : A) : Prop := ¬JLE q x y ∧ ¬JLE q y x
+def LocalRoot (p : Profile P) (i : I) (a : P i) : Prop :=
+  ∀ b, p.rel i b a → ¬p.rel i a b → b<a
+def HasReplacements (x : A) : Prop := ∀ i b, ∃ y : A, q i y=b ∧
+  ∀ j, j≠i → q j y=q j x
+theorem jle_refl (x : A) : JLE q x x := by sorry
+theorem jle_trans {x y z : A} (h : JLE q x y) (k : JLE q y z) :
+    JLE q x z := by sorry
+theorem jlt_irrefl (x : A) : ¬JLT q x x := by sorry
+theorem profile_weak_refines (p : Profile P) {x y : A} (h : JLE q x y) :
+    PLE q p x y := by sorry
+theorem profile_strict_refines (p : Profile P) {x y : A} (h : JLT q x y) :
+    PLT q p x y := by sorry
+theorem profile_equal_coords (p : Profile P) {x y : A}
+    (h : PLE q p x y) (k : PLE q p y x) : ∀ i, q i x=q i y := by sorry
+theorem profile_loose_pair (p : Profile P) {x y : A}
+    (h : JInc q x y) (k : PLE q p y x) : PLT q p y x := by sorry
+theorem profile_safe_blockers (p : Profile P) (x : A) :
+    RootSafe (JLT q) (PLT q p) x ↔
+    ∀ y, JInc q x y → ∃ i, ¬p.rel i (q i y) (q i x) := by sorry
+theorem blocker_strict (p : Profile P) (i : I) {x y : A}
+    (h : ¬p.rel i (q i y) (q i x)) : p.rel i (q i x) (q i y) := by sorry
+theorem native_predecessor_not_blockable (p : Profile P) (i : I) {x y : A}
+    (h : q i y≤q i x) : p.rel i (q i y) (q i x) := by sorry
+theorem root_from_local_roots (p : Profile P) (x : A)
+    (h : ∀ i, LocalRoot p i (q i x)) :
+    RootSafe (JLT q) (PLT q p) x := by sorry
+theorem local_root_from_replacements (p : Profile P) (x : A)
+    (hrep : HasReplacements q x) (hs : RootSafe (JLT q) (PLT q p) x)
+    (i : I) : LocalRoot p i (q i x) := by sorry
+theorem full_root_iff_locals (p : Profile P) (x : A) (hrep : HasReplacements q x) :
+    RootSafe (JLT q) (PLT q p) x ↔ ∀ i, LocalRoot p i (q i x) := by sorry
+theorem local_roots_comparable (p : Profile P) (i : I) {a b : P i}
+    (ha : LocalRoot p i a) (hb : LocalRoot p i b) : a≤b ∨ b≤a := by sorry
+theorem root_box_chain (p : Profile P) {x y : A}
+    (hx : HasReplacements q x) (hy : HasReplacements q y)
+    (rx : RootSafe (JLT q) (PLT q p) x) (ry : RootSafe (JLT q) (PLT q p) y) :
+    ∀ i, q i x ≤ q i y ∨ q i y ≤ q i x := by sorry
+theorem independent_antichain_separates (p : Profile P) {x y : A}
+    (hx : HasReplacements q x) (hy : HasReplacements q y)
+    (rx : RootSafe (JLT q) (PLT q p) x)
+    (hinc : ∃ i, ¬q i x ≤ q i y ∧ ¬q i y ≤ q i x) :
+    ¬RootSafe (JLT q) (PLT q p) y := by sorry
+theorem profile_union_exact (F : A → Profile P) :
+    (∀ S x, MinOn (JLT q) S x ↔ ∃ a, MinOn (PLT q (F a)) S x) ↔
+    ∀ x, ∃ a, ∀ y, JInc q x y → ∃ i, ¬(F a).rel i (q i y) (q i x) := by sorry
+end Product
+
+section Cycles
+variable {A : Type*}
+inductive PositivePath (R : A → A → Prop) : A → A → Prop
+  | edge {x y} : R x y → PositivePath R x y
+  | snoc {x y z} : PositivePath R x y → R y z → PositivePath R x z
+theorem path_comp {R : A → A → Prop} {x y z : A}
+    (h : PositivePath R x y) (k : PositivePath R y z) : PositivePath R x z := by sorry
+theorem path_relation {R S : A → A → Prop} (htrans : Transitive S)
+    (hsub : ∀ x y, R x y → S x y) {x y : A} (h : PositivePath R x y) : S x y := by sorry
+theorem irreflexive_extension_no_cycles {R S : A → A → Prop} (hirr : ∀ x, ¬S x x)
+    (htrans : Transitive S) (hsub : ∀ x y, R x y → S x y) :
+    ∀ x, ¬PositivePath R x x := by sorry
+end Cycles
+
+section ProfileCycles
+variable {A I : Type*} {P : I → Type*} [∀ i, PartialOrder (P i)]
+variable (q : ∀ i, A → P i)
+def StrictProfile (p : Profile P) (i : I) (a b : P i) : Prop :=
+  p.rel i a b ∧ ¬p.rel i b a
+theorem profile_strict_irrefl (p : Profile P) (i : I) (a : P i) :
+    ¬StrictProfile p i a a := by sorry
+theorem profile_strict_trans (p : Profile P) (i : I) : Transitive (StrictProfile p i) := by sorry
+theorem profile_strict_contains_native (p : Profile P) (i : I) (a b : P i) (h : a<b) :
+    StrictProfile p i a b := by sorry
+def Augment {B : I → Type*} (R : ∀ i, B i → B i → Prop) (native : ∀ i, B i → B i → Prop)
+    (i : I) (a b : B i) : Prop := native i a b ∨ R i a b
+theorem profile_blocks_no_cycle (p : Profile P) (R : ∀ i, P i → P i → Prop)
+    (h : ∀ i a b, R i a b → StrictProfile p i a b) (i : I) :
+    ∀ a, ¬PositivePath (Augment R (fun _ a b => a<b) i) a a := by sorry
+theorem root_from_selected_blockers (p : Profile P) (T : Set A)
+    (R : ∀ i, P i → P i → Prop)
+    (h : ∀ i a b, R i a b → StrictProfile p i a b)
+    (coverage : ∀ x∈T, ∀ y, JInc q x y → ∃ i, R i (q i x) (q i y)) :
+    ∀ x∈T, RootSafe (JLT q) (PLT q p) x := by sorry
+theorem profile_root_yields_blockers (p : Profile P) (T : Set A)
+    (h : ∀ x∈T, RootSafe (JLT q) (PLT q p) x) :
+    ∀ x∈T, ∀ y, JInc q x y → ∃ i, StrictProfile p i (q i x) (q i y) := by sorry
+end ProfileCycles
+
+section CorrelatedExample
+abbrev Point := Fin 3 × Fin 3
+def Hexagon (x : Point) : Prop :=
+  x.1=x.2 ∨ (x.1=0 ∧ x.2=1) ∨ (x.1=1 ∧ x.2=2) ∨ (x.1=2 ∧ x.2=0)
+def RankDom (a b : Fin 3 → ℕ) (y x : Point) : Prop :=
+  a y.1 ≤ a x.1 ∧ b y.2 ≤ b x.2 ∧
+    (a y.1 < a x.1 ∨ b y.2 < b x.2)
+def HexSafe (a b : Fin 3 → ℕ) (x : Point) : Prop :=
+  ∀ y : Point, Hexagon y → ¬RankDom a b y x
+theorem hex_first_constraint (a b : Fin 3 → ℕ) (h : HexSafe a b (0,0)) :
+    b 0 ≤ b 1 := by sorry
+theorem hex_second_constraint (a b : Fin 3 → ℕ) (h : HexSafe a b (1,1)) :
+    b 1 ≤ b 2 := by sorry
+theorem hex_third_constraint (a b : Fin 3 → ℕ) (h : HexSafe a b (2,2)) :
+    b 2 ≤ b 0 := by sorry
+theorem hex_all_forces_tie (a b : Fin 3 → ℕ)
+    (h0 : HexSafe a b (0,0)) (h1 : HexSafe a b (1,1)) (h2 : HexSafe a b (2,2)) :
+    b 0 = b 1 := by sorry
+theorem hex_all_impossible (a b : Fin 3 → ℕ) (hinj : Function.Injective b) :
+    ¬(HexSafe a b (0,0) ∧ HexSafe a b (1,1) ∧ HexSafe a b (2,2)) := by sorry
+def a01 : Fin 3 → ℕ := ![1,0,2]
+def b01 : Fin 3 → ℕ := ![0,1,2]
+def a12 : Fin 3 → ℕ := ![2,1,0]
+def b12 : Fin 3 → ℕ := ![2,0,1]
+def a20 : Fin 3 → ℕ := ![0,2,1]
+def b20 : Fin 3 → ℕ := ![1,2,0]
+theorem hex_01_both_safe : HexSafe a01 b01 (0,0) ∧ HexSafe a01 b01 (1,1) := by sorry
+theorem hex_12_both_safe : HexSafe a12 b12 (1,1) ∧ HexSafe a12 b12 (2,2) := by sorry
+theorem hex_20_both_safe : HexSafe a20 b20 (2,2) ∧ HexSafe a20 b20 (0,0) := by sorry
+theorem hex_pair_rankings_injective :
+    Function.Injective a01 ∧ Function.Injective b01 ∧
+    Function.Injective a12 ∧ Function.Injective b12 ∧
+    Function.Injective a20 ∧ Function.Injective b20 := by sorry
+end CorrelatedExample
+
+section ScalarGraph
+variable {A : Type*}
+inductive Walk (W : A → A → Prop) : A → A → Prop
+  | refl (x : A) : Walk W x x
+  | step {x y} : W x y → Walk W x y
+  | comp {x y z} : Walk W x y → Walk W y z → Walk W x z
+def StrongReach (W S : A → A → Prop) (x y : A) : Prop :=
+  ∃ a b, Walk W x a ∧ S a b ∧ Walk W b y
+theorem strong_edge {W S : A → A → Prop} {x y : A} (h : S x y) :
+    StrongReach W S x y := by sorry
+theorem strong_extend_right {W S : A → A → Prop} {x y z : A}
+    (h : StrongReach W S x y) (k : Walk W y z) : StrongReach W S x z := by sorry
+theorem strong_extend_left {W S : A → A → Prop} {x y z : A}
+    (h : Walk W x y) (k : StrongReach W S y z) : StrongReach W S x z := by sorry
+theorem weighted_path_le {W : A → A → Prop} {f : A → ℝ}
+    (hw : ∀ x y, W x y → f x ≤ f y) {x y : A} (h : Walk W x y) : f x ≤ f y := by sorry
+theorem strong_path_lt {W S : A → A → Prop} {f : A → ℝ}
+    (hw : ∀ x y, W x y → f x ≤ f y) (hs : ∀ x y, S x y → f x < f y)
+    {x y : A} (h : StrongReach W S x y) : f x < f y := by sorry
+theorem weighted_cycle_obstruction {W S : A → A → Prop} {f : A → ℝ}
+    (hw : ∀ x y, W x y → f x ≤ f y) (hs : ∀ x y, S x y → f x < f y) :
+    ∀ x, ¬StrongReach W S x x := by sorry
+variable [Fintype A]
+noncomputable def ancestors (W S : A → A → Prop) (x : A) : Finset A := by
+  classical
+  exact Finset.univ.filter (fun y => StrongReach W S y x)
+theorem ancestor_mem (W S : A → A → Prop) (x y : A) :
+    y ∈ ancestors W S x ↔ StrongReach W S y x := by sorry
+theorem ancestor_weak_subset (W S : A → A → Prop) {x y : A} (h : W x y) :
+    ancestors W S x ⊆ ancestors W S y := by sorry
+theorem ancestor_strict_subset (W S : A → A → Prop)
+    (hsub : ∀ x y, S x y → W x y) (hirr : ∀ x, ¬StrongReach W S x x)
+    {x y : A} (h : S x y) : ancestors W S x ⊂ ancestors W S y := by sorry
+theorem weighted_ranking_exists (W S : A → A → Prop)
+    (hsub : ∀ x y, S x y → W x y) (hirr : ∀ x, ¬StrongReach W S x x) :
+    ∃ f : A → ℝ, (∀ x y, W x y → f x ≤ f y) ∧
+      (∀ x y, S x y → f x < f y) := by sorry
+theorem weighted_ranking_iff (W S : A → A → Prop)
+    (hsub : ∀ x y, S x y → W x y) :
+    (∃ f : A → ℝ, (∀ x y, W x y → f x ≤ f y) ∧
+      (∀ x y, S x y → f x < f y)) ↔
+      ∀ x, ¬StrongReach W S x x := by sorry
+
+end ScalarGraph
+
+section Cardinal
+variable {A I : Type*} [PartialOrder A] [Fintype I]
+theorem conflict_clique_lower {D : Type*} [Fintype D] (x : D → A) (f : I → A → ℝ)
+    (strict : ∀ i, ScalarStrict (f i))
+    (conflict : ∀ a b, a≠b → TieConflict (x a) (x b))
+    (cover : ∀ a, ∃ i, Privileged (f i) (x a)) :
+    Fintype.card D ≤ Fintype.card I := by sorry
+theorem injected_privilege_comparable (f : A → ℝ) (hf : Function.Injective f)
+    {x y : A} (hx : Privileged f x) (hy : Privileged f y) : x≤y ∨ y≤x := by sorry
+end Cardinal
+
+section ExactTieSuff
+variable {A : Type*} [PartialOrder A]
+noncomputable def priorityIndex (T : Finset A) (x : A) : Finset A := by
+  classical exact T.filter (fun t => ¬x<t)
+theorem priority_mem (T : Finset A) (x t : A) :
+    t ∈ priorityIndex T x ↔ t∈T ∧ ¬x<t := by sorry
+theorem priority_mono (T : Finset A) {x y : A} (h : x≤y) :
+    priorityIndex T x ⊆ priorityIndex T y := by sorry
+theorem priority_strict_target (T : Finset A) {x y : A} (h : x<y) (hy : y∈T) :
+    priorityIndex T x ⊂ priorityIndex T y := by sorry
+theorem priority_safe_subset (T : Finset A)
+    (hT : NoConflictOn (↑T : Set A)) {t y : A} (ht : t∈T) (hny : ¬y<t) :
+    priorityIndex T t ⊆ priorityIndex T y := by sorry
+variable [Fintype A]
+noncomputable def lowerCount (x : A) : ℕ := by
+  classical exact (Finset.univ.filter (fun z : A => z<x)).card
+theorem lowerCount_strict {x y : A} (h : x<y) : lowerCount x < lowerCount y := by sorry
+theorem lowerCount_bounded (x : A) : lowerCount x ≤ Fintype.card A := by sorry
+noncomputable def penalty (T : Finset A) (x : A) : ℕ := by
+  classical exact if x∈T then 0 else lowerCount x+1
+theorem penalty_zero (T : Finset A) {x : A} (h : x∈T) :
+    penalty T x=0 := by sorry
+theorem penalty_bound (T : Finset A) (x : A) :
+    penalty T x ≤ Fintype.card A+1 := by sorry
+theorem penalty_strict_nontarget (T : Finset A) {x y : A} (h : x<y) (hn : y∉T) :
+    penalty T x < penalty T y := by sorry
+noncomputable def rootRank (T : Finset A) (x : A) : ℕ :=
+  (Fintype.card A+2)*(priorityIndex T x).card+penalty T x
+theorem rank_primary_lt (T : Finset A) {x y : A}
+    (h : (priorityIndex T x).card < (priorityIndex T y).card) :
+    rootRank T x < rootRank T y := by sorry
+theorem rootRank_strict (T : Finset A) {x y : A} (h : x<y) :
+    rootRank T x < rootRank T y := by sorry
+theorem rootRank_privileged (T : Finset A) (hT : NoConflictOn (↑T : Set A))
+    {t y : A} (ht : t∈T) (hny : ¬y<t) : rootRank T t ≤ rootRank T y := by sorry
+theorem conflict_free_iff_one_scalar (T : Finset A) :
+    NoConflictOn (↑T : Set A) ↔
+      ∃ f : A → ℝ, ScalarStrict f ∧ ∀ x∈T, Privileged f x := by sorry
+end ExactTieSuff
+
+section WeakProduct
+variable {A I : Type*} {P : I → Type*} [∀ i, PartialOrder (P i)]
+variable (q : ∀ i, A → P i) (f : ∀ i, P i → ℝ)
+def WLE (x y : A) : Prop := ∀ i, f i (q i x) ≤ f i (q i y)
+def WLT (x y : A) : Prop := WLE q f x y ∧ ¬WLE q f y x
+def WStrict : Prop := ∀ i a b, a<b → f i a < f i b
+def Active (x : A) (i : I) : Prop := ∃ b, f i b < f i (q i x)
+def WRootCondition (x : A) : Prop :=
+  (∀ i b, f i b < f i (q i x) → b<q i x) ∧
+  (∀ j, Active q f x j → ∀ i, i≠j → ∀ b, f i b ≤ f i (q i x) → b≤q i x)
+def TwoReplacements (x : A) : Prop :=
+  ∀ i (b : P i) j (c : P j), i≠j →
+    ∃ y : A, q i y=b ∧ q j y=c ∧ ∀ k, k≠i → k≠j → q k y=q k x
+theorem wstrict_weak (h : WStrict f) (i : I) {a b : P i} (hab : a≤b) :
+    f i a ≤ f i b := by sorry
+theorem weak_native_le (h : WStrict f) {x y : A} (hxy : JLE q x y) :
+    WLE q f x y := by sorry
+theorem weak_native_strict (h : WStrict f) {x y : A} (hxy : JLT q x y) :
+    WLT q f x y := by sorry
+omit [∀ i, PartialOrder (P i)] in
+theorem weak_strict_coordinate {x y : A} (hy : WLT q f y x) :
+    ∃ i, f i (q i y) < f i (q i x) := by sorry
+theorem weak_root_conditions_suff (fstrict : WStrict f) (x : A)
+    (hc : WRootCondition q f x) : RootSafe (JLT q) (WLT q f) x := by sorry
+theorem weak_root_first_necessary (x : A) (hrep : HasReplacements q x)
+    (hs : RootSafe (JLT q) (WLT q f) x) :
+    ∀ i b, f i b < f i (q i x) → b<q i x := by sorry
+theorem weak_root_second_necessary (x : A) (hrep : TwoReplacements q x)
+    (hs : RootSafe (JLT q) (WLT q f) x) :
+    ∀ j, Active q f x j → ∀ i, i≠j → ∀ b, f i b ≤ f i (q i x) → b≤q i x := by sorry
+theorem weak_root_exact (fstrict : WStrict f) (x : A)
+    (h1 : HasReplacements q x) (h2 : TwoReplacements q x) :
+    RootSafe (JLT q) (WLT q f) x ↔ WRootCondition q f x := by sorry
+theorem two_active_weak_pred (x : A) (h : WRootCondition q f x)
+    (hact : ∃ j k, j≠k ∧ Active q f x j ∧ Active q f x k) :
+    ∀ i b, f i b ≤ f i (q i x) → b≤q i x := by sorry
+theorem active_from_native_predecessor (h : WStrict f) (x : A) (i : I)
+    (hpre : ∃ b, b<q i x) : Active q f x i := by sorry
+end WeakProduct
+
+section ProfileCount
+variable {A I J D : Type*} {P : I → Type*} [∀ i, PartialOrder (P i)]
+  [Fintype J] [Fintype D]
+variable (q : ∀ i, A → P i)
+theorem profile_count_lower (x : D → A) (prof : J → Profile P)
+    (hrepl : ∀ d, HasReplacements q (x d))
+    (hdiff : ∀ d e, d≠e → ∃ i, ¬q i (x d) ≤ q i (x e) ∧ ¬q i (x e) ≤ q i (x d))
+    (hc : ∀ d, ∃ j, RootSafe (JLT q) (PLT q (prof j)) (x d)) :
+    Fintype.card D ≤ Fintype.card J := by sorry
+end ProfileCount
+end ParetoNative

@@ -1,0 +1,326 @@
+import Mathlib
+set_option autoImplicit false
+namespace InvariantSecondJet
+
+section Gauge
+variable {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C]
+
+def GaugeEq (N : AddSubgroup A) (x y : A) : Prop := y - x ∈ N
+
+theorem gauge_refl (N : AddSubgroup A) (x : A) : GaugeEq N x x := by sorry
+
+theorem gauge_symm (N : AddSubgroup A) {x y : A} (h : GaugeEq N x y) :
+    GaugeEq N y x := by sorry
+
+theorem gauge_trans (N : AddSubgroup A) {x y z : A}
+    (h : GaugeEq N x y) (k : GaugeEq N y z) : GaugeEq N x z := by sorry
+
+def gaugeSetoid (N : AddSubgroup A) : Setoid A where
+  r := GaugeEq N
+  iseqv := ⟨gauge_refl N,gauge_symm N,gauge_trans N⟩
+
+theorem gauge_translation (N : AddSubgroup A) (x y : A) :
+    GaugeEq N x y ↔ ∃ n ∈ N, y = x+n := by sorry
+
+theorem gauge_same_shift (N : AddSubgroup A) (x y c : A) :
+    GaugeEq N (x+c) (y+c) ↔ GaugeEq N x y := by sorry
+
+theorem gauge_universal (N : AddSubgroup A) {Y : Type*} (f : A → Y) :
+    (∃ g : Quotient (gaugeSetoid N) → Y, ∀ x, g (Quotient.mk _ x)=f x) ↔
+    ∀ x y, GaugeEq N x y → f x=f y := by sorry
+
+theorem gauge_factor_unique (N : AddSubgroup A) {Y : Type*}
+    (f g : Quotient (gaugeSetoid N) → Y)
+    (h : ∀ x : A, f (Quotient.mk _ x)=g (Quotient.mk _ x)) : f=g := by sorry
+
+def Respects (N : AddSubgroup A) (M : AddSubgroup B) (L : A →+ B) : Prop :=
+  ∀ n ∈ N, L n ∈ M
+
+theorem affine_difference (L : A →+ B) (x y : A) (c : B) :
+    (L y+c)-(L x+c)=L (y-x) := by sorry
+
+theorem affine_gauge_iff (N : AddSubgroup A) (M : AddSubgroup B) (L : A →+ B)
+    (c : B) :
+    (∀ x y, GaugeEq N x y → GaugeEq M (L x+c) (L y+c)) ↔ Respects N M L := by sorry
+
+theorem affine_choice_independent (M : AddSubgroup B) (L : A →+ B) {c d : B}
+    (h : GaugeEq M c d) (x : A) : GaugeEq M (L x+c) (L x+d) := by sorry
+
+theorem affine_comp (L : A →+ B) (J : B →+ C) (c : B) (d : C) (x : A) :
+    J (L x+c)+d = (J.comp L) x + (J c+d) := by sorry
+
+theorem affine_origin_change (L : A →+ B) (c : B) (x o : A) :
+    (L x+c)-(L o+c)=L (x-o) := by sorry
+
+theorem covariant_origin_criterion (L : A →+ B) (c o : B) (t : A) :
+    (∀ x, (L x+c)-o=L (x-t)) ↔ c=o-L t := by sorry
+
+end Gauge
+
+section Cone
+variable {A B : Type*} [AddCommGroup A] [AddCommGroup B]
+
+def AddCone (K : Set A) : Prop := 0 ∈ K ∧ ∀ x y, x ∈ K → y ∈ K → x+y ∈ K
+
+def QLe (N : AddSubgroup A) (K : Set A) (x y : A) : Prop :=
+  ∃ n ∈ N, y-x+n ∈ K
+
+theorem qle_refl (N : AddSubgroup A) (K : Set A) (h : AddCone K) (x : A) :
+    QLe N K x x := by sorry
+
+theorem qle_trans (N : AddSubgroup A) (K : Set A) (hc : AddCone K)
+    {x y z : A} (h : QLe N K x y) (k : QLe N K y z) : QLe N K x z := by sorry
+
+theorem qle_gauge_forward (N : AddSubgroup A) (K : Set A) {x x' y y' : A}
+    (hx : GaugeEq N x x') (hy : GaugeEq N y y') (h : QLe N K x y) :
+    QLe N K x' y' := by sorry
+
+theorem qle_gauge_iff (N : AddSubgroup A) (K : Set A) {x x' y y' : A}
+    (hx : GaugeEq N x x') (hy : GaugeEq N y y') :
+    QLe N K x y ↔ QLe N K x' y' := by sorry
+
+theorem qle_extends (N : AddSubgroup A) (K : Set A) {x y : A} (h : y-x ∈ K) :
+    QLe N K x y := by sorry
+
+theorem qle_affine (N : AddSubgroup A) (M : AddSubgroup B) (K : Set A) (J : Set B)
+    (L : A →+ B) (c : B) (hN : Respects N M L) (hK : ∀ v ∈ K, L v ∈ J)
+    {x y : A} (h : QLe N K x y) : QLe M J (L x+c) (L y+c) := by sorry
+
+theorem qle_translate (N : AddSubgroup A) (K : Set A) (x y c : A) :
+    QLe N K (x+c) (y+c) ↔ QLe N K x y := by sorry
+
+theorem qle_reflection_iff (N : AddSubgroup A) (M : AddSubgroup B)
+    (K : Set A) (J : Set B) (L : A →+ B) (c : B) :
+    (∀ x y, QLe M J (L x+c) (L y+c) → QLe N K x y) ↔
+    ∀ z, (∃ m ∈ M, L z+m ∈ J) → ∃ n ∈ N, z+n ∈ K := by sorry
+
+theorem cone_shift_iff (K : Set A) (hc : AddCone K) (v : A) :
+    (∀ x, x ∈ K ↔ x+v ∈ K) ↔ v ∈ K ∧ -v ∈ K := by sorry
+
+theorem pointed_sign_shift_forces_zero (N : AddSubgroup A) (K : Set A)
+    (hc : AddCone K) (hp : ∀ v ∈ K, -v ∈ K → v=0) :
+    (∀ n ∈ N, ∀ x, x ∈ K ↔ x+n ∈ K) ↔ ∀ n ∈ N, n=0 := by sorry
+
+end Cone
+
+section JetRecord
+variable {V W U : Type*} [AddCommGroup V] [Module ℝ V]
+  [AddCommGroup W] [Module ℝ W] [AddCommGroup U] [Module ℝ U]
+def QuadResponse (L : V →ₗ[ℝ] W) (B : V →ₗ[ℝ] V →ₗ[ℝ] W) (p : V) : W :=
+  L p+B p p
+
+theorem quad_shift (L : V →ₗ[ℝ] W) (B : V →ₗ[ℝ] V →ₗ[ℝ] W)
+    (hs : ∀ x y, B x y = B y x) (p h : V) :
+    QuadResponse L B (p+h) - QuadResponse L B p =
+      L h + (2:ℝ) • B p h + B h h := by sorry
+
+theorem quadratic_invisible_direction (L : V →ₗ[ℝ] W)
+    (B : V →ₗ[ℝ] V →ₗ[ℝ] W) (hs : ∀ x y, B x y=B y x) (h : V) :
+    (∀ p, QuadResponse L B (p+h)=QuadResponse L B p) ↔
+      L h=0 ∧ ∀ p, B p h=0 := by sorry
+
+theorem quadratic_record_iff (L : V →ₗ[ℝ] W)
+    (B : V →ₗ[ℝ] V →ₗ[ℝ] W) (hs : ∀ x y, B x y=B y x) (R : V →ₗ[ℝ] U) :
+    (∀ p q, R p=R q → QuadResponse L B p=QuadResponse L B q) ↔
+    ∀ h, R h=0 → L h=0 ∧ ∀ p, B p h=0 := by sorry
+
+theorem quadratic_linear_part_necessary (L : V →ₗ[ℝ] W)
+    (B : V →ₗ[ℝ] V →ₗ[ℝ] W) (hs : ∀ x y, B x y=B y x)
+    (h : V) (hyp : ∀ p, QuadResponse L B (p+h)=QuadResponse L B p) : L h=0 := by sorry
+
+theorem quadratic_radical_necessary (L : V →ₗ[ℝ] W)
+    (B : V →ₗ[ℝ] V →ₗ[ℝ] W) (hs : ∀ x y, B x y=B y x)
+    (h p : V) (hyp : ∀ p, QuadResponse L B (p+h)=QuadResponse L B p) :
+    B p h=0 := by sorry
+
+theorem quadratic_zero_record_iff (L : V →ₗ[ℝ] W)
+    (B : V →ₗ[ℝ] V →ₗ[ℝ] W) (hs : ∀ x y, B x y=B y x) :
+    (∀ p q, QuadResponse L B p=QuadResponse L B q) ↔
+    (∀ h, L h=0) ∧ (∀ p h, B p h=0) := by sorry
+
+end JetRecord
+
+section Planar
+def Q2 (a b c x y : ℝ) : ℝ := a*x^2+b*x*y+c*y^2
+
+def FourLine (a b c d e f : ℝ) : Prop :=
+  Q2 d e f 1 0=0 ∧ Q2 a b c 0 1=0 ∧
+  Q2 a b c 1 1=Q2 d e f 1 1 ∧
+  Q2 a b c 1 (-1)+Q2 d e f 1 (-1)=0
+
+theorem four_line_coefficients (a b c d e f : ℝ) :
+    FourLine a b c d e f ↔ c=0 ∧ d=0 ∧ e=a ∧ f=b := by sorry
+
+theorem four_line_radial_first (a b c d e f x y : ℝ) (h : FourLine a b c d e f) :
+    Q2 a b c x y=x*(a*x+b*y) := by sorry
+
+theorem four_line_radial_second (a b c d e f x y : ℝ) (h : FourLine a b c d e f) :
+    Q2 d e f x y=y*(a*x+b*y) := by sorry
+
+theorem all_radial_four_line (a b : ℝ) : FourLine a b 0 0 a b := by sorry
+
+theorem radial_dot (a b p q x y : ℝ) :
+    p*Q2 a b 0 x y+q*Q2 0 a b x y=(p*x+q*y)*(a*x+b*y) := by sorry
+
+theorem four_line_kernel_retention (a b c d e f p q x y : ℝ)
+    (h : FourLine a b c d e f) (hp : p*x+q*y=0) :
+    p*Q2 a b c x y+q*Q2 d e f x y=0 := by sorry
+
+theorem q2_factor_coefficients (p q u v x y : ℝ) :
+    Q2 (p*u) (p*v+q*u) (q*v) x y=(p*x+q*y)*(u*x+v*y) := by sorry
+
+theorem q2_kernel_factor_iff (p q a b c : ℝ) (hn : p≠0 ∨ q≠0) :
+    Q2 a b c (-q) p=0 ↔ ∃ u v, a=p*u ∧ b=p*v+q*u ∧ c=q*v := by sorry
+
+theorem four_line_exact_difference (p q a b c : ℝ) (hn : p≠0 ∨ q≠0) :
+    Q2 a b c (-q) p=0 ↔
+    ∃ u v, ∀ x y, Q2 a b c x y=
+      p*Q2 u v 0 x y+q*Q2 0 u v x y := by sorry
+
+end Planar
+
+section Psd
+def Psd2 (a b c : ℝ) : Prop :=
+  ∀ x y : ℝ, 0 ≤ a*x^2+2*b*x*y+c*y^2
+
+theorem psd2_first_nonneg {a b c : ℝ} (h : Psd2 a b c) : 0 ≤ a := by sorry
+
+theorem psd2_second_nonneg {a b c : ℝ} (h : Psd2 a b c) : 0 ≤ c := by sorry
+
+theorem psd2_zero_offdiag {a b c : ℝ} (h : Psd2 a b c) (ha : a=0) : b=0 := by sorry
+
+theorem psd2_det_nonneg {a b c : ℝ} (h : Psd2 a b c) : b^2≤a*c := by sorry
+
+theorem psd2_suff {a b c : ℝ} (ha : 0≤a) (hc : 0≤c) (hd : b^2≤a*c) :
+    Psd2 a b c := by sorry
+
+theorem psd2_iff (a b c : ℝ) : Psd2 a b c ↔ 0≤a ∧ 0≤c ∧ b^2≤a*c := by sorry
+
+def Projected (a b : ℝ) : Prop := ∃ c, Psd2 a b c
+
+theorem projected_positive (a b : ℝ) (ha : 0<a) : Projected a b := by sorry
+
+theorem projected_zero : Projected 0 0 := by sorry
+
+theorem projected_iff (a b : ℝ) :
+    Projected a b ↔ 0<a ∨ (a=0 ∧ b=0) := by sorry
+
+theorem projected_pointed (a b : ℝ) (h : Projected a b) (hn : Projected (-a) (-b)) :
+    a=0 ∧ b=0 := by sorry
+
+theorem projected_missing_boundary : ¬ Projected 0 1 := by sorry
+
+theorem projected_approach (a : ℝ) (ha : 0<a) : Projected a 1 := by sorry
+
+theorem projected_dual_iff (u v : ℝ) :
+    (∀ a b, Projected a b → 0≤u*a+v*b) ↔ 0≤u ∧ v=0 := by sorry
+
+theorem projected_missing_dual_invisible (u v : ℝ)
+    (h : ∀ a b, Projected a b → 0≤u*a+v*b) : 0≤u*0+v*1 := by sorry
+
+end Psd
+
+section NativeSubspace
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] {I : Type*}
+def Preserves (S : I → Submodule ℝ V) (B : V →ₗ[ℝ] V →ₗ[ℝ] V) : Prop :=
+  ∀ i x y, x ∈ S i → y ∈ S i → B x y ∈ S i
+
+def VanishesOn (p : V →ₗ[ℝ] ℝ) (T : Submodule ℝ V) : Prop :=
+  ∀ x ∈ T, p x=0
+
+def FormVanishesOn (H : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (T : Submodule ℝ V) : Prop :=
+  ∀ x y, x ∈ T → y ∈ T → H x y=0
+
+noncomputable def rankOneLift (H : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (w : V) :
+    V →ₗ[ℝ] V →ₗ[ℝ] V where
+  toFun x := (H x).smulRight w
+  map_add' := by
+    intro x y
+    ext z
+    simp [LinearMap.smulRight_apply,add_smul]
+  map_smul' := by
+    intro c x
+    ext z
+    simp [LinearMap.smulRight_apply,mul_smul]
+
+theorem lift_eval (H : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (w x y : V) :
+    rankOneLift H w x y = H x y • w := by sorry
+
+theorem lift_symmetric (H : V →ₗ[ℝ] V →ₗ[ℝ] ℝ)
+    (sym : ∀ x y, H x y=H y x) (w x y : V) :
+    rankOneLift H w x y=rankOneLift H w y x := by sorry
+
+theorem lift_contraction (H : V →ₗ[ℝ] V →ₗ[ℝ] ℝ)
+    (p : V →ₗ[ℝ] ℝ) (w : V) (hp : p w=1) (x y : V) :
+    p (rankOneLift H w x y)=H x y := by sorry
+
+theorem contraction_vanishes (S : I → Submodule ℝ V)
+    (B : V →ₗ[ℝ] V →ₗ[ℝ] V) (hB : Preserves S B)
+    (p : V →ₗ[ℝ] ℝ) (i : I) (hp : VanishesOn p (S i))
+    {x y : V} (hx : x ∈ S i) (hy : y ∈ S i) :
+    p (B x y)=0 := by sorry
+
+theorem lift_preserves (S : I → Submodule ℝ V) (T : Submodule ℝ V)
+    (H : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (hH : FormVanishesOn H T) (w : V)
+    (hflag : ∀ i, S i ≤ T ∨ w ∈ S i) : Preserves S (rankOneLift H w) := by sorry
+
+theorem flag_contraction_exact (S : I → Submodule ℝ V) (p : V →ₗ[ℝ] ℝ)
+    (i : I) (hp : VanishesOn p (S i))
+    (w : V) (hw : p w=1) (hflag : ∀ j, S j ≤ S i ∨ w ∈ S j)
+    (H : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (sym : ∀ x y, H x y=H y x) :
+    (∃ B : V →ₗ[ℝ] V →ₗ[ℝ] V, Preserves S B ∧
+      (∀ x y, B x y=B y x) ∧ (∀ x y, p (B x y)=H x y)) ↔
+      FormVanishesOn H (S i) := by sorry
+
+theorem noncritical_all_forms (p : V →ₗ[ℝ] ℝ)
+    (w : V) (hw : p w=1) (H : V →ₗ[ℝ] V →ₗ[ℝ] ℝ)
+    (sym : ∀ x y, H x y=H y x) :
+    ∃ B : V →ₗ[ℝ] V →ₗ[ℝ] V, (∀ x y, B x y=B y x) ∧
+      (∀ x y, p (B x y)=H x y) := by sorry
+
+theorem critical_contraction_zero (p : V →ₗ[ℝ] ℝ) (hp : p=0)
+    (B : V →ₗ[ℝ] V →ₗ[ℝ] V) (x y : V) : p (B x y)=0 := by sorry
+
+end NativeSubspace
+
+section JetLaw
+variable {V W U : Type*} [AddCommGroup V] [Module ℝ V]
+  [AddCommGroup W] [Module ℝ W] [AddCommGroup U] [Module ℝ U]
+
+structure MapJet (V W : Type*) [AddCommGroup V] [Module ℝ V]
+    [AddCommGroup W] [Module ℝ W] where
+  t : V →ₗ[ℝ] W
+  b : V → V → W
+
+structure ScalarJet (V : Type*) [AddCommGroup V] [Module ℝ V] where
+  p : V →ₗ[ℝ] ℝ
+  h : V → V → ℝ
+
+def mapJetComp (g : MapJet W U) (f : MapJet V W) : MapJet V U :=
+  ⟨g.t.comp f.t,fun x y => g.t (f.b x y)+g.b (f.t x) (f.t y)⟩
+
+def pullJet (f : MapJet V W) (s : ScalarJet W) : ScalarJet V :=
+  ⟨s.p.comp f.t,fun x y => s.h (f.t x) (f.t y)+s.p (f.b x y)⟩
+
+theorem pull_comp_gradient (g : MapJet W U) (f : MapJet V W) (s : ScalarJet U)
+    (x : V) : (pullJet (mapJetComp g f) s).p x=(pullJet f (pullJet g s)).p x := by sorry
+
+theorem pull_comp_hessian (g : MapJet W U) (f : MapJet V W) (s : ScalarJet U)
+    (x y : V) : (pullJet (mapJetComp g f) s).h x y=(pullJet f (pullJet g s)).h x y := by sorry
+
+theorem fixed_lower_hessian_delta (f : MapJet V W) (x y : V)
+    (p : W →ₗ[ℝ] ℝ) (h k : W → W → ℝ) :
+    (pullJet f ⟨p,k⟩).h x y-(pullJet f ⟨p,h⟩).h x y =
+      k (f.t x) (f.t y)-h (f.t x) (f.t y) := by sorry
+
+theorem hessian_noise_delta (f : MapJet V W) (x y : V)
+    (p q : W →ₗ[ℝ] ℝ) (h : W → W → ℝ) :
+    (pullJet f ⟨q,h⟩).h x y-(pullJet f ⟨p,h⟩).h x y =
+      (q-p) (f.b x y) := by sorry
+
+theorem pullback_reflects_psd_if_surj (t : V →ₗ[ℝ] W) (hs : Function.Surjective t)
+    (h : W → W → ℝ) : (∀ x : V, 0≤h (t x) (t x)) ↔ ∀ y : W, 0≤h y y := by sorry
+
+end JetLaw
+
+end InvariantSecondJet

@@ -1,0 +1,201 @@
+import Mathlib
+
+open CategoryTheory CategoryTheory.Limits
+universe u v w z
+
+namespace MarkedConsolidation
+
+section DomainChange
+variable {C : Type u} [Category.{v} C]
+
+def restrictRecord {A B Q : C} (h : A ⟶ B) : (B ⟶ Q) → (A ⟶ Q) :=
+  fun b => h ≫ b
+
+def jointMap {A B R S : C} (h : A ⟶ B) (e : R ⟶ S) :
+    (B ⟶ R) → (A ⟶ S) :=
+  fun x => h ≫ x ≫ e
+
+theorem joint_factor_record_first {A B R S : C} (h : A ⟶ B) (e : R ⟶ S) (x : B ⟶ R) :
+    jointMap h e x = (restrictRecord h x) ≫ e := sorry
+
+theorem joint_factor_domain_first {A B R S : C} (h : A ⟶ B) (e : R ⟶ S) (x : B ⟶ R) :
+    jointMap h e x = restrictRecord h (x ≫ e) := sorry
+
+theorem all_restrictions_surj_iff_split {A B : C} (h : A ⟶ B) :
+    (∀ Q : C, Function.Surjective (restrictRecord (Q := Q) h)) ↔
+      ∃ r : B ⟶ A,h ≫ r = 𝟙 A := sorry
+
+theorem all_restrictions_exact_iff_iso {A B : C} (h : A ⟶ B) :
+    (∀ Q : C, Function.Bijective (restrictRecord (Q := Q) h)) ↔ IsIso h := sorry
+
+theorem split_restriction_section {A B Q : C} (h : A ⟶ B) (r : B ⟶ A)
+    (hr : h ≫ r = 𝟙 A) (x : A ⟶ Q) :
+    restrictRecord h (r ≫ x) = x := sorry
+
+theorem split_restriction_detects_old_exactness {A B : C} (h : A ⟶ B)
+    (r : B ⟶ A) (hr : h ≫ r = 𝟙 A)
+    (hi : Function.Injective (restrictRecord (Q := B) h)) : IsIso h := sorry
+
+variable (Allowed : ∀ {R S : C}, (R ⟶ S) → Prop)
+
+def JointExistence {A B : C} (h : A ⟶ B) : Prop :=
+  ∀ {R S : C} (e : R ⟶ S), Allowed e → Function.Surjective (jointMap h e)
+
+def DestinationExistence (A : C) : Prop :=
+  ∀ {R S : C} (e : R ⟶ S), Allowed e →
+    Function.Surjective (fun x : A ⟶ R => x ≫ e)
+
+def JointExact {A B : C} (h : A ⟶ B) : Prop :=
+  ∀ {R S : C} (e : R ⟶ S), Allowed e → Function.Bijective (jointMap h e)
+
+def DestinationExact (A : C) : Prop :=
+  ∀ {R S : C} (e : R ⟶ S), Allowed e →
+    Function.Bijective (fun x : A ⟶ R => x ≫ e)
+
+theorem joint_existence_iff_domain_split_destination_exists
+    (hid : ∀ R : C, Allowed (𝟙 R)) {A B : C} (h : A ⟶ B) :
+    JointExistence Allowed h ↔ (∃ r : B ⟶ A,h ≫ r = 𝟙 A) ∧
+      DestinationExistence Allowed A := sorry
+
+theorem joint_exact_iff_domain_iso_destination_exact
+    (hid : ∀ R : C, Allowed (𝟙 R)) {A B : C} (h : A ⟶ B) :
+    JointExact Allowed h ↔ IsIso h ∧ DestinationExact Allowed A := sorry
+
+end DomainChange
+
+section AdjointGrades
+variable {C : Type u} [Category.{v} C]
+variable {D : Type w} [Category.{z} D]
+variable {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
+variable {J : Type*} (A B : J → C) (test : ∀ j,A j ⟶ B j)
+variable (Allowed : ∀ {X Y : D}, (X ⟶ Y) → Prop)
+
+include adj in
+theorem universal_mate_grade_iff :
+    (∀ {X Y : D} (e : X ⟶ Y), Allowed e →
+      ∀ j,HasLiftingProperty (test j) (R.map e)) ↔
+    (∀ {X Y : D} (e : X ⟶ Y), Allowed e →
+      ∀ j,HasLiftingProperty (L.map (test j)) e) := sorry
+
+def NativeLift {U : C} {X Y : D} (e : X ⟶ Y) (a : U ⟶ R.obj Y) :=
+  {x : L.obj U ⟶ X // x ≫ e = (adj.homEquiv U Y).symm a}
+def TargetLift {U : C} {X Y : D} (e : X ⟶ Y) (a : U ⟶ R.obj Y) :=
+  {x : U ⟶ R.obj X // x ≫ R.map e = a}
+
+def markedAdjointLift {U : C} {X Y : D} (e : X ⟶ Y) (a : U ⟶ R.obj Y) :
+    NativeLift adj e a ≃ TargetLift e a where
+  toFun x := ⟨adj.homEquiv U X x.val,by
+    rw [← adj.homEquiv_naturality_right,x.property,Equiv.apply_symm_apply]⟩
+  invFun x := ⟨(adj.homEquiv U X).symm x.val,by
+    apply (adj.homEquiv U Y).injective
+    rw [adj.homEquiv_naturality_right,Equiv.apply_symm_apply,x.property,Equiv.apply_symm_apply]⟩
+  left_inv x := Subtype.ext (Equiv.symm_apply_apply _ _)
+  right_inv x := Subtype.ext (Equiv.apply_symm_apply _ _)
+
+theorem actual_mark_exists_iff_mate {U : C} {X Y : D} (e : X ⟶ Y) (a : U ⟶ R.obj Y) :
+    Nonempty (NativeLift adj e a) ↔ Nonempty (TargetLift e a) := sorry
+
+theorem actual_mark_identity_iff_mate {U : C} {X Y : D} (e : X ⟶ Y) (a : U ⟶ R.obj Y)
+    (x y : NativeLift adj e a) :
+    markedAdjointLift adj e a x = markedAdjointLift adj e a y ↔ x = y := sorry
+
+end AdjointGrades
+
+section Boundary
+variable {C : Type u} [Category.{v} C]
+
+noncomputable def markedMap {X Y B D : C} (p : X ⟶ B) (q : Y ⟶ D)
+    (d : B ⟶ D) (e : X ⟶ Y) (h : p ≫ d = e ≫ q)
+    [HasPullback d q] : X ⟶ pullback d q :=
+  pullback.lift p e h
+
+theorem marked_preserves_native_boundary {X Y B D : C} (p : X ⟶ B) (q : Y ⟶ D)
+    (d : B ⟶ D) (e : X ⟶ Y) (h : p ≫ d = e ≫ q)
+    [HasPullback d q] : markedMap p q d e h ≫ pullback.fst d q = p := sorry
+
+theorem marked_preserves_actual_record {X Y B D : C} (p : X ⟶ B) (q : Y ⟶ D)
+    (d : B ⟶ D) (e : X ⟶ Y) (h : p ≫ d = e ≫ q)
+    [HasPullback d q] : markedMap p q d e h ≫ pullback.snd d q = e := sorry
+
+def NativeFibre {X B U : C} (p : X ⟶ B) (a : U ⟶ B) :=
+  {x : U ⟶ X // x ≫ p = a}
+
+def transportedFibreMap {X Y B D U : C} (p : X ⟶ B) (q : Y ⟶ D)
+    (d : B ⟶ D) (e : X ⟶ Y) (h : p ≫ d = e ≫ q) (a : U ⟶ B) :
+    NativeFibre p a → NativeFibre q (a ≫ d) :=
+  fun x => ⟨x.val ≫ e,by rw [Category.assoc,← h,← Category.assoc,x.property]⟩
+
+theorem marked_cartesian_iff_all_fibres {X Y B D : C} (p : X ⟶ B) (q : Y ⟶ D)
+    (d : B ⟶ D) (e : X ⟶ Y) (h : p ≫ d = e ≫ q) [HasPullback d q] :
+    IsIso (markedMap p q d e h) ↔
+      ∀ (U : C) (a : U ⟶ B), Function.Bijective (transportedFibreMap p q d e h a) := sorry
+
+theorem boundary_mono_forces_repair {X Y B D U : C}
+    (p : X ⟶ B) (q : Y ⟶ D) (d : B ⟶ D) [Mono d]
+    (e : X ⟶ Y) (h : p ≫ d = e ≫ q) (x : U ⟶ X) (a : U ⟶ B)
+    (hx : (x ≫ e) ≫ q = a ≫ d) :
+    x ≫ p = a := sorry
+
+theorem exact_coverage_and_repair_of_iso {A B D : C}
+    (r : A ⟶ B) (s : B ⟶ D) [Mono s]
+    (h : IsIso (r ≫ s)) : IsIso r ∧ IsIso s := sorry
+
+end Boundary
+
+section ActualCoverage
+variable {C : Type u} [Category.{v} C]
+
+noncomputable def coverage {B I Y D : C} (d : B ⟶ D)
+    (m : I ⟶ Y) (q : Y ⟶ D) [HasPullback d (m ≫ q)] [HasPullback d q] :
+    pullback d (m ≫ q) ⟶ pullback d q :=
+  pullback.lift (pullback.fst d (m ≫ q)) (pullback.snd d (m ≫ q) ≫ m) (by
+    rw [Category.assoc,pullback.condition])
+
+theorem coverage_first {B I Y D : C} (d : B ⟶ D)
+    (m : I ⟶ Y) (q : Y ⟶ D) [HasPullback d (m ≫ q)] [HasPullback d q] :
+    coverage d m q ≫ pullback.fst d q = pullback.fst d (m ≫ q) := sorry
+
+theorem coverage_second {B I Y D : C} (d : B ⟶ D)
+    (m : I ⟶ Y) (q : Y ⟶ D) [HasPullback d (m ≫ q)] [HasPullback d q] :
+    coverage d m q ≫ pullback.snd d q = pullback.snd d (m ≫ q) ≫ m := sorry
+
+theorem coverage_mono {B I Y D : C} (d : B ⟶ D)
+    (m : I ⟶ Y) [Mono m] (q : Y ⟶ D) [HasPullback d (m ≫ q)] [HasPullback d q] :
+    Mono (coverage d m q) := sorry
+
+noncomputable def repair {X Y B I D : C} (p : X ⟶ B) (q : Y ⟶ D)
+    (d : B ⟶ D) (e : X ⟶ Y) (h : p ≫ d = e ≫ q)
+    (e0 : X ⟶ I) (m : I ⟶ Y) (he : e0 ≫ m = e) [HasPullback d (m ≫ q)] :
+    X ⟶ pullback d (m ≫ q) :=
+  pullback.lift p e0 (by rw [← Category.assoc,he,h])
+
+theorem actual_boundary_image_factor {X Y B I D : C} (p : X ⟶ B) (q : Y ⟶ D)
+    (d : B ⟶ D) (e : X ⟶ Y) (h : p ≫ d = e ≫ q)
+    (e0 : X ⟶ I) (m : I ⟶ Y) (he : e0 ≫ m = e)
+    [HasPullback d q] [HasPullback d (m ≫ q)] :
+    repair p q d e h e0 m he ≫ coverage d m q = markedMap p q d e h := sorry
+
+theorem strong_epi_iff_coverage_iso_repair_strong_epi {A B D : C}
+    (r : A ⟶ B) (s : B ⟶ D) [Mono s] :
+    StrongEpi (r ≫ s) ↔ IsIso s ∧ StrongEpi r := sorry
+
+end ActualCoverage
+
+section ConcreteObstruction
+def extendedSwap : Option Bool → Option Bool := Option.map not
+
+theorem underlying_domain_split :
+    ∃ r : Option Bool → Bool, ∀ x,r (some x) = x := sorry
+
+theorem no_equivariant_domain_retract :
+    ¬ ∃ r : Option Bool → Bool, (∀ x,r (some x) = x) ∧
+        ∀ x,r (extendedSwap x) = !(r x) := sorry
+
+theorem nonempty_domain_cannot_retain_all_surjections_exactly
+    (A : Type*) (h : Nonempty A) :
+    ¬ (∀ (X Y : Type) (e : X → Y), Function.Surjective e →
+        Function.Bijective (fun a : A → X => e ∘ a)) := sorry
+
+end ConcreteObstruction
+
+end MarkedConsolidation

@@ -1,0 +1,191 @@
+import Mathlib
+set_option autoImplicit false
+
+namespace RelativeGauge
+
+section MonoidGauge
+variable {G M : Type*} [Group G] [Monoid M] (u : G →* M)
+
+def HasSeams (A : Set M) : Prop :=
+  (∀ g, u g ∈ A) ∧ ∀ ⦃x y : M⦄, x ∈ A → y ∈ A → x*y ∈ A
+
+def Gauge (a b a' b' : M) : Prop :=
+  ∃ g : G, a' = a * u g ∧ b' = u g⁻¹ * b
+
+theorem unit_cancel (g : G) : u g * u g⁻¹ = 1 := by
+  sorry
+
+theorem inv_unit_cancel (g : G) : u g⁻¹ * u g = 1 := by
+  sorry
+
+theorem gauge_preserves_product {a b a' b' : M} (h : Gauge u a b a' b') :
+    a*b = a'*b' := by
+  sorry
+
+theorem gauge_refl (a b : M) : Gauge u a b a b := by
+  sorry
+
+theorem gauge_symm {a b a' b' : M} (h : Gauge u a b a' b') :
+    Gauge u a' b' a b := by
+  sorry
+
+theorem gauge_trans {a b a' b' a'' b'' : M}
+    (h : Gauge u a b a' b') (j : Gauge u a' b' a'' b'') :
+    Gauge u a b a'' b'' := by
+  sorry
+
+theorem hasSeams_one {A : Set M} (h : HasSeams u A) : 1 ∈ A := by
+  sorry
+
+theorem hasSeams_inter {A B : Set M} (h : HasSeams u A) (k : HasSeams u B) :
+    HasSeams u (A ∩ B) := by
+  sorry
+
+theorem gauge_membership {A B : Set M} (ha : HasSeams u A) (hb : HasSeams u B)
+    {a b a' b' : M} (hx : a ∈ A) (hy : b ∈ B) (h : Gauge u a b a' b') :
+    a' ∈ A ∧ b' ∈ B := by
+  sorry
+
+def GaugeExact (A B : Set M) : Prop :=
+  (∀ z : M, ∃ a ∈ A, ∃ b ∈ B, a*b = z) ∧
+  ∀ a ∈ A, ∀ b ∈ B, ∀ a' ∈ A, ∀ b' ∈ B, a*b = a'*b' → Gauge u a b a' b'
+
+theorem exact_inter_is_seam {A B : Set M} (hA : HasSeams u A) (hB : HasSeams u B)
+    (h : GaugeExact u A B) : A ∩ B = Set.range u := by
+  sorry
+
+theorem seam_product_factors {A B : Set M} (hA : HasSeams u A) (hB : HasSeams u B)
+    (h : GaugeExact u A B) {a b : M} (ha : a ∈ A) (hb : b ∈ B) (g : G)
+    (e : a*b = u g) : a ∈ Set.range u ∧ b ∈ Set.range u := by
+  sorry
+
+def PairStable (C A B : Set M) : Prop :=
+  ∀ a ∈ A, ∀ b ∈ B, a*b ∈ C → a ∈ C ∧ b ∈ C
+
+def QuadGauge (a b c d p q r s : M) : Prop :=
+  ∃ g h k : G, p = a * u g ∧ q = u g⁻¹ * b * u h ∧
+    r = u h⁻¹ * c * u k ∧ s = u k⁻¹ * d
+
+def QuadExact (A B C D : Set M) : Prop :=
+  (∀ x : M, ∃ a ∈ A, ∃ b ∈ B, ∃ c ∈ C, ∃ d ∈ D, (a*b)*(c*d) = x) ∧
+  ∀ a ∈ A, ∀ b ∈ B, ∀ c ∈ C, ∀ d ∈ D,
+  ∀ p ∈ A, ∀ q ∈ B, ∀ r ∈ C, ∀ s ∈ D,
+    (a*b)*(c*d) = (p*q)*(r*s) → QuadGauge u a b c d p q r s
+
+theorem relative_lex_suff {A B P Q : Set M}
+    (ha : HasSeams u A) (hb : HasSeams u B) (hp : HasSeams u P) (hq : HasSeams u Q)
+    (h : GaugeExact u A B) (g : GaugeExact u P Q)
+    (hsa : PairStable A P Q) (hsb : PairStable B P Q) :
+    QuadExact u (A ∩ P) (A ∩ Q) (B ∩ P) (B ∩ Q) := by
+  sorry
+
+theorem stable_inter {C D A B : Set M} (h : PairStable C A B) (g : PairStable D A B) :
+    PairStable (C ∩ D) A B := by
+  sorry
+
+theorem relative_lex_necessary {A B P Q : Set M}
+    (ha : HasSeams u A) (hb : HasSeams u B) (hp : HasSeams u P) (hq : HasSeams u Q)
+    (h : GaugeExact u A B) (g : GaugeExact u P Q)
+    (e : QuadExact u (A ∩ P) (A ∩ Q) (B ∩ P) (B ∩ Q)) :
+    PairStable A P Q ∧ PairStable B P Q := by
+  sorry
+
+theorem relative_lex_iff {A B P Q : Set M}
+    (ha : HasSeams u A) (hb : HasSeams u B) (hp : HasSeams u P) (hq : HasSeams u Q)
+    (h : GaugeExact u A B) (g : GaugeExact u P Q) :
+    QuadExact u (A ∩ P) (A ∩ Q) (B ∩ P) (B ∩ Q) ↔
+      PairStable A P Q ∧ PairStable B P Q := by
+  sorry
+
+def PairFix (a b : M) (v : G) : Prop :=
+  a*u v = a ∧ u v⁻¹*b = b
+
+def QuadFix (a b c d : M) (x v y : G) : Prop :=
+  a*u x = a ∧ u x⁻¹*b*u v = b ∧ u v⁻¹*c*u y = c ∧ u y⁻¹*d = d
+
+theorem boundary_of_quad_fix {a b c d : M} {x v y : G}
+    (h : QuadFix u a b c d x v y) : PairFix u (a*b) (c*d) v := by
+  sorry
+
+theorem kernel_of_boundary {a b c d : M} {x y : G} :
+    QuadFix u a b c d x 1 y ↔ PairFix u a b x ∧ PairFix u c d y := by
+  sorry
+
+theorem every_boundary_fix_lifts {P Q : Set M} (hp : HasSeams u P) (hq : HasSeams u Q)
+    (g : GaugeExact u P Q) {a b c d : M} (ha : a ∈ P) (hb : b ∈ Q)
+    (hc : c ∈ P) (hd : d ∈ Q) {v : G} (h : PairFix u (a*b) (c*d) v) :
+    ∃ x y : G, QuadFix u a b c d x v y := by
+  sorry
+
+end MonoidGauge
+section MarkedActions
+variable {G X Y : Type*} [Group G] [MulAction G X]
+
+def MarkSafe (m : X → Y) : Subgroup G where
+  carrier := {g | ∀ x, m (g • x) = m x}
+  one_mem' := by intro x; simp
+  mul_mem' := by
+    intro a b ha hb x
+    rw [mul_smul,ha,hb]
+  inv_mem' := by
+    intro a ha x
+    have h := ha (a⁻¹ • x)
+    simpa [← mul_smul] using h.symm
+
+theorem safe_mem_iff (m : X → Y) (g : G) :
+    g ∈ MarkSafe m ↔ ∀ x, m (g • x) = m x := by
+  sorry
+
+theorem greatest_safe (m : X → Y) (H : Subgroup G)
+    (h : ∀ g ∈ H, ∀ x, m (g • x) = m x) : H ≤ MarkSafe m := by
+  sorry
+
+def SubOrbit (H : Subgroup G) (x y : X) : Prop :=
+    ∃ h ∈ H, h • x = y
+
+theorem restricted_orbit_double_coset (H : Subgroup G) (x : X) (g k : G) :
+    SubOrbit H (g • x) (k • x) ↔
+      ∃ h ∈ H, ∃ s : G, s • x = x ∧ k = h*g*s := by
+  sorry
+
+theorem fixed_at_conjugate (x : X) (g h : G) :
+    h • (g • x) = g • x ↔ (g⁻¹*h*g) • x = x := by
+  sorry
+
+theorem restricted_orbit_transitive (H : Subgroup G) (x : X) :
+    (∀ g : G, ∃ h ∈ H, h • x = g • x) ↔
+      ∀ g : G, ∃ h ∈ H, ∃ s : G, s • x = x ∧ g = h*s := by
+  sorry
+
+end MarkedActions
+
+theorem zmod_four_nonsplit (a : ZMod 4) (h : a.val % 2 = 1) :
+    a + a ≠ 0 := by
+  sorry
+
+section ValueGrade
+variable {G A B W : Type*} [Group G] [Monoid A] [Monoid B] [Monoid W]
+variable (a : G →* A) (b : G →* B) (p : A →* W) (q : B →* W)
+
+theorem marks_accumulate_iff :
+    (∀ x y g, p (x*a g) * q (b g⁻¹*y) = p x*q y) ↔
+      ∀ g, p (a g) = q (b g) := by
+  sorry
+
+end ValueGrade
+
+section RelationTransport
+variable {X Y : Type*} (r : X → X → Prop) (s : Y → Y → Prop) (F : X → Y)
+
+theorem invariant_orbit_if_equivalence
+    (ht : ∀ a b, r a b → s (F a) (F b))
+    (hr : ∀ a b, s (F a) (F b) → r a b)
+    (ess : ∀ y : Y, ∃ x : X, s (F x) y)
+    (symm : ∀ a b, s a b → s b a)
+    (trans : ∀ a b c, s a b → s b c → s a c) :
+    ((Nonempty X) ∧ ∀ a b, r a b) ↔ ((Nonempty Y) ∧ ∀ a b, s a b) := by
+  sorry
+
+end RelationTransport
+
+end RelativeGauge

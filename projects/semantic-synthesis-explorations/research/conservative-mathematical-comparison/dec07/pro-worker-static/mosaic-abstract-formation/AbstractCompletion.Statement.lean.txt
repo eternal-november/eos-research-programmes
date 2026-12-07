@@ -1,0 +1,408 @@
+import Mathlib
+
+namespace Mosaic.Evidence
+
+universe u v w t
+variable {K : Type u} {J : Type v} {V : J → Type w} {O : Type t}
+
+def Agrees (p : (j : J) → K → V j) (S : Set J) (a b : K) : Prop :=
+  ∀ j ∈ S, p j a = p j b
+
+theorem exact_iff_hits (p : (j : J) → K → V j) (S : Set J) (H : K → O) :
+    (∀ a b, Agrees p S a b → H a = H b) ↔
+    (∀ a b, H a ≠ H b → ∃ j ∈ S, p j a ≠ p j b) := sorry
+
+def Observation (p : (j : J) → K → V j) (S : Set J) (a : K) :
+    (j : S) → V j.1 := fun j => p j.1 a
+
+theorem decoder_on_image_iff (p : (j : J) → K → V j) (S : Set J) (H : K → O) :
+    (∃ d : Set.range (Observation p S) → O,
+      ∀ a, d ⟨Observation p S a, ⟨a,rfl⟩⟩ = H a) ↔
+    (∀ a b, Agrees p S a b → H a = H b) := sorry
+
+end Mosaic.Evidence
+
+namespace Mosaic.Rectangular
+
+universe u v w
+
+variable {X : Type u} {Y : Type v}
+
+def Splices (R : X → Y → Prop) : Prop :=
+  ∀ x y x' y', R x y → R x' y' → R x y'
+
+def ProductOfProjections (R : X → Y → Prop) : Prop :=
+  ∀ x y, R x y ↔ (∃ y', R x y') ∧ (∃ x', R x' y)
+
+theorem splice_iff_product (R : X → Y → Prop) : Splices R ↔ ProductOfProjections R := sorry
+
+def ZeroRectangle (R : X → Y → Prop) (c : X → Y → ℝ) : Prop :=
+  ∀ x y x' y', R x y → R x' y' → R x y' → R x' y →
+    c x y + c x' y' = c x y' + c x' y
+
+def AdditiveOn (R : X → Y → Prop) (c : X → Y → ℝ) : Prop :=
+  ∃ f : X → ℝ, ∃ g : Y → ℝ, ∀ x y, R x y → c x y = f x + g y
+
+theorem additive_iff_zero_rectangle (R : X → Y → Prop) (c : X → Y → ℝ)
+    (sp : Splices R) : AdditiveOn R c ↔ ZeroRectangle R c := sorry
+
+theorem independent_iff (R : X → Y → Prop) (c : X → Y → ℝ) :
+    ProductOfProjections R ∧ AdditiveOn R c ↔ Splices R ∧ ZeroRectangle R c := sorry
+
+def JointImage {W : Type w} (l : W → X) (r : W → Y) : X → Y → Prop :=
+  fun x y => ∃ w, l w = x ∧ r w = y
+
+theorem unique_recovery_iff {W : Type w} (l : W → X) (r : W → Y) :
+    (∀ a b : W, ∃! t : W, l t = l a ∧ r t = r b) ↔
+    Splices (JointImage l r) ∧ Function.Injective (fun w => (l w, r w)) := sorry
+
+end Mosaic.Rectangular
+
+namespace Mosaic.Circulation
+
+universe u v w
+
+-- E consists of actual records, so multiple parallel occurrences are allowed.
+inductive Walk {E : Type u} {V : Type v} (src dst : E → V) (c : E → ℝ) :
+    V → V → ℝ → Prop
+  | nil (v) : Walk src dst c v v 0
+  | edge (e) : Walk src dst c (src e) (dst e) (c e)
+  | reverse {a b z} : Walk src dst c a b z → Walk src dst c b a (-z)
+  | append {a b d z t} : Walk src dst c a b z → Walk src dst c b d t →
+      Walk src dst c a d (z+t)
+
+variable {E : Type u} {V : Type v} (src dst : E → V) (c : E → ℝ)
+
+def componentSetoid : Setoid V where
+  r a b := ∃ z, Walk src dst c a b z
+  iseqv := {
+    refl := fun a => ⟨0, .nil a⟩
+    symm := fun ⟨z,h⟩ => ⟨-z, .reverse h⟩
+    trans := fun ⟨z,h⟩ ⟨t,g⟩ => ⟨z+t, .append h g⟩ }
+
+def ClosedSumsVanish : Prop := ∀ v z, Walk src dst c v v z → z = 0
+
+theorem telescope (p : V → ℝ) (hp : ∀ e, c e = p (dst e) - p (src e))
+    {a b z} (walk : Walk src dst c a b z) : z = p b - p a := sorry
+
+theorem potential_iff :
+    (∃ p : V → ℝ, ∀ e, c e = p (dst e) - p (src e)) ↔ ClosedSumsVanish src dst c := sorry
+
+theorem additive_on_records_iff {X : Type v} {Y : Type w}
+    (l : E → X) (r : E → Y) (cost : E → ℝ) :
+    (∃ f : X → ℝ, ∃ g : Y → ℝ, ∀ e, cost e = f (l e) + g (r e)) ↔
+    ClosedSumsVanish (fun e => Sum.inl (l e)) (fun e => Sum.inr (r e)) cost := sorry
+
+def sixCycle (x y : Fin 3) : Prop := x = y ∨ y = x + 1
+
+noncomputable def marked (x y : Fin 3) : ℝ := if x = 0 ∧ y = 0 then 1 else 0
+
+theorem six_cycle_no_rectangle :
+    ∀ x y u v : Fin 3, sixCycle x y → sixCycle u v → sixCycle x v → sixCycle u y →
+      x = u ∨ y = v := sorry
+
+theorem six_cycle_rectangles :
+    ∀ x y u v, sixCycle x y → sixCycle u v → sixCycle x v → sixCycle u y →
+      marked x y + marked u v = marked x v + marked u y := sorry
+
+theorem six_cycle_nonadditive :
+    ¬ ∃ f g : Fin 3 → ℝ, ∀ x y, sixCycle x y → marked x y = f x + g y := sorry
+
+end Mosaic.Circulation
+
+namespace Mosaic.Incidence
+
+universe u v w
+
+theorem factors_iff_kernel {U : Type u} {V : Type v} {Z : Type w}
+    [AddCommGroup U] [Module ℝ U] [AddCommGroup V] [Module ℝ V]
+    [AddCommGroup Z] [Module ℝ Z] (D : U →ₗ[ℝ] V) (C : U →ₗ[ℝ] Z) :
+    (∃ P : V →ₗ[ℝ] Z, P.comp D = C) ↔ D.ker ≤ C.ker := sorry
+
+variable {K : Type u} {W : Type v}
+
+theorem prices_of_linear (P : (K →₀ ℝ) →ₗ[ℝ] ℝ) :
+    Finsupp.linearCombination ℝ (fun k => P (Finsupp.single k 1)) = P := sorry
+
+theorem additive_iff_balanced (d : W → (K →₀ ℝ)) (c : W → ℝ) :
+    (∃ price : K → ℝ, ∀ w, Finsupp.linearCombination ℝ price (d w) = c w) ↔
+    ∀ t : W →₀ ℝ, Finsupp.linearCombination ℝ d t = 0 →
+      Finsupp.linearCombination ℝ c t = 0 := sorry
+
+theorem nonadditive_iff_certificate (d : W → (K →₀ ℝ)) (c : W → ℝ) :
+    (¬ ∃ price : K → ℝ, ∀ w, Finsupp.linearCombination ℝ price (d w) = c w) ↔
+    (∃ t : W →₀ ℝ, Finsupp.linearCombination ℝ d t = 0 ∧
+      Finsupp.linearCombination ℝ c t ≠ 0) := sorry
+
+end Mosaic.Incidence
+
+namespace Mosaic.Incidence
+
+universe u v
+
+theorem approximate_factor_iff {U : Type u} {V : Type v}
+    [AddCommGroup U] [Module ℝ U] [AddCommGroup V] [Module ℝ V]
+    (D : U →ₗ[ℝ] V) (C : U →ₗ[ℝ] ℝ) (N : U → ℝ)
+    (hom : ∀ (a : ℝ), 0 < a → ∀ x, N (a • x) = a * N x)
+    (add : ∀ x y, N (x+y) ≤ N x + N y) :
+    (∃ P : V →ₗ[ℝ] ℝ, ∀ x, C x - P (D x) ≤ N x) ↔
+    (∀ x, D x = 0 → C x ≤ N x) := sorry
+
+end Mosaic.Incidence
+
+namespace Mosaic.InfinitePatching
+
+open Filter Set Topology
+
+variable {I B : Type*} {D : I → Type*}
+
+noncomputable def patch (block : I → B) (bs : Finset B) (x o : ∀ i, D i) : ∀ i, D i := by
+  classical
+  exact fun i => if block i ∈ bs then x i else o i
+
+theorem patch_tendsto [∀ i, TopologicalSpace (D i)] (block : I → B) (x o : ∀ i, D i) :
+    Tendsto (fun bs : Finset B => patch block bs x o) atTop (𝓝 x) := sorry
+
+theorem closed_mem_of_patches [∀ i, TopologicalSpace (D i)]
+    (F : Set (∀ i, D i)) (closedF : IsClosed F) (block : I → B) (x o : ∀ i, D i)
+    (allPatches : ∀ bs, patch block bs x o ∈ F) : x ∈ F := sorry
+
+def Realizes (F : Set (∀ i, D i)) (block : I → B) (x : ∀ i, D i) : Prop :=
+  ∀ b, ∃ w ∈ F, ∀ i, block i = b → w i = x i
+
+def ClosedUnderBlocks (F : Set (∀ i, D i)) (block : I → B) : Prop :=
+  ∀ b (x o : ∀ i, D i), x ∈ F → o ∈ F → patch block {b} x o ∈ F
+
+theorem all_finite_patches (F : Set (∀ i, D i)) (block : I → B)
+    (glue : ClosedUnderBlocks F block) (x o : ∀ i, D i) (ho : o ∈ F)
+    (realizes : Realizes F block x) (bs : Finset B) : patch block bs x o ∈ F := sorry
+
+theorem infinite_product_iff [∀ i, TopologicalSpace (D i)]
+    (F : Set (∀ i, D i)) (closedF : IsClosed F) (hne : F.Nonempty)
+    (block : I → B) (glue : ClosedUnderBlocks F block) (x : ∀ i, D i) :
+    x ∈ F ↔ Realizes F block x := sorry
+
+def ConservesBlocks (F : Set (∀ i, D i)) (block : I → B) (v : (∀ i, D i) → ℝ) : Prop :=
+  ∀ b (x y : ∀ i, D i), x ∈ F → y ∈ F →
+   v x + v y = v (patch block {b} x y) + v (patch block {b} y x)
+
+theorem patch_cost_sum (F : Set (∀ i, D i)) (block : I → B)
+    (v : (∀ i, D i) → ℝ) (glue : ClosedUnderBlocks F block)
+    (rect : ConservesBlocks F block v) (x o : ∀ i, D i) (hx : x ∈ F) (ho : o ∈ F)
+    (bs : Finset B) :
+    ∑ b ∈ bs, (v (patch block {b} x o) - v o) = v (patch block bs x o) - v o := sorry
+
+theorem block_cost_hasSum [∀ i, TopologicalSpace (D i)]
+    (F : Set (∀ i, D i)) (block : I → B)
+    (v : (∀ i, D i) → ℝ) (cont : ContinuousOn v F) (glue : ClosedUnderBlocks F block)
+    (rect : ConservesBlocks F block v) (x o : ∀ i, D i) (hx : x ∈ F) (ho : o ∈ F) :
+    HasSum (fun b => v (patch block {b} x o) - v o) (v x - v o) := sorry
+
+end Mosaic.InfinitePatching
+
+namespace Mosaic.ClosedCuts
+
+open Set Filter Topology
+
+variable {I J : Type*} {D : I → Type*}
+
+noncomputable def splice (s : Set I) (x y : ∀ i, D i) : ∀ i, D i := by
+  classical
+  exact fun i => if i ∈ s then x i else y i
+
+def Cut (F : Set (∀ i, D i)) (c : (∀ i, D i) → ℝ) (s : Set I) : Prop :=
+  ∀ x ∈ F, ∀ y ∈ F, splice s x y ∈ F ∧
+    c x + c y = c (splice s x y) + c (splice s y x)
+
+def finiteMeet (s : J → Set I) (t : Finset J) : Set I :=
+  {i | ∀ j ∈ t, i ∈ s j}
+
+theorem meet_tendsto [∀ i, TopologicalSpace (D i)] (s : J → Set I)
+    (x y : ∀ i, D i) :
+    Tendsto (fun t : Finset J => splice (finiteMeet s t) x y) atTop
+      (𝓝 (splice (⋂ j, s j) x y)) := sorry
+
+theorem complete_meet [∀ i, TopologicalSpace (D i)]
+    (F : Set (∀ i, D i)) (closedF : IsClosed F) (c : (∀ i, D i) → ℝ)
+    (cont : ContinuousOn c F) (s : J → Set I)
+    (h : ∀ t, Cut F c (finiteMeet s t)) : Cut F c (⋂ j, s j) := sorry
+
+theorem meet_two (F : Set (∀ i, D i)) (score : (∀ i, D i) → ℝ)
+    (s t : Set I) (hs : Cut F score s) (ht : Cut F score t) : Cut F score (s ∩ t) := sorry
+
+theorem univ_cut (F : Set (∀ i, D i)) (score : (∀ i, D i) → ℝ) :
+    Cut F score Set.univ := sorry
+
+theorem arbitrary_meet [∀ i, TopologicalSpace (D i)]
+    (F : Set (∀ i, D i)) (closedF : IsClosed F) (c : (∀ i, D i) → ℝ)
+    (cont : ContinuousOn c F) (s : J → Set I)
+    (good : ∀ j, Cut F c (s j)) : Cut F c (⋂ j, s j) := sorry
+
+theorem compl_cut {F : Set (∀ i, D i)} {score : (∀ i, D i) → ℝ} {s : Set I}
+    (h : Cut F score s) : Cut F score sᶜ := sorry
+
+def atom (F : Set (∀ i, D i)) (score : (∀ i, D i) → ℝ) (i : I) : Set I :=
+  {j | ∀ s, Cut F score s → i ∈ s → j ∈ s}
+
+theorem atom_cut [∀ i, TopologicalSpace (D i)] (F : Set (∀ i, D i)) (closedF : IsClosed F)
+    (score : (∀ i, D i) → ℝ) (cont : ContinuousOn score F) (i : I) :
+    Cut F score (atom F score i) := sorry
+
+theorem atom_membership_iff {F : Set (∀ i, D i)} {score : (∀ i, D i) → ℝ}
+    {i j : I} : j ∈ atom F score i ↔ ∀ s, Cut F score s → (i ∈ s ↔ j ∈ s) := sorry
+
+end Mosaic.ClosedCuts
+
+namespace Mosaic.AtomFactorization
+
+open Set
+open Mosaic.ClosedCuts
+open Mosaic.InfinitePatching
+
+variable {I B : Type*} {D : I → Type*}
+
+abbrev Blocks (F : Set (∀ i, D i)) (score : (∀ i, D i) → ℝ) :=
+  Set.range (atom F score)
+
+def key (F : Set (∀ i, D i)) (score : (∀ i, D i) → ℝ) (i : I) : Blocks F score :=
+  ⟨atom F score i, ⟨i, rfl⟩⟩
+
+theorem key_eq_iff (F : Set (∀ i, D i)) (score : (∀ i, D i) → ℝ) (i j : I) :
+    key F score i = key F score j ↔ ∀ s, Cut F score s → (i ∈ s ↔ j ∈ s) := sorry
+
+theorem key_mem (F : Set (∀ i, D i)) (score : (∀ i, D i) → ℝ)
+    (b : Blocks F score) (i : I) : key F score i = b ↔ i ∈ b.1 := sorry
+
+theorem patch_eq_splice (F : Set (∀ i, D i)) (score : (∀ i, D i) → ℝ)
+    (b : Blocks F score) (x y : ∀ i, D i) :
+    patch (key F score) {b} x y = splice b.1 x y := sorry
+
+theorem canonical_partition [∀ i, TopologicalSpace (D i)]
+    (F : Set (∀ i, D i)) (hF : IsClosed F) (o : ∀ i, D i) (ho : o ∈ F)
+    (score : (∀ i, D i) → ℝ) (hc : ContinuousOn score F) :
+    (∀ x, x ∈ F ↔ Realizes F (key F score) x) ∧
+    (∀ x ∈ F, HasSum (fun b : Blocks F score => score (patch (key F score) {b} x o) - score o)
+      (score x - score o)) ∧
+    (∀ (β : I → B), (∀ b, Cut F score {i | β i = b}) →
+      ∀ i j, key F score i = key F score j → β i = β j) := sorry
+
+end Mosaic.AtomFactorization
+
+namespace Mosaic.RestrictedRecovery
+
+universe u v w
+
+/-- Coherent choices from compact fibers, with any closed edge condition. -/
+theorem compact_edges_iff {I : Type u} {A : Type v} {F : I → Type w}
+    [∀ i, TopologicalSpace (F i)] [∀ i, CompactSpace (F i)]
+    (src dst : A → I) (ok : ∀ e, F (src e) × F (dst e) → Prop)
+    (closed : ∀ e, IsClosed {q | ok e q}) :
+    (∃ s : ∀ i, F i, ∀ e, ok e (s (src e), s (dst e))) ↔
+      ∀ t : Finset A, ∃ s : ∀ i, F i, ∀ e ∈ t, ok e (s (src e), s (dst e)) := sorry
+
+theorem finite_edges_iff {I : Type u} {A : Type v} {F : I → Type w}
+    [∀ i, Finite (F i)] (src dst : A → I) (ok : ∀ e, F (src e) × F (dst e) → Prop) :
+    (∃ s : ∀ i, F i, ∀ e, ok e (s (src e), s (dst e))) ↔
+      ∀ t : Finset A, ∃ s : ∀ i, F i, ∀ e ∈ t, ok e (s (src e), s (dst e)) := sorry
+
+/-- Natural recovery on the chosen arrows, with a qualified lift of each old record. -/
+theorem natural_lifts_finite_test {I : Type u} (A : I → I → Type v)
+    (W N : I → Type w) (wm : ∀ {i j}, A i j → W i → W j)
+    (nm : ∀ {i j}, A i j → N i → N j)
+    (d : ∀ i, N i → W i) (qualified : ∀ i, W i → N i → Prop)
+    (fin : ∀ i x, Finite {n : N i // d i n = x ∧ qualified i x n}) :
+    let Vertex := (i : I) × W i
+    let Edge := (i : I) × (j : I) × A i j × W i
+    let F := fun k : Vertex => {n : N k.1 // d k.1 n = k.2 ∧ qualified k.1 k.2 n}
+    let src := fun e : Edge => (⟨e.1, e.2.2.2⟩ : Vertex)
+    let dst := fun e : Edge => (⟨e.2.1, wm e.2.2.1 e.2.2.2⟩ : Vertex)
+    let E := fun (e : Edge) (s : ∀ v, F v) =>
+      nm e.2.2.1 (s (src e)).val = (s (dst e)).val
+    (∃ s : ∀ v, F v, ∀ e, E e s) ↔
+      ∀ t : Finset Edge, ∃ s : ∀ v, F v, ∀ e ∈ t, E e s := sorry
+
+/-- On one old orbit, reconstruction is controlled by its stabilizer. -/
+theorem orbit_recovery_iff {G W N : Type*} [Group G] [MulAction G W] [MulAction G N]
+    (d : N → W) (hd : ∀ (g : G) (y : N), d (g • y) = g • d y) (w : W)
+    (orbit : ∀ x : W, ∃ g : G, g • w = x) :
+    (∃ s : W → N, (∀ x, d (s x) = x) ∧ ∀ (g : G) (x : W), s (g • x) = g • s x) ↔
+      ∃ y, d y = w ∧ ∀ g : G, g • w = w → g • y = y := sorry
+
+theorem finite_chain_possible (bound : ℕ) :
+    ∃ k : ℕ, ∀ n ≤ bound, n ≤ k := sorry
+
+theorem unbounded_chain_impossible : ¬ ∃ k : ℕ, ∀ n : ℕ, n ≤ k := sorry
+
+theorem cospan_collision : ¬ ∃ b : Bool, false = b ∧ true = b := sorry
+
+end Mosaic.RestrictedRecovery
+
+namespace Mosaic.RestrictedProbes
+
+universe u v r s t
+
+/-- Transfer from genuinely generating old records requires every relation
+    among their images. Identity and associativity are only used through the
+    supplied postcomposition laws. -/
+theorem probe_descent_iff {I : Type u} {A : I → I → Type v}
+    {W : I → Type r} {N : I → Type s}
+    (wm : ∀ {i j}, A i j → W i → W j)
+    (nm : ∀ {i j}, A i j → N i → N j)
+    (comp : ∀ {i j k}, A i j → A j k → A i k)
+    (wc : ∀ {i j k} (f : A i j) (g : A j k) x, wm (comp f g) x = wm g (wm f x))
+    (nc : ∀ {i j k} (f : A i j) (g : A j k) x, nm (comp f g) x = nm g (nm f x))
+    (d : ∀ i, N i → W i)
+    (dn : ∀ {i j} (f : A i j) x, d j (nm f x) = wm f (d i x))
+    {B : Type t} (D : B → I) (w : (b : B) → W (D b))
+    (gen : ∀ i (x : W i), ∃ (b : B) (f : A (D b) i), wm f (w b) = x) :
+    (∃ enc : ∀ i, W i → N i,
+      (∀ i x, d i (enc i x) = x) ∧
+      ∀ {i j} (f : A i j) x, enc j (wm f x) = nm f (enc i x)) ↔
+    ∃ y : (b : B) → N (D b),
+      (∀ b, d (D b) (y b) = w b) ∧
+      ∀ i b c (f : A (D b) i) (g : A (D c) i),
+        wm f (w b) = wm g (w c) → nm f (y b) = nm g (y c) := sorry
+
+theorem generating_probes_iff {I : Type u} {A : I → I → Type v}
+    {W : I → Type r} (wm : ∀ {i j}, A i j → W i → W j)
+    (id : ∀ i, A i i) (wid : ∀ i x, wm (id i) x = x)
+    (comp : ∀ {i j k}, A i j → A j k → A i k)
+    (wc : ∀ {i j k} (f : A i j) (g : A j k) x, wm (comp f g) x = wm g (wm f x))
+    {B : Type t} (D : B → I) (w : (b : B) → W (D b)) :
+    (∀ i (x : W i), ∃ (b : B) (f : A (D b) i), wm f (w b) = x) ↔
+      ∀ P : ∀ i, W i → Prop, (∀ b, P _ (w b)) →
+        (∀ {i j} (f : A i j) x, P i x → P j (wm f x)) → ∀ i x, P i x := sorry
+
+end Mosaic.RestrictedProbes
+
+namespace Mosaic.BoundedRevision
+
+abbrev Code := Nat.Partrec.Code
+abbrev Old := Option ℕ
+abbrev New := Option (ℕ × ℕ × ℕ)
+
+def reduct : New → Old := Option.map Prod.fst
+
+def valid (c : Code) : New → Prop
+  | none => True
+  | some (n, s, v) => Nat.Partrec.Code.evaln s c n = some v
+
+def covers (c : Code) : Prop :=
+  ∀ w : Old, ∃ z : New, valid c z ∧ reduct z = w
+
+def total (f : ℕ →. ℕ) : Prop := ∀ n, (f n).Dom
+
+theorem bounded_evaluator_primitive_recursive :
+    Primrec (fun a : (ℕ × Code) × ℕ => Nat.Partrec.Code.evaln a.1.1 a.1.2 a.2) := sorry
+
+theorem input_lifts_iff (c : Code) (n : ℕ) :
+    (∃ z : New, valid c z ∧ reduct z = some n) ↔ (c.eval n).Dom := sorry
+
+theorem covers_iff_total (c : Code) : covers c ↔ total c.eval := sorry
+
+theorem public_score_agrees (c : Code) (P : Unit × ℤ → Prop) :
+    (∃ _w : Old, P ((), 0)) ↔ (∃ z : New, valid c z ∧ P ((), 0)) := sorry
+
+theorem no_computable_coverage_decider : ¬ ComputablePred covers := sorry
+
+end Mosaic.BoundedRevision

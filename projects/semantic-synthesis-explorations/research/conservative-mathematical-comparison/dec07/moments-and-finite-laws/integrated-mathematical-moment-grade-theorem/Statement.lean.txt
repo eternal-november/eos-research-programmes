@@ -1,0 +1,149 @@
+import Mathlib
+
+namespace MomentGradeIntegration
+
+open Finset
+open scoped BigOperators
+
+section Rel
+variable {I J K : Type*} [Fintype I]
+
+def Matches (u v : I → ℝ) (g : J → I → ℝ) : Prop :=
+  ∀ j, ∑ i, u i * g j i = ∑ i, v i * g j i
+
+def Readout (u f : I → ℝ) : ℝ := ∑ i, u i * f i
+
+theorem matches_refl (u : I → ℝ) (g : J → I → ℝ) : Matches u u g := by sorry
+
+theorem matches_symm (u v : I → ℝ) (g : J → I → ℝ) (h : Matches u v g) :
+    Matches v u g := by sorry
+
+theorem matches_trans (u v w : I → ℝ) (g : J → I → ℝ)
+    (h : Matches u v g) (h' : Matches v w g) : Matches u w g := by sorry
+
+theorem readout_add (u f h : I → ℝ) :
+    Readout u (fun i => f i + h i) = Readout u f + Readout u h := by sorry
+
+theorem readout_scale (u f : I → ℝ) (c : ℝ) :
+    Readout u (fun i => c * f i) = c * Readout u f := by sorry
+
+theorem readout_linear_combination [Fintype J] (u : I → ℝ) (g : J → I → ℝ) (c : J → ℝ) :
+    Readout u (fun i => ∑ j, c j * g j i) = ∑ j, c j * Readout u (g j) := by sorry
+
+theorem matches_readout [Fintype J] (u v : I → ℝ) (g : J → I → ℝ) (c : J → ℝ)
+    (h : Matches u v g) :
+    Readout u (fun i => ∑ j, c j * g j i) =
+    Readout v (fun i => ∑ j, c j * g j i) := by sorry
+
+theorem matches_matrix_transport [Fintype J] (u v : I → ℝ) (g : J → I → ℝ)
+    (g' : K → I → ℝ) (M : K → J → ℝ)
+    (hM : ∀ k i, g' k i = ∑ j, M k j * g j i) (h : Matches u v g) :
+    Matches u v g' := by sorry
+
+def Probability (u : I → ℝ) : Prop := (∀ i, 0 ≤ u i) ∧ ∑ i, u i = 1
+
+theorem readout_const (u : I → ℝ) (e : ℝ) (h : Probability u) :
+    Readout u (fun _ => e) = e := by sorry
+
+theorem readout_mono (u f h : I → ℝ) (hu : Probability u) (hf : ∀ i, f i ≤ h i) :
+    Readout u f ≤ Readout u h := by sorry
+
+theorem readout_error (u f h : I → ℝ) (e : ℝ) (hu : Probability u)
+    (he : ∀ i, |f i - h i| ≤ e) : |Readout u f - Readout u h| ≤ e := by sorry
+
+theorem dual_radius (u v f h : I → ℝ) (e : ℝ)
+    (hu : Probability u) (hv : Probability v)
+    (he : ∀ i, |f i - h i| ≤ e) (hm : Readout u h = Readout v h) :
+    |Readout u f - Readout v f| ≤ 2 * e := by sorry
+
+theorem finite_dual_radius [Fintype J] (u v f : I → ℝ) (g : J → I → ℝ) (c : J → ℝ)
+    (e : ℝ) (hu : Probability u) (hv : Probability v)
+    (h : Matches u v g)
+    (he : ∀ i, |f i - (∑ j, c j * g j i)| ≤ e) :
+    |Readout u f - Readout v f| ≤ 2 * e := by sorry
+
+theorem matching_feature_equal_on_fiber [Fintype J] (u v : I → ℝ) (g : J → I → ℝ)
+    (z : I → K) (z0 : K) (hz : ∀ i, z i = z0) (a : J → K → ℝ)
+    (h : Matches u v g) :
+    Readout u (fun i => ∑ j, a j (z i) * g j i) =
+    Readout v (fun i => ∑ j, a j (z i) * g j i) := by sorry
+
+theorem probability_mix (u v : I → ℝ) (t : ℝ) (hu : Probability u)
+    (hv : Probability v) (ht : 0 ≤ t) (ht' : t ≤ 1) :
+    Probability (fun i => (1-t) * u i + t * v i) := by sorry
+
+theorem readout_mix (u v f : I → ℝ) (t : ℝ) :
+    Readout (fun i => (1-t)*u i+t*v i) f =
+    (1-t)*Readout u f+t*Readout v f := by sorry
+
+theorem shared_record_mix (u v w q : I → ℝ) (g : J → I → ℝ) (t : ℝ)
+    (h : ∀ j, (1-t)*(Readout u (g j)-Readout v (g j)) =
+       t*(Readout q (g j)-Readout w (g j))) :
+    Matches (fun i => (1-t)*u i+t*w i) (fun i => (1-t)*v i+t*q i) g := by sorry
+
+end Rel
+
+section Geometry
+theorem correction_weight_nonneg (d r : ℝ) (hd : 0 ≤ d) (hr : 0 < r) :
+    0 ≤ d/(d+2*r) := by sorry
+
+theorem correction_weight_lt_one (d r : ℝ) (hd : 0 ≤ d) (hr : 0 < r) :
+    d/(d+2*r) < 1 := by sorry
+
+theorem correction_balance (d r : ℝ) (hd : 0 ≤ d) (hr : 0 < r) :
+    (1-d/(d+2*r))*d = (d/(d+2*r))*(2*r) := by sorry
+
+theorem correction_weight_bound (d r : ℝ) (hd : 0 ≤ d) (hr : 0 < r) :
+    d/(d+2*r) ≤ d/(2*r) := by sorry
+
+theorem correction_matches_coordinates (a b c j d r : ℝ) (hd : 0 < d) (hr : 0 < r)
+    (h : a-b = d*j) :
+    (1-d/(d+2*r))*a+(d/(d+2*r))*(c-r*j) =
+    (1-d/(d+2*r))*b+(d/(d+2*r))*(c+r*j) := by sorry
+
+theorem correction_cost (a b c d m M t : ℝ)
+    (ha : a ≤ M) (hb : m ≤ b) (hc : m ≤ c) (hd : d ≤ M)
+    (ht : 0 ≤ t) :
+    (1-t)*(a-b) + t*(c-d) ≥ (a-b) - 2*t*(M-m) := by sorry
+
+theorem correction_error_bound (outer a b c d m M t eta trueVal : ℝ)
+    (ha : a ≤ M) (hb : m ≤ b) (hc : m ≤ c) (hd : d ≤ M)
+    (ht : 0 ≤ t)
+    (happrox : outer ≤ (a-b)/2+eta)
+    (htrue : ((1-t)*(a-b) + t*(c-d))/2 ≤ trueVal) :
+    outer ≤ trueVal+eta+t*(M-m) := by sorry
+
+theorem pair_cross_bound (a b a' b' e l s t : ℝ)
+    (h1 : |a-a'| ≤ l*s) (h2 : |b-b'| ≤ l*t) (h3 : |a'-b'| ≤ 2*e) :
+    |a-b| ≤ 2*e+l*(s+t) := by sorry
+
+theorem pair_cross_to_decoder (f g e L d : ℝ) (h : |f-g| ≤ 2*e+L*d) :
+    f-e-L*d ≤ g+e := by sorry
+
+theorem decoder_window (f g e : ℝ) (h1 : f-e ≤ g) (h2 : g ≤ f+e) :
+    |f-g| ≤ e := by sorry
+
+theorem exact_radius_lower (f g a b e : ℝ) (he : |f-a|≤e) (hf : |g-b|≤e) (h : a=b) :
+    |f-g|/2 ≤ e := by sorry
+
+theorem correction_displacement (d r R : ℝ) (hd : 0 ≤ d) (hr : 0 < r)
+    (hR : 0 ≤ R) : 2*(d/(d+2*r))*R + (1-d/(d+2*r))*d ≤ d*(1+R/r) := by sorry
+
+theorem quadratic_line_upper (x z : ℝ) (hz : 0 < z) (hx : 0 ≤ x) (h'x : x ≤ z) :
+    |x^2/z-(x-z/8)| ≤ z/8 := by sorry
+
+theorem quadratic_line_lower (a b e : ℝ)
+    (h0 : |0-a| ≤ e) (hhalf : |1/4-(a+b/2)| ≤ e)
+    (h1 : |1-(a+b)| ≤ e) : 1/8 ≤ e := by sorry
+
+theorem affine_nonlinearity_gap (x : ℝ) (hx : 0 ≤ x) (hy : x ≤ 1) :
+    |x*x-(x-1/8)| ≤ 1/8 := by sorry
+
+theorem exact_error_strict_impossibility (e E ε : ℝ) (h : e ≤ E) (h' : ε < e) :
+    ¬ E ≤ ε := by sorry
+
+theorem exact_error_limit_threshold (e E δ ε : ℝ) (h : E ≤ e+δ) (h' : δ < ε-e) :
+    E < ε := by sorry
+
+end Geometry
+end MomentGradeIntegration

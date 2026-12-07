@@ -1,0 +1,427 @@
+import Mathlib
+namespace EqualityStrata
+
+universe u v w
+variable {S : Type u} {A : S → Type v}
+
+structure Contexts (A : S → Type v) where
+  maps : ∀ s t, Set (A s → A t)
+  id_mem : ∀ s, id ∈ maps s s
+  comp_mem : ∀ s t r (f : A s → A t) (g : A t → A r),
+    f ∈ maps s t → g ∈ maps t r → g ∘ f ∈ maps s r
+
+def Below (K L : ∀ s, A s → A s → Prop) : Prop :=
+  ∀ s x y, K s x y → L s x y
+
+def Stable (C : Contexts A) (K : ∀ s, A s → A s → Prop) : Prop :=
+  ∀ s t (f : A s → A t), f ∈ C.maps s t →
+    ∀ x y, K s x y → K t (f x) (f y)
+
+def Reflects (O : ∀ s, Set (A s → Prop)) (K : ∀ s, A s → A s → Prop) : Prop :=
+  ∀ s (p : A s → Prop), p ∈ O s → ∀ x y, K s x y → (p x ↔ p y)
+
+def ObsEq (C : Contexts A) (O : ∀ s, Set (A s → Prop)) (s : S)
+    (x y : A s) : Prop :=
+  ∀ t (f : A s → A t), f ∈ C.maps s t →
+    ∀ p : A t → Prop, p ∈ O t → (p (f x) ↔ p (f y))
+
+theorem ObsEq_equiv (C : Contexts A) (O : ∀ s, Set (A s → Prop)) (s : S) :
+    Equivalence (ObsEq C O s) := by sorry
+
+theorem ObsEq_stable (C : Contexts A) (O : ∀ s, Set (A s → Prop)) :
+    Stable C (ObsEq C O) := by sorry
+
+theorem ObsEq_reflects (C : Contexts A) (O : ∀ s, Set (A s → Prop)) :
+    Reflects O (ObsEq C O) := by sorry
+
+theorem ObsEq_maximal (C : Contexts A) (O : ∀ s, Set (A s → Prop))
+    (K : ∀ s, A s → A s → Prop)
+    (hs : Stable C K) (hr : Reflects O K) :
+    Below K (ObsEq C O) := by sorry
+
+theorem reflects_iff_below (C : Contexts A) (O : ∀ s, Set (A s → Prop))
+    (K : ∀ s, A s → A s → Prop) (hs : Stable C K) :
+    Reflects O K ↔ Below K (ObsEq C O) := by sorry
+
+theorem ObsEq_union (C : Contexts A) (O P : ∀ s, Set (A s → Prop))
+    (s : S) (x y : A s) :
+    ObsEq C (fun t => O t ∪ P t) s x y ↔ ObsEq C O s x y ∧ ObsEq C P s x y := by sorry
+
+def UpperObs (U : ∀ s, A s → A s → Prop) (s : S) : Set (A s → Prop) :=
+  {p | ∃ a : A s, p = U s a}
+
+theorem UpperObs_reflect (U K : ∀ s, A s → A s → Prop)
+    (hU : ∀ s, Equivalence (U s)) :
+    Reflects (UpperObs U) K ↔ Below K U := by sorry
+
+def Edge (C : Contexts A) (L : ∀ s, A s → A s → Prop)
+    (t : S) (x y : A t) : Prop :=
+  ∃ (s : S) (a b : A s) (f : A s → A t),
+    L s a b ∧ f ∈ C.maps s t ∧ f a = x ∧ f b = y
+
+def Forced (C : Contexts A) (L : ∀ s, A s → A s → Prop)
+    (s : S) : A s → A s → Prop := Relation.EqvGen (Edge C L s)
+
+theorem Forced_equiv (C : Contexts A) (L : ∀ s, A s → A s → Prop) (s : S) :
+    Equivalence (Forced C L s) := by sorry
+
+theorem Forced_contains (C : Contexts A) (L : ∀ s, A s → A s → Prop) :
+    Below L (Forced C L) := by sorry
+
+theorem Edge_stable (C : Contexts A) (L : ∀ s, A s → A s → Prop) :
+    Stable C (Edge C L) := by sorry
+
+theorem Forced_stable (C : Contexts A) (L : ∀ s, A s → A s → Prop) :
+    Stable C (Forced C L) := by sorry
+
+theorem Forced_minimal (C : Contexts A) (L K : ∀ s, A s → A s → Prop)
+    (hK : ∀ s, Equivalence (K s)) (hs : Stable C K) (hL : Below L K) :
+    Below (Forced C L) K := by sorry
+
+theorem native_quotient_exists (C : Contexts A) (L : ∀ s, A s → A s → Prop)
+    (O : ∀ s, Set (A s → Prop)) :
+    (∃ K : ∀ s, A s → A s → Prop,
+       (∀ s, Equivalence (K s)) ∧ Stable C K ∧ Below L K ∧ Reflects O K) ↔
+      Below L (ObsEq C O) := by sorry
+
+theorem native_quotient_interval (C : Contexts A) (L K : ∀ s, A s → A s → Prop)
+    (O : ∀ s, Set (A s → Prop)) (hk : ∀ s, Equivalence (K s))
+    (hs : Stable C K) :
+    (Below L K ∧ Reflects O K) ↔
+      Below (Forced C L) K ∧ Below K (ObsEq C O) := by sorry
+
+theorem forced_admissible_iff (C : Contexts A) (L : ∀ s, A s → A s → Prop)
+    (O : ∀ s, Set (A s → Prop)) :
+    Reflects O (Forced C L) ↔ Below L (ObsEq C O) := by sorry
+
+theorem single_seed_obstruction (C : Contexts A) (L : ∀ s, A s → A s → Prop)
+    (O : ∀ s, Set (A s → Prop)) :
+    ¬ Below L (ObsEq C O) ↔
+      ∃ (s : S) (x y : A s), L s x y ∧ ∃ (t : S) (f : A s → A t), f ∈ C.maps s t ∧
+        ∃ p : A t → Prop, p ∈ O t ∧ ¬ (p (f x) ↔ p (f y)) := by sorry
+
+theorem Forced_mono (C : Contexts A) (L M : ∀ s, A s → A s → Prop)
+    (h : Below L M) :
+    Below (Forced C L) (Forced C M) := by sorry
+
+theorem disjunctive_seeds (C : Contexts A) (L M : ∀ s, A s → A s → Prop)
+    (O : ∀ s, Set (A s → Prop)) :
+    Reflects O (Forced C (fun s x y => L s x y ∨ M s x y)) ↔
+      Reflects O (Forced C L) ∧ Reflects O (Forced C M) := by sorry
+
+def quotientSetoid (C : Contexts A) (O : ∀ s, Set (A s → Prop)) (s : S) :
+    Setoid (A s) where
+  r := ObsEq C O s
+  iseqv := ObsEq_equiv C O s
+
+def quotMap (C : Contexts A) (O : ∀ s, Set (A s → Prop)) (s : S) :
+    A s → Quotient (quotientSetoid C O s) := Quotient.mk _
+
+theorem quotMap_eq_iff (C : Contexts A) (O : ∀ s, Set (A s → Prop))
+    (s : S) (x y : A s) :
+    quotMap C O s x = quotMap C O s y ↔ ObsEq C O s x y := by sorry
+
+def descMap (C : Contexts A) (O : ∀ s, Set (A s → Prop))
+    (s t : S) (f : A s → A t) (hf : f ∈ C.maps s t) :
+    Quotient (quotientSetoid C O s) → Quotient (quotientSetoid C O t) :=
+  Quotient.lift (fun x => quotMap C O t (f x))
+    (fun x y h => Quotient.sound (ObsEq_stable C O s t f hf x y h))
+
+theorem descMap_actual (C : Contexts A) (O : ∀ s, Set (A s → Prop))
+    (s t : S) (f : A s → A t) (hf : f ∈ C.maps s t) (x : A s) :
+    descMap C O s t f hf (quotMap C O s x) = quotMap C O t (f x) := by sorry
+
+theorem descMap_comp (C : Contexts A) (O : ∀ s, Set (A s → Prop))
+    (s t r : S) (f : A s → A t) (g : A t → A r)
+    (hf : f ∈ C.maps s t) (hg : g ∈ C.maps t r) :
+    descMap C O s r (g ∘ f) (C.comp_mem s t r f g hf hg) =
+      descMap C O t r g hg ∘ descMap C O s t f hf := by sorry
+
+theorem descMap_id (C : Contexts A) (O : ∀ s, Set (A s → Prop)) (s : S) :
+    descMap C O s s id (C.id_mem s) = id := by sorry
+
+def descObs (C : Contexts A) (O : ∀ s, Set (A s → Prop))
+    (s : S) (p : A s → Prop) (hp : p ∈ O s) :
+    Quotient (quotientSetoid C O s) → Prop :=
+  Quotient.lift p (fun x y h => propext (ObsEq_reflects C O s p hp x y h))
+
+theorem descObs_actual (C : Contexts A) (O : ∀ s, Set (A s → Prop))
+    (s : S) (p : A s → Prop) (hp : p ∈ O s) (x : A s) :
+    descObs C O s p hp (quotMap C O s x) ↔ p x := by sorry
+
+end EqualityStrata
+namespace EqualityStrata
+universe u v w
+variable {S : Type u} {A : S → Type v}
+
+def Separates (N K : ∀ s, A s → A s → Prop) : Prop :=
+  ∀ s x y, N s x y → ¬ K s x y
+
+theorem separates_down (N K L : ∀ s, A s → A s → Prop)
+    (hs : Separates N L) (h : Below K L) :
+    Separates N K := by sorry
+
+theorem marked_quotient_exists (C : Contexts A) (L N : ∀ s, A s → A s → Prop)
+    (O : ∀ s, Set (A s → Prop)) :
+    (∃ K : ∀ s, A s → A s → Prop,
+      (∀ s, Equivalence (K s)) ∧ Stable C K ∧ Below L K ∧
+        Reflects O K ∧ Separates N K) ↔
+      Below L (ObsEq C O) ∧ Separates N (Forced C L) := by sorry
+
+theorem exact_strata_exists (C : Contexts A)
+    (L U : ∀ s, A s → A s → Prop)
+    (O : ∀ s, Set (A s → Prop)) (hu : ∀ s, Equivalence (U s)) :
+    (∃ K : ∀ s, A s → A s → Prop,
+      (∀ s, Equivalence (K s)) ∧ Stable C K ∧ Below L K ∧
+        Below K U ∧ Reflects O K) ↔
+      Below L (ObsEq C (fun t => UpperObs U t ∪ O t)) := by sorry
+
+theorem same_literal_equality {X : Type u} {Y : Type v}
+    (q : X → Y) (E F : X → X → Prop)
+    (he : ∀ x y, E x y ↔ q x = q y) (hf : ∀ x y, F x y ↔ q x = q y) :
+    ∀ x y, E x y ↔ F x y := by sorry
+
+theorem meet_profile {I : Type u} {X : Type v} {Y : I → Type w}
+    (q : ∀ i, X → Y i) (x y : X) :
+    (fun i => q i x) = (fun i => q i y) ↔ ∀ i, q i x = q i y := by sorry
+
+theorem exact_transport {X : Type u} {Y : Type v} {Z : Type w}
+    (a : X → Y) (q : Y → Z) (E : X → X → Prop)
+    (h : ∀ x y, E x y ↔ q (a x) = q (a y)) :
+    ∀ x y, a x = a y → E x y := by sorry
+
+theorem relation_descends {X : Type u} {Y : Type v} (q : X → Y)
+    (P : X → Prop) :
+    (∃ R : Y → Prop, ∀ x, R (q x) ↔ P x) ↔
+      ∀ x y, q x = q y → (P x ↔ P y) := by sorry
+
+theorem relation_reflection_conflict {X : Type u} {Y : Type v}
+    (q : X → Y) (P : X → Prop) (x y : X)
+    (h : q x = q y) (px : P x) (py : ¬ P y) :
+    ¬ ∃ R : Y → Prop, ∀ x, R (q x) ↔ P x := by sorry
+
+def LeftEdge (x y : Fin 3) : Prop := x = y ∨ (x.val ≤ 1 ∧ y.val ≤ 1)
+def RightEdge (x y : Fin 3) : Prop := x = y ∨ (1 ≤ x.val ∧ 1 ≤ y.val)
+
+theorem LeftEdge_equiv : Equivalence LeftEdge := by sorry
+
+theorem RightEdge_equiv : Equivalence RightEdge := by sorry
+
+theorem separate_left_right : ¬ LeftEdge 0 2 ∧ ¬ RightEdge 0 2 := by sorry
+
+theorem joined_edges_collapse :
+    Relation.EqvGen (fun x y : Fin 3 => LeftEdge x y ∨ RightEdge x y) 0 2 := by sorry
+
+theorem no_greatest_pair_safe (K : Fin 3 → Fin 3 → Prop)
+    (he : Equivalence K)
+    (hL : ∀ x y, LeftEdge x y → K x y)
+    (hR : ∀ x y, RightEdge x y → K x y) :
+    K 0 2 := by sorry
+
+def RowEq {X : Type u} {Y : Type v} (a b : X × Y) : Prop := a.1 = b.1
+def ColEq {X : Type u} {Y : Type v} (a b : X × Y) : Prop := a.2 = b.2
+
+theorem grid_meet_identity {X : Type u} {Y : Type v} (a b : X × Y) :
+    RowEq a b ∧ ColEq a b ↔ a = b := by sorry
+
+theorem grid_commuting_full {X : Type u} {Y : Type v} (a b : X × Y) :
+    (∃ c, RowEq a c ∧ ColEq c b) ∧ (∃ c, ColEq a c ∧ RowEq c b) := by sorry
+
+theorem grid_join_full {X : Type u} {Y : Type v} (a b : X × Y) :
+    Relation.EqvGen (fun x y : X × Y => RowEq x y ∨ ColEq x y) a b := by sorry
+
+theorem grid_native_witness {X : Type u} {Y : Type v} (x : X) (y : Y) :
+    ∃! p : X × Y, p.1 = x ∧ p.2 = y := by sorry
+
+theorem grid_cycle_rank (m n : ℕ) (hm : 0 < m) (hn : 0 < n) :
+    m*n + 1 - (m+n) = (m-1)*(n-1) := by sorry
+
+theorem grid_mixed_generator_nontrivial (m n : ℕ) (hm : 1 < m) (hn : 1 < n) :
+    ∃ g : FreeGroup (Fin (m-1) × Fin (n-1)), g ≠ 1 := by sorry
+
+theorem mixed_generators_distinct {X : Type u} (x y : X) (h : x ≠ y) :
+    (FreeGroup.of x : FreeGroup X) ≠ FreeGroup.of y := by sorry
+
+theorem marked_relator_exact {G : Type u} [Group G] (R : Set G) (f g : G) :
+    (QuotientGroup.mk f : G ⧸ Subgroup.normalClosure R) = QuotientGroup.mk g ↔
+      f⁻¹ * g ∈ Subgroup.normalClosure R := by sorry
+
+theorem relator_forced {G : Type u} [Group G] (R : Set G) (f : G) (hf : f ∈ R) :
+    (QuotientGroup.mk f : G ⧸ Subgroup.normalClosure R) = 1 := by sorry
+
+theorem relator_transport {G : Type u} {H : Type v} [Group G] [Group H]
+    (R : Set G) (p : G →* H) (hR : ∀ r ∈ R, p r = 1) (f g : G)
+    (h : (QuotientGroup.mk f : G ⧸ Subgroup.normalClosure R) = QuotientGroup.mk g) :
+    p f = p g := by sorry
+
+theorem no_marked_collapse_in_any_realization {G : Type u} [Group G]
+    (R : Set G) (f g : G) :
+    (∀ (H : Type (max u v)) [Group H] (p : G →* H),
+      (∀ r ∈ R, p r = 1) → p f = p g) ↔
+    f⁻¹ * g ∈ Subgroup.normalClosure R := by sorry
+
+end EqualityStrata
+namespace EqualityStrata
+universe u v
+variable {G : Type u} [Group G]
+
+def WordCoset (N : Subgroup G) (a : G) : Set G := {x | a⁻¹ * x ∈ N}
+
+theorem wordCoset_self (N : Subgroup G) (a : G) : a ∈ WordCoset N a := by sorry
+
+theorem wordCoset_eq_of_mem (N : Subgroup G) (a b : G)
+    (hb : b ∈ WordCoset N a) : WordCoset N a = WordCoset N b := by sorry
+
+theorem wordCoset_inter_iff (N M : Subgroup G) (a b : G) :
+    (WordCoset N a ∩ WordCoset M b).Nonempty ↔
+      ∃ n ∈ N, ∃ m ∈ M, a⁻¹ * b = n * m := by sorry
+
+theorem wordCoset_joint_kernel {I : Type v} (N : I → Subgroup G)
+    (a : I → G) (x : G) (hx : ∀ i, x ∈ WordCoset (N i) (a i)) :
+    (∀ i, y ∈ WordCoset (N i) (a i)) ↔
+      ∀ i, x⁻¹*y ∈ N i := by sorry
+
+theorem wordCoset_joint_fibre {I : Type v} (N : I → Subgroup G)
+    (a : I → G) (x y : G) (hx : ∀ i, x ∈ WordCoset (N i) (a i)) :
+    (∀ i, y ∈ WordCoset (N i) (a i)) ↔ x⁻¹*y ∈ iInf N := by sorry
+
+theorem relator_group_collapse_iff (N M : Subgroup G) [N.Normal] [M.Normal]
+    (a b : G) :
+    (QuotientGroup.mk a : G ⧸ N) = QuotientGroup.mk b ∧
+    (QuotientGroup.mk a : G ⧸ M) = QuotientGroup.mk b ↔
+    a⁻¹*b ∈ N ⊓ M := by sorry
+
+theorem exact_kernel_meet (N M K : Subgroup G) [N.Normal] [M.Normal] [K.Normal]
+    (h : K ≤ N ⊓ M) :
+    (∀ a b : G,
+      (QuotientGroup.mk a : G ⧸ N) = QuotientGroup.mk b →
+      (QuotientGroup.mk a : G ⧸ M) = QuotientGroup.mk b →
+      (QuotientGroup.mk a : G ⧸ K) = QuotientGroup.mk b) ↔ K = N ⊓ M := by sorry
+
+theorem all_true_predicate_pair {X : Type u} {Y : Type v}
+    (q : X → Y) (P : X → Prop) :
+    (∀ x y, q x = q y → P x → P y) ↔
+      ∃ R : Y → Prop, ∀ x, R (q x) ↔ P x := by sorry
+
+theorem parity_three_obstruction :
+    (∀ i j : ZMod 2, ∃ x y : ZMod 2, x = i ∧ y = j) ∧
+    (∀ i k : ZMod 2, ∃ x y : ZMod 2, x = i ∧ x+y = k) ∧
+    (∀ j k : ZMod 2, ∃ x y : ZMod 2, y = j ∧ x+y = k) ∧
+    ¬ ∃ x y : ZMod 2, x = 0 ∧ y = 0 ∧ x+y = 1 := by sorry
+
+end EqualityStrata
+namespace EqualityStrata
+universe u v w
+variable {X : Type u} {Ar : Type v} {I : Type w}
+
+def Aligned (E : X → X → Prop) (src tgt : Ar → X) : List Ar → Prop
+  | [] => True
+  | [_] => True
+  | a::b::rest => E (tgt a) (src b) ∧ Aligned E src tgt (b::rest)
+
+def Reduced (src tgt : Ar → X) (nonId : Ar → Prop) (l : List Ar) : Prop :=
+  (∀ a ∈ l, nonId a) ∧ Aligned (fun x y => x ≠ y) src tgt l
+
+def WordOK (E : X → X → Prop) (src tgt : Ar → X)
+    (nonId : Ar → Prop) (l : List Ar) : Prop :=
+  Reduced src tgt nonId l ∧ Aligned E src tgt l
+
+theorem aligned_mono (E F : X → X → Prop) (src tgt : Ar → X)
+    (h : ∀ x y, E x y → F x y) (l : List Ar) :
+    Aligned E src tgt l → Aligned F src tgt l := by sorry
+
+theorem aligned_meet (E : I → X → X → Prop) (src tgt : Ar → X)
+    (l : List Ar) :
+    Aligned (fun x y => ∀ i, E i x y) src tgt l ↔
+      ∀ i, Aligned (E i) src tgt l := by sorry
+
+theorem reduced_word_meet [Nonempty I] (E : I → X → X → Prop)
+    (src tgt : Ar → X) (nonId : Ar → Prop) (l : List Ar) :
+    WordOK (fun x y => ∀ i, E i x y) src tgt nonId l ↔
+      ∀ i, WordOK (E i) src tgt nonId l := by sorry
+
+theorem reduced_word_transport (E F : X → X → Prop)
+    (h : ∀ x y, E x y → F x y) (src tgt : Ar → X)
+    (nonId : Ar → Prop) (l : List Ar) :
+    WordOK E src tgt nonId l → WordOK F src tgt nonId l := by sorry
+
+theorem connected_word_equality (J : I → I → Prop) (words : I → List Ar)
+    (h : ∀ i j, J i j → words i = words j)
+    (i j : I) (hij : Relation.EqvGen J i j) :
+    words i = words j := by sorry
+
+theorem connected_equal_reduced_word [Nonempty I] (J : I → I → Prop)
+    (E : I → X → X → Prop) (words : I → List Ar)
+    (src tgt : Ar → X) (nonId : Ar → Prop)
+    (hJ : ∀ i j, Relation.EqvGen J i j)
+    (he : ∀ i j, J i j → words i = words j)
+    (hv : ∀ i, WordOK (E i) src tgt nonId (words i))
+    (i : I) :
+    WordOK (fun x y => ∀ i, E i x y) src tgt nonId (words i) := by sorry
+
+theorem actual_endpoint_of_matching_nonidentity
+    {Y : I → Type v} {y : ∀ i, Y i} (q : ∀ i, X → Y i)
+    (J : I → I → Prop) (hJ : ∀ i j, Relation.EqvGen J i j)
+    (words : I → List Ar) (src : Ar → X)
+    (he : ∀ i j, J i j → words i = words j)
+    (hstart : ∀ i a rest, words i = a::rest → q i (src a) = y i)
+    (i : I) (a : Ar) (rest : List Ar) (hw : words i = a::rest) :
+    ∃ x : X, ∀ j, q j x = y j := by sorry
+
+theorem no_common_object_no_word
+    {Y : I → Type v} {y : ∀ i, Y i} (q : ∀ i, X → Y i)
+    (J : I → I → Prop) (hJ : ∀ i j, Relation.EqvGen J i j)
+    (words : I → List Ar) (src : Ar → X)
+    (he : ∀ i j, J i j → words i = words j)
+    (hstart : ∀ i a rest, words i = a::rest → q i (src a) = y i)
+    (hNo : ¬ ∃ x : X, ∀ j, q j x = y j) :
+    ∀ i, words i = [] := by sorry
+
+theorem singleton_native_word_valid (E : X → X → Prop)
+    (src tgt : Ar → X) (nonId : Ar → Prop) (a : Ar) :
+    WordOK E src tgt nonId [a] ↔ nonId a := by sorry
+
+theorem newly_composable_two_word (E : X → X → Prop)
+    (src tgt : Ar → X) (nonId : Ar → Prop) (a b : Ar)
+    (ha : nonId a) (hb : nonId b) (hab : E (tgt a) (src b))
+    (hneq : tgt a ≠ src b) :
+    WordOK E src tgt nonId [a,b] ∧ ∀ c : Ar, [a,b] ≠ [c] := by sorry
+
+end EqualityStrata
+namespace EqualityStrata
+universe u
+variable {P : Type u}
+
+inductive HornDerive (B : P → Prop) (R : List P → P → Prop) : P → Prop
+  | seed (p : P) : B p → HornDerive B R p
+  | rule (l : List P) (p : P) : R l p →
+      (∀ q ∈ l, HornDerive B R q) → HornDerive B R p
+
+def ClosedRules (R : List P → P → Prop) (K : P → Prop) : Prop :=
+  ∀ l p, R l p → (∀ q ∈ l, K q) → K p
+
+def Avoids (N : List P → Prop) (K : P → Prop) : Prop :=
+  ∀ l, N l → ¬ ∀ q ∈ l, K q
+
+theorem horn_closed (B : P → Prop) (R : List P → P → Prop) :
+    ClosedRules R (HornDerive B R) := by sorry
+
+theorem horn_minimal (B : P → Prop) (R : List P → P → Prop)
+    (K : P → Prop) (hb : ∀ p, B p → K p) (hr : ClosedRules R K) :
+    ∀ p, HornDerive B R p → K p := by sorry
+
+theorem sparse_horn_quotient_exists (B : P → Prop) (R : List P → P → Prop)
+    (N : List P → Prop) :
+    (∃ K : P → Prop, (∀ p, B p → K p) ∧ ClosedRules R K ∧ Avoids N K) ↔
+      Avoids N (HornDerive B R) := by sorry
+
+theorem sparse_horn_conflict (B : P → Prop) (R : List P → P → Prop)
+    (N : List P → Prop) :
+    ¬ (∃ K : P → Prop, (∀ p, B p → K p) ∧ ClosedRules R K ∧ Avoids N K) ↔
+      ∃ l, N l ∧ ∀ q ∈ l, HornDerive B R q := by sorry
+
+theorem sparse_horn_monotone (B C : P → Prop) (R : List P → P → Prop)
+    (h : ∀ p, B p → C p) :
+    ∀ p, HornDerive B R p → HornDerive C R p := by sorry
+
+end EqualityStrata

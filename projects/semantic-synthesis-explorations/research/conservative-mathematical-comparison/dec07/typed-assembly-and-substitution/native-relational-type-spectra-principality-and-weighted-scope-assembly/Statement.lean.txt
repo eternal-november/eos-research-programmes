@@ -1,0 +1,280 @@
+import Mathlib
+
+namespace NativeRelational
+universe u v w z t
+variable {S : Type u} {A : Type v} {I : Type w}
+
+section Codes
+variable {σ : A → Finset I} {X : A → I → Type z}
+
+def BlockCode (σ : A → Finset I) (X : A → I → Type z) (a : A) :=
+  (i : {i : I // i ∈ σ a}) → X a i.val
+
+def Code (σ : A → Finset I) (X : A → I → Type z) :=
+  (a : A) → BlockCode σ X a
+
+abbrev Rel := (a : A) → S → BlockCode σ X a → Prop
+
+def Full (R : @Rel S A I σ X) (s : S) (y : Code σ X) : Prop :=
+  ∀ a, R a s (y a)
+
+def MatchScope (F : Finset I) (y z : Code σ X) : Prop :=
+  ∀ a i, i.val ∈ F → z a i = y a i
+
+def Partial (R : @Rel S A I σ X) (s : S) (y : Code σ X) (F : Finset I) : Prop :=
+  ∃ z, Full R s z ∧ MatchScope F y z
+
+def BlockFiber (R : @Rel S A I σ X) (y : Code σ X) (a : A) (s : S) : Prop :=
+  R a s (y a)
+
+theorem full_partial (R : @Rel S A I σ X) (s : S) (y : Code σ X)
+    (F : Finset I) (h : Full R s y) : Partial R s y F := sorry
+
+theorem partial_mono (R : @Rel S A I σ X) (s : S) (y : Code σ X)
+    {F G : Finset I} (hle : F ⊆ G) (h : Partial R s y G) : Partial R s y F := sorry
+
+theorem partial_block (R : @Rel S A I σ X) (s : S) (y : Code σ X)
+    (F : Finset I) (a : A) (hs : σ a ⊆ F) (h : Partial R s y F) :
+    BlockFiber R y a s := sorry
+
+theorem total_full (R : @Rel S A I σ X)
+    (ht : ∀ a s, ∃ x, R a s x) : ∀ s, ∃ y, Full R s y := sorry
+
+def Helly (C : A → S → Prop) (h : ℕ) : Prop :=
+  (∀ B : Finset A, B.card ≤ h → ∃ s, ∀ a ∈ B, C a s) →
+  ∃ s, ∀ a, C a s
+
+def Augment (C : A → S → Prop) (D : S → Prop) : Option A → S → Prop
+  | none => D
+  | some a => C a
+
+theorem option_helly_reduction (C : A → S → Prop) (D : S → Prop)
+    (h : ℕ) (hh : Helly (Augment C D) h)
+    (hbase : ∃ s, ∀ a, C a s)
+    (hsmall : ∀ B : Finset A, B.card + 1 ≤ h →
+      ∃ s, D s ∧ ∀ a ∈ B, C a s) :
+    ∃ s, D s ∧ ∀ a, C a s := sorry
+
+theorem union_scope_card [DecidableEq I] (σ : A → Finset I)
+    (B : Finset A) (d : ℕ) (hd : ∀ a, (σ a).card ≤ d) :
+    (B.biUnion σ).card ≤ B.card * d := sorry
+
+theorem support_in_union [DecidableEq I] (σ : A → Finset I)
+    (B : Finset A) {a : A} (ha : a ∈ B) :
+    σ a ⊆ B.biUnion σ := sorry
+
+theorem feasibility_arity (R : @Rel S A I σ X) (y : Code σ X)
+    (h d : ℕ) (hd : ∀ a, (σ a).card ≤ d)
+    (hh : Helly (BlockFiber R y) h) :
+    (∃ s, Full R s y) ↔
+      ∀ F : Finset I, F.card ≤ h*d → ∃ s, Partial R s y F := sorry
+
+theorem threshold_arity (R : @Rel S A I σ X) (y : Code σ X)
+    (D : S → Prop) (h d : ℕ)
+    (hd : ∀ a, (σ a).card ≤ d)
+    (hh : Helly (Augment (BlockFiber R y) D) h)
+    (hfeas : ∃ s, Full R s y) :
+    (∃ s, D s ∧ Full R s y) ↔
+      ∀ F : Finset I, F.card ≤ (h-1)*d → ∃ s, D s ∧ Partial R s y F := sorry
+
+section Cost
+variable {L : Type t} [CompleteLinearOrder L]
+
+def FullCost (R : @Rel S A I σ X) (y : Code σ X) (c : S → L) : L :=
+  ⨅ s : {s : S // Full R s y}, c s.val
+
+def PartialCost (R : @Rel S A I σ X) (y : Code σ X) (c : S → L)
+    (F : Finset I) : L :=
+  ⨅ s : {s : S // Partial R s y F}, c s.val
+
+def CostEnvelope (R : @Rel S A I σ X) (y : Code σ X) (c : S → L) (b : ℕ) : L :=
+  ⨆ F : {F : Finset I // F.card ≤ b}, PartialCost R y c F.val
+
+theorem fullcost_lt_iff (R : @Rel S A I σ X) (y : Code σ X)
+    (c : S → L) (v : L) :
+    FullCost R y c < v ↔ ∃ s, c s < v ∧ Full R s y := sorry
+
+theorem partialcost_lt_iff (R : @Rel S A I σ X) (y : Code σ X)
+    (c : S → L) (F : Finset I) (v : L) :
+    PartialCost R y c F < v ↔ ∃ s, c s < v ∧ Partial R s y F := sorry
+
+theorem partialcost_le_record (R : @Rel S A I σ X) (y : Code σ X)
+    (c : S → L) (F : Finset I) (s : S) (hp : Partial R s y F) :
+    PartialCost R y c F ≤ c s := sorry
+
+theorem fullcost_le_record (R : @Rel S A I σ X) (y : Code σ X)
+    (c : S → L) (s : S) (hp : Full R s y) : FullCost R y c ≤ c s := sorry
+
+theorem partialcost_le_fullcost (R : @Rel S A I σ X) (y : Code σ X)
+    (c : S → L) (F : Finset I) : PartialCost R y c F ≤ FullCost R y c := sorry
+
+theorem envelope_le_full (R : @Rel S A I σ X) (y : Code σ X)
+    (c : S → L) (b : ℕ) : CostEnvelope R y c b ≤ FullCost R y c := sorry
+
+theorem local_le_envelope (R : @Rel S A I σ X) (y : Code σ X)
+    (c : S → L) (b : ℕ) (F : Finset I) (hF : F.card ≤ b) :
+    PartialCost R y c F ≤ CostEnvelope R y c b := sorry
+
+theorem weighted_arity (R : @Rel S A I σ X) (y : Code σ X)
+    (c : S → L) (h d : ℕ)
+    (hd : ∀ a, (σ a).card ≤ d)
+    (hh : ∀ v, Helly (Augment (BlockFiber R y) (fun s => c s < v)) h)
+    (hfeas : ∃ s, Full R s y) :
+    CostEnvelope R y c ((h-1)*d) = FullCost R y c := sorry
+
+theorem fullcost_constant (R : @Rel S A I σ X) (y : Code σ X)
+    (c : S → L) (s : S) (hs : Full R s y)
+    (hc : ∀ s', Full R s' y → c s' = c s) :
+    FullCost R y c = c s := sorry
+
+theorem inf_values_preserved (R : @Rel S A I σ X) (c : S → L)
+    (htot : ∀ s, ∃ y, Full R s y) :
+    (⨅ y : Code σ X, FullCost R y c) = ⨅ s : S, c s := sorry
+
+end Cost
+end Codes
+
+section Grades
+variable {Q : A → Type z} {B : Type t}
+
+def JointRel (R : (a : A) → S → Q a → Prop) (s : S) (y : (a : A) → Q a) : Prop :=
+  ∀ a, R a s (y a)
+
+def Overlap (R : (a : A) → S → Q a → Prop) (s t : S) : Prop :=
+  ∃ y, JointRel R s y ∧ JointRel R t y
+
+theorem overlap_iff_blocks (R : (a : A) → S → Q a → Prop) (s t : S) :
+    Overlap R s t ↔ ∀ a, ∃ x, R a s x ∧ R a t x := sorry
+
+def GradeExact (R : (a : A) → S → Q a → Prop) (g : S → B) : Prop :=
+  ∀ s t, Overlap R s t → g s = g t
+
+def Authentic (R : (a : A) → S → Q a → Prop) :=
+  {y : (a : A) → Q a // ∃ s, JointRel R s y}
+
+theorem grade_decoder_iff (R : (a : A) → S → Q a → Prop) (g : S → B) :
+    GradeExact R g ↔
+      ∃! d : Authentic R → B, ∀ (s : S) (y : Authentic R), JointRel R s y.val → d y = g s := sorry
+
+theorem grade_exact_distinguishing (R : (a : A) → S → Q a → Prop) (g : S → B) :
+    GradeExact R g ↔
+      ∀ s t, g s ≠ g t → ∃ a, ¬ ∃ x, R a s x ∧ R a t x := sorry
+
+def Selected (σ : A → Finset I) (P : Set I) :=
+  {a : A // ∀ i ∈ σ a, i ∈ P}
+
+def SelectedRel (σ : A → Finset I) (P : Set I)
+    (R : (a : A) → S → Q a → Prop) :
+    (a : Selected σ P) → S → Q a.val → Prop :=
+  fun a => R a.val
+
+theorem profile_distinguishing_iff (σ : A → Finset I) (P : Set I)
+    (R : (a : A) → S → Q a → Prop) (g : S → B) :
+    GradeExact (SelectedRel σ P R) g ↔
+    ∀ s t, g s ≠ g t → ∃ a, (∀ i ∈ σ a, i ∈ P) ∧
+      ¬ ∃ x, R a s x ∧ R a t x := sorry
+
+theorem profile_mono (σ : A → Finset I) {P P' : Set I} (h : P ⊆ P')
+    (R : (a : A) → S → Q a → Prop) (g : S → B)
+    (hp : GradeExact (SelectedRel σ P R) g) :
+    GradeExact (SelectedRel σ P' R) g := sorry
+
+theorem profile_impossible_pair (σ : A → Finset I)
+    (R : (a : A) → S → Q a → Prop) (g : S → B)
+    (s t : S) (hn : g s ≠ g t)
+    (h : ∀ a, ∃ x, R a s x ∧ R a t x) :
+    ¬ ∃ P, GradeExact (SelectedRel σ P R) g := sorry
+
+theorem profile_full_iff_some (σ : A → Finset I)
+    (R : (a : A) → S → Q a → Prop) (g : S → B) :
+    GradeExact (SelectedRel σ Set.univ R) g ↔
+    ∃ P, GradeExact (SelectedRel σ P R) g := sorry
+
+end Grades
+
+section Fixed
+variable {W : Type u} {E : Type v} {J : Type w} {Y : J → Type u}
+variable (M : (j : J) → Set (W → Y j))
+
+def Equalized : Set W :=
+  {w | ∀ j f g, f ∈ M j → g ∈ M j → f w = g w}
+
+theorem equalizer_retract_image (e : E → W) (a : W → E)
+    (j0 : J) (h : Y j0 = W)
+    (hf : ∀ j f g, f ∈ M j → g ∈ M j → ∀ p, f (e p) = g (e p))
+    (hid : (fun w => cast h.symm w) ∈ M j0)
+    (hea : (fun w => cast h.symm (e (a w))) ∈ M j0) :
+    Equalized M = Set.range e := sorry
+
+theorem equalizer_uniqueness_of_extension (e : E → W) (a : W → E)
+    (ha : ∀ p, a (e p) = p)
+    (he : ∀ p, e p ∈ Equalized M) (j : J) (f g : E → Y j)
+    (hf : f ∘ a ∈ M j) (hg : g ∘ a ∈ M j) : f = g := sorry
+
+theorem weak_relation_fixed_image {S : Type t} (RW : S → W → Prop)
+    (RE : S → E → Prop) (e : E → W) (a : W → E)
+    (he : ∀ s p, RE s p → RW s (e p))
+    (ha : ∀ s w, RW s w → RE s (a w))
+    (hfix : ∀ p, e (a (e p)) = e p) (s : S) :
+    {w | ∃ p, RE s p ∧ e p = w} = {w | RW s w ∧ e (a w) = w} := sorry
+
+end Fixed
+
+section Rectangle
+variable {Q : I → Type z} {L : Type t} [CompleteLinearOrder L]
+
+def Inside (E : (i : I) → Set (Q i)) (y : (i : I) → Q i) : Prop :=
+  ∀ i, y i ∈ E i
+
+def Cut (R : S → ((i : I) → Q i) → Prop) (E : (i : I) → Set (Q i))
+    (s : S) (y : (i : I) → Q i) : Prop := R s y ∧ Inside E y
+
+def Scoped (R : S → ((i : I) → Q i) → Prop) (s : S)
+    (y : (i : I) → Q i) (F : Finset I) : Prop :=
+  ∃ z, R s z ∧ ∀ i ∈ F, z i = y i
+
+theorem cut_scoped_implies (R : S → ((i : I) → Q i) → Prop)
+    (E : (i : I) → Set (Q i)) (s : S) (y : (i : I) → Q i) (F : Finset I)
+    (h : Scoped (Cut R E) s y F) : Scoped R s y F := sorry
+
+theorem feasibility_rectangular_inheritance (R : S → ((i : I) → Q i) → Prop)
+    (E : (i : I) → Set (Q i)) (y : (i : I) → Q i) (hE : Inside E y) (b : ℕ)
+    (h : (∀ F : Finset I, F.card ≤ b → ∃ s, Scoped R s y F) → ∃ s, R s y) :
+    (∀ F : Finset I, F.card ≤ b → ∃ s, Scoped (Cut R E) s y F) →
+      ∃ s, Cut R E s y := sorry
+
+def Value (R : S → ((i : I) → Q i) → Prop) (c : S → L) (y : (i : I) → Q i) : L :=
+  ⨅ s : {s : S // R s y}, c s.val
+
+def ScopeValue (R : S → ((i : I) → Q i) → Prop) (c : S → L)
+    (y : (i : I) → Q i) (F : Finset I) : L :=
+  ⨅ s : {s : S // Scoped R s y F}, c s.val
+
+def ScopeEnvelope (R : S → ((i : I) → Q i) → Prop) (c : S → L)
+    (y : (i : I) → Q i) (b : ℕ) : L :=
+  ⨆ F : {F : Finset I // F.card ≤ b}, ScopeValue R c y F.val
+
+theorem cut_value_same (R : S → ((i : I) → Q i) → Prop)
+    (E : (i : I) → Set (Q i)) (c : S → L) (y : (i : I) → Q i)
+    (hE : Inside E y) : Value (Cut R E) c y = Value R c y := sorry
+
+theorem cut_scope_value_ge (R : S → ((i : I) → Q i) → Prop)
+    (E : (i : I) → Set (Q i)) (c : S → L) (y : (i : I) → Q i)
+    (F : Finset I) : ScopeValue R c y F ≤ ScopeValue (Cut R E) c y F := sorry
+
+theorem scope_envelope_ge_cut (R : S → ((i : I) → Q i) → Prop)
+    (E : (i : I) → Set (Q i)) (c : S → L) (y : (i : I) → Q i) (b : ℕ) :
+    ScopeEnvelope R c y b ≤ ScopeEnvelope (Cut R E) c y b := sorry
+
+theorem scope_envelope_le_value (R : S → ((i : I) → Q i) → Prop)
+    (c : S → L) (y : (i : I) → Q i) (b : ℕ) :
+    ScopeEnvelope R c y b ≤ Value R c y := sorry
+
+theorem objective_rectangular_inheritance (R : S → ((i : I) → Q i) → Prop)
+    (E : (i : I) → Set (Q i)) (c : S → L) (y : (i : I) → Q i) (b : ℕ)
+    (hE : Inside E y) (h : ScopeEnvelope R c y b = Value R c y) :
+    ScopeEnvelope (Cut R E) c y b = Value (Cut R E) c y := sorry
+
+end Rectangle
+
+end NativeRelational
