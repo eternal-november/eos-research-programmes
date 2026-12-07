@@ -1,0 +1,334 @@
+import Mathlib
+namespace O8Principality
+set_option linter.unusedSectionVars false
+
+section Selection
+variable {L : Type*} [DecidableEq L]
+
+def Cylinder (W : Finset L) : Set (L → Bool) :=
+  {p | ∀ a ∈ W, p a = true}
+
+theorem cylinder_subset {W V : Finset L} (h : W ⊆ V) :
+    Cylinder V ⊆ Cylinder W := by sorry
+
+theorem cylinder_empty : Cylinder (∅ : Finset L) = Set.univ := by sorry
+
+theorem cylinder_union (W V : Finset L) :
+    Cylinder (W ∪ V) = Cylinder W ∩ Cylinder V := by sorry
+
+theorem cylinder_clopen (W : Finset L) : IsClopen (Cylinder W) := by sorry
+
+def WitnessRegion (W : Set (Finset L)) : Set (L → Bool) :=
+  ⋃ f ∈ W, Cylinder f
+
+theorem witness_mem (W : Set (Finset L)) (p : L → Bool) :
+    p ∈ WitnessRegion W ↔ ∃ f ∈ W, p ∈ Cylinder f := by sorry
+
+theorem witness_monotone (W V : Set (Finset L)) (h : W ⊆ V) :
+    WitnessRegion W ⊆ WitnessRegion V := by sorry
+
+theorem witness_open (W : Set (Finset L)) : IsOpen (WitnessRegion W) := by sorry
+
+theorem witness_closed_finite (W : Set (Finset L)) (h : W.Finite) :
+    IsClosed (WitnessRegion W) := by sorry
+
+theorem witness_finite_relative_cover
+    (C : Set (L → Bool)) (W : Set (Finset L)) (hC : IsCompact C)
+    (hE : IsClosed (C ∩ WitnessRegion W)) :
+    ∃ V ⊆ W, V.Finite ∧ C ∩ WitnessRegion W = C ∩ WitnessRegion V := by sorry
+
+def Avoid (H : Set (Finset L)) : Set (L → Bool) :=
+  (WitnessRegion H)ᶜ
+
+theorem avoid_closed (H : Set (Finset L)) : IsClosed (Avoid H) := by sorry
+
+theorem avoid_compact (H : Set (Finset L)) : IsCompact (Avoid H) := by sorry
+
+theorem avoid_mem (H : Set (Finset L)) (p : L → Bool) :
+    p ∈ Avoid H ↔ ∀ f ∈ H, p ∉ Cylinder f := by sorry
+
+def Quota (w : L → ℕ) (b : ℕ) : Set (L → Bool) :=
+    {p | ∀ f : Finset L, p ∈ Cylinder f → (∑ a ∈ f, w a) ≤ b}
+
+theorem quota_eq_avoid (w : L → ℕ) (b : ℕ) :
+    Quota w b = Avoid {f | b < ∑ a ∈ f, w a} := by sorry
+
+theorem quota_closed (w : L → ℕ) (b : ℕ) : IsClosed (Quota w b) := by sorry
+
+theorem quota_compact (w : L → ℕ) (b : ℕ) : IsCompact (Quota w b) := by sorry
+
+variable {Q : Type*}
+
+def ExactSpace (C : Set (L → Bool)) (W : Q → Set (Finset L)) : Set (L → Bool) :=
+    C ∩ ⋂ q, WitnessRegion (W q)
+
+theorem exact_space_closed (C : Set (L → Bool)) (W : Q → Set (Finset L))
+    (hC : IsClosed C) (hW : ∀ q, (W q).Finite) : IsClosed (ExactSpace C W) := by sorry
+
+theorem exact_space_compact (C : Set (L → Bool)) (W : Q → Set (Finset L))
+    (hC : IsClosed C) (hW : ∀ q, (W q).Finite) : IsCompact (ExactSpace C W) := by sorry
+
+end Selection
+
+section Joint
+variable {Y T : Type*}
+variable (A : Set Y) (E : T → Set Y)
+
+def Profile (p : Y) : Set T := {t | p ∈ E t}
+
+def Real (S : Set T) : Prop :=
+    ∃ p ∈ A, S ⊆ Profile E p
+
+def Available : Set T := {t | (A ∩ E t).Nonempty}
+
+def Principal (p : Y) : Prop :=
+    p ∈ A ∧ ∀ q ∈ A, Profile E q ⊆ Profile E p
+
+def Independent (S : Set T) : Prop :=
+    ∀ F : Finset T, (↑F : Set T) ⊆ S → Real A E F
+
+theorem real_mono {S U : Set T} (h : S ⊆ U) (hU : Real A E U) :
+    Real A E S := by sorry
+
+theorem real_empty (h : A.Nonempty) : Real A E ∅ := by sorry
+
+theorem profile_real {p : Y} (hp : p ∈ A) : Real A E (Profile E p) := by sorry
+
+theorem real_available {S : Set T} (h : Real A E S) : S ⊆ Available A E := by sorry
+
+theorem available_single (t : T) :
+    t ∈ Available A E ↔ Real A E {t} := by sorry
+
+theorem available_union_profiles :
+    Available A E = {t | ∃ p ∈ A, t ∈ Profile E p} := by sorry
+
+theorem principal_iff_available (p : Y) :
+    Principal A E p ↔ p ∈ A ∧ Available A E ⊆ Profile E p := by sorry
+
+theorem principal_profile_eq (p : Y) (h : Principal A E p) :
+    Profile E p = Available A E := by sorry
+
+theorem principal_exists_iff :
+    (∃ p, Principal A E p) ↔ Real A E (Available A E) := by sorry
+
+theorem real_independent {S : Set T} (h : Real A E S) : Independent A E S := by sorry
+
+theorem independent_mono {S U : Set T} (h : S ⊆ U) (hu : Independent A E U) :
+    Independent A E S := by sorry
+
+def DirectedProfiles : Prop :=
+  ∀ p ∈ A, ∀ q ∈ A, ∃ r ∈ A, Profile E p ∪ Profile E q ⊆ Profile E r
+
+theorem principal_directed (p : Y) (hp : Principal A E p) : DirectedProfiles A E := by sorry
+
+theorem directed_finite (hA : A.Nonempty) (hD : DirectedProfiles A E)
+    (F : Finset T) (hf : (↑F : Set T) ⊆ Available A E) : Real A E F := by sorry
+
+variable [TopologicalSpace Y]
+
+theorem compact_independent_real (hA : IsCompact A) (hE : ∀ t, IsClosed (E t))
+    {S : Set T} (h : Independent A E S) : Real A E S := by sorry
+
+theorem compact_real_iff (hA : IsCompact A) (hE : ∀ t, IsClosed (E t)) (S : Set T) :
+    Real A E S ↔ Independent A E S := by sorry
+
+theorem principal_finite_criterion (hA : IsCompact A) (hE : ∀ t, IsClosed (E t)) :
+    (∃ p, Principal A E p) ↔ Independent A E (Available A E) := by sorry
+
+theorem principal_directed_criterion (hA : IsCompact A) (hAn : A.Nonempty)
+    (hE : ∀ t, IsClosed (E t)) :
+    (∃ p, Principal A E p) ↔ DirectedProfiles A E := by sorry
+
+theorem finite_obstruction (hA : IsCompact A) (hE : ∀ t, IsClosed (E t))
+    {S : Set T} (h : ¬ Real A E S) :
+    ∃ F : Finset T, (↑F : Set T) ⊆ S ∧ ¬ Real A E F := by sorry
+
+theorem finite_in_chain (C : Set (Set T)) (hc : C.Nonempty)
+    (hchain : IsChain (fun x y => x ⊆ y) C)
+    (F : Finset T) (hF : (↑F : Set T) ⊆ ⋃₀ C) :
+    ∃ S ∈ C, (↑F : Set T) ⊆ S := by sorry
+
+theorem chain_union_real (hA : IsCompact A) (hE : ∀ t, IsClosed (E t))
+    (C : Set (Set T)) (hc : C.Nonempty)
+    (hchain : IsChain (fun x y => x ⊆ y) C)
+    (hC : ∀ S ∈ C, Real A E S) :
+    Real A E (⋃₀ C) := by sorry
+
+def MaxProfile (S : Set T) : Prop :=
+  Real A E S ∧ ∀ U : Set T, Real A E U → S ⊆ U → U ⊆ S
+
+theorem maximal_real_extends (hA : IsCompact A) (hE : ∀ t, IsClosed (E t))
+    (S : Set T) (hS : Real A E S) :
+    ∃ U, S ⊆ U ∧ MaxProfile A E U := by sorry
+
+theorem max_profile_realized (S : Set T) (h : MaxProfile A E S) :
+    ∃ p ∈ A, Profile E p = S := by sorry
+
+theorem maximal_profiles_incomparable (S U : Set T)
+    (hS : MaxProfile A E S) (hU : MaxProfile A E U) (h : S ⊆ U) : S = U := by sorry
+
+theorem max_dominates_if_principal (S : Set T) (hS : MaxProfile A E S)
+    (p : Y) (hp : Principal A E p) : S = Profile E p := by sorry
+
+def Cofinal (P : Set Y) : Prop :=
+  P ⊆ A ∧ ∀ q ∈ A, ∃ p ∈ P, Profile E q ⊆ Profile E p
+
+theorem cofinal_contains_max (P : Set Y) (hP : Cofinal A E P)
+    (S : Set T) (hS : MaxProfile A E S) : ∃ p ∈ P, Profile E p = S := by sorry
+
+theorem maximal_representatives_cofinal (hA : IsCompact A) (hE : ∀ t, IsClosed (E t))
+    (P : Set Y) (hP : P ⊆ A)
+    (hmax : ∀ S, MaxProfile A E S → ∃ p ∈ P, Profile E p = S) :
+    Cofinal A E P := by sorry
+
+variable {I : Type*}
+
+def SelectiveCover (p : I → Y) : Prop :=
+  (∀ i, p i ∈ A) ∧ ∀ t ∈ Available A E, ∃ i, t ∈ Profile E (p i)
+
+def ColorValid (c : Available A E → I) : Prop :=
+  ∀ i, Independent A E {t | ∃ ht : t ∈ Available A E, c ⟨t,ht⟩ = i}
+
+theorem cover_colors (p : I → Y) (h : SelectiveCover A E p) :
+    ∃ c : Available A E → I, ColorValid A E c := by sorry
+
+theorem colors_cover (hA : IsCompact A) (hE : ∀ t, IsClosed (E t))
+    (c : Available A E → I) (hc : ColorValid A E c) :
+    ∃ p : I → Y, SelectiveCover A E p := by sorry
+
+theorem cover_of_cofinal (p : I → Y) (h : Cofinal A E (Set.range p)) :
+    SelectiveCover A E p := by sorry
+
+end Joint
+
+section SingleLaw
+variable {R : Type*} [DecidableEq R]
+
+def Supports (S U : Finset R) : Prop := ∃ r ∈ S, r ∈ U
+
+theorem supports_singleton (S : Finset R) (r : R) :
+    Supports S {r} ↔ r ∈ S := by sorry
+
+theorem supports_mono {S V : Finset R} (h : S ⊆ V) (U : Finset R) :
+    Supports S U → Supports V U := by sorry
+
+theorem supports_refines_iff (S V : Finset R) :
+    (∀ U, Supports S U → Supports V U) ↔ S ⊆ V := by sorry
+
+theorem equal_card_refinement (S V : Finset R) (hc : S.card = V.card)
+    (h : ∀ U, Supports S U → Supports V U) : S = V := by sorry
+
+theorem union_supports (S V U : Finset R) :
+    Supports (S ∪ V) U ↔ Supports S U ∨ Supports V U := by sorry
+
+theorem selective_two (S V Q : Finset R) (h : Q ⊆ S ∪ V) (U : Finset R) :
+    Supports Q U → Supports S U ∨ Supports V U := by sorry
+
+theorem exact_size_antichain (W : Finset R) (k : ℕ)
+    {S V : Finset R} (hs : S ∈ W.powersetCard k) (hv : V ∈ W.powersetCard k)
+    (h : ∀ U, Supports S U → Supports V U) : S = V := by sorry
+
+theorem exact_size_count (W : Finset R) (k : ℕ) :
+    (W.powersetCard k).card = W.card.choose k := by sorry
+
+end SingleLaw
+
+section InfiniteFailure
+
+def Growing (n t : ℕ) : Prop := t ≤ n
+
+theorem growing_dominates (n : ℕ) : ∀ t, Growing n t → Growing (n+1) t := by sorry
+
+theorem growing_strict (n : ℕ) : Growing (n+1) (n+1) ∧ ¬ Growing n (n+1) := by sorry
+
+theorem growing_finite (F : Finset ℕ) :
+    ∃ n, ∀ t ∈ F, Growing n t := by sorry
+
+theorem growing_no_principal : ¬ ∃ n, ∀ t, Growing n t := by sorry
+
+end InfiniteFailure
+section Derivations
+variable {L X : Type*} [DecidableEq L]
+
+structure LawMenu (L X : Type*) where
+  prem : L → Finset X
+  head : L → X
+
+inductive NativeProof (M : LawMenu L X) (P : Set L) (A : Set X) : X → Prop
+  | seed {x} : x ∈ A → NativeProof M P A x
+  | use (l : L) : l ∈ P → (∀ x ∈ M.prem l, NativeProof M P A x) →
+      NativeProof M P A (M.head l)
+
+theorem proof_selection_mono (M : LawMenu L X) {P Q : Set L} {A : Set X}
+    {x : X} (hPQ : P ⊆ Q) (hx : NativeProof M P A x) : NativeProof M Q A x := by sorry
+
+theorem proof_finite_footprint (M : LawMenu L X) {P : Set L} {A : Set X}
+    {x : X} (hx : NativeProof M P A x) :
+    ∃ F : Finset L, (↑F : Set L) ⊆ P ∧ NativeProof M F A x := by sorry
+
+def Selected (p : L → Bool) : Set L := {l | p l = true}
+
+def ProofFootprints (M : LawMenu L X) (A : Set X) (x : X) : Set (Finset L) :=
+  {F | NativeProof M F A x}
+
+theorem finite_footprint_characterization (M : LawMenu L X) (A : Set X) (x : X)
+    (p : L → Bool) :
+    NativeProof M (Selected p) A x ↔ p ∈ WitnessRegion (ProofFootprints M A x) := by sorry
+
+theorem derivability_open (M : LawMenu L X) (A : Set X) (x : X) :
+    IsOpen {p : L → Bool | NativeProof M (Selected p) A x} := by sorry
+
+variable {T : Type*} [DecidableEq T]
+
+theorem simultaneous_finite_footprint (M : LawMenu L X) (P : Set L)
+    (A : T → Set X) (x : T → X) (F : Finset T)
+    (h : ∀ t ∈ F, NativeProof M P (A t) (x t)) :
+    ∃ W : Finset L, (↑W : Set L) ⊆ P ∧
+      ∀ t ∈ F, NativeProof M W (A t) (x t) := by sorry
+
+end Derivations
+
+section UnionCriterion
+variable {L T : Type*}
+
+theorem union_of_all_principal (A : Set (Set L)) (E : T → Set (Set L))
+    (hE : ∀ t, ∀ {P Q : Set L}, P ⊆ Q → P ∈ E t → Q ∈ E t)
+    (hU : ⋃₀ A ∈ A) : Principal A E (⋃₀ A) := by sorry
+
+theorem selected_union_necessary (A : Set (Set L)) (E : T → Set (Set L))
+    (observable : ∀ l : L, ∃ t : T, ∀ p ∈ A, p ∈ E t ↔ l ∈ p)
+    (p : Set L) (hp : Principal A E p) : p = ⋃₀ A := by sorry
+
+end UnionCriterion
+
+section SetupCharge
+variable {R : Type*} [DecidableEq R]
+
+def Charge (w : R → ℕ) (S : Finset R) : ℕ := ∑ r ∈ S, w r
+
+theorem charge_monotone (w : R → ℕ) {S U : Finset R} (h : S ⊆ U) :
+    Charge w S ≤ Charge w U := by sorry
+
+theorem no_positive_extra (w : R → ℕ) {S U : Finset R} (h : S ⊆ U)
+    (hc : Charge w U ≤ Charge w S) :
+    ∀ r ∈ U, 0 < w r → r ∈ S := by sorry
+
+theorem positive_charge_equal_selection (w : R → ℕ) (hw : ∀ r, 0 < w r)
+    {S U : Finset R} (h : S ⊆ U) (hc : Charge w U ≤ Charge w S) :
+    S = U := by sorry
+
+theorem joint_principal_charged_names (A : Set (Finset R)) (w : R → ℕ)
+    (P : Finset R) (_hp : P ∈ A)
+    (hProof : ∀ Q ∈ A, ∀ U, Supports Q U → Supports P U)
+    (hCost : ∀ Q ∈ A, Charge w P ≤ Charge w Q) :
+    ∀ Q ∈ A, ∀ r ∈ P, 0 < w r → r ∈ Q := by sorry
+
+theorem joint_principal_all_equal (A : Set (Finset R)) (w : R → ℕ)
+    (hw : ∀ r, 0 < w r) (P : Finset R)
+    (hProof : ∀ Q ∈ A, ∀ U, Supports Q U → Supports P U)
+    (hCost : ∀ Q ∈ A, Charge w P ≤ Charge w Q) :
+    ∀ Q ∈ A, Q = P := by sorry
+
+end SetupCharge
+
+end O8Principality

@@ -1,0 +1,310 @@
+import Mathlib
+namespace O8Resources
+set_option linter.unusedSectionVars false
+
+variable {X R T : Type*} [DecidableEq R]
+
+structure Rule (X R : Type*) where
+  premise : Finset X
+  conclusion : X
+  tokens : Finset R
+
+inductive Derives (L : Set (Rule X R)) (S : Finset R) (A : Set X) : X → Prop
+  | seed {x} : x ∈ A → Derives L S A x
+  | infer (r : Rule X R) : r ∈ L → r.tokens ⊆ S →
+      (∀ x ∈ r.premise, Derives L S A x) → Derives L S A r.conclusion
+
+theorem derives_mono {L K : Set (Rule X R)} {S U : Finset R}
+    {A B : Set X} {x : X} (hL : L ⊆ K) (hS : S ⊆ U)
+    (hA : A ⊆ B) (h : Derives L S A x) : Derives K U B x := by sorry
+
+theorem derives_resource_mono {L : Set (Rule X R)} {S U : Finset R}
+    {A : Set X} {x : X} (hS : S ⊆ U) (h : Derives L S A x) :
+    Derives L U A x := by sorry
+
+theorem derives_cut {L : Set (Rule X R)} {S : Finset R}
+    {A B : Set X} {x : X} (hAB : ∀ y ∈ B, Derives L S A y)
+    (h : Derives L S B x) : Derives L S A x := by sorry
+
+def closure (L : Set (Rule X R)) (S : Finset R) (A : Set X) : Set X :=
+  {x | Derives L S A x}
+
+theorem closure_extensive (L : Set (Rule X R)) (S : Finset R) (A : Set X) :
+    A ⊆ closure L S A := by sorry
+
+theorem closure_monotone (L : Set (Rule X R)) (S : Finset R) :
+    Monotone (closure L S) := by sorry
+
+theorem closure_idempotent (L : Set (Rule X R)) (S : Finset R) (A : Set X) :
+    closure L S (closure L S A) = closure L S A := by sorry
+
+def Stable (L : Set (Rule X R)) (S : Finset R) (A : Set X) : Prop :=
+  ∀ r ∈ L, r.tokens ⊆ S → (∀ x ∈ r.premise, x ∈ A) → r.conclusion ∈ A
+
+theorem stable_of_closure (L : Set (Rule X R)) (S : Finset R) (A : Set X) :
+    Stable L S (closure L S A) := by sorry
+
+theorem closure_least {L : Set (Rule X R)} {S : Finset R} {A B : Set X}
+    (hA : A ⊆ B) (hB : Stable L S B) : closure L S A ⊆ B := by sorry
+
+theorem stable_iff_closed (L : Set (Rule X R)) (S : Finset R) (A : Set X) :
+    Stable L S A ↔ closure L S A = A := by sorry
+
+theorem stable_union_iff (L K : Set (Rule X R)) (S : Finset R) (A : Set X) :
+    Stable (L ∪ K) S A ↔ Stable L S A ∧ Stable K S A := by sorry
+
+theorem joint_closure_least (L K : Set (Rule X R)) (S : Finset R) (A B : Set X)
+    (hA : A ⊆ B) (hL : Stable L S B) (hK : Stable K S B) :
+    closure (L ∪ K) S A ⊆ B := by sorry
+
+theorem joint_closure_contains (L K : Set (Rule X R)) (S : Finset R) (A : Set X) :
+    closure L S A ∪ closure K S A ⊆ closure (L ∪ K) S A := by sorry
+
+theorem closure_join_fixed (L K : Set (Rule X R)) (S : Finset R) (A : Set X) :
+    (closure L S A = A ∧ closure K S A = A) ↔ closure (L ∪ K) S A = A := by sorry
+
+def boundary (L : Set (Rule X R)) (S : Finset R) (B A : Set X) : Set X :=
+  B ∩ closure L S (B ∩ A)
+
+theorem boundary_mono (L : Set (Rule X R)) (S : Finset R) (B : Set X) :
+    Monotone (boundary L S B) := by sorry
+
+theorem boundary_resource_mono (L : Set (Rule X R)) (S U : Finset R)
+    (B A : Set X) (h : S ⊆ U) :
+    boundary L S B A ⊆ boundary L U B A := by sorry
+
+theorem boundary_extensive (L : Set (Rule X R)) (S : Finset R) (B A : Set X) :
+    B ∩ A ⊆ boundary L S B A := by sorry
+
+theorem boundary_idempotent (L : Set (Rule X R)) (S : Finset R) (B A : Set X) :
+    boundary L S B (boundary L S B A) = boundary L S B A := by sorry
+
+variable [DecidableEq T]
+
+def Joint (G : Finset R → T → Prop) (S : Finset R) (F : Finset T) : Prop :=
+  ∀ t ∈ F, G S t
+
+theorem joint_empty (G : Finset R → T → Prop) (S : Finset R) :
+    Joint G S ∅ := by sorry
+
+theorem joint_mono_tests (G : Finset R → T → Prop) (S : Finset R)
+    {F K : Finset T} (h : F ⊆ K) (hK : Joint G S K) : Joint G S F := by sorry
+
+theorem joint_mono_resources (G : Finset R → T → Prop)
+    (hG : ∀ {S U}, S ⊆ U → ∀ t, G S t → G U t)
+    {S U : Finset R} {F : Finset T} (h : S ⊆ U)
+    (hF : Joint G S F) : Joint G U F := by sorry
+
+theorem joint_union_iff (G : Finset R → T → Prop) (S : Finset R) (F K : Finset T) :
+    Joint G S (F ∪ K) ↔ Joint G S F ∧ Joint G S K := by sorry
+
+theorem joint_resource_union (G : Finset R → T → Prop)
+    (hG : ∀ {S U}, S ⊆ U → ∀ t, G S t → G U t)
+    {S U : Finset R} {F K : Finset T}
+    (hF : Joint G S F) (hK : Joint G U K) :
+    Joint G (S ∪ U) (F ∪ K) := by sorry
+
+def cost (w : R → ℕ) (S : Finset R) : ℕ := ∑ r ∈ S, w r
+
+def residual (w : R → ℕ) (S U : Finset R) : ℕ := cost w (S \ U)
+
+theorem cost_mono (w : R → ℕ) {S U : Finset R} (h : S ⊆ U) :
+    cost w S ≤ cost w U := by sorry
+
+theorem residual_zero_of_subset (w : R → ℕ) {S U : Finset R} (h : S ⊆ U) :
+    residual w S U = 0 := by sorry
+
+theorem residual_mono (w : R → ℕ) {S T U : Finset R} (h : S ⊆ T) :
+    residual w S U ≤ residual w T U := by sorry
+
+theorem residual_antitone_credit (w : R → ℕ) {S U V : Finset R} (h : U ⊆ V) :
+    residual w S V ≤ residual w S U := by sorry
+
+theorem residual_positive (w : R → ℕ) (hpos : ∀ r, 0 < w r) {S U : Finset R}
+    (h : ¬ S ⊆ U) : 0 < residual w S U := by sorry
+
+theorem residual_zero_iff (w : R → ℕ) (hpos : ∀ r, 0 < w r) (S U : Finset R) :
+    residual w S U = 0 ↔ S ⊆ U := by sorry
+
+theorem union_cost (w : R → ℕ) (S U : Finset R) :
+    cost w (S ∪ U) = cost w U + residual w S U := by sorry
+
+theorem residual_union_le (w : R → ℕ) (S V U : Finset R) :
+    residual w (S ∪ V) U ≤ residual w S U + residual w V U := by sorry
+
+def Feasible (G : Finset R → T → Prop) (w : R → ℕ)
+    (F : Finset T) (U : Finset R) (b : ℕ) : Prop :=
+  ∃ S, Joint G S F ∧ residual w S U ≤ b
+
+theorem feasible_budget_mono (G : Finset R → T → Prop) (w : R → ℕ)
+    (F : Finset T) (U : Finset R) {b c : ℕ} (h : b ≤ c)
+    (hb : Feasible G w F U b) : Feasible G w F U c := by sorry
+
+theorem feasible_credit_mono (G : Finset R → T → Prop) (w : R → ℕ)
+    (F : Finset T) {U V : Finset R} (b : ℕ) (h : U ⊆ V)
+    (hf : Feasible G w F U b) : Feasible G w F V b := by sorry
+
+theorem feasible_tests_mono (G : Finset R → T → Prop) (w : R → ℕ)
+    {F K : Finset T} (U : Finset R) (b : ℕ) (h : F ⊆ K)
+    (hf : Feasible G w K U b) : Feasible G w F U b := by sorry
+
+theorem feasible_zero_iff (G : Finset R → T → Prop)
+    (hG : ∀ {S U}, S ⊆ U → ∀ t, G S t → G U t)
+    (w : R → ℕ) (hpos : ∀ r, 0 < w r) (F : Finset T) (U : Finset R) :
+    Feasible G w F U 0 ↔ Joint G U F := by sorry
+
+theorem zero_context_separates (G H : Finset R → T → Prop)
+    (hG : ∀ {S U}, S ⊆ U → ∀ t, G S t → G U t)
+    (hH : ∀ {S U}, S ⊆ U → ∀ t, H S t → H U t)
+    (w : R → ℕ) (hpos : ∀ r, 0 < w r)
+    (h : ∀ F U, Feasible G w F U 0 ↔ Feasible H w F U 0) :
+    ∀ U t, G U t ↔ H U t := by sorry
+
+theorem feasible_subadditive (G : Finset R → T → Prop)
+    (hG : ∀ {S U}, S ⊆ U → ∀ t, G S t → G U t)
+    (w : R → ℕ) (F K : Finset T) (U : Finset R) (a b : ℕ)
+    (hf : Feasible G w F U a) (hk : Feasible G w K U b) :
+    Feasible G w (F ∪ K) U (a+b) := by sorry
+
+def ContextBudget (G : Finset R → T → Prop) (w : R → ℕ)
+    (F : Finset T) (U : Finset R) (b : ℕ) : Prop :=
+  ∃ S, Joint G S F ∧ cost w (S ∪ U) ≤ b
+
+theorem context_budget_iff (G : Finset R → T → Prop) (w : R → ℕ)
+    (F : Finset T) (U : Finset R) (b : ℕ) :
+    ContextBudget G w F U b ↔ ∃ d, Feasible G w F U d ∧ cost w U + d ≤ b := by sorry
+
+theorem context_equiv_of_signature (G H : Finset R → T → Prop) (w : R → ℕ)
+    (h : ∀ F U d, Feasible G w F U d ↔ Feasible H w F U d)
+    (F : Finset T) (U : Finset R) (b : ℕ) :
+    ContextBudget G w F U b ↔ ContextBudget H w F U b := by sorry
+
+theorem signature_of_context_equiv (G H : Finset R → T → Prop) (w : R → ℕ)
+    (h : ∀ F U b, ContextBudget G w F U b ↔ ContextBudget H w F U b)
+    (F : Finset T) (U : Finset R) (d : ℕ) :
+    Feasible G w F U d ↔ Feasible H w F U d := by sorry
+
+theorem signature_preserves_semantics (G H : Finset R → T → Prop) (w : R → ℕ)
+    (h : ∀ F U d, Feasible G w F U d ↔ Feasible H w F U d)
+    (F : Finset T) : (∃ S, Joint G S F) ↔ (∃ S, Joint H S F) := by sorry
+
+def Cover (support : R → Finset T) (S : Finset R) (t : T) : Prop :=
+  ∃ r ∈ S, t ∈ support r
+
+theorem cover_mono (support : R → Finset T) {S U : Finset R} (h : S ⊆ U)
+    (t : T) (ht : Cover support S t) : Cover support U t := by sorry
+
+theorem cover_iff_biUnion (support : R → Finset T) (S : Finset R) (F : Finset T) :
+    Joint (Cover support) S F ↔ F ⊆ S.biUnion support := by sorry
+
+theorem cover_card_bound (support : R → Finset T) (k : ℕ)
+    (hsize : ∀ r, (support r).card ≤ k) (S : Finset R) (F : Finset T)
+    (h : Joint (Cover support) S F) : F.card ≤ S.card * k := by sorry
+
+theorem single_cover_iff (support : R → Finset T) (r : R) (F : Finset T) :
+    Joint (Cover support) {r} F ↔ F ⊆ support r := by sorry
+
+theorem single_resource_separates (support : R → Finset T) (F : Finset T)
+    (h : F.Nonempty) :
+    Feasible (Cover support) (fun _ => 1) F ∅ 1 ↔ ∃ r, F ⊆ support r := by sorry
+
+theorem uniform_token_lower (support : R → Finset T) (k : ℕ)
+    (hsize : ∀ r, (support r).card ≤ k) (F : Finset T) (b : ℕ)
+    (h : Feasible (Cover support) (fun _ => 1) F ∅ b) : F.card ≤ b * k := by sorry
+
+section Seam
+variable {I : Type*}
+
+def Local (L : Set (Rule X R)) (V : Set X) : Prop :=
+  ∀ r ∈ L, r.conclusion ∈ V ∧ ∀ x ∈ r.premise, x ∈ V
+
+theorem local_support {L : Set (Rule X R)} {V A : Set X} {S : Finset R}
+    (hL : Local L V) (hA : A ⊆ V) : closure L S A ⊆ V := by sorry
+
+def combined (L : I → Set (Rule X R)) : Set (Rule X R) :=
+  {r | ∃ i, r ∈ L i}
+
+def assembly (L : I → Set (Rule X R)) (S : Finset R) (D : Set X) : Set X :=
+  D ∪ {x | ∃ i, x ∈ closure (L i) S D}
+
+theorem assembly_stable
+    (L : I → Set (Rule X R)) (V : I → Set X) (S : Finset R) (B D : Set X)
+    (hD : D ⊆ B) (hB : ∀ i, B ⊆ V i) (hL : ∀ i, Local (L i) (V i))
+    (hseam : ∀ i j, i ≠ j → V i ∩ V j ⊆ B)
+    (hclosed : ∀ i, B ∩ closure (L i) S D ⊆ D) :
+    Stable (combined L) S (assembly L S D) := by sorry
+
+theorem assembly_boundary
+    (L : I → Set (Rule X R)) (S : Finset R) (B D : Set X)
+    (hD : D ⊆ B) (hclosed : ∀ i, B ∩ closure (L i) S D ⊆ D) :
+    B ∩ assembly L S D = D := by sorry
+
+theorem boundary_least_assembly
+    (L : I → Set (Rule X R)) (V : I → Set X) (S : Finset R) (B D A : Set X)
+    (hA : A ⊆ D) (hD : D ⊆ B) (hB : ∀ i, B ⊆ V i)
+    (hL : ∀ i, Local (L i) (V i))
+    (hseam : ∀ i j, i ≠ j → V i ∩ V j ⊆ B)
+    (hclosed : ∀ i, B ∩ closure (L i) S D ⊆ D) :
+    B ∩ closure (combined L) S A ⊆ D := by sorry
+
+theorem boundary_combined_closed (L : I → Set (Rule X R)) (S : Finset R)
+    (B A : Set X) (i : I) :
+    B ∩ closure (L i) S (B ∩ closure (combined L) S A) ⊆
+      B ∩ closure (combined L) S A := by sorry
+
+end Seam
+
+section Private
+variable {P Q : Type*} [DecidableEq P] [DecidableEq Q]
+
+def JointPQ (G : Finset P → Finset Q → T → Prop)
+    (S : Finset P) (V : Finset Q) (F : Finset T) : Prop :=
+  ∀ t ∈ F, G S V t
+
+def NativeBudget (G : Finset P → Finset Q → T → Prop)
+    (w : P → ℕ) (v : Q → ℕ) (F : Finset T) (U : Finset P) (b : ℕ) : Prop :=
+  ∃ S V, JointPQ G S V F ∧ residual w S U + cost v V ≤ b
+
+def FullBudget (G : Finset P → Finset Q → T → Prop)
+    (w : P → ℕ) (v : Q → ℕ) (F : Finset T) (U : Finset P) (b : ℕ) : Prop :=
+  ∃ S V, JointPQ G S V F ∧ cost w (S ∪ U) + cost v V ≤ b
+
+theorem full_native_budget_iff
+    (G : Finset P → Finset Q → T → Prop) (w : P → ℕ) (v : Q → ℕ)
+    (F : Finset T) (U : Finset P) (b : ℕ) :
+    FullBudget G w v F U b ↔ ∃ d, NativeBudget G w v F U d ∧ cost w U + d ≤ b := by sorry
+
+theorem credit_cancel
+    (G : Finset P → Finset Q → T → Prop) (w : P → ℕ) (v : Q → ℕ)
+    (F : Finset T) (U : Finset P) (d : ℕ) :
+    FullBudget G w v F U (cost w U + d) ↔ NativeBudget G w v F U d := by sorry
+
+variable {Q' : Type*} [DecidableEq Q']
+
+theorem private_context_equiv
+    (G : Finset P → Finset Q → T → Prop) (H : Finset P → Finset Q' → T → Prop)
+    (w : P → ℕ) (v : Q → ℕ) (v' : Q' → ℕ)
+    (h : ∀ F U d, NativeBudget G w v F U d ↔ NativeBudget H w v' F U d)
+    (F : Finset T) (U : Finset P) (b : ℕ) :
+    FullBudget G w v F U b ↔ FullBudget H w v' F U b := by sorry
+
+theorem private_signature_exact
+    (G : Finset P → Finset Q → T → Prop) (H : Finset P → Finset Q' → T → Prop)
+    (w : P → ℕ) (v : Q → ℕ) (v' : Q' → ℕ)
+    (h : ∀ F U b, FullBudget G w v F U b ↔ FullBudget H w v' F U b)
+    (F : Finset T) (U : Finset P) (d : ℕ) :
+    NativeBudget G w v F U d ↔ NativeBudget H w v' F U d := by sorry
+
+end Private
+
+theorem cost_equal_union_congruence_inj
+    (w : R → ℕ) (hpos : ∀ r, 0 < w r)
+    (S V : Finset R) (_h : cost w S = cost w V)
+    (hcong : ∀ U, cost w (S ∪ U) = cost w (V ∪ U)) : S = V := by sorry
+
+theorem one_scalar_congruence_iff_injective
+    (w : R → ℕ) (hpos : ∀ r, 0 < w r) :
+    (∀ S V : Finset R, cost w S = cost w V →
+      ∀ U : Finset R, cost w (S ∪ U) = cost w (V ∪ U)) ↔ Function.Injective (cost w) := by sorry
+
+end O8Resources

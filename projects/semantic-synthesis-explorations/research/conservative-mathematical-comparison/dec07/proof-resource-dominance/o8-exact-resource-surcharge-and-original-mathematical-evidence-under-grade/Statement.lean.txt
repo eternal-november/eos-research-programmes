@@ -1,0 +1,275 @@
+import Mathlib
+set_option autoImplicit false
+namespace O8RelaxedEvidence
+section Cost
+def Budget (S : Set ℝ) (d : ℝ) : Prop := ∃ s∈S, s≤d
+structure InfRec (S : Set ℝ) (a : ℝ) : Prop where
+  lower : ∀ s∈S, a≤s
+  near : ∀ e>0, ∃ s∈S, s<a+e
+def Surcharge (A E : Set ℝ) (r : ℝ) : Prop :=
+  ∀ d, Budget A d → Budget E (d+r)
+theorem budget_mono (S : Set ℝ) {a b : ℝ} (h : a≤b) :
+    Budget S a → Budget S b := by sorry
+theorem own_budget (S : Set ℝ) {s : ℝ} (h : s∈S) : Budget S s := by sorry
+theorem inf_nonempty {S : Set ℝ} {a : ℝ} (h : InfRec S a) : S.Nonempty := by sorry
+theorem inf_le_budget {S : Set ℝ} {a d : ℝ} (h : InfRec S a)
+    (hb : Budget S d) : a≤d := by sorry
+theorem strict_above_inf_budget {S : Set ℝ} {a d : ℝ} (h : InfRec S a)
+    (hd : a<d) : Budget S d := by sorry
+theorem endpoint_budget_iff {S : Set ℝ} {a : ℝ} (h : InfRec S a) :
+    Budget S a ↔ a∈S := by sorry
+theorem inf_unique {S : Set ℝ} {a b : ℝ} (ha : InfRec S a) (hb : InfRec S b) : a=b := by sorry
+theorem surcharge_necessity {A E : Set ℝ} {a e r : ℝ}
+    (ha : InfRec A a) (he : InfRec E e) (h : Surcharge A E r) :
+    e≤a+r := by sorry
+theorem surcharge_endpoint_necessity {A E : Set ℝ} {a e r : ℝ}
+    (he : InfRec E e) (h : Surcharge A E r) (hh : e=a+r) (hA : a∈A) :
+    e∈E := by sorry
+theorem surcharge_exact {A E : Set ℝ} {a e r : ℝ}
+    (ha : InfRec A a) (he : InfRec E e) :
+    Surcharge A E r ↔ e≤a+r ∧ (e=a+r → a∈A → e∈E) := by sorry
+theorem surcharge_above_gap {A E : Set ℝ} {a e r : ℝ}
+    (ha : InfRec A a) (he : InfRec E e) (h : e-a<r) :
+    Surcharge A E r := by sorry
+theorem surcharge_below_gap {A E : Set ℝ} {a e r : ℝ}
+    (ha : InfRec A a) (he : InfRec E e) (h : r<e-a) :
+    ¬Surcharge A E r := by sorry
+theorem endpoint_surcharge_iff {A E : Set ℝ} {a e : ℝ}
+    (ha : InfRec A a) (he : InfRec E e) :
+    Surcharge A E (e-a) ↔ (a∈A → e∈E) := by sorry
+theorem endpoint_failure {A E : Set ℝ} {a e : ℝ}
+    (ha : InfRec A a) (he : InfRec E e) (hA : a∈A) (hE : e∉E) :
+    ¬ Surcharge A E (e-a) := by sorry
+theorem surcharge_increases {A E : Set ℝ} {r s : ℝ}
+    (h : Surcharge A E r) (hle : r≤s) : Surcharge A E s := by sorry
+theorem surcharge_composes {A E K : Set ℝ} {r s : ℝ}
+    (h : Surcharge A E r) (k : Surcharge E K s) :
+    Surcharge A K (r+s) := by sorry
+theorem surcharge_inclusion {A E : Set ℝ} (h : A⊆E) : Surcharge A E 0 := by sorry
+def Shift (S : Set ℝ) (k : ℝ) : Set ℝ := {z | ∃ s∈S,z=k+s}
+theorem shift_budget (S : Set ℝ) (k d : ℝ) :
+    Budget (Shift S k) (k+d) ↔ Budget S d := by sorry
+theorem shift_inf {S : Set ℝ} {a : ℝ} (k : ℝ) (h : InfRec S a) :
+    InfRec (Shift S k) (k+a) := by sorry
+theorem shift_surcharge_iff (A E : Set ℝ) (k r : ℝ) :
+    Surcharge (Shift A k) (Shift E k) r ↔ Surcharge A E r := by sorry
+variable {I : Type*} (A E : I → Set ℝ) (a e : I → ℝ)
+theorem family_surcharge_iff (r : ℝ)
+    (ha : ∀ i, InfRec (A i) (a i)) (he : ∀ i, InfRec (E i) (e i)) :
+    (∀ i, Surcharge (A i) (E i) r) ↔
+      (∀ i, e i-a i≤r) ∧
+      (∀ i, e i-a i=r → a i∈A i → e i∈E i) := by sorry
+end Cost
+
+section SemanticSaturation
+variable {B M P : Type*}
+def RelaxedLabel (R : B → B → Prop) (S : Set B) : Set B :=
+  {b | ∃ a∈S, R a b}
+def ExactMatch (S T : Set B) : Prop := ∃ b, b∈S ∧ b∈T
+def LooseMatch (R : B → B → Prop) (S T : Set B) : Prop :=
+  ∃ a∈S, ∃ b∈T, R a b
+def Saturated (R : B → B → Prop) (S : Set B) : Prop :=
+  ∀ a∈S, ∀ b, R a b → b∈S
+theorem relaxed_contains (R : B → B → Prop) (hrefl : Reflexive R) (S : Set B) :
+    S⊆RelaxedLabel R S := by sorry
+theorem saturation_iff (R : B → B → Prop) (S : Set B) :
+    Saturated R S ↔ RelaxedLabel R S ⊆ S := by sorry
+theorem saturated_eq_relaxed (R : B → B → Prop) (hrefl : Reflexive R) (S : Set B) :
+    Saturated R S ↔ RelaxedLabel R S = S := by sorry
+theorem loose_match_eq_relaxed (R : B → B → Prop) (S T : Set B) :
+    LooseMatch R S T ↔ ExactMatch (RelaxedLabel R S) T := by sorry
+theorem exact_to_loose (R : B → B → Prop) (hrefl : Reflexive R) (S T : Set B)
+    (h : ExactMatch S T) : LooseMatch R S T := by sorry
+theorem universal_exact_match_iff (R : B → B → Prop) (S : Set B) :
+    (∀ T, LooseMatch R S T → ExactMatch S T) ↔ Saturated R S := by sorry
+theorem missing_label_obstruction (R : B → B → Prop) (S : Set B)
+    {a b : B} (ha : a∈S) (hr : R a b) (hb : b∉S) :
+    LooseMatch R S {b} ∧ ¬ExactMatch S {b} := by sorry
+def QuotientSat (q : B → P) (S : Set B) : Prop :=
+    ∀ a∈S, ∀ b, q a=q b → b∈S
+theorem quotient_relax_image (q : B → P) (S : Set B) :
+    RelaxedLabel (fun a b => q a=q b) S = q ⁻¹' (q '' S) := by sorry
+theorem quotient_sat_iff (q : B → P) (S : Set B) :
+    QuotientSat q S ↔ q ⁻¹' (q '' S) = S := by sorry
+def MarkedRelax (R : B → B → Prop) (K : M → Set B) (m : M) : Set B :=
+    RelaxedLabel R (K m)
+theorem all_marked_exact_iff (R : B → B → Prop) (K : M → Set B) :
+    (∀ m T, LooseMatch R (K m) T → ExactMatch (K m) T) ↔
+    (∀ m, Saturated R (K m)) := by sorry
+end SemanticSaturation
+section AffordableTop
+open scoped BigOperators
+variable {R : Type*} [DecidableEq R] {Z : Type*} [TopologicalSpace Z]
+def Charge (w : R → ℝ) (U S : Finset R) : ℝ := ∑ r ∈ S \ U, w r
+def Affordable (w : R → ℝ) (U : Finset R) (d : ℝ) : Set (Finset R) :=
+  {S | Charge w U S≤d}
+def Names (w : R → ℝ) (U : Finset R) (d : ℝ) : Set R :=
+  {r | r∈U ∨ w r≤d}
+def JointImage (D : Set (Finset R)) (K : Finset R → Set Z) : Set Z :=
+  ⋃ S∈D, K S
+omit [DecidableEq R] [TopologicalSpace Z] in
+theorem joint_image_mem (D : Set (Finset R)) (K : Finset R → Set Z) (z : Z) :
+    z∈JointImage D K ↔ ∃ S∈D,z∈K S := by sorry
+omit [DecidableEq R] [TopologicalSpace Z] in
+theorem joint_image_mono {D D' : Set (Finset R)} (K : Finset R → Set Z)
+    (h : D⊆D') : JointImage D K⊆JointImage D' K := by sorry
+theorem charge_nonnegative (w : R → ℝ) (hw : ∀ r,0≤w r) (U S : Finset R) :
+    0≤Charge w U S := by sorry
+theorem charge_mono (w : R → ℝ) (hw : ∀ r,0≤w r) (U : Finset R)
+    {S T : Finset R} (h : S⊆T) : Charge w U S≤Charge w U T := by sorry
+theorem charge_singleton_paid (w : R → ℝ) (U : Finset R) (r : R) (h : r∈U) :
+    Charge w U {r}=0 := by sorry
+theorem charge_singleton_unpaid (w : R → ℝ) (U : Finset R) (r : R) (h : r∉U) :
+    Charge w U {r}=w r := by sorry
+theorem names_iff_singleton (w : R → ℝ) (U : Finset R) (d : ℝ) (hd : 0≤d) (r : R) :
+    r∈Names w U d ↔ ({r}:Finset R)∈Affordable w U d := by sorry
+theorem member_affordable_names (w : R → ℝ) (hw : ∀ r,0≤w r) (U : Finset R)
+    (d : ℝ) (hd : 0≤d) {S : Finset R} (hs : S∈Affordable w U d) {r : R} (hr : r∈S) :
+    r∈Names w U d := by sorry
+theorem affordable_supports_finite (w : R → ℝ) (hw : ∀ r,0≤w r)
+    (U : Finset R) (d : ℝ) (hd : 0≤d) (hf : (Names w U d).Finite) :
+    (Affordable w U d).Finite := by sorry
+omit [DecidableEq R] in
+theorem finite_support_closed (D : Set (Finset R)) (K : Finset R → Set Z)
+    (hf : D.Finite) (hc : ∀ S∈D,IsClosed (K S)) : IsClosed (JointImage D K) := by sorry
+theorem affordable_closed_if_finite_names (w : R → ℝ) (hw : ∀ r,0≤w r)
+    (U : Finset R) (d : ℝ) (hd : 0≤d) (hf : (Names w U d).Finite)
+    (K : Finset R → Set Z) (hc : ∀ S, IsClosed (K S)) :
+    IsClosed (JointImage (Affordable w U d) K) := by sorry
+end AffordableTop
+
+section Escape
+variable {R : Type*} [DecidableEq R]
+noncomputable def valueAt (n : ℕ) : ℝ := 1/((n:ℝ)+1)
+def EscapeImage (r : ℕ → R) (S : Finset R) : Set ℝ :=
+  valueAt '' (r ⁻¹' (↑S : Set R))
+theorem value_positive (n : ℕ) : 0<valueAt n := by sorry
+theorem arbitrarily_small_value (e : ℝ) (he : 0<e) : ∃ n, valueAt n<e := by sorry
+omit [DecidableEq R] in
+theorem escape_isotone (r : ℕ → R) {S T : Finset R} (h : S⊆T) :
+    EscapeImage r S⊆EscapeImage r T := by sorry
+omit [DecidableEq R] in
+theorem escape_finite (r : ℕ → R) (hinj : Function.Injective r) (S : Finset R) :
+    (EscapeImage r S).Finite := by sorry
+omit [DecidableEq R] in
+theorem escape_closed (r : ℕ → R) (hinj : Function.Injective r) (S : Finset R) :
+    IsClosed (EscapeImage r S) := by sorry
+omit [DecidableEq R] in
+theorem escape_no_zero (r : ℕ → R) (D : Set (Finset R)) :
+    0∉JointImage D (EscapeImage r) := by sorry
+omit [DecidableEq R] in
+theorem escape_own_value (r : ℕ → R) (D : Set (Finset R)) (n : ℕ)
+    (h : ({r n}:Finset R)∈D) : valueAt n∈JointImage D (EscapeImage r) := by sorry
+omit [DecidableEq R] in
+theorem escape_zero_closure (r : ℕ → R) (D : Set (Finset R))
+    (h : ∀ n, ({r n}:Finset R)∈D) : 0∈closure (JointImage D (EscapeImage r)) := by sorry
+omit [DecidableEq R] in
+theorem escape_not_closed (r : ℕ → R) (D : Set (Finset R))
+    (h : ∀ n, ({r n}:Finset R)∈D) :
+    ¬IsClosed (JointImage D (EscapeImage r)) := by sorry
+theorem affordable_closed_iff_names
+    (w : R → ℝ) (hw : ∀ r,0≤w r) (U : Finset R) (d : ℝ) (hd : 0≤d) :
+    (Names w U d).Finite ↔
+    (∀ K : Finset R → Set ℝ, (∀ S,IsClosed (K S)) →
+      (∀ S T, S⊆T → K S⊆K T) → IsClosed (JointImage (Affordable w U d) K)) := by sorry
+end Escape
+
+section Tolerance
+variable {Z : Type*} [PseudoMetricSpace Z]
+def Approx (S : Set Z) (x : Z) (eps : ℝ) : Prop :=
+  ∃ y∈S, dist x y≤eps
+theorem approx_mono (S : Set Z) (x : Z) {e f : ℝ} (h : e≤f) :
+    Approx S x e → Approx S x f := by sorry
+theorem exact_approx (S : Set Z) (x : Z) (e : ℝ) (he : 0≤e) (hx : x∈S) :
+    Approx S x e := by sorry
+theorem closure_iff_all_approx (S : Set Z) (x : Z) :
+    x∈closure S ↔ ∀ e>0, Approx S x e := by sorry
+theorem closed_limit_iff_exact (S : Set Z) (h : IsClosed S) (x : Z) :
+    (∀ e>0, Approx S x e) ↔ x∈S := by sorry
+theorem missing_closed_small_radius (S : Set Z) (h : IsClosed S) (x : Z) (hx : x∉S) :
+    ∃ e>0, ¬Approx S x e := by sorry
+theorem missing_closed_all_smaller (S : Set Z) (h : IsClosed S) (x : Z) (hx : x∉S) :
+    ∃ e>0, ∀ t≤e, ¬Approx S x t := by sorry
+variable {M : Type*}
+theorem marked_limit_is_fibrewise (F : M → Set Z) (hc : ∀ m, IsClosed (F m))
+    (m : M) (x : Z) : (∀ e>0, Approx (F m) x e) ↔ x∈F m := by sorry
+theorem forget_marks_loses_exact (F : Bool → Set ℝ) (h0 : F false={0}) (h1 : F true=∅) :
+    (0:ℝ) ∈ ⋃ m : Bool, F m ∧ (0:ℝ) ∉ F true := by sorry
+end Tolerance
+
+section SeamCost
+variable {B : Type*}
+def LocalRelax (R : B → B → Prop) (C : B → Set ℝ) (b : B) : Set ℝ :=
+  {d | ∃ a, R a b ∧ d∈C a}
+def JointCost (A T : B → Set ℝ) : Set ℝ :=
+  {d | ∃ b a c, a∈A b ∧ c∈T b ∧ d=a+c}
+def LooseCost (R : B → B → Prop) (A T : B → Set ℝ) : Set ℝ :=
+  {d | ∃ a b x y, R a b ∧ x∈A a ∧ y∈T b ∧ d=x+y}
+theorem loose_cost_factor (R : B → B → Prop) (A T : B → Set ℝ) :
+    LooseCost R A T = JointCost (LocalRelax R A) T := by sorry
+theorem local_relax_contains (R : B → B → Prop) (hrefl : Reflexive R)
+    (A : B → Set ℝ) (b : B) : A b⊆LocalRelax R A b := by sorry
+theorem exact_joint_in_loose (R : B → B → Prop) (hrefl : Reflexive R)
+    (A T : B → Set ℝ) : JointCost A T⊆LooseCost R A T := by sorry
+theorem local_budget_relax_iff (R : B → B → Prop) (A : B → Set ℝ) (b : B) (d : ℝ) :
+    Budget (LocalRelax R A b) d ↔ ∃ a, R a b ∧ Budget (A a) d := by sorry
+theorem joint_surcharge_from_local (R : B → B → Prop) (A T : B → Set ℝ) (r : ℝ)
+    (h : ∀ b, Surcharge (LocalRelax R A b) (A b) r) :
+    Surcharge (LooseCost R A T) (JointCost A T) r := by sorry
+def SingleCounter (b : B) (c : ℝ) (z : B) : Set ℝ :=
+    {x | z=b ∧ x=c}
+theorem single_counter_joint (A : B → Set ℝ) (b : B) (c : ℝ) :
+    JointCost A (SingleCounter b c) = Shift (A b) c := by sorry
+theorem single_counter_loose (R : B → B → Prop) (A : B → Set ℝ) (b : B) (c : ℝ) :
+    LooseCost R A (SingleCounter b c) = Shift (LocalRelax R A b) c := by sorry
+theorem universal_seam_surcharge (R : B → B → Prop) (A : B → Set ℝ) (r : ℝ) :
+    (∀ T, Surcharge (LooseCost R A T) (JointCost A T) r) ↔
+      ∀ b, Surcharge (LocalRelax R A b) (A b) r := by sorry
+theorem disjoint_label_no_repair (r : ℝ) :
+    ¬Surcharge (LooseCost (fun _ _ : Bool => True)
+      (fun b => if b then ∅ else {0}) (SingleCounter true 0))
+      (JointCost (fun b => if b then ∅ else {0}) (SingleCounter true 0)) r := by sorry
+end SeamCost
+
+section ResourcePlateau
+variable {R Z : Type*} [DecidableEq R] [PseudoMetricSpace Z]
+variable (w : R → ℝ) (U : Finset R) (K : Finset R → Set Z)
+omit [PseudoMetricSpace Z] in
+theorem min_charge_proper_names (hw : ∀ r,0≤w r)
+    (hproper : ∀ d≥0,(Names w U d).Finite) (x : Z)
+    (hex : ∃ S, x∈K S) :
+    ∃ S, x∈K S ∧ ∀ T, x∈K T → Charge w U S≤Charge w U T := by sorry
+def LessCost (e : ℝ) : Set (Finset R) := {S | Charge w U S<e}
+theorem less_cost_finite (hw : ∀ r,0≤w r) (e : ℝ) (he : 0≤e)
+    (hfin : (Names w U e).Finite) : (LessCost w U e).Finite := by sorry
+theorem lower_budget_closed (hw : ∀ r,0≤w r) (e : ℝ) (he : 0≤e)
+    (hfin : (Names w U e).Finite) (hc : ∀S,IsClosed (K S)) :
+    IsClosed (JointImage (LessCost w U e) K) := by sorry
+theorem plateau_of_minimal_charge (hw : ∀r,0≤w r) (e : ℝ) (he : 0≤e)
+    (hfin : (Names w U e).Finite) (hc : ∀ S,IsClosed (K S)) (x : Z)
+    (hmin : ∀ S,x∈K S → e≤Charge w U S)
+    (hex : ∃ S, x∈K S ∧ Charge w U S=e) :
+    ∃ delta>0, ∀ eps, 0≤eps → eps≤delta →
+      (∃ S, Charge w U S=e ∧ Approx (K S) x eps) ∧
+      (∀ S, Approx (K S) x eps → e≤Charge w U S) := by sorry
+end ResourcePlateau
+
+section GeneralTransfer
+def TransferBy (A E : Set ℝ) (G : ℝ → ℝ) : Prop :=
+  ∀ d, Budget A d → Budget E (G d)
+theorem surcharge_is_transfer (A E : Set ℝ) (r : ℝ) :
+    Surcharge A E r ↔ TransferBy A E (fun d => d+r) := by sorry
+theorem shifted_transfer_local (A E : Set ℝ) (k : ℝ) (G : ℝ → ℝ) :
+    TransferBy (Shift A k) (Shift E k) G ↔
+    TransferBy A E (fun d => G (k+d)-k) := by sorry
+theorem transfer_extra_outer {A E : Set ℝ} (G : ℝ → ℝ)
+    (hG : ∀ x c, 0≤c → x+c≤G (x+c) ∧ G x+c≤G (x+c))
+    (k p : ℝ) (hp : 0≤p)
+    (ht : TransferBy (Shift A k) (Shift E k) G) :
+    TransferBy (Shift A (k+p)) (Shift E (k+p)) G := by sorry
+theorem scale_local_threshold (A E : Set ℝ) (k alpha : ℝ) :
+    TransferBy (Shift A k) (Shift E k) (fun b => alpha*b) ↔
+    TransferBy A E (fun d => alpha*d+(alpha-1)*k) := by sorry
+end GeneralTransfer
+
+end O8RelaxedEvidence
