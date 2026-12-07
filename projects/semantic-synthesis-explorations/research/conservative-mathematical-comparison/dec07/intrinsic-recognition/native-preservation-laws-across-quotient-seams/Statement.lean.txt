@@ -1,0 +1,350 @@
+import Mathlib
+
+namespace NativeQuotientLaws
+open Finset
+open scoped BigOperators
+
+section Descent
+variable {A B : Type*} {k n : ℕ}
+
+abbrev Op (A : Type*) (k : ℕ) := (Fin k → A) → A
+
+def Respects (q : A → B) (f : Op A k) : Prop :=
+  ∀ x y : Fin k → A, (∀ i, q (x i) = q (y i)) → q (f x) = q (f y)
+
+def Descends (q : A → B) (f : Op A k) (g : Op B k) : Prop :=
+  ∀ x, q (f x) = g (q ∘ x)
+
+theorem descends_respects (q : A → B) (f : Op A k) (g : Op B k)
+    (h : Descends q f g) : Respects q f := sorry
+
+theorem descends_exists (q : A → B) (hq : Function.Surjective q) (f : Op A k)
+    (h : Respects q f) : ∃ g : Op B k, Descends q f g := sorry
+
+theorem descends_unique (q : A → B) (hq : Function.Surjective q) (f : Op A k)
+    (g h : Op B k) (hg : Descends q f g) (hh : Descends q f h) : g = h := sorry
+
+theorem respects_iff_descends (q : A → B) (hq : Function.Surjective q) (f : Op A k) :
+    Respects q f ↔ ∃! g : Op B k, Descends q f g := sorry
+
+def composeOp (f : Op A k) (g : Fin k → Op A n) : Op A n :=
+  fun x => f (fun i => g i x)
+
+theorem descends_compose (q : A → B) (f : Op A k) (f' : Op B k)
+    (g : Fin k → Op A n) (g' : Fin k → Op B n)
+    (hf : Descends q f f') (hg : ∀ i, Descends q (g i) (g' i)) :
+    Descends q (composeOp f g) (composeOp f' g') := sorry
+
+theorem descends_proj (q : A → B) (i : Fin k) :
+    Descends q (fun x => x i) (fun y => y i) := sorry
+
+theorem descends_idem (q : A → B) (hq : Function.Surjective q)
+    (f : Op A k) (g : Op B k) (h : Descends q f g)
+    (hi : ∀ a : A, f (fun _ => a) = a) : ∀ b : B, g (fun _ => b) = b := sorry
+
+theorem descends_symm (q : A → B) (hq : Function.Surjective q)
+    (f : A → A → A) (g : B → B → B)
+    (h : ∀ x y, q (f x y) = g (q x) (q y))
+    (hf : ∀ x y, f x y = f y x) : ∀ x y, g x y = g y x := sorry
+
+theorem joint_separation_reflects {S : Type*} {B' : S → Type*}
+    (q : ∀ s, A → B' s) (hq : ∀ a b, (∀ s, q s a = q s b) → a = b)
+    (f g : Op A k) (h : ∀ s x, q s (f x) = q s (g x)) : f = g := sorry
+
+theorem product_choice_lifts {S : Type*} {B' : S → Type*}
+    (g : ∀ s, Op (B' s) k) (s : S) :
+    Descends (fun (a : ∀ i, B' i) => a s)
+      (fun x i => g i (fun j => x j i)) (g s) := sorry
+
+end Descent
+
+section Relations
+variable {A B : Type*} {k n : ℕ}
+
+def Preserves (f : Op A k) (R : Set (Fin n → A)) : Prop :=
+  ∀ x : Fin k → Fin n → A, (∀ j, x j ∈ R) → (fun i => f (fun j => x j i)) ∈ R
+
+def Pull (q : Fin n → A → B) (R : Set (Fin n → B)) : Set (Fin n → A) :=
+  {x | (fun i => q i (x i)) ∈ R}
+
+def PreserveTyped (f : Fin n → Op B k) (R : Set (Fin n → B)) : Prop :=
+  ∀ x : Fin k → Fin n → B, (∀ j, x j ∈ R) → (fun i => f i (fun j => x j i)) ∈ R
+
+theorem native_pull_preservation (q : Fin n → A → B)
+    (hq : ∀ i, Function.Surjective (q i)) (f : Op A k)
+    (g : Fin n → Op B k) (hg : ∀ i, Descends (q i) f (g i))
+    (R : Set (Fin n → B)) :
+    Preserves f (Pull q R) ↔ PreserveTyped g R := sorry
+
+theorem preserves_proj (R : Set (Fin n → A)) (i : Fin k) :
+    Preserves (fun x => x i) R := sorry
+
+theorem preserves_compose (R : Set (Fin n → A)) {f : Op A k} {g : Fin k → Op A k}
+    (hf : Preserves f R) (hg : ∀ i, Preserves (g i) R) : Preserves (composeOp f g) R := sorry
+
+theorem joint_graph_preservation_iff (q : A → B) (f : Op A k) (g : Op B k) :
+    (∀ x : Fin k → A, ∀ y : Fin k → B, (∀ i, q (x i) = y i) →
+        q (f x) = g y) ↔ Descends q f g := sorry
+
+theorem equality_seam_implies_respects {C : Type*}
+    (q : A → B) (r : C → B) (hr : Function.Surjective r)
+    (f : Op A k) (g : Op C k)
+    (h : ∀ x y, (∀ i, q (x i) = r (y i)) → q (f x) = r (g y)) :
+    Respects q f := sorry
+
+theorem equality_seam_common_trace {C : Type*} (q : A → B) (r : C → B)
+    (hq : Function.Surjective q) (hr : Function.Surjective r)
+    (f : Op A k) (g : Op C k)
+    (h : ∀ x y, (∀ i, q (x i) = r (y i)) → q (f x) = r (g y)) :
+    ∃ z : Op B k, Descends q f z ∧ Descends r g z := sorry
+
+end Relations
+
+section CanonicalTables
+variable {S : Type*} {A : S → Type*} {k : ℕ}
+
+abbrev TOp (A : S → Type*) (k : ℕ) := ∀ s : S, Op (A s) k
+
+def alignedProj (j : Fin k) : TOp A k := fun _ x => x j
+def super (f : TOp A k) (g : Fin k → TOp A k) : TOp A k :=
+  fun s x => f s (fun j => g j s x)
+
+theorem super_proj (f : TOp A k) : super f alignedProj = f := sorry
+
+def Table (H : Set (TOp A k)) : Set (∀ s : S, (Fin k → A s) → A s) := H
+
+def TablePres (f : TOp A k) (T : Set (∀ s : S, (Fin k → A s) → A s)) : Prop :=
+  ∀ g : Fin k → TOp A k, (∀ j, g j ∈ T) →
+    (fun s x => f s (fun j => g j s x)) ∈ T
+
+theorem native_table_recognition (H : Set (TOp A k))
+    (hp : ∀ j, alignedProj (A := A) j ∈ H)
+    (hc : ∀ f ∈ H, ∀ g : Fin k → TOp A k, (∀ j, g j ∈ H) → super f g ∈ H)
+    (f : TOp A k) : TablePres f (Table H) ↔ f ∈ H := sorry
+
+theorem substitution_assoc (f : TOp A k) (g h : Fin k → TOp A k) :
+    super (super f g) h = super f (fun i => super (g i) h) := sorry
+
+end CanonicalTables
+
+section Lift
+variable {A B X C : Type*}
+
+def Allowed (q : A → B) (d : C → B) (cls : X → C)
+    (R : X → Set A) (c : C) : Set A :=
+  {a | q a = d c ∧ ∀ x, cls x = c → a ∈ R x}
+
+def Classwise (cls : X → C) (f : X → A) : Prop :=
+  ∀ x y, cls x = cls y → f x = f y
+
+theorem exact_class_lift (q : A → B) (d : C → B)
+    (cls : X → C) (hs : Function.Surjective cls) (R : X → Set A) :
+    (∃ f : X → A, Classwise cls f ∧ ∀ x, q (f x) = d (cls x) ∧ f x ∈ R x) ↔
+      ∀ c, (Allowed q d cls R c).Nonempty := sorry
+
+theorem pins_conflict {a b : A} (h : a ≠ b) :
+    ( {a} ∩ {b} : Set A) = ∅ := sorry
+
+theorem empty_allowed_no_lift (q : A → B) (d : C → B)
+    (cls : X → C) (hs : Function.Surjective cls) (R : X → Set A)
+    (c : C) (h : Allowed q d cls R c = ∅) :
+    ¬ ∃ f : X → A, Classwise cls f ∧ ∀ x, q (f x) = d (cls x) ∧ f x ∈ R x := sorry
+
+end Lift
+
+section Boolean
+
+def orient (s x y : Bool) : Bool := if x = y then x else s
+def median (s t u : Bool) : Bool := if t = u then t else s
+
+theorem orient_idem : ∀ (s x : Bool), orient s x x = x := sorry
+
+theorem orient_symm : ∀ (s x y : Bool), orient s x y = orient s y x := sorry
+
+theorem orient_assoc : ∀ (s x y z : Bool),
+    orient s (orient s x y) z = orient s x (orient s y z) := sorry
+
+theorem orient_complete : ∀ (f : Bool → Bool → Bool),
+    (∀ x, f x x = x) → (∀ x y, f x y = f y x) → ∃ s, f = orient s := sorry
+
+theorem orientation_composition : ∀ (s t u x y : Bool),
+    orient s (orient t x y) (orient u x y) = orient (median s t u) x y := sorry
+
+theorem orient_preserves_same_iff :
+    ∀ (s t : Bool), (∀ (x y : Bool), orient s x y = orient t x y) ↔ s = t := sorry
+
+theorem orient_preserves_opposite_iff :
+    ∀ (s t : Bool), (∀ (x y : Bool), orient s (!x) (!y) = !(orient t x y)) ↔ s = !t := sorry
+
+theorem missing_corner_trace :
+    ∀ (a b s t : Bool),
+      (∀ (x y u v : Bool), ¬(x=a ∧ y=b) → ¬(u=a ∧ v=b) →
+        ¬(orient s x u = a ∧ orient t y v=b)) ↔ ¬(s=a ∧ t=b) := sorry
+
+theorem meet_graph_orientation :
+    ∀ s : Bool,
+      (∀ (a b c d : Bool),
+        orient s (a && b) (c && d) =
+          (orient s a c && orient s b d)) ↔ s = false := sorry
+
+theorem join_graph_orientation :
+    ∀ s : Bool,
+      (∀ (a b c d : Bool),
+        orient s (a || b) (c || d) =
+          (orient s a c || orient s b d)) ↔ s = true := sorry
+
+theorem odd_three_cycle_no_orientation :
+    ¬ ∃ (a b c : Bool), (a=b) ∧ (b=c) ∧ (c = !a) := sorry
+
+theorem majority_complement :
+    ∀ (s t u : Bool), median (!s) (!t) (!u) = !(median s t u) := sorry
+
+theorem symmetric_selfdual_balance {X : Type*} (f : X → Bool)
+    (neg perm : X → X) (x : X)
+    (hs : f (perm x) = f x) (hd : ∀ y, f (neg y) = !(f y))
+    (h : perm x = neg x) : False := sorry
+
+end Boolean
+
+section Projection
+variable {I : Type*}
+
+def AndTerm (S : Set I) (x : I → Prop) : Prop := ∀ i ∈ S, x i
+def OrTerm (T : Set I) (x : I → Prop) : Prop := ∃ i ∈ T, x i
+
+theorem conjunction_disjunction_common_projection (S T : Set I)
+    (hS : S.Nonempty) (hT : T.Nonempty)
+    (h : ∀ x, AndTerm S x ↔ OrTerm T x) :
+    ∃ i, S = {i} ∧ T = {i} := sorry
+
+def leftSiggers (x y z : Bool) : Fin 6 → Bool := ![x,y,z,x,y,z]
+def rightSiggers (x y z : Bool) : Fin 6 → Bool := ![y,z,x,z,x,y]
+
+theorem no_projection_siggers : ∀ i : Fin 6,
+    ¬ ∀ (x y z : Bool), leftSiggers x y z i = rightSiggers x y z i := sorry
+
+end Projection
+
+section Weights
+variable {A B C : Type*} [Fintype A] [Fintype B] [Fintype C]
+
+noncomputable def push (q : A → B) (w : A → ℝ) (b : B) : ℝ := by
+  classical
+  exact ∑ a, if q a = b then w a else 0
+
+omit [Fintype B] in
+theorem push_nonneg (q : A → B) (w : A → ℝ) (hw : ∀ a,0 ≤ w a) :
+    ∀ b,0 ≤ push q w b := sorry
+
+omit [Fintype B] in
+theorem push_add (q : A → B) (u v : A → ℝ) :
+    push q (fun a => u a + v a) = fun b => push q u b + push q v b := sorry
+
+omit [Fintype B] in
+theorem push_scale (q : A → B) (u : A → ℝ) (r : ℝ) :
+    push q (fun a => r * u a) = fun b => r * push q u b := sorry
+
+theorem push_total (q : A → B) (w : A → ℝ) :
+    ∑ b, push q w b = ∑ a,w a := sorry
+
+theorem push_readout (q : A → B) (w : A → ℝ) (c : B → ℝ) :
+    ∑ b, push q w b * c b = ∑ a, w a * c (q a) := sorry
+
+theorem push_compose (q : A → B) (r : B → C) (w : A → ℝ) :
+    push r (push q w) = push (r ∘ q) w := sorry
+
+def Probability (w : A → ℝ) : Prop := (∀ a,0 ≤ w a) ∧ ∑ a,w a = 1
+
+theorem probability_push (q : A → B) (w : A → ℝ) (hw : Probability w) :
+    Probability (push q w) := sorry
+
+theorem raw_trace_law_readout (q : A → B) (w : A → ℝ) (c : B → ℝ) (t : ℝ) :
+    (∑ a,w a * c (q a)) ≤ t ↔ (∑ b,push q w b * c b) ≤ t := sorry
+
+noncomputable def coupling (q : A → C) (r : B → C)
+    (μ : A → ℝ) (ν : B → ℝ) (x : A) (y : B) : ℝ := by
+  classical
+  exact if q x = r y then μ x * ν y / push q μ (q x) else 0
+
+omit [Fintype B] [Fintype C] in
+theorem coupling_support (q : A → C) (r : B → C) (μ : A → ℝ) (ν : B → ℝ)
+    (x : A) (y : B) (h : q x ≠ r y) : coupling q r μ ν x y = 0 := sorry
+
+omit [Fintype C] in
+theorem push_ge_entry (q : A → C) (μ : A → ℝ) (hμ : ∀ a,0 ≤ μ a) (x : A) :
+    μ x ≤ push q μ (q x) := sorry
+
+omit [Fintype C] in
+theorem coupling_left_marginal (q : A → C) (r : B → C)
+    (μ : A → ℝ) (ν : B → ℝ) (hμ : ∀ a,0 ≤ μ a)
+    (he : push q μ = push r ν) (x : A) :
+    ∑ y,coupling q r μ ν x y = μ x := sorry
+
+omit [Fintype C] in
+theorem coupling_right_marginal (q : A → C) (r : B → C)
+    (μ : A → ℝ) (ν : B → ℝ) (hν : ∀ a,0 ≤ ν a)
+    (he : push q μ = push r ν) (y : B) :
+    ∑ x,coupling q r μ ν x y = ν y := sorry
+
+omit [Fintype B] [Fintype C] in
+theorem coupling_nonneg (q : A → C) (r : B → C)
+    (μ : A → ℝ) (ν : B → ℝ) (hμ : ∀ a,0 ≤ μ a) (hν : ∀ b,0 ≤ ν b)
+    (x : A) (y : B) : 0 ≤ coupling q r μ ν x y := sorry
+
+omit [Fintype C] in
+theorem coupling_total (q : A → C) (r : B → C)
+    (μ : A → ℝ) (ν : B → ℝ) (hμ : Probability μ)
+    (he : push q μ = push r ν) :
+    ∑ x,∑ y,coupling q r μ ν x y = 1 := sorry
+
+end Weights
+
+section Cone
+variable {A B : Type*} [AddCommGroup A] [AddCommGroup B] [Module ℝ A] [Module ℝ B]
+
+inductive ConeSpan (S : Set A) : A → Prop
+  | zero : ConeSpan S 0
+  | base {x : A} : x ∈ S → ConeSpan S x
+  | add {x y : A} : ConeSpan S x → ConeSpan S y → ConeSpan S (x+y)
+  | smul {x : A} (r : ℝ) : 0 ≤ r → ConeSpan S x → ConeSpan S (r • x)
+
+theorem cone_forward (S : Set A) (L : A →ₗ[ℝ] B) {x : A}
+    (h : ConeSpan S x) : ConeSpan (L '' S) (L x) := sorry
+
+theorem cone_lift (S : Set A) (L : A →ₗ[ℝ] B) {y : B}
+    (h : ConeSpan (L '' S) y) : ∃ x, ConeSpan S x ∧ L x = y := sorry
+
+theorem cone_image_exact (S : Set A) (L : A →ₗ[ℝ] B) (y : B) :
+    ConeSpan (L '' S) y ↔ ∃ x, ConeSpan S x ∧ L x = y := sorry
+
+theorem affine_slice_image_iff (S : Set A) (L : A →ₗ[ℝ] B)
+    (p : A) (U : Set A) (V : Set B) (hUV : ∀ a ∈ U,L a ∈ V) :
+    L '' {a | ∃ w, ConeSpan S w ∧ a=p+w ∧ a∈U} =
+        {b | ∃ v, ConeSpan (L '' S) v ∧ b=L p+v ∧ b∈V} ↔
+      (∀ v, ConeSpan (L '' S) v → L p+v ∈ V →
+          ∃ w, ConeSpan S w ∧ L w=v ∧ p+w∈U) := sorry
+
+end Cone
+
+section Rectangle
+variable {A B C : Type*}
+
+def Rect (q : A → C) (r : B → C) (R : A → B → Prop) : Prop :=
+  ∀ a b,q a=r b → R a b
+
+theorem equal_join_closed_under_fiber_maps (q : A → C) (r : B → C)
+    (R : A → B → Prop) (h : Rect q r R) (hsub : ∀ a b,R a b → q a = r b)
+    (f : A → A) (g : B → B) (hf : ∀ a,q (f a)=q a)
+    (hg : ∀ b,r (g b)=r b) {a : A} {b : B} (hr : R a b) :
+    R (f a) (g b) := sorry
+
+theorem fiber_map_exact_rectangle (q : A → C) (r : B → C)
+    (R : A → B → Prop)
+    (hcover : ∀ a b, q a=r b → ∃ a' b',R a' b' ∧ q a'=q a ∧ r b'=r b)
+    (h : ∀ (f : A → A) (g : B → B), (∀ a,q (f a)=q a) →
+      (∀ b,r (g b)=r b) → ∀ a b,R a b → R (f a) (g b)) :
+    Rect q r R := sorry
+
+end Rectangle
+
+end NativeQuotientLaws

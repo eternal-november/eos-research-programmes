@@ -1,0 +1,404 @@
+import Mathlib
+
+namespace NativeArithmetical
+
+universe u v w
+
+def Pixley {A : Type u} (p : A → A → A → A) : Prop :=
+  (∀ a b, p a a b = b) ∧ (∀ a b, p a b b = a) ∧ (∀ a b, p a b a = a)
+
+def Majority {A : Type u} (m : A → A → A → A) : Prop :=
+  (∀ a b, m a a b = a) ∧ (∀ a b, m a b a = a) ∧ (∀ a b, m b a a = a)
+
+def Maltsev {A : Type u} (p : A → A → A → A) : Prop :=
+  (∀ a b, p a a b = b) ∧ (∀ a b, p a b b = a)
+
+theorem pixley_maltsev {A : Type u} {p : A → A → A → A} (h : Pixley p) :
+    Maltsev p := sorry
+
+theorem pixley_majority {A : Type u} {p : A → A → A → A} (h : Pixley p) :
+    Majority (fun x y z => p x (p x y z) z) := sorry
+
+theorem maltsev_majority_pixley {A : Type u} {m q : A → A → A → A}
+    (hm : Maltsev m) (hq : Majority q) :
+    Pixley (fun x y z => m x (q x y z) z) := sorry
+
+def Rect {A : Type u} {B : Type v} (R : A → B → Prop) : Prop :=
+  ∀ a a' b b', R a b → R a b' → R a' b → R a' b'
+
+def Preserve₂ {A : Type u} {B : Type v} (R : A → B → Prop)
+    (m : A → A → A → A) (n : B → B → B → B) : Prop :=
+  ∀ a a' a'' b b' b'', R a b → R a' b' → R a'' b'' →
+    R (m a a' a'') (n b b' b'')
+
+theorem maltsev_rectangular {A : Type u} {B : Type v}
+    {R : A → B → Prop} {m : A → A → A → A} {n : B → B → B → B}
+    (hm : Maltsev m) (hn : Maltsev n) (hR : Preserve₂ R m n) :
+    Rect R := sorry
+
+theorem rectangular_rows {A : Type u} {B : Type v} {R : A → B → Prop}
+    (hR : Rect R) {a a' : A} {b : B} (h : R a b) (h' : R a' b) :
+    ∀ v, R a v ↔ R a' v := sorry
+
+theorem rectangular_common_neighbor_iff {A : Type u} {B : Type v}
+    {R : A → B → Prop} (hR : Rect R) (a a' : A)
+    (ha : ∃ b, R a b) :
+    (∃ b, R a b ∧ R a' b) ↔ ∀ b, R a b ↔ R a' b := sorry
+
+theorem reflexive_rect_equivalence {A : Type u} {R : A → A → Prop}
+    (h : Rect R) (hr : Reflexive R) : Equivalence R := sorry
+
+def Comp {A : Type u} (r s : A → A → Prop) (x y : A) : Prop :=
+  ∃ z, r x z ∧ s z y
+
+theorem comp_rect_permute {A : Type u} {r s : A → A → Prop}
+    (hr : Equivalence r) (hs : Equivalence s) (h : Rect (Comp r s)) :
+    ∀ x y, Comp r s x y ↔ Comp s r x y := sorry
+
+theorem comp_rect_join {A : Type u} {r s : A → A → Prop}
+    (hr : Equivalence r) (hs : Equivalence s) (h : Rect (Comp r s)) :
+    Equivalence (Comp r s) ∧
+      (∀ x y, r x y → Comp r s x y) ∧
+      (∀ x y, s x y → Comp r s x y) ∧
+      (∀ t : A → A → Prop, Equivalence t →
+         (∀ x y, r x y → t x y) → (∀ x y, s x y → t x y) →
+         ∀ x y, Comp r s x y → t x y) := sorry
+
+theorem maltsev_equiv_permute {A : Type u} {r s : A → A → Prop}
+    {m : A → A → A → A} (hm : Maltsev m)
+    (hr : Equivalence r) (hs : Equivalence s)
+    (hrm : Preserve₂ r m m) (hsm : Preserve₂ s m m)
+    {x y : A} (h : Comp r s x y) :
+    Comp s r x y := sorry
+
+def Closed₃ {I : Type u} {A : I → Type v} (R : Set (∀ i, A i))
+    (m : ∀ i, A i → A i → A i → A i) : Prop :=
+  ∀ a b c, a ∈ R → b ∈ R → c ∈ R → (fun i => m i (a i) (b i) (c i)) ∈ R
+
+theorem majority_patch {I : Type u} {A : I → Type v} {R : Set (∀ i, A i)}
+    {m : ∀ i, A i → A i → A i → A i}
+    (hm : ∀ i, Majority (m i)) (hR : Closed₃ R m)
+    {a b c t : ∀ i, A i} (ha : a ∈ R) (hb : b ∈ R) (hc : c ∈ R)
+    (J : Set I) (h : ∀ i ∈ J,
+      (a i = t i ∧ b i = t i) ∨ (a i = t i ∧ c i = t i) ∨
+      (b i = t i ∧ c i = t i)) :
+    ∃ z ∈ R, ∀ i ∈ J, z i = t i := sorry
+
+theorem majority_triple_local {A : Type u} {B : Type v} {C : Type w}
+    {R : A → B → C → Prop} {m : A → A → A → A}
+    {n : B → B → B → B} {q : C → C → C → C}
+    (hm : Majority m) (hn : Majority n) (hq : Majority q)
+    (hR : ∀ a₁ a₂ a₃ b₁ b₂ b₃ c₁ c₂ c₃,
+       R a₁ b₁ c₁ → R a₂ b₂ c₂ → R a₃ b₃ c₃ →
+        R (m a₁ a₂ a₃) (n b₁ b₂ b₃) (q c₁ c₂ c₃))
+    (a a' : A) (b b' : B) (c c' : C)
+    (h₁ : R a b c') (h₂ : R a b' c) (h₃ : R a' b c) :
+    R a b c := sorry
+
+theorem majority_finite_local {I : Type u} {A : I → Type v}
+    [DecidableEq I] {R : Set (∀ i, A i)}
+    {m : ∀ i, A i → A i → A i → A i}
+    (hm : ∀ i, Majority (m i)) (hR : Closed₃ R m)
+    (hn : R.Nonempty) (t : ∀ i, A i) (S : Finset I)
+    (hpair : ∀ i ∈ S, ∀ j ∈ S, ∃ z ∈ R, z i = t i ∧ z j = t j) :
+    ∃ z ∈ R, ∀ i ∈ S, z i = t i := sorry
+
+theorem majority_all_local {I : Type u} {A : I → Type v}
+    [Fintype I] [DecidableEq I] {R : Set (∀ i, A i)}
+    {m : ∀ i, A i → A i → A i → A i}
+    (hm : ∀ i, Majority (m i)) (hR : Closed₃ R m)
+    (hn : R.Nonempty) (t : ∀ i, A i)
+    (hpair : ∀ i j, ∃ z ∈ R, z i = t i ∧ z j = t j) :
+    t ∈ R := sorry
+
+theorem pixley_indicator_blocks {A : Type u} {B : Type v} {C : Type w}
+    {Q : A → B → C → Prop} (a₀ a₁ : A) (b₀ b₁ : B) (c₀ c₁ : C)
+    (h₁ : Q a₀ b₁ c₁) (h₂ : Q a₀ b₀ c₀) (h₃ : Q a₁ b₀ c₁)
+    (hr : Rect (fun a b => ∃ c, Q a b c))
+    (ht : ∀ a b c, (∃ c', Q a b c') → (∃ b', Q a b' c) →
+      (∃ a', Q a' b c) → Q a b c) :
+    Q a₁ b₁ c₁ := sorry
+
+theorem near_unanimity_projection_witness {I : Type u} {J : Type v}
+    [DecidableEq J] [Fintype J] (bad : I → J) (S : Finset I)
+    (hc : S.card < Fintype.card J) :
+    ∃ j : J, ∀ i ∈ S, j ≠ bad i := sorry
+
+theorem relational_crt_local {I : Type u} {W : Type v}
+    [Fintype I] [DecidableEq I] (r : I → W → W → Prop)
+    (he : ∀ i, Equivalence (r i))
+    (m : W → W → W → W) (hm : Majority m)
+    (hpres : ∀ i, Preserve₂ (r i) m m)
+    (x : I → W) (hW : Nonempty W)
+    (hpair : ∀ i j, Comp (r i) (r j) (x i) (x j)) :
+    ∃ z, ∀ i, r i (x i) z := sorry
+
+theorem exact_cut_necessary {I : Type u} {W : Type v}
+    (edge : I → I → Prop) (r : I → W → W → Prop)
+    (s : I → I → W → W → Prop)
+    (hr : ∀ i, Equivalence (r i))
+    (hs : ∀ i j, Equivalence (s i j))
+    (hex : ∀ x : I → W, (∀ i j, edge i j → s i j (x i) (x j)) →
+      ∃ z, ∀ i, r i (x i) z)
+    (A : Set I) (i j : I) (hi : i ∈ A) (hj : j ∉ A)
+    (x y : W) (hcut : ∀ a b, edge a b →
+      (a ∈ A ∧ b ∉ A ∨ a ∉ A ∧ b ∈ A) → s a b x y) :
+    Comp (r i) (r j) x y := sorry
+
+inductive Reach {I : Type u} (E : I → I → Prop) : I → I → Prop where
+  | refl (x) : Reach E x x
+  | step {x y z} : Reach E x y → E y z → Reach E x z
+
+theorem reach_trans {I : Type u} {E : I → I → Prop} {x y z : I}
+    (h₁ : Reach E x y) (h₂ : Reach E y z) : Reach E x z := sorry
+
+theorem reach_mono {I : Type u} {E F : I → I → Prop}
+    (h : ∀ x y, E x y → F x y) {x y : I} (p : Reach E x y) :
+    Reach F x y := sorry
+
+theorem reach_cut {I : Type u} {E : I → I → Prop} {i j : I} :
+    Reach E i j ↔ (∀ A : Set I, i ∈ A → j ∉ A →
+      ∃ a ∈ A, ∃ b ∉ A, E a b) := sorry
+
+theorem reach_value {I : Type u} {A : Type v} {E : I → I → Prop}
+    (v : I → A) (h : ∀ x y, E x y → v x = v y)
+    {i j : I} (p : Reach E i j) : v i = v j := sorry
+
+def LabelEq {L : Type u} {W : Type v} {A : L → Type w}
+    (v : ∀ l, W → A l) (S : Set L) (x y : W) : Prop :=
+  ∀ l ∈ S, v l x = v l y
+
+theorem labelEq_equivalence {L : Type u} {W : Type v} {A : L → Type w}
+    (v : ∀ l, W → A l) (S : Set L) : Equivalence (LabelEq v S) := sorry
+
+theorem labelEq_union {L : Type u} {W : Type v} {A : L → Type w}
+    (v : ∀ l, W → A l) (S T : Set L) (x y : W) :
+    LabelEq v (S ∪ T) x y ↔ LabelEq v S x y ∧ LabelEq v T x y := sorry
+
+theorem labelEq_mono {L : Type u} {W : Type v} {A : L → Type w}
+    (v : ∀ l, W → A l) {S T : Set L} (h : S ⊆ T) {x y : W}
+    (hxy : LabelEq v T x y) : LabelEq v S x y := sorry
+
+theorem label_connectivity_pair {I : Type u} {L : Type v} {W : Type w}
+    {A : L → Type*} (v : ∀ l, W → A l) (C : I → Set L)
+    (E : L → I → I → Prop) (x : I → W)
+    (hm : ∀ l i j, E l i j → v l (x i) = v l (x j))
+    (hc : ∀ l i j, l ∈ C i → l ∈ C j → Reach (E l) i j) :
+    ∀ i j, LabelEq v (C i ∩ C j) (x i) (x j) := sorry
+
+theorem label_connected_actual {I : Type u} {L : Type v} {W : Type w}
+    {A : L → Type*} (v : ∀ l, W → A l) (C : I → Set L)
+    (E : L → I → I → Prop) (x : I → W)
+    (hm : ∀ l i j, E l i j → v l (x i) = v l (x j))
+    (hc : ∀ l i j, l ∈ C i → l ∈ C j → Reach (E l) i j)
+    (hcrt : (∀ i j, LabelEq v (C i ∩ C j) (x i) (x j)) →
+       ∃ z, ∀ i, LabelEq v (C i) (x i) z) :
+    ∃ z, ∀ i, LabelEq v (C i) (x i) z := sorry
+
+theorem label_cut_obstruction {I : Type u} {L : Type v} {W : Type w}
+    {A : L → Type*} (v : ∀ l, W → A l) (C : I → Set L)
+    (E : L → I → I → Prop) (D : Set I) (i j : I) (l : L)
+    (hlᵢ : l ∈ C i) (hlⱼ : l ∈ C j) (hi : i ∈ D) (hj : j ∉ D)
+    (x y : W) (hneq : v l x ≠ v l y)
+    (hc : ∀ k a b, E k a b →
+      (a ∈ D ∧ b ∉ D ∨ a ∉ D ∧ b ∈ D) → v k x = v k y) :
+    ∃ q : I → W, (∀ k a b,E k a b → v k (q a) = v k (q b)) ∧
+      ¬ (∃ z, ∀ i, LabelEq v (C i) (q i) z) := sorry
+
+def UpClosed {E : Type u} {L : Type v} [Preorder L]
+    (U : E → Set L) : Prop :=
+  ∀ e l m, l ∈ U e → l ≤ m → m ∈ U e
+
+def Below {E : Type u} {L : Type v} (U V : E → Set L) : Prop :=
+  ∀ e, U e ⊆ V e
+
+def Drop {E : Type u} {L : Type v} [DecidableEq E] [Preorder L]
+    (U : E → Set L) (e : E) (l : L) : E → Set L :=
+  fun f => if f = e then {m | m ∈ U f ∧ ¬m ≤ l} else U f
+
+theorem drop_below {E : Type u} {L : Type v} [DecidableEq E] [Preorder L]
+    (U : E → Set L) (e : E) (l : L) :
+    Below (Drop U e l) U := sorry
+
+theorem drop_omits {E : Type u} {L : Type v} [DecidableEq E] [Preorder L]
+    (U : E → Set L) (e : E) (l : L) : l ∉ Drop U e l e := sorry
+
+theorem drop_upClosed {E : Type u} {L : Type v} [DecidableEq E] [Preorder L]
+    {U : E → Set L} (hU : UpClosed U) (e : E) (l : L) :
+    UpClosed (Drop U e l) := sorry
+
+theorem drop_greatest_omitting {E : Type u} {L : Type v} [DecidableEq E] [Preorder L]
+    {U V : E → Set L} (hVU : Below V U) (hV : UpClosed V)
+    (e : E) (l : L) (h : l ∉ V e) :
+    Below V (Drop U e l) := sorry
+
+theorem omitting_feasible_iff {E : Type u} {L : Type v}
+    [DecidableEq E] [Preorder L] (F : (E → Set L) → Prop)
+    (hmono : ∀ U V, Below U V → F U → F V)
+    (U : E → Set L) (hU : UpClosed U) (e : E) (l : L) :
+    (∃ V, UpClosed V ∧ Below V U ∧ F V ∧ l ∉ V e) ↔ F (Drop U e l) := sorry
+
+theorem mandatory_iff_not_drop {E : Type u} {L : Type v}
+    [DecidableEq E] [Preorder L] (F : (E → Set L) → Prop)
+    (hmono : ∀ U V, Below U V → F U → F V)
+    (U : E → Set L) (hU : UpClosed U) (e : E) (l : L) :
+    (∀ V, UpClosed V → Below V U → F V → l ∈ V e) ↔ ¬F (Drop U e l) := sorry
+
+theorem mandatory_forced_upward {E : Type u} {L : Type v} [Preorder L]
+    (F : (E → Set L) → Prop) (U : E → Set L)
+    {e : E} {l m : L} (hlm : l ≤ m)
+    (h : ∀ V, UpClosed V → Below V U → F V → l ∈ V e) :
+    ∀ V, UpClosed V → Below V U → F V → m ∈ V e := sorry
+
+def Mandatory {E : Type u} {L : Type v} [Preorder L]
+    (F : (E → Set L) → Prop) (U : E → Set L) : E → Set L :=
+  fun e => {l | ∀ V, UpClosed V → Below V U → F V → l ∈ V e}
+
+theorem mandatory_below {E : Type u} {L : Type v} [Preorder L]
+    (F : (E → Set L) → Prop) (U : E → Set L)
+    (hU : UpClosed U) (hf : F U) :
+    Below (Mandatory F U) U := sorry
+
+theorem mandatory_upClosed {E : Type u} {L : Type v} [Preorder L]
+    (F : (E → Set L) → Prop) (U : E → Set L) :
+    UpClosed (Mandatory F U) := sorry
+
+theorem least_family_iff_mandatory {E : Type u} {L : Type v} [Preorder L]
+    (F : (E → Set L) → Prop) (U : E → Set L)
+    (hU : UpClosed U) (hf : F U) :
+    (∃ V, UpClosed V ∧ Below V U ∧ F V ∧
+      ∀ W, UpClosed W → Below W U → F W → Below V W) ↔
+       F (Mandatory F U) := sorry
+
+theorem minimal_family_drop_iff {E : Type u} {L : Type v}
+    [DecidableEq E] [Preorder L] (F : (E → Set L) → Prop)
+    (hmono : ∀ U V, Below U V → F U → F V)
+    (U : E → Set L) (hU : UpClosed U) :
+    (∀ V, UpClosed V → Below V U → F V → V = U) ↔
+       (∀ e l, l ∈ U e → ¬ F (Drop U e l)) := sorry
+
+theorem same_thresholds_eq {L : Type u} [LinearOrder L] {x y : L}
+    (h : ∀ t, x ≤ t ↔ y ≤ t) : x = y := sorry
+
+theorem finite_max_lower {J : Type u} [Fintype J] [Nonempty J]
+    [DecidableEq J] {L : Type v} [LinearOrder L]
+    (a : J → L) (r : L) (h : ∀ t, r ≤ t ↔ ∀ j, a j ≤ t) :
+    r = Finset.univ.sup' Finset.univ_nonempty a := sorry
+
+theorem threshold_attained {W : Type u} {L : Type v} [Preorder L]
+    (c : W → L) (P : W → Prop) (r : L)
+    (ha : ∃ x, P x ∧ c x = r) (hmin : ∀ x, P x → r ≤ c x) (t : L) :
+    r ≤ t ↔ ∃ x, P x ∧ c x ≤ t := sorry
+
+theorem threshold_joint_max {W : Type u} {J : Type v} [Fintype J] [Nonempty J]
+    [DecidableEq J] {L : Type w} [LinearOrder L]
+    (c : W → L) (P : W → Prop) (Q : J → W → Prop) (r : L) (a : J → L)
+    (hr : ∃ x, P x ∧ c x = r)
+    (hmin : ∀ x, P x → r ≤ c x)
+    (ha : ∀ j, ∃ x, Q j x ∧ c x = a j)
+    (ham : ∀ j x, Q j x → a j ≤ c x)
+    (hlocal : ∀ t, (∃ x, P x ∧ c x ≤ t) ↔ ∀ j, ∃ x, Q j x ∧ c x ≤ t) :
+    r = Finset.univ.sup' Finset.univ_nonempty a := sorry
+
+theorem threshold_fibre_exact {W : Type u} {B : Type v} {L : Type w}
+    [PartialOrder L] (q : W → B) (c : W → L)
+    (r : B → L) (_hmin : ∀ x, r (q x) ≤ c x)
+    (ha : ∀ x, ∃ y, q y = q x ∧ c y = r (q x)) :
+    (∀ x, r (q x) = c x) ↔ ∀ x y, q x = q y → c x = c y := sorry
+
+theorem restricted_comp_mono {W : Type u} (r s : W → W → Prop)
+    {P Q : Set W} (h : P ⊆ Q) (x y : W) :
+    (∃ z ∈ P,r x z ∧ s z y) → ∃ z ∈ Q,r x z ∧ s z y := sorry
+
+def DisjEq (x y z : Bool) : Prop := x = z ∨ y = z
+
+theorem disjEq_pair_full₁ (x y : Bool) : ∃ z, DisjEq x y z := sorry
+
+theorem disjEq_pair_full₂ (x z : Bool) : ∃ y, DisjEq x y z := sorry
+
+theorem disjEq_pair_full₃ (y z : Bool) : ∃ x, DisjEq x y z := sorry
+
+theorem disjEq_not_triple : ¬DisjEq false false true := sorry
+
+def Par (x y z : Bool) : Prop := xor x y = z
+
+theorem parity_pair_full₁ (x y : Bool) : ∃ z, Par x y z := sorry
+
+theorem parity_pair_full₂ (x z : Bool) : ∃ y, Par x y z := sorry
+
+theorem parity_pair_full₃ (y z : Bool) : ∃ x, Par x y z := sorry
+
+theorem parity_not_pair_local :
+    (∃ z, Par false false z) ∧ (∃ y, Par false y true) ∧
+    (∃ x, Par x false true) ∧ ¬Par false false true := sorry
+
+theorem bool_le_not_rect : ¬Rect (fun x y : Bool => x ≤ y) := sorry
+
+def Disc {A : Type u} [DecidableEq A] (x y z : A) : A :=
+  if x = y then z else x
+
+theorem discriminator_pixley {A : Type u} [DecidableEq A] : Pixley (Disc (A := A)) := sorry
+
+theorem discriminator_commutes {A : Type u} {B : Type v} [DecidableEq A] [DecidableEq B]
+    (f : A → B) (hf : Function.Injective f) (x y z : A) :
+    f (Disc x y z) = Disc (f x) (f y) (f z) := sorry
+
+theorem discriminator_label_preserve {L : Type u} {A : L → Type v}
+    [∀ l, DecidableEq (A l)] (S : Set L) (x y z x' y' z' : ∀ l, A l)
+    (hx : ∀ l ∈ S, x l = x' l)
+    (hy : ∀ l ∈ S, y l = y' l)
+    (hz : ∀ l ∈ S, z l = z' l) :
+    ∀ l ∈ S, Disc (x l) (y l) (z l) = Disc (x' l) (y' l) (z' l) := sorry
+
+section Bridges
+
+variable {I : Type u} {E : Type v} {L : Type w}
+variable (src dst : E → I)
+
+def Adj (U : E → Set L) (l : L) (i j : I) : Prop :=
+  ∃ e, l ∈ U e ∧
+    ((src e = i ∧ dst e = j) ∨ (src e = j ∧ dst e = i))
+
+def AdjWithout (U : E → Set L) (l : L) (e₀ : E) (i j : I) : Prop :=
+  ∃ e, l ∈ U e ∧ e ≠ e₀ ∧
+    ((src e = i ∧ dst e = j) ∨ (src e = j ∧ dst e = i))
+
+def Connected (C : L → Set I) (U : E → Set L) : Prop :=
+  ∀ l i j, i ∈ C l → j ∈ C l → Reach (Adj src dst U l) i j
+
+def Bridge (C : L → Set I) (U : E → Set L) (e : E) (l : L) : Prop :=
+  ¬ ∀ i j, i ∈ C l → j ∈ C l → Reach (AdjWithout src dst U l e) i j
+
+theorem connected_mono (C : L → Set I) {U V : E → Set L}
+    (h : Below U V) (hu : Connected src dst C U) :
+    Connected src dst C V := sorry
+
+theorem drop_adj_affected [DecidableEq E] [Preorder L]
+    (U : E → Set L) (e : E) {l m : L} (hm : m ≤ l) (a b : I) :
+    Adj src dst (Drop U e l) m a b ↔ AdjWithout src dst U m e a b := sorry
+
+theorem drop_adj_unaffected [DecidableEq E] [Preorder L]
+    (U : E → Set L) (e : E) {l m : L} (hm : ¬m ≤ l) (a b : I) :
+    Adj src dst (Drop U e l) m a b ↔ Adj src dst U m a b := sorry
+
+theorem connected_drop_iff [DecidableEq E] [Preorder L]
+    (C : L → Set I) (U : E → Set L) (e : E) (l : L)
+    (hu : Connected src dst C U) :
+    Connected src dst C (Drop U e l) ↔
+      ∀ m, m ≤ l → ¬ Bridge src dst C U e m := sorry
+
+theorem mandatory_bridge_iff [DecidableEq E] [Preorder L]
+    (C : L → Set I) (U : E → Set L) (e : E) (l : L)
+    (hU : UpClosed U) (hu : Connected src dst C U) :
+    (∀ V, UpClosed V → Below V U → Connected src dst C V → l ∈ V e) ↔
+      ∃ m, m ≤ l ∧ Bridge src dst C U e m := sorry
+
+theorem minimal_bridge_iff [DecidableEq E] [Preorder L]
+    (C : L → Set I) (U : E → Set L) (hU : UpClosed U)
+    (hu : Connected src dst C U) :
+    (∀ V, UpClosed V → Below V U → Connected src dst C V → V = U) ↔
+      ∀ e l, l ∈ U e → ∃ m, m ≤ l ∧ Bridge src dst C U e m := sorry
+
+end Bridges
+
+end NativeArithmetical
