@@ -1,0 +1,202 @@
+import Mathlib
+
+namespace StaticGameComparisons
+
+open Set
+open scoped BigOperators
+
+variable {A B C : Type*}
+
+def AttMax (D : Set A) (g : A → ℝ) (m : ℝ) : Prop :=
+  (∀ y  ∈  D, g y  ≤  m) ∧ ∃ y  ∈  D, g y = m
+
+def Wins (D : Set A) (g : A → ℝ) (y : A) : Prop :=
+  y  ∈  D ∧ ∀ z  ∈  D, g z  ≤  g y
+
+def Fibre (D : Set A) (b : A → B) (s : B) : Set A :=
+  {y | y  ∈  D ∧ b y = s}
+
+def Profile (D : Set A) (b : A → B) (g : A → ℝ) (h : B → Option ℝ) : Prop :=
+  ∀ s, match h s with
+  | none => (∀ y, y  ∉  Fibre D b s)
+  | some m => AttMax (Fibre D b s) g m
+
+def Response (a : ℝ) (v : Option ℝ) (t : ℝ) : ℝ :=
+  match v with
+  | none => a
+  | some m => max a (m+t)
+
+def SafeAlt (v : Option ℝ) (t : ℝ) : Prop :=
+  match v with
+  | none => True
+  | some m => m+t  ≤  0
+
+def AltWins (a : ℝ) (v : Option ℝ) (t : ℝ) : Prop :=
+  match v with
+  | none => False
+  | some m => a  ≤  m+t
+
+def Normalize (a : ℝ) (v : Option ℝ) : Option ℝ :=
+  v.map (fun m => m-a)
+
+def JointNE {I : Type*} (live : Prop) (h : I → B → Option ℝ)
+    (i : I) (b : B) (t : ℝ) : Prop :=
+  live ∧ SafeAlt (h i b) t
+
+theorem attMax_unique {D : Set A} {g : A → ℝ} {m n : ℝ}
+    (hm : AttMax D g m) (hn : AttMax D g n) : m = n := sorry
+
+theorem attMax_nonempty {D : Set A} {g : A → ℝ} {m : ℝ}
+    (h : AttMax D g m) : D.Nonempty := sorry
+
+theorem wins_iff_attained_max {D : Set A} {g : A → ℝ} {m : ℝ}
+    (h : AttMax D g m) (y : A) : Wins D g y  ↔  y  ∈  D ∧ g y = m := sorry
+
+theorem attMax_shift {D : Set A} {g : A → ℝ} {m : ℝ}
+    (h : AttMax D g m) (s : ℝ) :
+    AttMax D (fun y => g y+s) (m+s) := sorry
+
+theorem wins_shift (D : Set A) (g : A → ℝ) (s : ℝ) (y : A) :
+    Wins D (fun z => g z+s) y  ↔  Wins D g y := sorry
+
+theorem max_status_quo {D : Set A} {g : A → ℝ} {m : ℝ}
+    (h : AttMax D g m) {x : A} (hx : x  ∈  D) (h0 : g x=0) :
+    0  ≤  m := sorry
+
+theorem ne_iff_zero_max {D : Set A} {g : A → ℝ} {m : ℝ}
+    (h : AttMax D g m) {x : A} (hx : x  ∈  D) (h0 : g x=0) :
+    Wins D g x  ↔  m=0 := sorry
+
+theorem fibre_current {D : Set A} {b : A → B} {x : A} (hx : x  ∈  D) :
+    x  ∈  Fibre D b (b x) := sorry
+
+theorem profile_current_nonnegative {D : Set A} {b : A → B} {g : A → ℝ}
+    {h : B → Option ℝ} (hp : Profile D b g h)
+    {x : A} (hx : x  ∈  D) (hz : g x=0) :
+    ∃ m, h (b x)=some m ∧ 0 ≤ m := sorry
+
+theorem profile_unique {D : Set A} {b : A → B} {g : A → ℝ}
+    {h k : B → Option ℝ} (hp : Profile D b g h) (hk : Profile D b g k) :
+    h=k := sorry
+
+theorem attMax_prod {D : Set A} {E : Set B} {g : A → ℝ} {k : B → ℝ}
+    {m n : ℝ} (hm : AttMax D g m) (hn : AttMax E k n) :
+    AttMax (D ×ˢ E) (fun z => g z.1+k z.2) (m+n) := sorry
+
+theorem wins_prod_iff {D : Set A} {E : Set B} {g : A → ℝ} {k : B → ℝ}
+    {m n : ℝ} (hm : AttMax D g m) (hn : AttMax E k n) (z : A×B) :
+    Wins (D ×ˢ E) (fun p => g p.1+k p.2) z  ↔  Wins D g z.1 ∧ Wins E k z.2 := sorry
+
+theorem fibre_pullback (D : Set A) (E : Set B) (p : A → C) (q : B → C) (s : C) :
+    {z : A×B | z.1 ∈ D ∧ z.2 ∈ E ∧ p z.1=s ∧ q z.2=s}
+       = Fibre D p s ×ˢ Fibre E q s := sorry
+
+theorem empty_fibre_prod_left {D : Set A} {E : Set B} (h : ∀ x, x  ∉  D) :
+    ∀ z, z  ∉  D ×ˢ E := sorry
+
+theorem empty_fibre_prod_right {D : Set A} {E : Set B} (h : ∀ x, x  ∉  E) :
+    ∀ z, z  ∉  D ×ˢ E := sorry
+
+theorem attMax_union {D E : Set A} {g : A → ℝ} {m n : ℝ}
+    (hm : AttMax D g m) (hn : AttMax E g n) :
+    AttMax (D  ∪  E) g (max m n) := sorry
+
+theorem joined_win_of_branch {D E : Set A} {g : A → ℝ} {m n : ℝ}
+    (hm : AttMax D g m) (hn : AttMax E g n) {x : A}
+    (hx : Wins D g x) (h : n ≤ m) :
+    Wins (D ∪ E) g x := sorry
+
+theorem joined_win_branch_necessary {D E : Set A} {g : A → ℝ} {m n : ℝ}
+    (hm : AttMax D g m) (hn : AttMax E g n) {x : A}
+    (hx : Wins (D ∪ E) g x) (hd : x ∈ D) :
+    Wins D g x ∧ n ≤ m := sorry
+
+theorem response_some_exposes (a m t : ℝ) (h : a ≤ m+t) :
+    Response a (some m) t=m+t := sorry
+
+theorem response_test_injective (a : ℝ) (v w : Option ℝ) :
+    (∀ t, Response a v t=Response a w t)  ↔  v=w := sorry
+
+theorem safeAlt_test_injective (v w : Option ℝ) :
+    (∀ t, SafeAlt v t  ↔  SafeAlt w t)  ↔  v=w := sorry
+
+theorem altWins_normalized (a : ℝ) (v : Option ℝ) (t : ℝ) :
+    AltWins a v t  ↔  AltWins 0 (Normalize a v) t := sorry
+
+theorem altWins_test_injective (v w : Option ℝ) :
+    (∀ t, AltWins 0 v t  ↔  AltWins 0 w t)  ↔  v=w := sorry
+
+theorem normalized_response_test (a b : ℝ) (v w : Option ℝ) :
+    (∀ t, AltWins a v t  ↔  AltWins b w t)  ↔  Normalize a v=Normalize b w := sorry
+
+theorem mark_threshold_recovers_gain (g h : ℝ) :
+    (∀ t : ℝ, g+t ≤ 0  ↔  h+t ≤ 0)  ↔  g=h := sorry
+
+theorem live_jointNE_test {I : Type*} (h k : I → B → Option ℝ)
+    (l m : Prop) (hl : l) (hm : m) :
+    (∀ i b t, JointNE l h i b t  ↔  JointNE m k i b t)  ↔  h=k := sorry
+
+theorem dead_jointNE_test {I : Type*} (h k : I → B → Option ℝ)
+    (l m : Prop) (hl : ¬l) (hm : ¬m) :
+    ∀ i b t, JointNE l h i b t  ↔  JointNE m k i b t := sorry
+
+theorem dead_stays_dead {D : Set A} {E : Set B} {g : A → ℝ} {k : B → ℝ}
+    {x : A} {z : B} (hx : x ∈ D) (hz : z ∈ E) (h0 : k z=0) (hp : 0<g x) :
+    ∃ p  ∈  D ×ˢ E, 0<g p.1+k p.2 := sorry
+
+theorem gain_gauge_iff (u v : A → ℝ) (x y : A) :
+    u y-u x = v y-v x  ↔  u y-v y = u x-v x := sorry
+
+theorem gauge_path {R : A→A→Prop} {u v : A→ℝ}
+    (h : ∀ x y, R x y → u y-u x=v y-v x)
+    {x y : A} (p : Relation.ReflTransGen R x y) :
+    u y-v y=u x-v x := sorry
+
+theorem gain_additive (u v : A → ℝ) (x y : A) :
+    (u y+v y)-(u x+v x)=(u y-u x)+(v y-v x) := sorry
+
+theorem positive_scale_not_additive_safe :
+    (1:ℝ)>0 ∧ (2:ℝ)>0 ∧ 1-(3/2:ℝ)<0 ∧ 2-(3/2:ℝ)>0 := sorry
+
+theorem fractional_cover_identity {I J : Type*} [Fintype I] [Fintype J]
+    (inc : I→J→ℝ) (w : J→ℝ) (a : I→ℝ)
+    (hc : ∀ j, ∑ i, a i*inc i j=1) :
+    (∑ i, a i*(∑ j, inc i j*w j))=∑ j, w j := sorry
+
+theorem fractional_cover_nonpositive {I J : Type*} [Fintype I] [Fintype J]
+    (inc : I→J→ℝ) (w : J→ℝ) (a : I→ℝ)
+    (hc : ∀ j, ∑ i, a i*inc i j=1)
+    (ha : ∀ i, 0 ≤ a i)
+    (hw : ∀ i, ∑ j, inc i j*w j ≤ 0) :
+    ∑ j, w j ≤ 0 := sorry
+
+theorem singleton_changes_safe {J : Type*} [Fintype J] (w : J→ℝ)
+    (hw : ∀ j, w j ≤ 0) : ∑ j, w j ≤ 0 := sorry
+
+theorem pair_cover_three (a b c : ℝ) (h₁ : a+b ≤ 0) (h₂ : a+c ≤ 0)
+    (h₃ : b+c ≤ 0) : a+b+c ≤ 0 := sorry
+
+theorem pair_cover_value_gap : max (2:ℝ) (max 2 2)<3 := sorry
+
+theorem missing_singleton_obstruction :
+    ∃ a b : ℝ, a+b ≤ 0 ∧ 0<a := sorry
+
+noncomputable def MatchScore {J X : Type*} [Fintype J] (y z : J→X) : ℝ := by
+  classical
+  exact ∑ j, if z j=y j then 1 else 0
+
+theorem matchScore_self {J X : Type*} [Fintype J] (y : J→X) :
+    MatchScore y y=(Fintype.card J:ℝ) := sorry
+
+theorem matchScore_strict {J X : Type*} [Fintype J] {y z : J→X}
+    (h : y ≠ z) : MatchScore y z<MatchScore y y := sorry
+
+theorem absent_tuple_exposed {J X : Type*} [Fintype J]
+    (D : Set (J→X)) {y : J→X} (h : y ∉ D) :
+    ∀ z ∈ D, MatchScore y z<MatchScore y y := sorry
+
+theorem anchored_matchScore_exposed {J X : Type*} [Fintype J]
+    (D : Set (J→X)) {y : J→X} (h : y ∉ D) (x : J→X) :
+    ∀ z ∈ D, MatchScore y z-MatchScore y x<MatchScore y y-MatchScore y x := sorry
+
+end StaticGameComparisons

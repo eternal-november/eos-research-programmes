@@ -1,0 +1,197 @@
+import Mathlib
+
+namespace O6LinearGrade
+
+open Set
+
+variable {X Z G C Y : Type*}
+
+def ExactGrade (L : X → Z) (h : X → G) : Prop :=
+  ∀ x x', L x = L x' → h x = h x'
+
+def OneGrade (L : X → Z) (A : X → C → Set Y) : Prop :=
+  ∀ x c, ∃ y, ∀ x', L x' = L x → y ∈ A x' c
+
+def FactorOnRange (L : X → Z) (h : X → G) : Prop :=
+  ∃ d : Set.range L → G, ∀ x, d ⟨L x, ⟨x, rfl⟩⟩ = h x
+
+def Superline (f : ℝ → ℝ) (t a : ℝ) : Prop :=
+  ∀ u, f u ≤ f t + (u - t) * a
+
+def LowerLaw (S : Set Y) (a c : Y → ℝ) (v : ℝ → ℝ) : Prop :=
+  ∀ t y, y ∈ S → v t ≤ c y + t * a y
+
+def ActualWinner (S : Set Y) (a c : Y → ℝ) (v : ℝ → ℝ) (t : ℝ) (y : Y) : Prop :=
+  y ∈ S ∧ v t = c y + t * a y
+
+def MarkTrace (S : Set Y) (a c : Y → ℝ) (v : ℝ → ℝ) : Set (Y × ℝ) :=
+  {z | ∃ t, ActualWinner S a c v t z.1 ∧ z.2 = c z.1 - v 0}
+
+variable {V U : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup U] [Module ℝ U]
+
+def ExactOn (D : Set V) (L : V →ₗ[ℝ] U) (h : V → G) : Prop :=
+  ∀ x ∈ D, ∀ x' ∈ D, L x = L x' → h x = h x'
+
+def BadDifference (D : Set V) (h : V → G) (u : V) : Prop :=
+  ∃ x ∈ D, ∃ x' ∈ D, u = x - x' ∧ h x ≠ h x'
+
+def SpanOfDifferences {I : Type*} (x : I → V) (a : V) : Submodule ℝ V :=
+  Submodule.span ℝ (Set.range fun i => x i - a)
+
+open scoped RealInnerProductSpace
+
+noncomputable def Refl {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (u x : E) : E :=
+  x - (2 * ⟪u,x⟫ / ⟪u,u⟫) • u
+
+theorem exact_iff_factor_on_range (L : X → Z) (h : X → G) :
+    ExactGrade L h ↔ FactorOnRange L h := by sorry
+
+theorem exact_pair_grades (L : X → Z) (h : X → G) (g : X → C) :
+    ExactGrade L (fun x => (h x, g x)) ↔ ExactGrade L h ∧ ExactGrade L g := by sorry
+
+theorem exact_refinement (L : X → Z) (M : X → C) (h : X → G)
+    (hm : ∀ x x', M x = M x' → L x = L x') (he : ExactGrade L h) :
+    ExactGrade M h := by sorry
+
+theorem selector_refinement (L : X → Z) (M : X → G) (A : X → C → Set Y)
+    (hm : ∀ x x', M x = M x' → L x = L x') (he : OneGrade L A) :
+    OneGrade M A := by sorry
+
+theorem selector_of_exact_all_sets (L : X → Z) (A : X → C → Set Y)
+    (he : ExactGrade L A) (hn : ∀ x c, (A x c).Nonempty) :
+    OneGrade L A := by sorry
+
+theorem selector_pair_necessary (L : X → Z) (A : X → C → Set Y)
+    (he : OneGrade L A) {x x' : X} (e : L x = L x') (c : C) :
+    (A x c ∩ A x' c).Nonempty := by sorry
+
+theorem selector_multi_obstruction (L : X → Z) (A : X → C → Set Y)
+    {I : Type*} (xi : I → X) (x : X) (c : C)
+    (he : ∀ i, L (xi i) = L x)
+    (hbad : ¬ ∃ y, ∀ i, y ∈ A (xi i) c) :
+    ¬ OneGrade L A := by sorry
+
+theorem selector_iff_no_bad_family (L : X → Z) (A : X → C → Set Y) :
+    OneGrade L A ↔
+      ∀ x c (T : Set X), (∀ t ∈ T, L t = L x) → ∃ y, ∀ t ∈ T, y ∈ A t c := by sorry
+
+theorem exact_iff_no_bad_difference (D : Set V) (L : V →ₗ[ℝ] U) (h : V → G) :
+    ExactOn D L h ↔ ∀ u ∈ L.ker, ¬ BadDifference D h u := by sorry
+
+theorem span_ker_iff_constant {I : Type*} (L : V →ₗ[ℝ] U) (x : I → V) (a : V) :
+    SpanOfDifferences x a ≤ L.ker ↔ ∀ i, L (x i) = L a := by sorry
+
+theorem span_independent_anchor {I : Type*} (L : V →ₗ[ℝ] U) (x : I → V) (i j : I) :
+    SpanOfDifferences x (x i) ≤ L.ker ↔ SpanOfDifferences x (x j) ≤ L.ker := by sorry
+
+theorem excluded_labels_iff_missing {I : Type*} (T : Set I) :
+    (∃ w : I, ∀ i ∈ T, w ≠ i) ↔ T ≠ Set.univ := by sorry
+
+theorem excluded_all_empty {I : Type*} : ¬ ∃ w : I, ∀ i : I, w ≠ i := by sorry
+
+theorem excluded_proper_family {I : Type*} {T : Set I} {j : I} (hj : j ∉ T) :
+    ∃ w : I, ∀ i ∈ T, w ≠ i := by sorry
+
+theorem support_shift (f : ℝ → ℝ) (t a k : ℝ) (h : Superline f t a) :
+    Superline (fun u => f u + k) t a := by sorry
+
+theorem support_monotone (f : ℝ → ℝ) {s t a b : ℝ} (hst : s < t)
+    (ha : Superline f s a) (hb : Superline f t b) :
+    b ≤ a := by sorry
+
+theorem common_support_step (f g : ℝ → ℝ) {s t a b : ℝ}
+    (hf1 : Superline f s a) (hf2 : Superline f t b)
+    (hg1 : Superline g s a) (hg2 : Superline g t b) :
+    |(f t - f s) - (g t - g s)| ≤ (t-s)*(a-b) := by sorry
+
+theorem telescope_step_bound (f g s : ℕ → ℝ) (δ : ℝ) (N : ℕ)
+    (h : ∀ i, i < N → |(f (i+1)-f i) - (g (i+1)-g i)| ≤ δ*(s i - s (i+1))) :
+    |(f N-f 0) - (g N-g 0)| ≤ δ*(s 0-s N) := by sorry
+
+theorem archimedean_zero_bound (x B : ℝ) (h : ∀ n : ℕ, 0 < n → |x| ≤ B / (n : ℝ)) :
+    x = 0 := by sorry
+
+theorem shared_support_normalized (f g : ℝ → ℝ) (a b : ℝ)
+    (h : ∀ t : ℝ, ∃ s : ℝ, Superline f t s ∧ Superline g t s) :
+    f b - f a = g b - g a := by sorry
+
+theorem actual_winner_support (S : Set Y) (a c : Y → ℝ) (v : ℝ → ℝ) {t : ℝ} {y : Y}
+    (hl : LowerLaw S a c v) (hy : ActualWinner S a c v t y) :
+    Superline v t (a y) := by sorry
+
+theorem shared_actual_winners_normalized (S T : Set Y) (a c d : Y → ℝ) (v w : ℝ → ℝ)
+    (hv : LowerLaw S a c v) (hw : LowerLaw T a d w)
+    (h : ∀ t, ∃ y, ActualWinner S a c v t y ∧ ActualWinner T a d w t y)
+    (p q : ℝ) :
+    v q-v p = w q-w p := by sorry
+
+theorem actual_winner_shift_iff (S : Set Y) (a c : Y → ℝ) (v : ℝ → ℝ) (t k : ℝ) (y : Y) :
+    ActualWinner S a (fun z => c z+k) (fun u => v u+k) t y ↔ ActualWinner S a c v t y := by sorry
+
+theorem winner_marked_height (S : Set Y) (a c : Y → ℝ) (v : ℝ → ℝ) {t : ℝ} {y : Y}
+    (hw : ActualWinner S a c v t y) :
+    (y, v t-v 0-t*a y) ∈ MarkTrace S a c v := by sorry
+
+theorem marked_trace_recovers_winner (S : Set Y) (a c : Y → ℝ) (v : ℝ → ℝ) (t : ℝ) (y : Y) :
+    ActualWinner S a c v t y ↔ (y, v t-v 0-t*a y) ∈ MarkTrace S a c v := by sorry
+
+theorem same_trace_and_normalized_profile (S T : Set Y) (a c d : Y → ℝ) (v w : ℝ → ℝ)
+    (hn : ∀ t, v t-v 0 = w t-w 0)
+    (htrace : MarkTrace S a c v = MarkTrace T a d w) :
+    ∀ t y, ActualWinner S a c v t y ↔ ActualWinner T a d w t y := by sorry
+
+theorem same_winners_and_normalized_profile_trace (S T : Set Y) (a c d : Y → ℝ) (v w : ℝ → ℝ)
+    (hn : ∀ t, v t-v 0 = w t-w 0)
+    (ha : ∀ t y, ActualWinner S a c v t y ↔ ActualWinner T a d w t y) :
+    MarkTrace S a c v = MarkTrace T a d w := by sorry
+
+theorem face_two_point_positive {a u v t : ℝ} (hu : a ≤ u) (hv : a ≤ v)
+    (ht : 0 < t) (ht' : t < 1) (h : t*u+(1-t)*v = a) : u = a ∧ v = a := by sorry
+
+theorem vertical_ray_min_forces_zero {lo a t : ℝ} (ha : lo ≤ a) (ht : 0 ≤ t) (h : a+t = lo) :
+    t = 0 ∧ a = lo := by sorry
+
+theorem shared_compact_extreme_face {E I : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (S : I → Set E) (K F : Set E)
+    (hK : ∀ i, convexHull ℝ (S i) = K) (hF : IsExtreme ℝ K F)
+    (hc : IsCompact F) (hn : F.Nonempty) :
+    ∃ z ∈ F, ∀ i, z ∈ S i := by sorry
+
+theorem exposed_face_isExtreme {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (K : Set E) (ell : E →ₗ[ℝ] ℝ) (m : ℝ)
+    (hm : ∀ z ∈ K, m ≤ ell z) :
+    IsExtreme ℝ K (K ∩ {z | ell z = m}) := by sorry
+
+theorem same_hull_compact_exposed_originals {E I : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (S : I → Set E) (K : Set E) (ell : E →ₗ[ℝ] ℝ) (m : ℝ)
+    (hK : ∀ i, convexHull ℝ (S i) = K)
+    (hm : ∀ z ∈ K, m ≤ ell z)
+    (hc : IsCompact (K ∩ {z | ell z = m}))
+    (hn : (K ∩ {z | ell z = m}).Nonempty) :
+    ∃ z ∈ K, ell z = m ∧ ∀ i, z ∈ S i := by sorry
+
+theorem reflection_same_record {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (L : E →ₗ[ℝ] U) (u x : E) (hu : u ∈ L.ker) :
+    L (Refl u x) = L x := by sorry
+
+theorem reflection_swap_equal_norm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x y : E) (h : ‖x‖ = ‖y‖) (hne : x ≠ y) :
+    Refl (x-y) x = y := by sorry
+
+theorem reflection_preserves_norm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (u x : E) :
+    ‖Refl u x‖ = ‖x‖ := by sorry
+
+theorem sphere_exact_iff_reflections {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (L : E →ₗ[ℝ] U) (r : ℝ) (h : E → G) :
+    ExactOn {x | ‖x‖=r} L h ↔
+      ∀ u ∈ L.ker, ∀ x : E, ‖x‖=r → h (Refl u x) = h x := by sorry
+
+theorem quotient_record_rank [FiniteDimensional ℝ V] (K : Submodule ℝ V) :
+    Module.finrank ℝ (V ⧸ K) + Module.finrank ℝ K = Module.finrank ℝ V := by sorry
+
+theorem linear_record_rank_ker [FiniteDimensional ℝ V] (L : V →ₗ[ℝ] U) :
+    Module.finrank ℝ ↥L.range + Module.finrank ℝ ↥L.ker = Module.finrank ℝ V := by sorry
+
+end O6LinearGrade

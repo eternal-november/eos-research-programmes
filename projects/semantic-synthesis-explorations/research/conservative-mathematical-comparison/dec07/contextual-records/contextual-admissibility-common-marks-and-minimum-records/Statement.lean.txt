@@ -1,0 +1,276 @@
+import Mathlib
+
+namespace SharedGrade
+
+open Set
+
+variable {X Y A B W Z : Type*}
+
+def common (menu : X → Set W) (S : Set X) : Set W :=
+  {w | ∀ x ∈ S, w ∈ menu x}
+
+def support (menu : X → Set W) (w : W) : Set X :=
+  {x | w ∈ menu x}
+
+def possible (menu : X → Set W) (S : Set X) : Prop :=
+  (common menu S).Nonempty
+
+theorem common_iff_support (menu : X → Set W) (S : Set X) (w : W) :
+    w ∈ common menu S ↔ S ⊆ support menu w := by sorry
+
+theorem possible_iff_support (menu : X → Set W) (S : Set X) :
+    possible menu S ↔ ∃ w, S ⊆ support menu w := by sorry
+
+theorem common_anti (menu : X → Set W) {S T : Set X} (h : S ⊆ T) :
+    common menu T ⊆ common menu S := by sorry
+
+theorem common_union (menu : X → Set W) (S T : Set X) :
+    common menu (S ∪ T) = common menu S ∩ common menu T := by sorry
+
+theorem common_iUnion {ι : Type*} (menu : X → Set W) (S : ι → Set X) :
+    common menu (⋃ i, S i) = ⋂ i, common menu (S i) := by sorry
+
+theorem possible_down (menu : X → Set W) {S T : Set X} (h : S ⊆ T)
+    (hT : possible menu T) : possible menu S := by sorry
+
+def hull (F : Set (Set X)) (S : Set X) : Set X :=
+  {x | ∀ U ∈ F, S ⊆ U → x ∈ U}
+
+def same (F : Set (Set X)) (S T : Set X) : Prop :=
+  ∀ U ∈ F, S ⊆ U ↔ T ⊆ U
+
+theorem subset_hull (F : Set (Set X)) (S : Set X) : S ⊆ hull F S := by sorry
+
+theorem hull_mono (F : Set (Set X)) {S T : Set X} (h : S ⊆ T) :
+    hull F S ⊆ hull F T := by sorry
+
+theorem hull_subset_generator (F : Set (Set X)) (S : Set X)
+    {U : Set X} (hU : U ∈ F) (h : S ⊆ U) : hull F S ⊆ U := by sorry
+
+theorem containment_hull_iff (F : Set (Set X)) (S : Set X)
+    {U : Set X} (hU : U ∈ F) : hull F S ⊆ U ↔ S ⊆ U := by sorry
+
+theorem hull_idem (F : Set (Set X)) (S : Set X) :
+    hull F (hull F S) = hull F S := by sorry
+
+theorem same_iff_hull (F : Set (Set X)) (S T : Set X) :
+    same F S T ↔ hull F S = hull F T := by sorry
+
+theorem same_hull (F : Set (Set X)) (S : Set X) : same F S (hull F S) := by sorry
+
+theorem same_largest (F : Set (Set X)) (S T : Set X) (h : same F S T) :
+    T ⊆ hull F S := by sorry
+
+theorem same_iUnion {ι : Type*} (F : Set (Set X)) (S T : ι → Set X)
+    (h : ∀ i, same F (S i) (T i)) :
+    same F (⋃ i, S i) (⋃ i, T i) := by sorry
+
+theorem hull_closed_generator (F : Set (Set X)) {U : Set X} (hU : U ∈ F) :
+    hull F U = U := by sorry
+
+def imageRel (R : X → Set Y) (S : Set X) : Set Y :=
+  {y | ∃ x ∈ S, y ∈ R x}
+
+def allPre (R : X → Set Y) (U : Set Y) : Set X :=
+  {x | R x ⊆ U}
+
+theorem image_subset_iff (R : X → Set Y) (S : Set X) (U : Set Y) :
+    imageRel R S ⊆ U ↔ S ⊆ allPre R U := by sorry
+
+theorem pinned_conservation (R : X → Set Y) (F : Set (Set X)) (G : Set (Set Y))
+    (hpre : ∀ U ∈ G, allPre R U ∈ F) (S T : Set X) (h : same F S T) :
+    same G (imageRel R S) (imageRel R T) := by sorry
+
+theorem pinned_hull_image (R : X → Set Y) (F : Set (Set X)) (G : Set (Set Y))
+    (hpre : ∀ U ∈ G, allPre R U ∈ F) (S : Set X) :
+    hull G (imageRel R (hull F S)) = hull G (imageRel R S) := by sorry
+
+def maximal (ok : Set X → Prop) (U : Set X) : Prop :=
+  ok U ∧ ∀ T, U ⊆ T → ok T → T ⊆ U
+
+theorem maximal_pad (ok : Set X → Prop)
+    (down : ∀ {S T}, S ⊆ T → ok T → ok S)
+    {U : Set X} (hU : maximal ok U) (S : Set X) :
+    ok (S ∪ U) ↔ S ⊆ U := by sorry
+
+theorem maximal_basis (ok : Set X → Prop)
+    (down : ∀ {S T}, S ⊆ T → ok T → ok S)
+    (cover : ∀ S, ok S → ∃ U, maximal ok U ∧ S ⊆ U) (S : Set X) :
+    ok S ↔ ∃ U, maximal ok U ∧ S ⊆ U := by sorry
+
+theorem finite_pad_separation (ok : Set X → Prop)
+    (down : ∀ {S T}, S ⊆ T → ok T → ok S)
+    (finiteBad : ∀ S, ¬ ok S → ∃ U : Set X, U.Finite ∧ U ⊆ S ∧ ¬ ok U)
+    {M S T : Set X} (hM : maximal ok M) (hs : S ⊆ M) (ht : ¬ T ⊆ M) :
+    ∃ U : Set X, U.Finite ∧ U ⊆ M ∧ ok (S ∪ U) ∧ ¬ ok (T ∪ U) := by sorry
+
+theorem maximal_forced_closed (F : Set (Set X)) (ok : Set X → Prop)
+    (pres : ∀ S, ok S → ok (hull F S))
+    {M : Set X} (hm : maximal ok M) : hull F M = M := by sorry
+
+theorem cofinal_fixed_iff (F : Set (Set X)) (ok : Set X → Prop)
+    (down : ∀ {S T}, S ⊆ T → ok T → ok S) :
+    (∀ S, ok S → ok (hull F S)) ↔
+    (∀ S, ok S → ∃ U, S ⊆ U ∧ ok U ∧ hull F U = U) := by sorry
+
+theorem generator_cover_preserves (F : Set (Set X)) (ok : Set X → Prop)
+    (down : ∀ {S T}, S ⊆ T → ok T → ok S)
+    (cover : ∀ S, ok S → ∃ U ∈ F, S ⊆ U ∧ ok U) :
+    ∀ S, ok S ↔ ok (hull F S) := by sorry
+
+theorem mark_recovery_iff (F : Set (Set X)) (menu : X → Set W) :
+    (∀ S, common menu S = common menu (hull F S)) ↔
+    (∀ w, hull F (support menu w) = support menu w) := by sorry
+
+theorem mark_loss_witness (F : Set (Set X)) (menu : X → Set W) (w : W)
+    (h : hull F (support menu w) ≠ support menu w) :
+    ∃ S T : Set X, same F S T ∧ w ∈ common menu S ∧ w ∉ common menu T := by sorry
+
+theorem common_choice_over_profile (F : Set (Set X)) (menu : X → Set W)
+    (pres : ∀ S, possible menu S → possible menu (hull F S))
+    (S : Set X) (hS : possible menu S) :
+    ∃ w, ∀ T, same F S T → w ∈ common menu T := by sorry
+
+theorem image_summary_iff (F : Set (Set X)) (q : X → Z) :
+    (∀ S T : Set X, q '' S = q '' T → same F S T) ↔
+    (∀ x y, q x = q y → same F ({x} : Set X) {y}) := by sorry
+
+def classHull (e : Set X → Set X → Prop) (S : Set X) : Set X :=
+  {x | ∃ T, e S T ∧ x ∈ T}
+
+theorem classHull_ext (e : Set X → Set X → Prop)
+    (refl : ∀ S, e S S) (S : Set X) : S ⊆ classHull e S := by sorry
+
+theorem classHull_mono (e : Set X → Set X → Prop)
+    (join : ∀ {S T}, e S T → ∀ V, e (S ∪ V) (T ∪ V))
+    {S T : Set X} (h : S ⊆ T) : classHull e S ⊆ classHull e T := by sorry
+
+theorem largest_classes_complete_union {ι : Type*} (e : Set X → Set X → Prop)
+    (symm : ∀ {S T}, e S T → e T S)
+    (trans : ∀ {S T U}, e S T → e T U → e S U)
+    (join : ∀ {S T}, e S T → ∀ V, e (S ∪ V) (T ∪ V))
+    (largest : ∀ S, e S (classHull e S))
+    (S T : ι → Set X) (h : ∀ i, e (S i) (T i)) :
+    e (⋃ i, S i) (⋃ i, T i) := by sorry
+
+theorem class_uniform_iff (e : Set X → Set X → Prop) (menu : X → Set W)
+    (S : Set X) :
+    (∃ w, ∀ T, e S T → w ∈ common menu T) ↔ possible menu (classHull e S) := by sorry
+
+def eraseKey (x : X) (S : Set X) : Set X := S \ {x}
+
+theorem erase_preserves_finite (x : X) (S : Set X) :
+    (eraseKey x S).Finite ↔ S.Finite := by sorry
+
+theorem erase_iUnion {ι : Type*} (x : X) (S : ι → Set X) :
+    eraseKey x (⋃ i, S i) = ⋃ i, eraseKey x (S i) := by sorry
+
+theorem no_finite_complete_merge
+    (e : Set ℕ → Set ℕ → Prop)
+    (hfin : ∀ S T, e S T → (S.Finite ↔ T.Finite))
+    (hjoin : ∀ S T : ℕ → Set ℕ, (∀ i, e (S i) (T i)) →
+      e (⋃ i, S i) (⋃ i, T i))
+    (hall : ∀ i : ℕ, e ∅ {i}) : False := by sorry
+
+theorem predecessor_forced_closed (R : X → Set Y)
+    (F : Set (Set X)) (G : Set (Set Y))
+    (cong : ∀ S T, same F S T → same G (imageRel R S) (imageRel R T))
+    {U : Set Y} (hU : hull G U = U) :
+    hull F (allPre R U) = allPre R U := by sorry
+
+inductive Derived (base : Set (Set X)) (ops : Set (X → Set X)) : Set X → Prop
+  | start {U} : U ∈ base → Derived base ops U
+  | step {R U} : R ∈ ops → Derived base ops U → Derived base ops (allPre R U)
+
+def tests (base : Set (Set X)) (ops : Set (X → Set X)) : Set (Set X) :=
+  {U | Derived base ops U}
+
+theorem derived_conservation (base : Set (Set X)) (ops : Set (X → Set X))
+    {R : X → Set X} (hR : R ∈ ops) {S T : Set X}
+    (h : same (tests base ops) S T) :
+    same (tests base ops) (imageRel R S) (imageRel R T) := by sorry
+
+theorem derived_necessity (base : Set (Set X)) (ops : Set (X → Set X))
+    (e : Set X → Set X → Prop)
+    (obs : ∀ U ∈ base, ∀ S T, e S T → (S ⊆ U ↔ T ⊆ U))
+    (ctx : ∀ R ∈ ops, ∀ S T, e S T → e (imageRel R S) (imageRel R T))
+    (S T : Set X) (h : e S T) : same (tests base ops) S T := by sorry
+
+theorem forced_from_padding (ok : Set X → Prop)
+    (down : ∀ {S T}, S ⊆ T → ok T → ok S)
+    (e : Set X → Set X → Prop)
+    (pad : ∀ S T, e S T → ∀ U, e (S ∪ U) (T ∪ U))
+    (pres : ∀ S T, e S T → (ok S ↔ ok T))
+    {M S T : Set X} (hM : maximal ok M) (hST : e S T) :
+    S ⊆ M ↔ T ⊆ M := by sorry
+
+theorem forced_from_finite_padding (ok : Set X → Prop)
+    (down : ∀ {S T}, S ⊆ T → ok T → ok S)
+    (finiteBad : ∀ S, ¬ ok S → ∃ U : Set X, U.Finite ∧ U ⊆ S ∧ ¬ ok U)
+    (e : Set X → Set X → Prop)
+    (pad : ∀ S T, e S T → ∀ U, U.Finite → e (S ∪ U) (T ∪ U))
+    (pres : ∀ S T, e S T → (ok S ↔ ok T))
+    {M S T : Set X} (hM : maximal ok M) (hST : e S T) :
+    S ⊆ M ↔ T ⊆ M := by sorry
+
+theorem exact_rank_obstruction_abstract (q : X → Z) (menu : X → Set W) :
+    (∀ z, (q ⁻¹' {z}).Nonempty → possible menu (q ⁻¹' {z})) ↔
+      ∀ S : Set X, S.Nonempty → ¬ possible menu S → ¬ ∃ z, S ⊆ q ⁻¹' {z} := by sorry
+
+noncomputable def mergeRule (S T U : Set X) : Set X := by
+  classical
+  exact if S ⊆ U ∨ T ⊆ U then U ∪ S ∪ T else U
+
+theorem mergeRule_ext (S T U : Set X) : U ⊆ mergeRule S T U := by sorry
+
+theorem mergeRule_mono (S T : Set X) {U V : Set X} (h : U ⊆ V) :
+    mergeRule S T U ⊆ mergeRule S T V := by sorry
+
+theorem mergeRule_idem (S T U : Set X) :
+    mergeRule S T (mergeRule S T U) = mergeRule S T U := by sorry
+
+theorem mergeRule_merges (S T : Set X) : mergeRule S T S = mergeRule S T T := by sorry
+
+theorem mergeRule_ordinary_safe (e : Set X → Set X → Prop)
+    (refl : ∀ U, e U U) (symm : ∀ {S T}, e S T → e T S)
+    (join : ∀ {S T}, e S T → ∀ U, e (S ∪ U) (T ∪ U))
+    {S T : Set X} (h : e S T) (U : Set X) : e U (mergeRule S T U) := by sorry
+
+section Product
+
+variable {ι : Type*} {V : ι → Type*}
+
+def tupleImage (R : ((i : ι) → V i) → Set Y) (S : (i : ι) → Set (V i)) : Set Y :=
+  {y | ∃ v : (i : ι) → V i, (∀ i, v i ∈ S i) ∧ y ∈ R v}
+
+theorem tuple_all_iff (R : ((i : ι) → V i) → Set Y)
+    (S : (i : ι) → Set (V i)) (U : Set Y) :
+    tupleImage R S ⊆ U ↔ ∀ v, (∀ i, v i ∈ S i) → R v ⊆ U := by sorry
+
+theorem joint_common_iff (R : ((i : ι) → V i) → Set Y)
+    (S : (i : ι) → Set (V i)) (menu : Y → Set W) :
+    possible menu (tupleImage R S) ↔
+      ∃ w, ∀ v, (∀ i, v i ∈ S i) → R v ⊆ support menu w := by sorry
+
+variable {L : ι → Type*}
+
+def avoidProduct (tag : (i : ι) → V i → Option (L i))
+    (v : (i : ι) → V i) : Set ((i : ι) → L i) :=
+  {w | ∃ i, tag i (v i) ≠ some (w i)}
+
+def productSet (S : (i : ι) → Set (V i)) : Set ((i : ι) → V i) :=
+  {v | ∀ i, v i ∈ S i}
+
+theorem product_common_mark (tag : (i : ι) → V i → Option (L i))
+    (S : (i : ι) → Set (V i)) (w : (i : ι) → L i) :
+    w ∈ common (avoidProduct tag) (productSet S) ↔
+      ∃ i, ∀ x ∈ S i, tag i x ≠ some (w i) := by sorry
+
+theorem product_choice_exact [∀ i, Nonempty (L i)]
+    (tag : (i : ι) → V i → Option (L i)) (S : (i : ι) → Set (V i)) :
+    possible (avoidProduct tag) (productSet S) ↔
+      ∃ (i : ι) (l : L i), ∀ x ∈ S i, tag i x ≠ some l := by sorry
+
+end Product
+
+end SharedGrade
