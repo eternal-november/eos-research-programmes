@@ -1,0 +1,178 @@
+import Mathlib
+open scoped BigOperators
+namespace MomentFibre
+
+section Fibre
+variable {P M N T:Type*}
+def SameFibre (S:Set P)(a:P → M)(g:P → T):Prop :=
+  ∀ ⦃p q⦄,p  ∈  S → q  ∈  S → a p=a q → g p=g q
+def Compatible (S:Set P)(a:P → M)(C:Set M):Set P:={p  ∈  S | a p  ∈  C}
+def TargetRegion (S:Set P)(a:P → M)(g:P → T)(C:Set M):Set T:=g '' Compatible S a C
+
+theorem compatible_mono (S:Set P)(a:P → M){C D:Set M}(h:C ⊆ D):
+    Compatible S a C ⊆ Compatible S a D := sorry
+
+theorem target_region_mono (S:Set P)(a:P → M)(g:P → T){C D:Set M}(h:C ⊆ D):
+    TargetRegion S a g C ⊆ TargetRegion S a g D := sorry
+
+theorem target_region_exact (S:Set P)(a:P → M)(g:P → T)(C:Set M)(t:T):
+    t  ∈  TargetRegion S a g C  ↔  ∃p,p  ∈  S ∧ a p  ∈  C ∧ g p=t := sorry
+
+theorem old_fibre_covered (S:Set P)(a:P → M)(g:P → T){m:M}{C:Set M}(hm:m  ∈  C):
+    TargetRegion S a g {m} ⊆ TargetRegion S a g C := sorry
+
+theorem target_fibre_union (S:Set P)(a:P → M)(g:P → T)(C:Set M):
+    TargetRegion S a g C = ⋃ m  ∈  C, TargetRegion S a g {m} := sorry
+
+theorem refines_identification (S:Set P)(a:P → M)(b:P → N)(g:P → T)
+    (h:SameFibre S a g):
+    SameFibre S (fun p=>(a p,b p)) g := sorry
+
+theorem refinement_fibre_subset (S:Set P)(a:P → M)(b:P → N)(m:M)(n:N):
+    Compatible S (fun p=>(a p,b p)) {(m,n)} ⊆ Compatible S a {m} := sorry
+
+theorem identification_equiv_factor (S:Set P)(a:P → M)(g:P → T)[Nonempty T]:
+    SameFibre S a g  ↔  ∃h:M → T,∀p  ∈  S,h (a p)=g p := sorry
+
+theorem identification_on_attained_unique (S:Set P)(a:P → M)(g:P → T)
+    (h k:M → T)(hh:∀p  ∈  S,h (a p)=g p)(hk:∀p  ∈  S,k (a p)=g p):
+    ∀m  ∈  a '' S,h m = k m := sorry
+
+end Fibre
+
+section IntrinsicDirections
+variable {E M N T:Type*}
+variable [AddCommGroup E] [Module ℝ E]
+variable [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N]
+def Invisible (S:Set E)(g:E → T)(v:E):Prop :=
+  ∀p  ∈  S,∀t:ℝ,p+t • v  ∈  S → g (p+t • v)=g p
+
+theorem invisible_zero (S:Set E)(g:E → T):Invisible S g (0:E) := sorry
+
+theorem invisible_smul (S:Set E)(g:E → T){v:E}(h:Invisible S g v)(t:ℝ):
+    Invisible S g (t • v) := sorry
+
+theorem exact_additional_moments (S:Set E)(a:E →ₗ[ℝ] M)(b:E →ₗ[ℝ] N)(g:E → T) :
+    SameFibre S (fun p=>(a p,b p)) g  ↔ 
+      ∀v:E,a v=0 → b v=0 → Invisible S g v := sorry
+
+theorem target_identifies_iff_moment_invisible (S:Set E)(a:E →ₗ[ℝ] M)(g:E → T):
+    SameFibre S a g  ↔ ∀v:E,a v=0 → Invisible S g v := sorry
+
+theorem restricted_moment_impossibility (S:Set E)(a:E →ₗ[ℝ] M)(b:E →ₗ[ℝ] N)
+    (g:E → T)(v:E)(ha:a v=0)(hb:b v=0)(h:¬Invisible S g v):
+    ¬SameFibre S (fun p=>(a p,b p)) g := sorry
+
+end IntrinsicDirections
+
+section Width
+theorem width_split (l u L U:ℝ):
+    U-L=(u-l)+(U-u)+(l-L) := sorry
+
+theorem width_not_below (l u L U:ℝ)(hl:L   ≤   l)(hu:u   ≤   U):u-l   ≤   U-L := sorry
+
+theorem width_excess_bound (l u L U w:ℝ)(hl:l-L   ≤   w)(hu:U-u   ≤   w):
+    U-L   ≤   u-l+2*w := sorry
+
+theorem midpoint_minimax (l u x:ℝ):
+    (u-l)/2   ≤   max (|x-l|) (|x-u|) := sorry
+
+theorem midpoint_attains (l u:ℝ)(h:l   ≤   u):
+    max (|(l+u)/2-l|) (|(l+u)/2-u|)=(u-l)/2 := sorry
+
+theorem square_target_fibre_no_linear_dual (p:ℝ)(hp:p=1/2):p^2=1/4 := sorry
+
+theorem square_mixture_overestimate:
+    ((0:ℝ)^2+1^2)/2=1/2 ∧ (1/2:ℝ)^2<1/2 := sorry
+
+theorem secant_majorant (p:ℝ)(h0:0   ≤   p)(h1:p   ≤   1):p^2   ≤   p := sorry
+
+theorem two_marginal_collision_range (t:ℝ)(h0:0   ≤   t)(h1:t   ≤   1/2):
+    1/4   ≤   2*t^2+2*(1/2-t)^2 ∧ 2*t^2+2*(1/2-t)^2   ≤   1/2 := sorry
+
+theorem two_marginal_collision_attained:
+    2*(1/4:ℝ)^2+2*(1/2-1/4)^2=1/4 ∧ 2*(0:ℝ)^2+2*(1/2-0)^2=1/2 := sorry
+
+theorem joint_interval_shape (p q:ℝ)(h:p+q=1/2):p+q   ≤   1/2 := sorry
+
+theorem independent_box_strict:
+    (0:ℝ)   ≤   1/2 ∧ (1/2:ℝ)+(1/2)>1/2 := sorry
+
+theorem indistinguishability_lower_bound (pa pb pab alpha:ℝ)
+    (ha:1-alpha   ≤   pa)(hb:1-alpha   ≤   pb)(hu:pa+pb-pab   ≤   1):
+    1-2*alpha   ≤   pab := sorry
+
+theorem overlapping_laws_lower_bound (pa pb pab alpha tv:ℝ)
+    (ha:1-alpha   ≤   pa)(hb:1-alpha-tv   ≤   pb)(hu:pa+pb-pab   ≤   1):
+    1-2*alpha-tv   ≤   pab := sorry
+
+end Width
+
+section OrthogonalVariance
+variable {I:Type*} [Fintype I]
+theorem variance_expand (w z t:I → ℝ)(h:∑i,w i*z i*t i=0)(a:ℝ):
+    ∑i,w i*(z i+a*t i)^2 =
+      (∑i,w i*(z i)^2)+a^2*(∑i,w i*(t i)^2) := sorry
+
+theorem variance_conditioned_le (w z t:I → ℝ)(h:∑i,w i*z i*t i=0)
+    (hw:∀i,0   ≤   w i)(a:ℝ)(ha:0   ≤   a)(hb:a   ≤   1):
+    ∑i,w i*(z i+a*t i)^2    ≤    ∑i,w i*(z i-t i)^2 := sorry
+
+theorem complement_prod_le_one (xs:List ℝ)(h:∀x ∈ xs,0  ≤  x ∧ x  ≤  1):
+    (xs.map (fun x=>1-x)).prod  ≤  1 := sorry
+
+theorem collision_union (xs:List ℝ)(h:∀x  ∈  xs,0   ≤   x ∧ x   ≤   1):
+    1-(xs.map (fun x=>1-x)).prod   ≤   xs.sum := sorry
+
+theorem balanced_count_gap (N:ℝ)(hN:1<N):
+    N/(2*(N-1))=1/2+1/(2*(N-1)) := sorry
+
+end OrthogonalVariance
+
+section Geometry
+variable {E F:Type*}
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+theorem actual_normal_for_projection (v q z:E)(h:inner ℝ v (z-q)  ≤  0):
+    ‖v‖  ≤  ‖q+v-z‖ := sorry
+
+theorem normal_support_witness (v q z:E)(h:inner ℝ v (z-q)  ≤  0):
+    inner ℝ v z  ≤  inner ℝ v q := sorry
+
+theorem normal_advance_value (v q:E):
+    inner ℝ v (q+v)-inner ℝ v q=‖v‖^2 := sorry
+
+theorem actual_face_excludes_kernel (v n w:E)(hv:v=n+w)
+    (hn:inner ℝ n v  ≤  0)(hw:inner ℝ w v=0):v=0 := sorry
+
+theorem normal_homogeneous_bound (v n w:E)(a b:F)(hv:v=n+w)
+    (hn:inner ℝ n v  ≤  0)(hw:inner ℝ w v=inner ℝ a b)(K:ℝ)(hK:‖a‖ ≤ K*‖v‖):
+    ‖v‖^2  ≤  K*‖v‖*‖b‖ := sorry
+
+theorem normal_divide_bound (v n w:E)(a b:F)(hv:v=n+w)
+    (hn:inner ℝ n v  ≤  0)(hw:inner ℝ w v=inner ℝ a b)(K:ℝ)
+    (hK:‖a‖ ≤ K*‖v‖)(hK0:0 ≤ K):
+    ‖v‖  ≤  K*‖b‖ := sorry
+
+end Geometry
+
+section MinimalRank
+variable {K V W:Type*} [DivisionRing K]
+variable [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable [AddCommGroup W] [Module K W]
+theorem minimal_remaining_rank (N:Submodule K V)(b:V →ₗ[K] W)(h:b.ker ≤ N):
+    Module.finrank K V-Module.finrank K N ≤ Module.finrank K b.range := sorry
+
+theorem quotient_moment_attains_rank (N:Submodule K V):
+    Module.finrank K N.mkQ.range=Module.finrank K V-Module.finrank K N := sorry
+
+omit [FiniteDimensional K V] in
+theorem quotient_moment_exact_kernel (N:Submodule K V):N.mkQ.ker=N:= sorry
+
+theorem minimal_rank_forces_same_kernel (N:Submodule K V)(b:V →ₗ[K] W)(h:b.ker ≤ N)
+    (hr:Module.finrank K b.range=Module.finrank K V-Module.finrank K N):
+    b.ker=N := sorry
+
+end MinimalRank
+end MomentFibre

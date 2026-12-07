@@ -1,0 +1,247 @@
+import Mathlib
+
+namespace TensorDegree
+
+open scoped BigOperators
+open Polynomial Set
+
+variable {X V W E : Type*}
+variable [AddCommGroup V] [Module ℝ V]
+variable [AddCommGroup W] [Module ℝ W]
+variable [AddCommGroup E] [Module ℝ E]
+
+def Representable (φ : X → V) (f : X → ℝ) : Prop :=
+  ∃ L : V →ₗ[ℝ] ℝ, ∀ x, L (φ x)=f x
+
+theorem linear_factor_iff (F : E →ₗ[ℝ] V) (G : E →ₗ[ℝ] W) :
+    F.ker  ≤  G.ker  ↔  ∃ L : V →ₗ[ℝ] W, L.comp F=G := by sorry
+
+theorem representable_iff_combination_kernel (φ : X → V) (f : X → ℝ) :
+    Representable φ f  ↔ 
+    (Finsupp.linearCombination ℝ φ).ker  ≤  (Finsupp.linearCombination ℝ f).ker := by sorry
+
+theorem representable_iff_relations (φ : X → V) (f : X → ℝ) :
+    Representable φ f  ↔  ∀ a : X →₀ ℝ,
+      Finsupp.linearCombination ℝ φ a=0 → Finsupp.linearCombination ℝ f a=0 := by sorry
+
+theorem nonrepresentable_iff_obstruction (φ : X → V) (f : X → ℝ) :
+    ¬Representable φ f  ↔  ∃ a : X →₀ ℝ,
+      Finsupp.linearCombination ℝ φ a=0 ∧ Finsupp.linearCombination ℝ f a ≠ 0 := by sorry
+
+theorem representable_const_on_equal_features {φ : X → V} {f : X → ℝ}
+    (h : Representable φ f) {x y : X} (he : φ x=φ y) : f x=f y := by sorry
+
+theorem representable_add {φ : X → V} {f g : X → ℝ}
+    (hf : Representable φ f) (hg : Representable φ g) :
+    Representable φ (f+g) := by sorry
+
+theorem representable_smul {φ : X → V} {f : X → ℝ}
+    (hf : Representable φ f) (c : ℝ) :
+    Representable φ (c • f) := by sorry
+
+theorem representable_pullback (φ : X → V) (K : V →ₗ[ℝ] W) (f : X → ℝ)
+    (hf : Representable (fun x => K (φ x)) f) : Representable φ f := by sorry
+
+theorem representable_combination {φ : X → V} {f : X → ℝ}
+    {I : Type*} [Fintype I] (x : I → X) (a : I → ℝ)
+    (hf : Representable φ f) (h : ∑ i, a i • φ (x i)=0) :
+    ∑ i, a i*f (x i)=0 := by sorry
+
+theorem representable_equal_mixtures {φ : X → V} {f : X → ℝ}
+    {I : Type*} [Fintype I] (x y : I → X) (a b : I → ℝ)
+    (hf : Representable φ f) (h : ∑ i, a i • φ (x i)=∑ i, b i • φ (y i)) :
+    ∑ i, a i*f (x i)=∑ i, b i*f (y i) := by sorry
+
+theorem constant_record_forces_zero_mass {φ : X → V}
+    (L : V →ₗ[ℝ] ℝ) (hL : ∀ x, L (φ x)=1)
+    {I : Type*} [Fintype I] (x : I → X) (a : I → ℝ)
+    (h : ∑ i, a i • φ (x i)=0) : ∑ i, a i=0 := by sorry
+
+theorem signed_bound {I : Type*} [Fintype I] (a f g : I → ℝ) (ε : ℝ)
+    (h : ∀ i, |f i-g i| ≤ ε) (h0 : ∑ i, a i*g i=0) :
+    |∑ i, a i*f i| ≤ ε*(∑ i, |a i|) := by sorry
+
+theorem positive_negative_split (a b : ℝ) :
+    max (a-b) 0 - max (b-a) 0=a-b := by sorry
+
+theorem signed_mass_equal {I : Type*} [Fintype I] (a : I → ℝ)
+    (h : ∑ i, a i=0) :
+    ∑ i, max (a i) 0 = ∑ i, max (-a i) 0 := by sorry
+
+def HasBudget {D : Type*} (F : D → Submodule ℝ (X → ℝ)) (f : X → ℝ) :
+    Set D := {n | f  ∈  F n}
+
+theorem budget_monotone {D : Type*} [Preorder D] {F : D → Submodule ℝ (X → ℝ)}
+    (h : Monotone F) {f : X → ℝ} {n m : D} (hn : n  ∈  HasBudget F f)
+    (hm : n ≤ m) : m  ∈  HasBudget F f := by sorry
+
+theorem budget_add {D : Type*} {F : D → Submodule ℝ (X → ℝ)}
+    {f g : X → ℝ} {n : D} (hf : n  ∈  HasBudget F f) (hg : n  ∈  HasBudget F g) :
+    n  ∈  HasBudget F (f+g) := by sorry
+
+theorem budget_scale {D : Type*} {F : D → Submodule ℝ (X → ℝ)}
+    {f : X → ℝ} {n : D} (hf : n  ∈  HasBudget F f) (a : ℝ) :
+    n  ∈  HasBudget F (a • f) := by sorry
+
+theorem budget_zero {D : Type*} (F : D → Submodule ℝ (X → ℝ)) (n : D) :
+    n  ∈  HasBudget F (0 : X → ℝ) := by sorry
+
+theorem joint_budget_intersection {D : Type*} (F : D → Submodule ℝ (X → ℝ))
+    (f g : X → ℝ) :
+    {n | f ∈ F n ∧ g ∈ F n} = HasBudget F f ∩ HasBudget F g := by sorry
+
+theorem budget_mul {D : Type*} [Add D] (F : D → Submodule ℝ (X → ℝ))
+    (h : ∀ n m f g, f  ∈  F n → g  ∈  F m → f*g  ∈  F (n+m))
+    {n m : D} {f g : X → ℝ} (hf : n  ∈  HasBudget F f) (hg : m  ∈  HasBudget F g) :
+    n+m  ∈  HasBudget F (f*g) := by sorry
+
+theorem budget_coarsen {D : Type*} {F G : D → Submodule ℝ (X → ℝ)}
+    (h : ∀ n, F n ≤ G n) (f : X → ℝ) :
+    HasBudget F f  ⊆  HasBudget G f := by sorry
+
+theorem monomial_padding {I : Type*} [Fintype I] (p : I → ℝ)
+    (hp : ∑ i, p i=1) (a d n : ℕ) (_h : d ≤ n) (t : ℝ) :
+    t ^ d * (∑ i, p i) ^ (n-d) * (a:ℝ) = t^d*(a:ℝ) := by sorry
+
+theorem exact_power_on_interval (P : ℝ[X]) (d : ℕ)
+    (h : ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval t=t^d) :
+    P=(Polynomial.X)^d := by sorry
+
+theorem power_degree_lower (P : ℝ[X]) (d n : ℕ)
+    (hd : P.natDegree  ≤  n) (h : ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval t=t^d) :
+    d ≤ n := by sorry
+
+theorem power_degree_attained (d : ℕ) :
+    ∃ P : ℝ[X], P.natDegree=d ∧ ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval t=t^d := by sorry
+
+theorem monomial_observed_degree (P : ℝ[X]) (a b : ℕ)
+    (h : ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval (t^a)=t^b) :
+    P.natDegree*a=b := by sorry
+
+theorem monomial_observed_divisibility (P : ℝ[X]) (a b : ℕ)
+    (h : ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval (t^a)=t^b) : a ∣ b := by sorry
+
+theorem monomial_observed_exists_iff (a b : ℕ) :
+    (∃ P : ℝ[X], ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval (t^a)=t^b)  ↔  a ∣ b := by sorry
+
+theorem square_observation_no_linear_power :
+    ¬∃ P : ℝ[X], ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval (t^2)=t := by sorry
+
+theorem chain_power (c : ℕ → ℝ) (t : ℝ) (h0 : c 0=t)
+    (hstep : ∀ i, c (i+1)=(c i)^2) (k : ℕ) : c k=t^(2^k) := by sorry
+
+theorem scaled_chain_power (c : ℝ) (p : ℕ → ℝ) (t : ℝ) (hc : c  ≠  0)
+    (h0 : p 0=c*t) (hstep : ∀ i, c*p (i+1)=(p i)^2) (k : ℕ) :
+    p k = c*t^(2^k) := by sorry
+
+theorem chain_degree (c : ℝ) (P : ℝ[X]) (k : ℕ) (hc : c ≠ 0)
+    (h : ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval t=c*t^(2^k)) :
+    P.natDegree=2^k := by sorry
+
+theorem sum_degree_bounds (P Q : ℝ[X]) (m n : ℕ)
+    (hm : P.natDegree ≤ m) (hn : Q.natDegree ≤ n) :
+    (P+Q).natDegree ≤ max m n := by sorry
+
+theorem mul_degree_bounds (P Q : ℝ[X]) (m n : ℕ)
+    (hm : P.natDegree ≤ m) (hn : Q.natDegree ≤ n) :
+    (P*Q).natDegree ≤ m+n := by sorry
+
+theorem two_factor_power_bound (P Q : ℝ[X]) (m n d : ℕ)
+    (hm : P.natDegree ≤ m) (hn : Q.natDegree ≤ n)
+    (h : ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval t*Q.eval t=t^d) :
+    d ≤ m+n := by sorry
+
+theorem two_factor_power_attains (m n d : ℕ) (h : d ≤ m+n) :
+    ∃ P Q : ℝ[X], P.natDegree ≤ m ∧ Q.natDegree ≤ n ∧
+      ∀ t  ∈  Set.Icc (0:ℝ) 1, P.eval t*Q.eval t=t^d := by sorry
+
+theorem nonnegative_coeff_interior_zero {I : Type*} [Fintype I]
+    (c v : I → ℝ) (hc : ∀ i, 0 ≤ c i) (hv : ∀ i, 0<v i)
+    (h : ∑ i, c i*v i=0) : ∀ i, c i=0 := by sorry
+
+theorem nonnegative_zero_all_values {I : Type*} [Fintype I]
+    (c v w : I → ℝ) (hc : ∀ i, 0 ≤ c i) (hv : ∀ i, 0<v i)
+    (h : ∑ i, c i*v i=0) : ∑ i, c i*w i=0 := by sorry
+
+theorem affine_scaling_power_degree (P : ℝ[X]) (a c : ℝ) (d : ℕ)
+    (ha : a ≠ 0) (hc : c ≠ 0)
+    (h : ∀ t ∈ Set.Icc (0:ℝ) 1, P.eval (a*t)=c*t^d) :
+    P.natDegree=d := by sorry
+
+theorem monomial_sum_requires_exponent {I : Type*} [Fintype I] (e : I → ℕ)
+    (c : I → ℝ) (d : ℕ)
+    (h : ∀ t ∈ Set.Icc (0:ℝ) 1, (∑ i, c i*t^(e i))=t^d) :
+    ∃ i, e i=d := by sorry
+
+theorem monomial_sum_exponent_iff {I : Type*} [Fintype I] (e : I → ℕ) (d : ℕ) :
+    (∃ c : I → ℝ, ∀ t ∈ Set.Icc (0:ℝ) 1, (∑ i, c i*t^(e i))=t^d) ↔
+      ∃ i, e i=d := by sorry
+
+noncomputable def Lag {I : Type*} [Fintype I] (s : I → ℝ) (i : I) : ℝ[X] := by
+  classical
+  exact ∏ j ∈ Finset.univ.erase i,
+    (Polynomial.X - Polynomial.C (s j)) * Polynomial.C ((s i-s j)⁻¹)
+
+theorem lag_at_self {I : Type*} [Fintype I] (s : I → ℝ) (hs : Function.Injective s)
+    (i : I) : (Lag s i).eval (s i)=1 := by sorry
+
+theorem lag_at_other {I : Type*} [Fintype I] (s : I → ℝ)
+    {i j : I} (h : j ≠ i) : (Lag s i).eval (s j)=0 := by sorry
+
+theorem lag_degree_bound {I : Type*} [Fintype I] (s : I → ℝ) (i : I) :
+    (Lag s i).natDegree ≤ Fintype.card I-1 := by sorry
+
+theorem interpolate_finite {I : Type*} [Fintype I] (s f : I → ℝ)
+    (hs : Function.Injective s) :
+    ∃ P : ℝ[X], (∀ i, P.eval (s i)=f i) ∧ P.natDegree ≤ Fintype.card I-1 := by sorry
+
+theorem delta_interpolation_degree_lower {I : Type*} [Fintype I]
+    (s : I → ℝ) (hs : Function.Injective s) (i : I) (P : ℝ[X])
+    (hi : P.eval (s i)=1) (hj : ∀ j, j ≠ i → P.eval (s j)=0) :
+    Fintype.card I-1 ≤ P.natDegree := by sorry
+
+theorem tensor_coordinate_positive {I : Type*} [Fintype I] (p : I → ℝ)
+    (hp : ∀ i, 0<p i) (a : I → ℕ) :
+    0 < ∏ i, (p i)^(a i) := by sorry
+
+theorem tensor_positive_coeff_zero {I A : Type*} [Fintype I] [Fintype A]
+    (p : I → ℝ) (hp : ∀ i, 0<p i) (exp : A → I → ℕ) (c : A → ℝ)
+    (hc : ∀ a, 0 ≤ c a)
+    (h : ∑ a, c a*(∏ i, (p i)^(exp a i))=0) :
+    ∀ a, c a=0 := by sorry
+
+def DivSep {M : Type*} [CommMonoid M] (a b : M) : Prop :=
+  ∀ c, a ∣ b*c → a ∣ c
+
+theorem divSep_mul {M : Type*} [CommMonoid M] {a b c : M}
+    (hb : DivSep a b) (hc : DivSep a c) : DivSep a (b*c) := by sorry
+
+theorem divSep_list {M : Type*} [CommMonoid M] (a : M) (B : List M)
+    (h : ∀ b ∈ B, DivSep a b) : DivSep a B.prod := by sorry
+
+theorem disjoint_products_divSep {M : Type*} [CommMonoid M] (A B : List M)
+    (sep : ∀ a ∈ A, ∀ b ∈ B, DivSep a b)
+    (reg : ∀ a ∈ A, ∀ x y, a*x=a*y → x=y) :
+    DivSep A.prod B.prod := by sorry
+
+theorem divSep_intersection {M : Type*} [CommMonoid M] {a b w : M}
+    (h : DivSep a b) (ha : a ∣ w) (hb : b ∣ w) : a*b ∣ w := by sorry
+
+theorem different_cylinders_meet {B : Type*} {I : B → Type*}
+    [∀ i, Nonempty (I i)] {i j : B} (h : i ≠ j) (a : I i) (b : I j) :
+    ∃ ω : ∀ k, I k, ω i=a ∧ ω j=b := by sorry
+
+theorem disjoint_cylinders_one_branch {B : Type*} {I : B → Type*}
+    [∀ i, Nonempty (I i)] (S : Set (Sigma I))
+    (h : ∀ (w : ∀ k, I k) (a b : Sigma I),
+      a ∈ S → b ∈ S → w a.1=a.2 → w b.1=b.2 → a=b)
+    {a b : Sigma I} (ha : a ∈ S) (hb : b ∈ S) : a.1=b.1 := by sorry
+
+theorem exact_cylinders_full_branch {B : Type*} {I : B → Type*}
+    [∀ i, Nonempty (I i)] (S : Set (Sigma I))
+    (disj : ∀ (w : ∀ k, I k) (a b : Sigma I),
+      a ∈ S → b ∈ S → w a.1=a.2 → w b.1=b.2 → a=b)
+    (cover : ∀ w : ∀ k, I k, ∃ a : Sigma I, a ∈ S ∧ w a.1=a.2) :
+    ∃ i : B, S={a | a.1=i} := by sorry
+
+end TensorDegree
