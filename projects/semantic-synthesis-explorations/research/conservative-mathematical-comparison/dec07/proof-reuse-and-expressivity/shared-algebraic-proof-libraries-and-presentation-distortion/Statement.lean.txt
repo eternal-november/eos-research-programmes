@@ -1,0 +1,239 @@
+import Mathlib
+
+namespace NativeCertificateReuse
+
+open scoped BigOperators
+open Polynomial
+
+section Modules
+variable {R : Type*} [CommRing R]
+variable {U V W F G : Type*}
+variable [AddCommGroup U] [Module R U]
+variable [AddCommGroup V] [Module R V]
+variable [AddCommGroup W] [Module R W]
+variable [AddCommGroup F] [Module R F]
+variable [AddCommGroup G] [Module R G]
+
+def Cert (A : V →ₗ[R] U) (x : U) : Set V := {a | A a=x}
+
+theorem cert_nonempty_iff (A : V →ₗ[R] U) (x : U) :
+    (Cert A x).Nonempty ↔ x ∈ A.range := by sorry
+
+theorem cert_add {A : V →ₗ[R] U} {x y : U} {a b : V}
+    (ha : a ∈ Cert A x) (hb : b ∈ Cert A y) : a+b ∈ Cert A (x+y) := by sorry
+
+theorem cert_smul {A : V →ₗ[R] U} {x : U} {a : V} (ha : a ∈ Cert A x)
+    (r : R) : r • a ∈ Cert A (r • x) := by sorry
+
+theorem cert_difference_kernel {A : V →ₗ[R] U} {x : U} {a b : V}
+    (ha : a ∈ Cert A x) (hb : b ∈ Cert A x) : a-b ∈ A.ker := by sorry
+
+theorem cert_kernel_variation {A : V →ₗ[R] U} {x : U} {a z : V}
+    (ha : a ∈ Cert A x) (hz : z ∈ A.ker) : a+z ∈ Cert A x := by sorry
+
+theorem cert_affine_iff {A : V →ₗ[R] U} {x : U} {a b : V}
+    (ha : a ∈ Cert A x) :
+    b ∈ Cert A x ↔ b-a ∈ A.ker := by sorry
+
+theorem common_fibre_iff_ranges {I : Type*} {C : I → Type*}
+    [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)]
+    (A : ∀ i, C i →ₗ[R] U) (x : U) :
+    (∃ c : ∀ i, C i, ∀ i, A i (c i)=x) ↔ ∀ i, x ∈ (A i).range := by sorry
+
+theorem common_fibre_difference {I : Type*} {C : I → Type*}
+    [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)]
+    (A : ∀ i, C i →ₗ[R] U) (x : U) (c d : ∀ i, C i)
+    (hc : ∀ i, A i (c i)=x) (hd : ∀ i, A i (d i)=x) :
+    ∀ i, c i-d i ∈ (A i).ker := by sorry
+
+theorem common_fibre_all_variations {I : Type*} {C : I → Type*}
+    [∀ i, AddCommGroup (C i)] [∀ i, Module R (C i)]
+    (A : ∀ i, C i →ₗ[R] U) (x : U) (c : ∀ i, C i)
+    (hc : ∀ i, A i (c i)=x) :
+    ∀ d : ∀ i, C i, (∀ i, A i (d i)=x) ↔ (∀ i, d i-c i ∈ (A i).ker) := by sorry
+
+theorem translator_range_necessary (A : V →ₗ[R] U) (B : W →ₗ[R] U)
+    (L : V →ₗ[R] W) (h : B.comp L=A) : A.range ≤ B.range := by sorry
+
+theorem free_translator_iff {I : Type*} (a : I → U) (B : W →ₗ[R] U) :
+    (Finsupp.linearCombination R a).range ≤ B.range ↔
+    ∃ L : (I →₀ R) →ₗ[R] W,
+      B.comp L=Finsupp.linearCombination R a := by sorry
+
+theorem translators_compose (A : V →ₗ[R] U) (B : W →ₗ[R] U)
+    (C : F →ₗ[R] U) (L : V →ₗ[R] W) (M : W →ₗ[R] F)
+    (hL : B.comp L=A) (hM : C.comp M=B) :
+    C.comp (M.comp L)=A := by sorry
+
+theorem two_lifts_difference_in_kernel (A : W →ₗ[R] U)
+    (L M : V →ₗ[R] W) (h : A.comp L=A.comp M)
+    (v : V) : L v-M v ∈ A.ker := by sorry
+
+theorem adjust_lift_equation_law (A : W →ₗ[R] U)
+    (L M : V →ₗ[R] W) (h : ∀ v, M v ∈ A.ker) :
+    A.comp (L+M)=A.comp L := by sorry
+
+theorem translator_roundtrip_kernel (A : V →ₗ[R] U) (B : W →ₗ[R] U)
+    (L : V →ₗ[R] W) (M : W →ₗ[R] V)
+    (hL : B.comp L=A) (hM : A.comp M=B) (v : V) :
+    M (L v)-v ∈ A.ker := by sorry
+
+def stabForward (L : V →ₗ[R] W) (M : W →ₗ[R] V) (p : V×W) : V×W :=
+  (p.1-M p.2,p.2+L (p.1-M p.2))
+
+def stabBackward (L : V →ₗ[R] W) (M : W →ₗ[R] V) (p : V×W) : V×W :=
+  (p.1+M (p.2-L p.1),p.2-L p.1)
+
+theorem stab_inverse_left (L : V →ₗ[R] W) (M : W →ₗ[R] V) (p : V×W) :
+    stabBackward L M (stabForward L M p)=p := by sorry
+
+theorem stab_inverse_right (L : V →ₗ[R] W) (M : W →ₗ[R] V) (p : V×W) :
+    stabForward L M (stabBackward L M p)=p := by sorry
+
+theorem stab_bijective (L : V →ₗ[R] W) (M : W →ₗ[R] V) :
+    Function.Bijective (stabForward L M) := by sorry
+
+theorem stab_preserves_actual_conclusion (A : V →ₗ[R] U) (B : W →ₗ[R] U)
+    (L : V →ₗ[R] W) (M : W →ₗ[R] V)
+    (hL : B.comp L=A) (hM : A.comp M=B) (p : V×W) :
+    B (stabForward L M p).2=A p.1 := by sorry
+
+theorem stab_preserves_reverse_conclusion (A : V →ₗ[R] U) (B : W →ₗ[R] U)
+    (L : V →ₗ[R] W) (M : W →ₗ[R] V)
+    (hL : B.comp L=A) (hM : A.comp M=B) (p : V×W) :
+    A (stabBackward L M p).1=B p.2 := by sorry
+
+theorem stab_source_mark (L : V →ₗ[R] W) (M : W →ₗ[R] V) (p : V) :
+    stabForward L M (p,0)=(p,L p) := by sorry
+
+theorem stab_target_mark (L : V →ₗ[R] W) (M : W →ₗ[R] V) (q : W) :
+    stabBackward L M (0,q)=(M q,q) := by sorry
+
+theorem descends_iff_defect (K : Submodule R V) (N : Submodule R W)
+    (L : V →ₗ[R] W) :
+    (∃ D : V ⧸ K →ₗ[R] W ⧸ N, D.comp K.mkQ=N.mkQ.comp L) ↔
+    K.map L ≤ N := by sorry
+
+theorem exact_defect_minimum (K : Submodule R V) (L : V →ₗ[R] W) :
+    ∃ D : V ⧸ K →ₗ[R] W ⧸ K.map L,
+       D.comp K.mkQ=(K.map L).mkQ.comp L := by sorry
+
+theorem protected_quotient_iff (N P : Submodule R V) :
+    (∀ x y : V, x ∈ P → y ∈ P →
+      (Submodule.Quotient.mk x : V ⧸ N)=Submodule.Quotient.mk y → x=y) ↔
+       N ⊓ P=⊥ := by sorry
+
+theorem necessary_range_of_defect (A : W →ₗ[R] U) (L : V →ₗ[R] W)
+    (K : Submodule R V) (h : K ≤ (A.comp L).ker) :
+    K.map L ≤ A.ker := by sorry
+
+theorem defect_change_law (K : Submodule R V) (L M : V →ₗ[R] W)
+    (N : Submodule R W) :
+    K.map (L+M) ≤ N ↔ ∀ x ∈ K, L x+M x ∈ N := by sorry
+
+end Modules
+
+section Costs
+variable {I J : Type*}
+
+def HasWeightedBudget (w : I → ℕ) (d : I → ℕ) (b : ℕ) : Prop :=
+  ∀ i, w i+d i ≤ b
+
+theorem weighted_budget_mono (w d : I→ℕ) {b c : ℕ}
+    (h : HasWeightedBudget w d b) (hc : b ≤ c) : HasWeightedBudget w d c := by sorry
+
+theorem grade_shift_product (a b u v d δ : ℕ)
+    (h : a+u ≤ d) (h' : b+v ≤ u+δ) : a+b+v ≤ d+δ := by sorry
+
+theorem grade_shift_matrix_bound (w : I → ℕ) (v : J → ℕ)
+    (a : I → ℕ) (b : J → I → ℕ) (d δ : ℕ)
+    (ha : HasWeightedBudget w a d)
+    (hb : ∀ j i, v j+b j i ≤ w i+δ) :
+    ∀ j i, v j+a i+b j i ≤ d+δ := by sorry
+
+theorem grade_shift_chain (w a b c δ ε : ℕ)
+    (h1 : a+w ≤ b+δ) (h2 : c+b ≤ a+w+ε) : c ≤ δ+ε := by sorry
+
+theorem common_cost_iff {I W : Type*} (C : I → ℕ → Set W) (w : I → ℕ)
+    (δ : ℕ) (x : W) :
+    x ∈ (⋂ i, C i (w i+δ)) ↔ ∀ i, x ∈ C i (w i+δ) := by sorry
+
+theorem common_cost_mono {I W : Type*} (C : I → ℕ → Set W)
+    (h : ∀ i, Monotone (C i)) (b c : I→ℕ) (hc : ∀ i, b i ≤ c i)
+    (x : W) (hx : ∀ i, x ∈ C i (b i)) : ∀ i, x ∈ C i (c i) := by sorry
+
+end Costs
+
+section Algebra
+variable {R : Type*} [CommRing R]
+
+theorem geom_inverse_identity (r : R) (D : ℕ) :
+    (1-r)*(∑ j ∈ Finset.range D, r^j)+r^D=1 := by sorry
+
+theorem nilpotent_geometric_inverse (r : R) (D : ℕ) (h : r^D=0) :
+    (1-r)*(∑ j ∈ Finset.range D, r^j)=1 := by sorry
+
+theorem geom_double (r : R) (k : ℕ) :
+    (∑ j ∈ Finset.range (2*k), r^j) =
+      (∑ j ∈ Finset.range k, r^j)*(1+r^k) := by sorry
+
+theorem square_difference_recurrence (u v w : R) :
+    u^2-w=(u+v)*(u-v)+(v^2-w) := by sorry
+
+def ChainCircuit (x : ℕ → R) (u : R) (e : ℕ → R) : ℕ → R
+  | 0 => 0
+  | n+1 => (u^(2^n)+x n)*ChainCircuit x u e n+e n
+
+theorem chain_circuit_substitute (x : ℕ→R) (u : R) (h : x 0=u) (n : ℕ) :
+    ChainCircuit x u (fun i => (x i)^2-x (i+1)) n=u^(2^n)-x n := by sorry
+
+theorem chain_circuit_zero (x : ℕ→R) (u : R) (n : ℕ) :
+    ChainCircuit x u (fun _ => 0) n=0 := by sorry
+
+theorem certificate_chain_identity (x : ℕ→R) (u y z : R) (h : x 0=u) (k : ℕ) :
+    z*(∑ j ∈ Finset.range (2^k), (u*y)^j)*(1-u*y)
+      + y^(2^k)*(z*x k)
+      + z*y^(2^k)*ChainCircuit x u (fun i => (x i)^2-x (i+1)) k = z := by sorry
+
+def ProofCircuit (x : ℕ→R) (u y z a b : R) (e : ℕ→R) (k : ℕ) : R :=
+  z*(∑ j ∈ Finset.range (2^k), (u*y)^j)*a+
+    y^(2^k)*b+z*y^(2^k)*ChainCircuit x u e k
+
+theorem proof_circuit_zero (x : ℕ→R) (u y z : R) (k : ℕ) :
+    ProofCircuit x u y z 0 0 (fun _ => 0) k=0 := by sorry
+
+theorem proof_circuit_correct (x : ℕ→R) (u y z : R) (h : x 0=u) (k : ℕ) :
+    ProofCircuit x u y z (1-u*y) (z*x k)
+      (fun i => (x i)^2-x (i+1)) k=z := by sorry
+
+theorem power_inverse_transport (u v : R) (n : ℕ) (h : u*v=1) :
+    u^n*v^n=1 := by sorry
+
+theorem inverse_square_defect (u v a b : R) :
+    a*b-1=(a-u^2)*b+u^2*(b-v^2)+(u*v-1)*(u*v+1) := by sorry
+
+theorem nilpotent_inverse_coeff (x : R) (A : R[X])
+    (h : A*(1-Polynomial.C x*Polynomial.X)=1) (j : ℕ) :
+    A.coeff j=x^j := by sorry
+
+theorem inverse_polynomial_support_lower (x : R) (A : R[X]) (D : ℕ)
+    (h : A*(1-Polynomial.C x*Polynomial.X)=1)
+    (hn : ∀ j<D, x^j ≠ 0) : D ≤ A.support.card := by sorry
+
+theorem inverse_polynomial_degree_lower (x : R) (A : R[X]) (D : ℕ)
+    (h : A*(1-Polynomial.C x*Polynomial.X)=1)
+    (hn : x^(D-1) ≠ 0) : D-1 ≤ A.natDegree := by sorry
+
+theorem inverse_requires_certificate_degree {S : Type*} [CommRing S]
+    (f : R →+* S) (x : S) (A : R[X]) (D : ℕ)
+    (h : A.map f*(1-Polynomial.C x*Polynomial.X)=1)
+    (hn : x^(D-1) ≠ 0) : D-1 ≤ A.natDegree := by sorry
+
+theorem inverse_requires_many_coefficient_terms {S : Type*} [CommRing S]
+    (f : R →+* S) (x : S) (A : R[X]) (D : ℕ)
+    (h : A.map f*(1-Polynomial.C x*Polynomial.X)=1)
+    (hn : ∀ j<D, x^j ≠ 0) : D ≤ A.support.card := by sorry
+
+end Algebra
+
+end NativeCertificateReuse
