@@ -1,0 +1,188 @@
+import Mathlib
+
+namespace VariableHierarchy
+
+section Residual
+variable {A B C : Type*}
+
+def Residual (D : A → B → Prop) (c : A → B → ℝ) (a a' : A) : Prop :=
+  (∀ b, D a b ↔ D a' b) ∧
+    ∃ k : ℝ, ∀ b, D a b → c a b - c a' b = k
+
+theorem residual_refl (D : A → B → Prop) (c : A → B → ℝ) (a : A) :
+    Residual D c a a := sorry
+
+theorem residual_symm (D : A → B → Prop) (c : A → B → ℝ) (a a' : A)
+    (h : Residual D c a a') : Residual D c a' a := sorry
+
+theorem residual_trans (D : A → B → Prop) (c : A → B → ℝ) (a a' a'' : A)
+    (h : Residual D c a a') (g : Residual D c a' a'') :
+    Residual D c a a'' := sorry
+
+theorem residual_unique_shift (D : A → B → Prop) (c : A → B → ℝ)
+    (a a' : A) (k l : ℝ) (h : ∃ b, D a b)
+    (hk : ∀ b, D a b → c a b - c a' b = k)
+    (hl : ∀ b, D a b → c a b - c a' b = l) : k=l := sorry
+
+theorem residual_restrict (D : A → B → Prop) (c : A → B → ℝ)
+    (a a' : A) (P : B → Prop) (h : Residual D c a a') :
+    Residual (fun x b => D x b ∧ P b) c a a' := sorry
+
+theorem residual_reindex (D : A → B → Prop) (c : A → B → ℝ)
+    (a a' : A) (f : C → B) (h : Residual D c a a') :
+    Residual (fun x t => D x (f t)) (fun x t => c x (f t)) a a' := sorry
+
+theorem residual_normalized_iff (D : A → B → Prop) (c : A → B → ℝ)
+    (a a' : A) (h h' k : ℝ) (hd : ∀ b, D a b ↔ D a' b)
+    (hshift : ∀ b, D a b → c a b - c a' b=k)
+    (hm : ∀ b, D a b → h ≤ c a b)
+    (hm' : ∀ b, D a' b → h' ≤ c a' b)
+    (hex : ∃ b, D a b ∧ c a b=h)
+    (hex' : ∃ b, D a' b ∧ c a' b=h') :
+    h-h'=k ∧ ∀ b, D a b → c a b-h=c a' b-h' := sorry
+
+theorem normalized_residual (D : A → B → Prop) (c : A → B → ℝ)
+    (a a' : A) (h h' : ℝ) (hd : ∀ b, D a b ↔ D a' b)
+    (H : ∀ b, D a b → c a b-h=c a' b-h') :
+    Residual D c a a' := sorry
+
+theorem residual_two_replacements (D : A → B → C → Prop)
+    (c : A → B → C → ℝ) (a a' : A) (b b' : B)
+    (ha : Residual (fun x (yz : B × C) => D x yz.1 yz.2)
+       (fun x yz => c x yz.1 yz.2) a a')
+    (hb : Residual (fun y (xz : A × C) => D xz.1 y xz.2)
+       (fun y xz => c xz.1 y xz.2) b b') :
+    Residual (fun ab : A × B => fun z => D ab.1 ab.2 z)
+       (fun ab z => c ab.1 ab.2 z) (a,b) (a',b') := sorry
+
+theorem all_representatives_viable (D : A → B → C → Prop)
+    (c : A → B → C → ℝ) (a a' : A) (b b' : B) (z : C)
+    (ha : Residual (fun x (yz : B × C) => D x yz.1 yz.2)
+       (fun x yz => c x yz.1 yz.2) a a')
+    (hb : Residual (fun y (xz : A × C) => D xz.1 y xz.2)
+       (fun y xz => c xz.1 y xz.2) b b') (h : D a b z) :
+    D a' b' z := sorry
+
+theorem normalized_weight_invariance (hA hA' hB hB' hU hU' kA kB : ℝ)
+    (ha : hA-hA'=kA) (hb : hB-hB'=kB) (hu : hU-hU'=kA+kB) :
+    hU-hA-hB=hU'-hA'-hB' := sorry
+
+theorem weight_associativity (ha hb hc hab hbc habc : ℝ) :
+    (hab-ha-hb)+(habc-hab-hc)=(hbc-hb-hc)+(habc-ha-hbc) := sorry
+
+theorem weight_permutation (h ha hb hc : ℝ) :
+    h-ha-hb-hc=h-hc-ha-hb := sorry
+
+theorem weight_telescope_four (h1 h2 h3 h4 h12 h34 h1234 : ℝ) :
+    h1+h2+h3+h4+(h12-h1-h2)+(h34-h3-h4)+
+      (h1234-h12-h34)=h1234 := sorry
+
+end Residual
+
+section State
+variable {A Z W R V : Type*}
+
+theorem coarsest_state_factor (q : A → Z) (r : A → W)
+    (hq : Function.Surjective q)
+    (H : ∀ a b, q a=q b → r a=r b) :
+    ∃! f : Z → W, f ∘ q = r := sorry
+
+theorem state_factor_surj (q : A → Z) (r : A → W) (f : Z → W)
+    (hr : Function.Surjective r) (h : f ∘ q = r) :
+    Function.Surjective f := sorry
+
+theorem actual_row_image (q : R → A) (f : A → W) :
+    f '' Set.range q = Set.range (f ∘ q) := sorry
+
+theorem actual_two_rows (p : R → A) (q : R → Z) (f : A → V) (g : Z → W) :
+    (fun x : A × Z => (f x.1,g x.2)) '' Set.range (fun x => (p x,q x)) =
+      Set.range (fun x => (f (p x),g (q x))) := sorry
+
+theorem state_card_le [Fintype Z] [Fintype W] (f : Z → W)
+    (hf : Function.Surjective f) : Fintype.card W ≤ Fintype.card Z := sorry
+
+theorem viable_pair_card [Fintype A] [Fintype B] (D : Set (A × B))
+    [Fintype D] : Fintype.card D ≤ Fintype.card A * Fintype.card B := sorry
+
+end State
+
+section Capacity
+variable {X L : Type*} [Fintype X] [Fintype L] [DecidableEq X]
+
+theorem covering_rows_capacity (F : L → Finset X)
+    (h : ∀ x : X, ∃ l : L, x ∈ F l) :
+    Fintype.card X ≤ ∑ l, (F l).card := sorry
+
+theorem covering_rows_uniform (F : L → Finset X) (k : ℕ)
+    (h : ∀ x : X, ∃ l : L, x ∈ F l) (hk : ∀ l, (F l).card ≤ k) :
+    Fintype.card X ≤ Fintype.card L * k := sorry
+
+theorem single_identifying_row_lower_bound (F : L → Finset X)
+    (h : ∀ x : X, ∃ l : L, x ∈ F l) (hk : ∀ l, (F l).card ≤ 1) :
+    Fintype.card X ≤ Fintype.card L := sorry
+
+end Capacity
+
+section Principal
+variable {P : Type*} [CompleteLattice P]
+
+theorem principal_iff_inf_mem (F : Set P) :
+    (∃ p ∈ F, ∀ q ∈ F, p ≤ q) ↔ sInf F ∈ F := sorry
+
+theorem principal_forced_unique (F : Set P) (p q : P) (hp : p∈F) (hq : q∈F)
+    (h : ∀ t∈F, p≤t) (g : ∀ t∈F, q≤t) : p=q := sorry
+
+theorem additive_charge_monotone (a b c d : Nat) (h : a≤b) (g : c≤d) :
+    a+c≤b+d := sorry
+
+theorem maximum_charge_monotone (a b c d : Nat) (h : a≤b) (g : c≤d) :
+    max a c ≤ max b d := sorry
+
+end Principal
+
+section Thin
+variable {A B V : Type*}
+
+theorem affine_cross_determinant (t t' s s' : ℝ) :
+    (1+t+s)*(1+t'+s')-(1+t+s')*(1+t'+s)=(t-t')*(s'-s) := sorry
+
+theorem distinct_cross_determinant_nonzero (t t' s s' : ℝ)
+    (ht : t ≠ t') (hs : s ≠ s') :
+    (1+t+s)*(1+t'+s') ≠ (1+t+s')*(1+t'+s) := sorry
+
+theorem product_rank_one_cross (a a' b b' : ℝ) :
+    (a*b)*(a'*b')=(a*b')*(a'*b) := sorry
+
+theorem additive_exp_rectangle (a a' b b' : ℝ) :
+    Real.exp (a+b) * Real.exp (a'+b') =
+      Real.exp (a+b') * Real.exp (a'+b) := sorry
+
+theorem thin_positive_rect (t : A → ℝ) (s : B → ℝ)
+    (ht : Function.Injective t) (hs : Function.Injective s)
+    (a a' : A) (b b' : B)
+    (h : (1+t a+s b)*(1+t a'+s b') =
+      (1+t a+s b')*(1+t a'+s b)) :
+    a=a' ∨ b=b' := sorry
+
+theorem affine_rank_two_entry (t s : ℝ) : 1+t+s=(1+t)*1+1*s := sorry
+
+theorem smaller_rect_capacity (a b : Nat) (h : a=1 ∨ b=1) :
+    a*b ≤ max a b := sorry
+
+theorem partition_capacity [Fintype V] (f : V → Nat) (k : Nat)
+    (h : ∀ v, f v≤k) :
+    (∑ v, f v) ≤ Fintype.card V*k := sorry
+
+theorem part_count_bound [Fintype V] (f : V → Nat) (d k n : Nat)
+    (h : ∀ v, f v≤k) (hc : Fintype.card V≤d) (hs : n=∑ v, f v) :
+    n≤d*k := sorry
+
+theorem common_observation_constant_rectangle (p : A → V) (q : B → V)
+    (a a' : A) (b : B) (h : p a=q b) (h' : p a'=q b) :
+    p a=p a' := sorry
+
+theorem residual_log_submodular_counter_count : (2:Nat)*3 < 3*3 := sorry
+
+end Thin
+
+end VariableHierarchy
