@@ -1,0 +1,147 @@
+import Mathlib
+
+namespace NativeComposite
+set_option autoImplicit false
+universe u v w
+
+-- Ranks are mathematical values on native features. The row index X and
+-- membership relation A include the actual source contexts.
+def Fits {B : Type u} {X : Type v} (A L F : X → B → Prop) (r : B → ℕ) : Prop :=
+  (∀ x a b, L x a → A x b → r a ≤ r b) ∧
+  (∀ x b, F x b → ∃ a, A x a ∧ r a < r b)
+
+def Winner {B : Type u} (A : B → Prop) (r : B → ℕ) (a : B) : Prop :=
+  A a ∧ ∀ b, A b → r a ≤ r b
+
+def Good {B : Type u} (bad : B → Prop) (dep : B → B → Prop)
+    (s : B → Prop) : Prop :=
+  (∀ b, s b → ¬ bad b) ∧ (∀ a b, s a → dep a b → s b)
+
+inductive Reach {B : Type u} (dep : B → B → Prop) : B → B → Prop where
+  | refl (a) : Reach dep a a
+  | step {a b c} : Reach dep a b → dep b c → Reach dep a c
+
+def Safe {B : Type u} (bad : B → Prop) (dep : B → B → Prop) (a : B) : Prop :=
+  ∀ b, Reach dep a b → ¬ bad b
+
+def Swap {D : Type u} {E : Type v} {V : Type w}
+    (p : (D → V) → V) (q : (E → V) → V) : Prop :=
+  ∀ z : D → E → V, p (fun d => q (z d)) = q (fun e => p (fun d => z d e))
+
+def Row {E X : Type u} (l : E → X) (s : E → Prop) : Prop :=
+  ∀ x, ∃ e, l e = x ∧ s e
+
+def Col {E Y : Type u} (r : E → Y) (s : E → Prop) : Prop :=
+  ∃ y, ∀ e, r e = y → s e
+
+def Test {S T : Type u} (a b : S → T) (probe : (T → Bool) → Prop) : Prop :=
+  ∀ h, probe h → ∀ s, h (a s) = h (b s)
+
+theorem winner_iff_no_better {B : Type u} (A : B → Prop) (r : B → ℕ) (a : B) :
+    Winner A r a ↔ A a ∧ ¬ ∃ b, A b ∧ r b < r a := by sorry
+
+theorem fits_iff_winners {B : Type u} {X : Type v} (A L F : X → B → Prop)
+    (r : B → ℕ) (hl : ∀ x b, L x b → A x b) (hf : ∀ x b, F x b → A x b) :
+    Fits A L F r ↔ (∀ x b, L x b → Winner (A x) r b) ∧
+      (∀ x b, F x b → ¬ Winner (A x) r b) := by sorry
+
+theorem fits_pointwise_min {B : Type u} {X : Type v} {A L F : X → B → Prop}
+    {r t : B → ℕ} (hr : Fits A L F r) (ht : Fits A L F t) :
+    Fits A L F (fun b => min (r b) (t b)) := by sorry
+
+theorem fits_attained_inf {B : Type u} {X : Type v} {I : Type w} {A L F : X → B → Prop}
+    (rr : I → B → ℕ) (r : B → ℕ) (hr : ∀ i, Fits A L F (rr i))
+    (hle : ∀ b i, r b ≤ rr i b) (hwin : ∀ b, ∃ i, rr i b = r b) :
+    Fits A L F r := by sorry
+
+theorem fits_map_strict {B : Type u} {X : Type v} {A L F : X → B → Prop}
+    {r : B → ℕ} (h : Fits A L F r) (f : ℕ → ℕ) (hf : StrictMono f) :
+    Fits A L F (f ∘ r) := by sorry
+
+theorem reach_trans {B : Type u} {dep : B → B → Prop} {a b c : B}
+    (h : Reach dep a b) (k : Reach dep b c) : Reach dep a c := by sorry
+
+theorem safe_good {B : Type u} (bad : B → Prop) (dep : B → B → Prop) :
+    Good bad dep (Safe bad dep) := by sorry
+
+theorem good_subset_safe {B : Type u} {bad : B → Prop} {dep : B → B → Prop}
+    {s : B → Prop} (h : Good bad dep s) {a : B} (ha : s a) : Safe bad dep a := by sorry
+
+theorem good_union {B : Type u} {I : Type v} {bad : B → Prop} {dep : B → B → Prop}
+    (S : I → B → Prop) (h : ∀ i, Good bad dep (S i)) :
+    Good bad dep (fun b => ∃ i, S i b) := by sorry
+
+theorem zero_block_good {B : Type u} {X : Type v} {A L F : X → B → Prop}
+    {r : B → ℕ} (h : Fits A L F r) :
+    Good (fun b => ∃ x, F x b) (fun a b => ∃ x, A x a ∧ L x b) (fun b => r b = 0) := by sorry
+
+theorem swap_symm {D : Type u} {E : Type v} {V : Type w}
+    {p : (D → V) → V} {q : (E → V) → V} (h : Swap p q) : Swap q p := by sorry
+
+theorem swap_projection_left {D : Type u} {E : Type v} {V : Type w}
+    (d : D) (q : (E → V) → V) : Swap (fun f => f d) q := by sorry
+
+theorem swap_context {D : Type u} {E : Type v} {V : Type w}
+    {p : (D → V) → V} {q : (E → V) → V} (h : Swap p q)
+    (z : D → E → V) (k : V → V) :
+    k (p (fun d => q (z d))) = k (q (fun e => p (fun d => z d e))) := by sorry
+
+theorem row_not_col_iff {E X Y : Type u} (l : E → X) (r : E → Y) (s : E → Prop) :
+    (Row l s ∧ ¬ Col r s) ↔
+    (∀ x, ∃ e, l e = x ∧ s e) ∧ (∀ y, ∃ e, r e = y ∧ ¬ s e) := by sorry
+
+theorem reverse_cover_iff {E X Y : Type u} (l : E → X) (r : E → Y) :
+    (∀ s, Col r s → Row l s) ↔ ∀ y x, ∃ e, r e = y ∧ l e = x := by sorry
+
+theorem row_obstruction_iff {E X Y : Type u} (l : E → X) (r : E → Y) :
+    (∃ s, Row l s ∧ ¬ Col r s) ↔
+    ∃ (a : X → E) (b : Y → E), (∀ x, l (a x) = x) ∧
+      (∀ y, r (b y) = y) ∧ (∀ x y, a x ≠ b y) := by sorry
+
+theorem test_all_bool {S T : Type u} (a b : S → T) :
+    Test a b (fun _ => True) ↔ a = b := by sorry
+
+theorem test_code_iff {S T : Type u} (a b : S → T) (H : (T → Bool) → Prop) :
+    Test a b H ↔ ∀ s h, H h → h (a s) = h (b s) := by sorry
+
+theorem separating_code {S T : Type u} (a b : S → T) (H : (T → Bool) → Prop)
+    (sep : ∀ u v : T, (∀ h, H h → h u = h v) → u = v)
+    (h : Test a b H) : a = b := by sorry
+
+theorem two_records_same_value_distinct_winners :
+    (∃ f : Bool → ℕ, Winner (fun _ => True) f true ∧ ¬ Winner (fun _ => True) f false) ∧
+      (∃ g : Bool → ℕ, Winner (fun _ => True) g true ∧ Winner (fun _ => True) g false) := by sorry
+
+theorem exists_least_fitting_rank {B : Type u} {X : Type v}
+    {A L F : X → B → Prop} (h : ∃ r, Fits A L F r) :
+    ∃ r, Fits A L F r ∧ ∀ t, Fits A L F t → ∀ b, r b ≤ t b := by sorry
+
+theorem follower_context_separation {B : Type u} (s t : B → Prop) :
+    (∀ P : B → Prop, (∃ b, s b ∧ P b) ↔ ∃ b, t b ∧ P b) ↔
+      ∀ b, s b ↔ t b := by sorry
+
+theorem universal_context_separation {B : Type u} (s t : B → Prop) :
+    (∀ P : B → Prop, (∀ b, s b → P b) ↔ ∀ b, t b → P b) ↔
+      ∀ b, s b ↔ t b := by sorry
+
+theorem nested_retains_tie_iff {A : Type u} {B : Type v} (s t : A → B → Prop) :
+    (∀ a, ∀ P : B → Prop, (∃ b, s a b ∧ P b) ↔ ∃ b, t a b ∧ P b) ↔
+      ∀ a b, s a b ↔ t a b := by sorry
+
+theorem reach_bad_excludes {B : Type u} {bad : B → Prop} {dep : B → B → Prop}
+    {s : B → Prop} (h : Good bad dep s) {a b : B} (p : Reach dep a b)
+    (e : bad b) : ¬ s a := by sorry
+
+theorem nonempty_constant_elim {D : Type u} {V : Type v} (p : (D → V) → V)
+    (idem : ∀ v, p (fun _ => v) = v) (v : V) : p (fun _ => v) = v := by sorry
+
+theorem pinned_pair_cylinder {D E C V : Type u} (p : (D → V) → V)
+    (q : (E → V) → V) (t : (C → V) → V) (ht : ∀ v, t (fun _ => v) = v)
+    (z : D → E → V) :
+    p (fun d => t (fun _ => q (z d))) = p (fun d => q (z d)) := by sorry
+
+theorem probe_bound_shape {I : Type u} {P : Type v} {Q : Type w}
+    (code : P → I → Q) (sep : Function.Injective code)
+    {a b : P} (h : ∀ i, code a i = code b i) : a = b := by sorry
+
+end NativeComposite

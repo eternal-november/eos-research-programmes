@@ -1,0 +1,198 @@
+import Mathlib
+set_option autoImplicit false
+
+namespace DirectedSeams
+
+section Slides
+variable {M : Type*} [Monoid M] (J : Submonoid M)
+
+def Slide (a b c d : M) : Prop :=
+  ∃ j ∈ J, c = a*j ∧ b = j*d
+
+theorem slide_product {a b c d : M} (h : Slide J a b c d) : a*b = c*d := by
+  sorry
+
+theorem slide_refl (a b : M) : Slide J a b a b := by
+  sorry
+
+theorem slide_trans {a b c d e f : M} (h : Slide J a b c d) (k : Slide J c d e f) :
+    Slide J a b e f := by
+  sorry
+
+def ReflectSeam : Prop :=
+  (∀ a j, j ∈ J → a*j ∈ J → a ∈ J) ∧
+  (∀ a j, j ∈ J → j*a ∈ J → a ∈ J)
+
+theorem reflect_along_slide (hr : ReflectSeam J) {a b c d : M} (h : Slide J a b c d) :
+    (a ∈ J ↔ c ∈ J) ∧ (b ∈ J ↔ d ∈ J) := by
+  sorry
+
+def PairSlide (p q : M × M) : Prop := Slide J p.1 p.2 q.1 q.2
+
+theorem reflect_zigzag (hr : ReflectSeam J) {p q : M × M}
+    (h : Relation.EqvGen (PairSlide J) p q) :
+    (p.1 ∈ J ↔ q.1 ∈ J) ∧ (p.2 ∈ J ↔ q.2 ∈ J) := by
+  sorry
+
+def TriCompare (a b c x y z : M) (g h : M) : Prop :=
+   g ∈ J ∧ h ∈ J ∧ a*g=x ∧ b*h=g*y ∧ c=h*z
+
+theorem tri_compare_preserves_product {a b c x y z g h : M}
+    (e : TriCompare J a b c x y z g h) : (a*b)*c = (x*y)*z := by
+  sorry
+
+theorem tri_right_to_left {a b c x y z g h : M} (e : TriCompare J a b c x y z g h) :
+    ∃ middle : M, Slide J b c middle z ∧ Slide J a middle x y := by
+  sorry
+
+theorem tri_interchange {a b c x y z g h : M}
+    (hg : g ∈ J) (hh : h ∈ J)
+    (h1 : x = a*g) (h2 : b = g*y) (h3 : c=h*z) :
+    Slide J b c (b*h) z ∧ Slide J a (b*h) x (y*h) := by
+  sorry
+
+theorem middle_restriction {A : Submonoid M} (inc : J ≤ A)
+    {b c : M} (hb : b ∈ A) (hc : c ∈ J) : b*c ∈ A := by
+  sorry
+
+def QuadCompare (a b c d x y z t p q r : M) : Prop :=
+  p ∈ J ∧ q ∈ J ∧ r ∈ J ∧ a*p=x ∧ b*q=p*y ∧ c*r=q*z ∧ d=r*t
+
+theorem compress_middle {a b c d x y z t p q r : M}
+    (h : QuadCompare J a b c d x y z t p q r) :
+    Slide J (a*b) (c*d) (x*y) (z*t) := by
+  sorry
+
+end Slides
+
+section Components
+variable {X Y : Type*} (r : X → X → Prop) (p : X → Y)
+
+def Projected (y z : Y) : Prop := ∃ a b : X, p a = y ∧ p b = z ∧ r a b
+
+theorem paths_project {x z : X} (h : Relation.EqvGen r x z) :
+    Relation.EqvGen (Projected r p) (p x) (p z) := by
+  sorry
+
+theorem paths_lift (surj : Function.Surjective p) (same : ∀ x z, p x = p z → Relation.EqvGen r x z)
+    {x z : X} (h : Relation.EqvGen (Projected r p) (p x) (p z)) :
+    Relation.EqvGen r x z := by
+  sorry
+
+end Components
+
+section Compression
+variable {M : Type*} [Monoid M] (J : Submonoid M)
+
+theorem quad_membership {a b c d x y z t p q r : M}
+    (hr : ReflectSeam J) (h : QuadCompare J a b c d x y z t p q r) :
+    (a ∈ J ↔ x ∈ J) ∧ (b ∈ J ↔ y ∈ J) ∧ (c ∈ J ↔ z ∈ J) ∧ (d ∈ J ↔ t ∈ J) := by
+  sorry
+
+theorem suffix_compression_arrow {l a b r : M} (hr : r ∈ J) :
+    QuadCompare J l a b r l a (b*r) 1 1 1 r := by
+  sorry
+
+theorem prefix_compression_arrow {l a b r : M} (hl : l ∈ J) :
+    QuadCompare J 1 (l*a) (b*r) 1 l a (b*r) 1 l 1 1 := by
+  sorry
+
+theorem suffix_functor {l a b r l' a' b' r' p q k : M}
+    (h : QuadCompare J l a b r l' a' b' r' p q k) :
+    QuadCompare J l a (b*r) 1 l' a' (b'*r') 1 p q 1 := by
+  sorry
+
+theorem compression_naturality {l a b r l' a' b' r' p q k : M}
+    (h : QuadCompare J l a b r l' a' b' r' p q k) :
+    k*r' = r ∧ l*p = l' := by
+  sorry
+
+end Compression
+
+section MarkSafe
+variable {M V : Type*} [Monoid M]
+
+def MarkSeams (w : M → M → V) : Submonoid M where
+  carrier := {j | ∀ a b, w a (j*b) = w (a*j) b}
+  one_mem' := by intro a b; simp
+  mul_mem' := by
+    intro j k hj hk a b
+    rw [mul_assoc,hj,hk,mul_assoc]
+
+theorem greatest_mark_submonoid (w : M → M → V) (S : Submonoid M)
+    (safe : ∀ j ∈ S, ∀ a b, w a (j*b) = w (a*j) b) :
+    S ≤ MarkSeams w := by
+  sorry
+
+theorem accumulated_slide_iff {W : Type*} [Monoid W]
+    (p q : M →* W) (J : Submonoid M) :
+    (∀ j ∈ J, ∀ a b : M, p a * q (j*b) = p (a*j) * q b) ↔
+      ∀ j ∈ J, p j = q j := by
+  sorry
+
+end MarkSafe
+section Dominion
+variable {M : Type*} [Monoid M] (J : Submonoid M)
+
+theorem eqv_map_pair {X Y : Type*} {r : X → X → Prop} {s : Y → Y → Prop}
+    (F : X → Y) (pres : ∀ a b, r a b → s (F a) (F b)) {a b : X}
+    (h : Relation.EqvGen r a b) : Relation.EqvGen s (F a) (F b) := by
+  sorry
+
+theorem pad_whisker (a b : M) {x y : M × M}
+    (h : Relation.EqvGen (PairSlide J) x y) :
+    Relation.EqvGen (PairSlide J) (a*x.1,x.2*b) (a*y.1,y.2*b) := by
+  sorry
+
+def Dominated (f : M) : Prop :=
+  Relation.EqvGen (PairSlide J) (f,1) (1,f)
+
+theorem seam_dominated (j : M) (hj : j ∈ J) : Dominated J j := by
+  sorry
+
+theorem dominated_mul {f g : M} (hf : Dominated J f) (hg : Dominated J g) :
+    Dominated J (f*g) := by
+  sorry
+
+def Dominion : Submonoid M where
+  carrier := {f | Dominated J f}
+  one_mem' := seam_dominated J 1 J.one_mem
+  mul_mem' := dominated_mul J
+
+theorem seam_le_dominion : J ≤ Dominion J := by
+  sorry
+
+theorem added_slide_redundant {x y : M × M} (h : PairSlide (Dominion J) x y) :
+    Relation.EqvGen (PairSlide J) x y := by
+  sorry
+
+theorem same_balanced_relation {x y : M × M} :
+    Relation.EqvGen (PairSlide (Dominion J)) x y ↔ Relation.EqvGen (PairSlide J) x y := by
+  sorry
+
+theorem dominion_idempotent : Dominion (Dominion J) = Dominion J := by
+  sorry
+
+theorem split_inverse_dominated {j h : M} (hj : j ∈ J) (eq : j*h = 1) (hj' : h*j ∈ J) :
+    Dominated J h := by
+  sorry
+
+end Dominion
+
+section Boundary
+variable {M : Type*} [Monoid M] (J : Submonoid M)
+
+theorem boundary_slide_lift {a b c d j : M} (hj : j ∈ J) :
+    QuadCompare J a b (j*c) d a (b*j) c d 1 j 1 := by
+  sorry
+
+theorem row_surj_sup {A B P Q : Set M}
+    (outer : ∀ x : M, ∃ a ∈ A, ∃ b ∈ B, a*b=x)
+    (rowA : ∀ x ∈ A, ∃ p ∈ A ∩ P, ∃ q ∈ A ∩ Q, p*q=x)
+    (rowB : ∀ x ∈ B, ∃ p ∈ B ∩ P, ∃ q ∈ B ∩ Q, p*q=x) :
+    ∀ x : M, ∃ a ∈ A ∩ P, ∃ b ∈ A ∩ Q, ∃ c ∈ B ∩ P, ∃ d ∈ B ∩ Q,
+       (a*b)*(c*d)=x := by
+  sorry
+
+end Boundary
+end DirectedSeams

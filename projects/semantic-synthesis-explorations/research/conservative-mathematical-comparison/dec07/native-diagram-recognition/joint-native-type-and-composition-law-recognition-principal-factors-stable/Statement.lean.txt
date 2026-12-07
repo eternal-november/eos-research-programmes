@@ -1,0 +1,175 @@
+import Mathlib
+
+set_option autoImplicit false
+
+namespace IntrinsicFactors
+
+variable {M : Type*} [Monoid M]
+
+def ClosedFactors (A : Set M) : Prop :=
+  1 ∈ A ∧ (∀ ⦃x y⦄, x ∈ A → y ∈ A → x * y ∈ A) ∧
+  (∀ ⦃x y : M⦄, x * y ∈ A → x ∈ A ∧ y ∈ A)
+
+def ExactPair (A B : Set M) : Prop :=
+  (∀ z : M, ∃ a ∈ A, ∃ b ∈ B, a * b = z) ∧
+  ∀ a ∈ A, ∀ b ∈ B, ∀ c ∈ A, ∀ d ∈ B, a * b = c * d → a = c ∧ b = d
+
+theorem closed_inter {A B : Set M} (ha : ClosedFactors A) (hb : ClosedFactors B) :
+    ClosedFactors (A ∩ B) := by
+  sorry
+
+theorem cross_trivial {A B : Set M} (ha : 1 ∈ A) (hb : 1 ∈ B)
+    (h : ExactPair A B) {x : M} (hx : x ∈ A ∩ B) : x = 1 := by
+  sorry
+
+theorem restricted_pair {A B P : Set M} (h : ExactPair A B) (p : ClosedFactors P)
+    {x : M} (hx : x ∈ P) :
+    ∃ a ∈ P ∩ A, ∃ b ∈ P ∩ B, a * b = x := by
+  sorry
+
+def ExactQuad (A B C D : Set M) : Prop :=
+  (∀ x : M, ∃ a ∈ A, ∃ b ∈ B, ∃ c ∈ C, ∃ d ∈ D, (a*b)*(c*d) = x) ∧
+  ∀ a ∈ A, ∀ b ∈ B, ∀ c ∈ C, ∀ d ∈ D,
+    ∀ w ∈ A, ∀ x ∈ B, ∀ y ∈ C, ∀ z ∈ D,
+      (a*b)*(c*d) = (w*x)*(y*z) → a = w ∧ b = x ∧ c = y ∧ d = z
+
+theorem exact_inter_refinement {A B P Q : Set M} (ha : ClosedFactors A) (hb : ClosedFactors B)
+    (h : ExactPair A B) (g : ExactPair P Q) :
+    ExactQuad (A ∩ P) (A ∩ Q) (B ∩ P) (B ∩ Q) := by
+  sorry
+
+theorem closed_factors_of_prod {A : Set M} (h : ClosedFactors A) (l : List M) :
+    l.prod ∈ A ↔ ∀ x ∈ l, x ∈ A := by
+  sorry
+
+theorem closed_generated_eq {A B G : Set M} (ha : ClosedFactors A) (hb : ClosedFactors B)
+    (gen : ∀ x : M, ∃ l : List M, l.prod = x ∧ ∀ g ∈ l, g ∈ G)
+    (eqG : ∀ g ∈ G, g ∈ A ↔ g ∈ B) : A = B := by
+  sorry
+
+theorem productive_factor_has_generator {A G : Set M} (ha : ClosedFactors A)
+    (gen : ∀ x : M, ∃ l : List M, l.prod = x ∧ ∀ g ∈ l, g ∈ G)
+    (x : M) (hx : x ∈ A) (hn : x ≠ 1) :
+    ∃ g ∈ G, g ∈ A ∧ g ≠ 1 := by
+  sorry
+
+def FitsList (L : List (Set M)) (xs : List M) : Prop :=
+  List.Forall₂ (fun x A => x ∈ A) xs L
+
+def ExactList (L : List (Set M)) : Prop :=
+  (∀ x : M, ∃ xs : List M, FitsList L xs ∧ xs.prod = x) ∧
+  ∀ xs ys : List M, FitsList L xs → FitsList L ys → xs.prod = ys.prod → xs = ys
+
+theorem restrict_list {P : Set M} {L : List (Set M)} (h : ExactList L)
+    (hp : ClosedFactors P) {x : M} (hx : x ∈ P) :
+    ∃ xs : List M, FitsList L xs ∧ xs.prod = x ∧ ∀ y ∈ xs, y ∈ P := by
+  sorry
+
+def RowOK (Q : List (Set M)) (row : List M) (P : Set M) : Prop :=
+  FitsList Q row ∧ ∀ x ∈ row, x ∈ P
+
+def GridOK (P Q : List (Set M)) (grid : List (List M)) : Prop :=
+  List.Forall₂ (RowOK Q) grid P
+
+theorem rows_product_fits {P Q : List (Set M)} {grid : List (List M)}
+    (closed : ∀ A ∈ P, ClosedFactors A) (hg : GridOK P Q grid) :
+    FitsList P (grid.map List.prod) := by
+  sorry
+
+theorem construct_rows {P Q : List (Set M)} (hQ : ExactList Q) {xs : List M}
+    (hf : FitsList P xs) (closed : ∀ A ∈ P, ClosedFactors A) :
+    ∃ grid : List (List M), GridOK P Q grid ∧ grid.map List.prod = xs := by
+  sorry
+
+theorem row_grid_injective {P Q : List (Set M)} {g h : List (List M)}
+    (ex : ExactList Q) (hg : GridOK P Q g) (hh : GridOK P Q h)
+    (eq : g.map List.prod = h.map List.prod) : g = h := by
+  sorry
+
+theorem all_rows_refine {P Q : List (Set M)} (hP : ExactList P) (hQ : ExactList Q)
+    (closed : ∀ A ∈ P, ClosedFactors A) :
+    (∀ x : M, ∃ grid : List (List M), GridOK P Q grid ∧
+       (grid.map List.prod).prod = x) ∧
+    ∀ g h : List (List M), GridOK P Q g → GridOK P Q h →
+      (g.map List.prod).prod = (h.map List.prod).prod → g = h := by
+  sorry
+
+theorem bounded_by_generators {I J : Type*} [Fintype I] [Fintype J]
+    (A : I → Set M) (g : J → M) (hA : ∀ i, ClosedFactors (A i))
+    (gen : ∀ x : M, ∃ l : List M, l.prod = x ∧ ∀ y ∈ l, y ∈ Set.range g)
+    (prod : ∀ i, ∃ x ∈ A i, x ≠ 1)
+    (disj : ∀ i j, ∀ x ∈ A i ∩ A j, x ≠ 1 → i = j) :
+    Fintype.card I ≤ Fintype.card J := by
+  sorry
+
+section Stable
+def PairStable (C A B : Set M) : Prop :=
+  ∀ a ∈ A, ∀ b ∈ B, a*b ∈ C → a ∈ C ∧ b ∈ C
+
+theorem relative_lex_iff {A B P Q : Set M} (h : ExactPair A B) (g : ExactPair P Q)
+    (aone : 1 ∈ A) (bone : 1 ∈ B)
+    (am : ∀ ⦃a b : M⦄, a ∈ A → b ∈ A → a*b ∈ A)
+    (bm : ∀ ⦃a b : M⦄, a ∈ B → b ∈ B → a*b ∈ B) :
+    ExactQuad (A ∩ P) (A ∩ Q) (B ∩ P) (B ∩ Q) ↔
+      PairStable A P Q ∧ PairStable B P Q := by
+  sorry
+
+theorem stability_inter {C D A B : Set M} (hc : PairStable C A B) (hd : PairStable D A B) :
+    PairStable (C ∩ D) A B := by
+  sorry
+
+theorem stability_nested {C A B P Q : Set M}
+    (h : PairStable C A B) (g : PairStable C P Q)
+    (am : ∀ ⦃a b : M⦄, a ∈ A → b ∈ A → a*b ∈ A)
+    (bm : ∀ ⦃a b : M⦄, a ∈ B → b ∈ B → a*b ∈ B)
+    {a b c d : M}
+    (ha : a ∈ A ∩ P) (hb : b ∈ A ∩ Q)
+    (hc : c ∈ B ∩ P) (hd : d ∈ B ∩ Q)
+    (hm : (a*b)*(c*d) ∈ C) :
+    a ∈ C ∧ b ∈ C ∧ c ∈ C ∧ d ∈ C := by
+  sorry
+
+end Stable
+
+end IntrinsicFactors
+
+section PresentedWords
+variable {E : Type*}
+def WordIn (B : Set E) (w : List E) : Prop := ∀ a ∈ w, a ∈ B
+
+theorem wordIn_append {B : Set E} {p q : List E} :
+    WordIn B (p ++ q) ↔ WordIn B p ∧ WordIn B q := by
+  sorry
+
+inductive WRel (R : List E → List E → Prop) : List E → List E → Prop where
+  | refl (x : List E) : WRel R x x
+  | symm {x y : List E} : WRel R x y → WRel R y x
+  | trans {x y z : List E} : WRel R x y → WRel R y z → WRel R x z
+  | step (p q : List E) {x y : List E} : R x y → WRel R (p ++ x ++ q) (p ++ y ++ q)
+
+theorem closure_compiler {R : List E → List E → Prop} {B : Set E}
+    (h : ∀ p q, R p q → (WordIn B p ↔ WordIn B q)) :
+    ∀ p q, WRel R p q → (WordIn B p ↔ WordIn B q) := by
+  sorry
+
+theorem count_compiler {R : List E → List E → Prop} (c : E → Bool)
+    (h : ∀ p q, R p q → p.countP c = q.countP c) :
+    ∀ p q, WRel R p q → p.countP c = q.countP c := by
+  sorry
+
+theorem weight_compiler {W : Type*} [Monoid W] {R : List E → List E → Prop} (w : E → W)
+    (h : ∀ p q, R p q → (p.map w).prod = (q.map w).prod) :
+    ∀ p q, WRel R p q → (p.map w).prod = (q.map w).prod := by
+  sorry
+
+end PresentedWords
+
+section MaximalRank
+variable {A : Type*} [Preorder A]
+theorem a_maximal_rank_is_greatest (r : A → ℕ)
+    (dir : ∀ a b : A, ∃ c : A, a ≤ c ∧ b ≤ c)
+    (strict : ∀ a b, a ≤ b → r b ≤ r a → b ≤ a)
+    (a : A) (maximal : ∀ b, r b ≤ r a) : ∀ b, b ≤ a := by
+  sorry
+
+end MaximalRank

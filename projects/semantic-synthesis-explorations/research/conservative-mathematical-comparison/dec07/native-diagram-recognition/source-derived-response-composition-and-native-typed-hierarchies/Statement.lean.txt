@@ -1,0 +1,429 @@
+import Mathlib
+set_option autoImplicit false
+
+namespace ResponseComposition
+
+section Profiles
+variable {A B C Z : Type*}
+def RespEq (f : A → B → Z) (a a' : A) : Prop := ∀ b, f a b = f a' b
+
+theorem resp_eq_refl (f : A → B → Z) (a : A) : RespEq f a a := by
+  sorry
+
+theorem resp_eq_symm (f : A → B → Z) {a a' : A} (h : RespEq f a a') :
+    RespEq f a' a := by
+  sorry
+
+theorem resp_eq_trans (f : A → B → Z) {a b c : A}
+    (h1 : RespEq f a b) (h2 : RespEq f b c) : RespEq f a c := by
+  sorry
+
+def profileSetoid (f : A → B → Z) : Setoid A where
+  r := RespEq f
+  iseqv := ⟨resp_eq_refl f,fun h => resp_eq_symm f h,fun h1 h2 => resp_eq_trans f h1 h2⟩
+
+def profile (f : A → B → Z) : Quotient (profileSetoid f) → B → Z :=
+  Quotient.lift f (by intro a b h; funext c; exact h c)
+
+theorem profile_eval (f : A → B → Z) (a : A) (b : B) :
+    profile f (Quotient.mk (profileSetoid f) a) b = f a b := by
+  sorry
+
+theorem profile_injective (f : A → B → Z) : Function.Injective (profile f) := by
+  sorry
+
+theorem profile_kernel (f : A → B → Z) (a b : A) :
+    Quotient.mk (profileSetoid f) a = Quotient.mk (profileSetoid f) b ↔ RespEq f a b := by
+  sorry
+
+variable [Preorder Z]
+def RespLe (f : A → B → Z) (a a' : A) : Prop := ∀ b, f a b ≤ f a' b
+
+theorem resp_le_refl (f : A → B → Z) (a : A) : RespLe f a a := by
+  sorry
+
+theorem resp_le_trans (f : A → B → Z) {a b c : A}
+    (h1 : RespLe f a b) (h2 : RespLe f b c) : RespLe f a c := by
+  sorry
+
+theorem summary_reflects_context (f : A → B → Z) {Y : Type*} [Preorder Y]
+    (g : A → Y) (H : Y → B → Z) (exactly : ∀ a b, H (g a) b = f a b)
+    (mono : ∀ b, Monotone (fun y => H y b)) {a a' : A} (h : g a ≤ g a') :
+    RespLe f a a' := by
+  sorry
+
+theorem chain_summary_requires_total (f : A → B → Z) {Y : Type*} [LinearOrder Y]
+    (g : A → Y) (H : Y → B → Z) (exactly : ∀ a b, H (g a) b = f a b)
+    (mono : ∀ b, Monotone (fun y => H y b)) (a a' : A) :
+    RespLe f a a' ∨ RespLe f a' a := by
+  sorry
+
+theorem profile_crossing_obstructs (f : A → B → Z) {a a' : A} {b b' : B}
+    (h1 : ¬ f a b ≤ f a' b) (h2 : ¬ f a' b' ≤ f a b') :
+    ¬ (RespLe f a a' ∨ RespLe f a' a) := by
+  sorry
+
+end Profiles
+
+section Assembly
+variable {A B C Z : Type*}
+variable (f : A → B → C → Z)
+def leftView : A → (B × C) → Z := fun a bc => f a bc.1 bc.2
+def rightView : B → (A × C) → Z := fun b ac => f ac.1 b ac.2
+def jointView : (A × B) → C → Z := fun ab c => f ab.1 ab.2 c
+
+theorem pair_eq_compose {a a' : A} {b b' : B}
+    (hA : RespEq (leftView f) a a') (hB : RespEq (rightView f) b b') :
+    RespEq (jointView f) (a,b) (a',b') := by
+  sorry
+
+def composeProfiles :
+    Quotient (profileSetoid (leftView f)) →
+      Quotient (profileSetoid (rightView f)) →
+      Quotient (profileSetoid (jointView f)) :=
+  fun qa qb => Quotient.liftOn₂ qa qb
+    (fun a b => Quotient.mk _ (a,b))
+    (fun _ _ _ _ ea eb => Quotient.sound (pair_eq_compose f ea eb))
+
+theorem compose_eval (a : A) (b : B) :
+    composeProfiles f (Quotient.mk _ a) (Quotient.mk _ b) = Quotient.mk _ (a,b) := by
+  sorry
+
+theorem compose_surjective :
+    Function.Surjective (fun ab : Quotient (profileSetoid (leftView f)) ×
+      Quotient (profileSetoid (rightView f)) => composeProfiles f ab.1 ab.2) := by
+  sorry
+
+variable [Preorder Z]
+theorem pair_le_compose {a a' : A} {b b' : B}
+    (hA : RespLe (leftView f) a a') (hB : RespLe (rightView f) b b') :
+    RespLe (jointView f) (a,b) (a',b') := by
+  sorry
+
+omit [Preorder Z] in
+theorem pair_exact_grade (a a' : A) (b b' : B)
+    (ha : RespEq (leftView f) a a') (hb : RespEq (rightView f) b b') :
+    (profile (jointView f) (composeProfiles f (Quotient.mk _ a) (Quotient.mk _ b))) =
+    (profile (jointView f) (composeProfiles f (Quotient.mk _ a') (Quotient.mk _ b'))) := by
+  sorry
+
+end Assembly
+
+section Witnesses
+variable {A B U V Q : Type*}
+def Fiber (p : A → U) (u : U) := {a // p a = u}
+
+def combined (p : A → U) (q : B → V) (m : U × V → Q) (ab : A × B) : Q :=
+  m (p ab.1,q ab.2)
+
+def witnessSplit (p : A → U) (q : B → V) (m : U × V → Q) (z : Q) :
+    Fiber (combined p q m) z ≃
+      (Σ w : Fiber m z, Fiber p w.1.1 × Fiber q w.1.2) where
+  toFun x := ⟨⟨(p x.1.1,q x.1.2),x.2⟩,⟨⟨x.1.1,rfl⟩,⟨x.1.2,rfl⟩⟩⟩
+  invFun x := ⟨(x.2.1.1,x.2.2.1),by
+    change m (p x.2.1.1,q x.2.2.1)=z
+    rw [x.2.1.2,x.2.2.2]
+    exact x.1.2⟩
+  left_inv x := by cases x; rfl
+  right_inv x := by
+    rcases x with ⟨⟨⟨u,v⟩,hz⟩,⟨⟨a,ha⟩,⟨b,hb⟩⟩⟩
+    dsimp at ha hb
+    subst u; subst v
+    rfl
+
+theorem split_retains_records (p : A → U) (q : B → V) (m : U × V → Q)
+    (z : Q) (x : Fiber (combined p q m) z) :
+    ((witnessSplit p q m z x).2.1.1,(witnessSplit p q m z x).2.2.1)=x.1 := by
+  sorry
+
+end Witnesses
+
+section Numeric
+variable {A B C : Type*} (f : A → B → ℝ)
+def GapBound (a a' : A) (d : ℝ) : Prop := 0 ≤ d ∧ ∀ b, f a b ≤ f a' b + d
+
+theorem gap_zero_iff (a a' : A) : GapBound f a a' 0 ↔ RespLe f a a' := by
+  sorry
+
+theorem gap_triangle {a b c : A} {d e : ℝ}
+    (h : GapBound f a b d) (g : GapBound f b c e) : GapBound f a c (d+e) := by
+  sorry
+
+theorem gap_pair_compose (f' : A → B → C → ℝ) {a a' : A} {b b' : B} {d e : ℝ}
+    (h : GapBound (leftView f') a a' d) (g : GapBound (rightView f') b b' e) :
+    GapBound (jointView f') (a,b) (a',b') (d+e) := by
+  sorry
+
+theorem scalar_grade_weighted (f : A → Fin 2 → ℝ) (w : ℝ) (hw : 0<w) (h1 : w<1)
+    {a b : A} (h : RespLe f a b) (hstrict : ∃ i, f a i < f b i) :
+    w*f a 0+(1-w)*f a 1 < w*f b 0+(1-w)*f b 1 := by
+  sorry
+
+end Numeric
+
+section Direction
+def plusGap (x y : ℝ) : ℝ := max 0 (x-y)
+theorem plusGap_nonneg (x y : ℝ) : 0 ≤ plusGap x y := by
+  sorry
+
+theorem plusGap_diag (x : ℝ) : plusGap x x=0 := by
+  sorry
+
+theorem plusGap_zero_iff (x y : ℝ) : plusGap x y=0 ↔ x≤y := by
+  sorry
+
+theorem plusGap_triangle (x y z : ℝ) : plusGap x z ≤ plusGap x y + plusGap y z := by
+  sorry
+
+theorem plusGap_le_abs (x y : ℝ) : plusGap x y ≤ |x-y| := by
+  sorry
+
+def prodGap (x y : ℝ × ℝ) : ℝ := max (plusGap x.1 y.1) (plusGap x.2 y.2)
+theorem prodGap_nonneg (x y : ℝ × ℝ) : 0 ≤ prodGap x y := by
+  sorry
+
+theorem prodGap_diag (x : ℝ × ℝ) : prodGap x x = 0 := by
+  sorry
+
+theorem prodGap_triangle (x y z : ℝ × ℝ) :
+    prodGap x z ≤ prodGap x y + prodGap y z := by
+  sorry
+
+theorem prodGap_zero_iff (x y : ℝ × ℝ) :
+    prodGap x y=0 ↔ x.1≤y.1 ∧ x.2≤y.2 := by
+  sorry
+
+theorem mono_lip_iff (G : ℝ × ℝ → ℝ) (L : ℝ) (hL : 0≤L) :
+    (∀ x y, G x ≤ G y + L*prodGap x y) ↔
+    ((∀ x y : ℝ × ℝ, x.1≤y.1 → x.2≤y.2 → G x≤G y) ∧
+      (∀ x y : ℝ × ℝ, |G x-G y|≤L*max |x.1-y.1| |x.2-y.2|)) := by
+  sorry
+
+end Direction
+
+section Envelope
+variable {X Y : Type*} (d : Y → Y → ℝ) (g : X → Y) (f : X → ℝ) (L : ℝ)
+def UpTerms (y : Y) : Set ℝ := {z | ∃ x, z=f x + L*d y (g x)}
+def LoTerms (y : Y) : Set ℝ := {z | ∃ x, z=f x - L*d (g x) y}
+noncomputable def Upper (y : Y) : ℝ := sInf (UpTerms d g f L y)
+noncomputable def Lower (y : Y) : ℝ := sSup (LoTerms d g f L y)
+def DirLip (A : Y → ℝ) : Prop := ∀ y z, A y ≤ A z + L*d y z
+def PairTest : Prop := ∀ x x', f x ≤ f x' + L*d (g x) (g x')
+
+theorem up_nonempty [Nonempty X] (y : Y) : (UpTerms d g f L y).Nonempty := by
+  sorry
+
+theorem lo_nonempty [Nonempty X] (y : Y) : (LoTerms d g f L y).Nonempty := by
+  sorry
+
+theorem up_bdd (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (a : ℝ) (ha : ∀ x, a≤f x) (y : Y) : BddBelow (UpTerms d g f L y) := by
+  sorry
+
+theorem lo_bdd (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (b : ℝ) (hb : ∀ x, f x≤b) (y : Y) : BddAbove (LoTerms d g f L y) := by
+  sorry
+
+theorem upper_term (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (a : ℝ) (ha : ∀ x, a≤f x) (y : Y) (x : X) :
+    Upper d g f L y ≤ f x + L*d y (g x) := by
+  sorry
+
+theorem lower_term (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (b : ℝ) (hb : ∀ x, f x≤b) (y : Y) (x : X) :
+    f x - L*d (g x) y ≤ Lower d g f L y := by
+  sorry
+
+theorem upper_directed [Nonempty X] (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (a : ℝ) (ha : ∀ x, a≤f x)
+    (tri : ∀ x y z, d x z ≤ d x y + d y z) :
+    DirLip d L (Upper d g f L) := by
+  sorry
+
+theorem lower_directed [Nonempty X] (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (b : ℝ) (hb : ∀ x, f x≤b)
+    (tri : ∀ x y z, d x z ≤ d x y + d y z) :
+    DirLip d L (Lower d g f L) := by
+  sorry
+
+theorem pair_necessary (A : Y → ℝ) (hA : DirLip d L A) (eq : ∀ x, A (g x)=f x) :
+    PairTest d g f L := by
+  sorry
+
+theorem upper_exact [Nonempty X] (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (a : ℝ) (ha : ∀ x, a≤f x)
+    (diag : ∀ y, d y y=0) (h : PairTest d g f L) (x : X) :
+    Upper d g f L (g x)=f x := by
+  sorry
+
+theorem lower_exact [Nonempty X] (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (b : ℝ) (hb : ∀ x, f x≤b)
+    (diag : ∀ y, d y y=0) (h : PairTest d g f L) (x : X) :
+    Lower d g f L (g x)=f x := by
+  sorry
+
+theorem pair_sufficient [Nonempty X] (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (a : ℝ) (ha : ∀ x, a≤f x)
+    (diag : ∀ y, d y y=0) (tri : ∀ x y z, d x z≤d x y+d y z) (h : PairTest d g f L) :
+    ∃ A : Y → ℝ, DirLip d L A ∧ ∀ x, A (g x)=f x := by
+  sorry
+
+theorem all_pair_iff [Nonempty X] (hL : 0≤L) (hn : ∀ y z, 0≤d y z) (a : ℝ) (ha : ∀ x, a≤f x)
+    (diag : ∀ y, d y y=0) (tri : ∀ x y z, d x z≤d x y+d y z) :
+    (∃ A : Y → ℝ, DirLip d L A ∧ ∀ x, A (g x)=f x) ↔ PairTest d g f L := by
+  sorry
+
+theorem upper_greatest [Nonempty X] (A : Y → ℝ) (hA : DirLip d L A)
+    (eq : ∀ x, A (g x)=f x) (y : Y) :
+    A y ≤ Upper d g f L y := by
+  sorry
+
+theorem lower_least [Nonempty X] (A : Y → ℝ) (hA : DirLip d L A)
+    (eq : ∀ x, A (g x)=f x) (y : Y) :
+    Lower d g f L y ≤ A y := by
+  sorry
+
+theorem gate_mono_from_zero (A : Y → ℝ) (hA : DirLip d L A)
+    {x y : Y} (h : d x y=0) : A x≤A y := by
+  sorry
+
+end Envelope
+
+section RealCoding
+theorem antichain_coding (a b : ℝ)
+    (h : a≤b ∧ -a≤-b) : a=b := by
+  sorry
+
+theorem scalar_concave_cross (l m r : ℝ) (hl : m < l) (hr : m < r) :
+    ¬ ((l+r)/2 ≤ m) := by
+  sorry
+
+theorem scalar_convex_cross (l m r : ℝ) (hl : l < m) (hr : r < m) :
+    ¬ (m ≤ (l+r)/2) := by
+  sorry
+
+end RealCoding
+
+section NativeOrdered
+variable {A B C Z U V W : Type*}
+  [Preorder Z] [Preorder U] [Preorder V] [PartialOrder W]
+def OrderExact (f : A → B → Z) (g : A → U) : Prop :=
+  ∀ a a', g a ≤ g a' ↔ RespLe f a a'
+
+theorem exact_parent_comparison (f : A → B → C → Z) (g : A → U)
+    (h : B → V) (k : A×B → W) (hg : OrderExact (leftView f) g)
+    (hh : OrderExact (rightView f) h) (hk : OrderExact (jointView f) k)
+    {a a' : A} {b b' : B} (ha : g a ≤ g a') (hb : h b ≤ h b') :
+    k (a,b) ≤ k (a',b') := by
+  sorry
+
+theorem exact_realized_gate (g : A → U) (h : B → V) (k : A×B → W)
+    (compat : ∀ a a' b b', g a ≤ g a' → h b ≤ h b' → k (a,b) ≤ k (a',b')) :
+    ∃ M : Set.range g × Set.range h → W, Monotone M ∧
+      ∀ a b, M (⟨g a,⟨a,rfl⟩⟩,⟨h b,⟨b,rfl⟩⟩) = k (a,b) := by
+  sorry
+
+end NativeOrdered
+
+section HierarchicalGap
+theorem positive_gap_scale (x y d L : ℝ) (hd : 0 ≤ d) (hL : 0 ≤ L)
+    (h : x ≤ y + L*d) : plusGap x y ≤ L*d := by
+  sorry
+
+theorem hierarchy_bound (x y : ℝ × ℝ) (a b : ℝ → ℝ) (G : ℝ × ℝ → ℝ)
+    (L1 L2 L3 : ℝ) (hl1 : 0≤L1) (hl2 : 0≤L2) (hl3 : 0≤L3)
+    (ha : ∀ u v, a u ≤ a v + L1*plusGap u v)
+    (hb : ∀ u v, b u ≤ b v + L2*plusGap u v)
+    (hG : ∀ u v, G u ≤ G v + L3*prodGap u v) :
+    G (a x.1,b x.2) ≤ G (a y.1,b y.2) + (L3*max L1 L2)*prodGap x y := by
+  sorry
+
+theorem two_coordinate_pair_witness (a b d L : ℝ) (hL : 0 ≤ L) :
+    d ≤ L * max 0 (max a b) ↔ d ≤ 0 ∨ d ≤ L*a ∨ d ≤ L*b := by
+  sorry
+
+end HierarchicalGap
+
+section ForcedExample
+def crossedCost (a b c : ℝ) : ℝ := max ((a-b)^2) (1-c^2)
+def aView (a : ℝ) (bc : ℝ × ℝ) := crossedCost a bc.1 bc.2
+def bView (b : ℝ) (ac : ℝ × ℝ) := crossedCost ac.1 b ac.2
+def acView (ac : ℝ × ℝ) (b : ℝ) := crossedCost ac.1 b ac.2
+def bcView (bc : ℝ × ℝ) (a : ℝ) := crossedCost a bc.1 bc.2
+theorem a_not_total : ¬ (RespLe aView 0 1 ∨ RespLe aView 1 0) := by
+  sorry
+
+theorem b_not_total : ¬ (RespLe bView 0 1 ∨ RespLe bView 1 0) := by
+  sorry
+
+theorem ac_not_total : ¬ (RespLe acView (0,1) (1,1) ∨ RespLe acView (1,1) (0,1)) := by
+  sorry
+
+theorem bc_not_total : ¬ (RespLe bcView (0,1) (1,1) ∨ RespLe bcView (1,1) (0,1)) := by
+  sorry
+
+theorem grouped_ab_order (ab ab' : ℝ × ℝ) :
+    RespLe (fun x c => crossedCost x.1 x.2 c) ab ab' ↔ (ab.1-ab.2)^2 ≤ (ab'.1-ab'.2)^2 := by
+  sorry
+
+theorem grouped_c_order (c c' : ℝ) :
+    RespLe (fun x (ab : ℝ×ℝ) => crossedCost ab.1 ab.2 x) c c' ↔
+      max 0 (1-c^2) ≤ max 0 (1-c'^2) := by
+  sorry
+
+end ForcedExample
+
+section Seams
+variable {A J B C Z : Type*}
+variable (f : A → J → B → C → Z)
+def seamLeft : (A × J) → (B × C) → Z := fun aj bc => f aj.1 aj.2 bc.1 bc.2
+def seamRight : (J × B) → (A × C) → Z := fun jb ac => f ac.1 jb.1 jb.2 ac.2
+def seamWhole : (A × J × B) → C → Z := fun ajb c => f ajb.1 ajb.2.1 ajb.2.2 c
+
+theorem same_seam_eq_repair (a a' : A) (j : J) (b b' : B)
+    (hl : RespEq (seamLeft f) (a,j) (a',j))
+    (hr : RespEq (seamRight f) (j,b) (j,b')) :
+    RespEq (seamWhole f) (a,j,b) (a',j,b') := by
+  sorry
+
+variable [Preorder Z]
+theorem same_seam_order_repair (a a' : A) (j : J) (b b' : B)
+    (hl : RespLe (seamLeft f) (a,j) (a',j))
+    (hr : RespLe (seamRight f) (j,b) (j,b')) :
+    RespLe (seamWhole f) (a,j,b) (a',j,b') := by
+  sorry
+
+end Seams
+
+section Parity
+def parity (a j b : Bool) (_ : Unit) : Bool := xor (xor a j) b
+theorem parity_overlap_same_left :
+    RespEq (seamLeft parity) (false,false) (true,true) := by
+  sorry
+
+theorem parity_overlap_same_right :
+    RespEq (seamRight parity) (false,false) (true,true) := by
+  sorry
+
+theorem parity_overlap_diff_whole :
+    ¬ RespEq (seamWhole parity) (false,false,false) (true,true,true) := by
+  sorry
+
+end Parity
+
+section Conflict
+variable {I S T Q : Type*} (real : I → S → Prop) (p : I → S → Q)
+def Conflict (s t : S) : Prop := ∃ i, real i s ∧ real i t ∧ p i s ≠ p i t
+def Separates (θ : S → T) : Prop := ∀ s t, Conflict real p s t → θ s ≠ θ t
+
+theorem conflict_irrefl (s : S) : ¬ Conflict real p s s := by
+  sorry
+
+theorem conflict_symm {s t : S} (h : Conflict real p s t) : Conflict real p t s := by
+  sorry
+
+theorem seam_separation_necessary (θ : S→T) (H : I → T → Q)
+    (h : ∀ i s, real i s → H i (θ s)=p i s) : Separates real p θ := by
+  sorry
+
+theorem seam_separation_sufficient [Nonempty Q] (θ : S→T) (sep : Separates real p θ) :
+    ∃ H : I→T→Q, ∀ i s, real i s → H i (θ s)=p i s := by
+  sorry
+
+theorem seam_decoder_iff [Nonempty Q] (θ : S→T) :
+    (∃ H : I→T→Q, ∀ i s, real i s → H i (θ s)=p i s) ↔ Separates real p θ := by
+  sorry
+
+end Conflict
+end ResponseComposition

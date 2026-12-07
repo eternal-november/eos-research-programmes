@@ -1,0 +1,279 @@
+import Mathlib
+set_option autoImplicit false
+
+namespace LawRecognition
+section Hypergraph
+variable {E T : Type*} (H : Set (Set E))
+def Hits (S : Set E) : Prop := ∀ A ∈ H, (S ∩ A).Nonempty
+def Least (S : Set E) : Prop := Hits H S ∧ ∀ T', Hits H T' → S ⊆ T'
+def Minimal (S : Set E) : Prop := Hits H S ∧ ∀ T' ⊆ S, Hits H T' → S ⊆ T'
+def MinEdge (A : Set E) : Prop := A ∈ H ∧ ∀ B ∈ H, B ⊆ A → A ⊆ B
+
+theorem hits_mono {S U : Set E} (h : Hits H S) (inc : S ⊆ U) :
+    Hits H U := by
+  sorry
+
+theorem empty_edge_blocks (h : ∅ ∈ H) (S : Set E) :
+    ¬ Hits H S := by
+  sorry
+
+theorem no_empty_edge_iff :
+    Hits H Set.univ ↔ ∅ ∉ H := by
+  sorry
+
+theorem forced_iff_singleton (e : E) :
+    (∀ S, Hits H S → e ∈ S) ↔ ({e} : Set E) ∈ H ∨ ∅ ∈ H := by
+  sorry
+
+theorem least_iff_forced_hits (h : ∅ ∉ H) :
+    (∃ S, Least H S) ↔ Hits H {e | ({e} : Set E) ∈ H} := by
+  sorry
+
+theorem hit_min_edges (hmin : ∀ A ∈ H, ∃ B, MinEdge H B ∧ B ⊆ A) (S : Set E) :
+    Hits H S ↔ ∀ A, MinEdge H A → (S ∩ A).Nonempty := by
+  sorry
+
+theorem minimal_private_edge {S : Set E} (hs : Minimal H S) {e : E} (he : e ∈ S) :
+    ∃ A ∈ H, S ∩ A = {e} := by
+  sorry
+
+theorem private_edges_minimal {S : Set E} (hs : Hits H S)
+    (h : ∀ e ∈ S, ∃ A ∈ H, S ∩ A = {e}) : Minimal H S := by
+  sorry
+
+theorem minimal_edge_witness {A : Set E} (ha : MinEdge H A) {e : E} (he : e ∈ A) :
+    Hits H ({e} ∪ Aᶜ) := by
+  sorry
+
+theorem minimal_edge_for_irredundant {S : Set E} (hs : Minimal H S)
+    (hmin : ∀ A ∈ H, ∃ B, MinEdge H B ∧ B ⊆ A) {e : E} (he : e ∈ S) :
+    ∃ B, MinEdge H B ∧ e ∈ B := by
+  sorry
+
+variable (lab : E → T)
+def ImageEdges : Set (Set T) := {B | ∃ A ∈ H, B = lab '' A}
+
+theorem palette_iff (U : Set T) :
+    Hits (ImageEdges H lab) U ↔ Hits H (lab ⁻¹' U) := by
+  sorry
+
+end Hypergraph
+
+section Core
+variable {X E : Type*} (R : Set X) (Accept : E → X → Prop)
+def ExactHard (S : Set E) : Prop :=
+  ∀ x, x ∈ R ↔ ∀ e ∈ S, Accept e x
+def HardEdges : Set (Set E) := {A | ∃ x ∉ R, A = {e | ¬ Accept e x}}
+
+theorem hard_recognition (legal : ∀ e x, x ∈ R → Accept e x) (S : Set E) :
+    ExactHard R Accept S ↔ Hits (HardEdges R Accept) S := by
+  sorry
+
+variable {V : Type*} (Scope : E → Set V)
+def CoverEdges : Set (Set E) := {A | ∃ v : V, A = {e | v ∈ Scope e}}
+
+theorem cover_recognition (S : Set E) :
+    (∀ v : V, ∃ e ∈ S, v ∈ Scope e) ↔ Hits (CoverEdges Scope) S := by
+  sorry
+
+variable {F : Type*} (D : F → Prop) (Violation : E → F → Prop)
+def CostEdges : Set (Set E) := {A | ∃ d, D d ∧ A = {e | Violation e d}}
+
+theorem cost_recognition (S : Set E) :
+    (∀ d, D d → ∃ e ∈ S, Violation e d) ↔ Hits (CostEdges D Violation) S := by
+  sorry
+
+theorem joint_recognition (legal : ∀ e x, x ∈ R → Accept e x) (S : Set E) :
+    (ExactHard R Accept S ∧ (∀ v : V, ∃ e ∈ S, v ∈ Scope e) ∧
+      (∀ d, D d → ∃ e ∈ S, Violation e d)) ↔
+    Hits (HardEdges R Accept ∪ CoverEdges Scope ∪ CostEdges D Violation) S := by
+  sorry
+
+end Core
+
+section RetainedGrade
+variable {M N : Type*} [AddCommGroup M] [AddCommGroup N] (L : M →+ N)
+variable (C : AddSubmonoid M)
+def Saturated : Prop := ∀ x y : M, L x = L y → (x ∈ C ↔ y ∈ C)
+def BothDirections (k : M) : Prop := k ∈ C ∧ -k ∈ C
+
+theorem saturation_iff :
+    Saturated L C ↔ ∀ k : M, L k = 0 → BothDirections C k := by
+  sorry
+
+theorem grade_loss (k : M) (hk : L k = 0) (bad : k ∉ C) :
+    ¬ Saturated L C := by
+  sorry
+
+theorem full_palette_saturation {P : Type*} (CS : P → AddSubmonoid M) :
+    (∀ p, Saturated L (CS p)) ↔ ∀ k, L k = 0 → ∀ p, BothDirections (CS p) k := by
+  sorry
+
+end RetainedGrade
+
+section ExchangeLaw
+variable {A B : Type*} (f : A → B → ℝ) (r : A → A → Prop)
+def BalancedEdge : Prop := ∀ a a' : A, r a a' → ∀ b b' : B,
+    f a b + f a' b' = f a' b + f a b'
+
+theorem balance_from_exchange
+    (h : ∀ a a' : A, r a a' → ∀ b b' : B,
+    f a' b + f a b' ≤ f a b + f a' b') :
+    BalancedEdge f r := by
+  sorry
+
+theorem edge_difference (h : BalancedEdge f r) (b b' : B) {a a' : A} (hr : r a a') :
+    f a b - f a b' = f a' b - f a' b' := by
+  sorry
+
+theorem path_difference (h : BalancedEdge f r) (b b' : B) {a a' : A}
+    (p : Relation.EqvGen r a a') :
+    f a b - f a b' = f a' b - f a' b' := by
+  sorry
+
+theorem path_additive (h : BalancedEdge f r) (connected : ∀ a a', Relation.EqvGen r a a')
+    (a0 : A) (b0 : B) (a : A) (b : B) :
+    f a b = (f a b0 - f a0 b0) + f a0 b := by
+  sorry
+
+theorem additive_balance (u : A → ℝ) (v : B → ℝ)
+    (eq : ∀ a b, f a b = u a + v b) : BalancedEdge f r := by
+  sorry
+
+theorem additive_gauge {u u' : A → ℝ} {v v' : B → ℝ}
+    (eq : ∀ a b, u a + v b = u' a + v' b) (a0 : A) (b0 : B) :
+    ∀ a b, u a - u' a = u a0 - u' a0 ∧
+      v b - v' b = -(u a0 - u' a0) := by
+  sorry
+
+end ExchangeLaw
+
+section Conservation
+variable {I X : Type*} (w : I → X → ℤ) (r : X → X → Prop)
+def InvariantAlong (S : Set I) : Prop := ∀ i ∈ S, ∀ x y, r x y → w i x = w i y
+
+theorem invariant_path (S : Set I) (h : InvariantAlong w r S)
+    (i : I) (hi : i ∈ S) {x y : X} (p : Relation.EqvGen r x y) :
+    w i x = w i y := by
+  sorry
+
+theorem invariant_recognition (S : Set I) (conn : ∀ x y, Relation.EqvGen r x y) :
+    InvariantAlong w r S ↔ ∀ i ∈ S, ∀ x y, w i x = w i y := by
+  sorry
+
+end Conservation
+
+section FourPair
+def TropicalTriple (a b c : ℤ) : Prop :=
+  (a=b ∧ a≤c) ∨ (a=c ∧ a≤b) ∨ (b=c ∧ b≤a)
+
+theorem first_native : TropicalTriple 0 0 1 := by
+  sorry
+
+theorem second_native : TropicalTriple 0 1 0 := by
+  sorry
+
+theorem combined_not_native : ¬ TropicalTriple (0+0) (0+1) (1+0) := by
+  sorry
+
+theorem smallest_tie (a b c : ℤ) (hab : a≤b) (hbc : b≤c) :
+    TropicalTriple a b c ↔ a=b := by
+  sorry
+
+theorem two_native_triples (a b c : ℤ) (hab : a≤b) (hbc : b≤c) :
+    ∃ a₁ b₁ c₁ a₂ b₂ c₂ : ℤ,
+      TropicalTriple a₁ b₁ c₁ ∧ TropicalTriple a₂ b₂ c₂ ∧
+      a=a₁+a₂ ∧ b=b₁+b₂ ∧ c=c₁+c₂ := by
+  sorry
+
+end FourPair
+
+section LinearObstruction
+variable {E : Type*}
+variable (C : E → Set ℝ)
+theorem nonnegative_sum {S : Finset E} {z : E → ℝ} (hz : ∀ e ∈ S, z e ∈ C e)
+    (h : ∀ e ∈ S, ∀ c ∈ C e, 0 ≤ c) :
+    0 ≤ ∑ e ∈ S, z e := by
+  sorry
+
+theorem negative_total_requires_local_violation {S : Finset E} {z : E → ℝ}
+    (hz : ∀ e ∈ S, z e ∈ C e)
+    (neg : ∑ e ∈ S, z e < 0) : ∃ e ∈ S, ∃ c ∈ C e, c < 0 := by
+  sorry
+
+end LinearObstruction
+
+section MixedNative
+abbrev Record := Fin 4 → Bool
+def Feasible (x : Record) : Prop := x 0 ≠ x 1
+def leftRecord (x : Record) : Record := Function.update (Function.update x 0 true) 1 false
+def rightRecord (x : Record) : Record := Function.update (Function.update x 0 false) 1 true
+def meetRecord (x y : Record) : Record := fun i => x i && y i
+def joinRecord (x y : Record) : Record := fun i => x i || y i
+
+theorem left_feasible (x : Record) : Feasible (leftRecord x) := by
+  sorry
+
+theorem right_feasible (x : Record) : Feasible (rightRecord x) := by
+  sorry
+
+theorem invalid_false_meet (x : Record) (h0 : x 0 = false) (h1 : x 1 = false) :
+    meetRecord (leftRecord x) (rightRecord x) = x := by
+  sorry
+
+theorem invalid_true_join (x : Record) (h0 : x 0 = true) (h1 : x 1 = true) :
+    joinRecord (leftRecord x) (rightRecord x) = x := by
+  sorry
+
+theorem lattice_type_cannot_exclude (P : Record → Prop) (hr : ∀ x, Feasible x → P x)
+    (hm : ∀ x y, P x → P y → P (meetRecord x y))
+    (hj : ∀ x y, P x → P y → P (joinRecord x y)) : ∀ x, P x := by
+  sorry
+
+def refRecord : Record := fun i => decide (i = 0)
+def cost (x : Record) : ℤ := if x 2 = x 3 then 0 else 1
+def Count (S : Finset (Fin 4)) (x : Record) : ℤ := ∑ i ∈ S, if x i then 1 else 0
+
+theorem ref_feasible : Feasible refRecord := by
+  sorry
+
+theorem updated_feasible (j : Fin 4) (h0 : j ≠ 0) (h1 : j ≠ 1) :
+    Feasible (Function.update refRecord j true) := by
+  sorry
+
+theorem count_change (S : Finset (Fin 4)) (j : Fin 4) (hj : j ∈ S) (hj0 : j ≠ 0) :
+    Count S (Function.update refRecord j true) = Count S refRecord + 1 := by
+  sorry
+
+theorem constant_sum_excludes (S : Finset (Fin 4))
+    (h : ∀ x y, Feasible x → Feasible y → Count S x = Count S y)
+    (j : Fin 4) (h0 : j ≠ 0) (h1 : j ≠ 1) : j ∉ S := by
+  sorry
+
+theorem constant_sum_not_y2 (S : Finset (Fin 4))
+    (h : ∀ x y, Feasible x → Feasible y → Count S x = Count S y) : (2 : Fin 4) ∉ S := by
+  sorry
+
+theorem constant_sum_not_y3 (S : Finset (Fin 4))
+    (h : ∀ x y, Feasible x → Feasible y → Count S x = Count S y) : (3 : Fin 4) ∉ S := by
+  sorry
+
+theorem const_sum_cost_same (S : Finset (Fin 4)) (g : Record → ℤ)
+    (h : ∀ x y, Feasible x → Feasible y → Count S x = Count S y)
+    (locality : ∀ x y : Record, (∀ i ∈ S, x i = y i) → g x = g y) :
+    g (Function.update refRecord (2 : Fin 4) true) = g refRecord := by
+  sorry
+
+theorem cost_distinction :
+    cost (Function.update refRecord (2 : Fin 4) true) ≠ cost refRecord := by
+  sorry
+
+theorem pure_exchange_types_fail {E : Type*} (I : Finset E)
+    (S : E → Finset (Fin 4)) (g : E → Record → ℤ)
+    (h : ∀ e ∈ I, ∀ x y, Feasible x → Feasible y → Count (S e) x = Count (S e) y)
+    (lc : ∀ e ∈ I, ∀ x y : Record, (∀ i ∈ S e, x i = y i) → g e x = g e y) :
+    ¬ (∀ x, Feasible x → cost x = ∑ e ∈ I, g e x) := by
+  sorry
+
+end MixedNative
+end LawRecognition

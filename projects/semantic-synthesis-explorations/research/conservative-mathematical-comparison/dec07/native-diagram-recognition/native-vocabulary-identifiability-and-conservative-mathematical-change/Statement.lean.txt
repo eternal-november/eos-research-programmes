@@ -1,0 +1,329 @@
+import Mathlib
+set_option autoImplicit false
+
+namespace NativeVocabulary
+
+section Signatures
+variable {H F : Type*} [AddCommMonoid F]
+structure Sig (H F : Type*) [AddCommMonoid F] where
+  mask : Set H
+  cost : AddSubmonoid F
+
+def join (p q : Sig H F) : Sig H F := ⟨p.mask ∪ q.mask, p.cost ⊔ q.cost⟩
+def Below (p q : Sig H F) : Prop := p.mask ⊆ q.mask ∧ p.cost ≤ q.cost
+def Ready (D : Set H) (p : Sig H F) : Prop := D ⊆ p.mask
+def Allows (D : Set H) (p : Sig H F) (f : F) : Prop := Ready D p ∧ f ∈ p.cost
+
+theorem below_refl (p : Sig H F) : Below p p := by
+  sorry
+
+theorem below_trans {p q r : Sig H F} (hpq : Below p q) (hqr : Below q r) :
+    Below p r := by
+  sorry
+
+theorem below_antisymm {p q : Sig H F} (h1 : Below p q) (h2 : Below q p) :
+    p = q := by
+  sorry
+
+theorem join_left (p q : Sig H F) : Below p (join p q) := by
+  sorry
+
+theorem join_right (p q : Sig H F) : Below q (join p q) := by
+  sorry
+
+theorem join_bound {p q r : Sig H F} (h1 : Below p r) (h2 : Below q r) :
+    Below (join p q) r := by
+  sorry
+
+theorem join_idem (p : Sig H F) : join p p = p := by
+  sorry
+
+theorem join_comm (p q : Sig H F) : join p q = join q p := by
+  sorry
+
+theorem join_assoc (p q r : Sig H F) : join (join p q) r = join p (join q r) := by
+  sorry
+
+theorem ready_mono {D : Set H} {p q : Sig H F} (inc : Below p q) (h : Ready D p) :
+    Ready D q := by
+  sorry
+
+theorem allows_mono {D : Set H} {p q : Sig H F} (inc : Below p q)
+    {f : F} (h : Allows D p f) : Allows D q f := by
+  sorry
+
+theorem all_readouts_domination (p q : Sig H F) :
+    (∀ D f, Allows D p f → Allows D q f) ↔ Below p q := by
+  sorry
+
+theorem all_readouts_equality (p q : Sig H F) :
+    (∀ D f, Allows D p f ↔ Allows D q f) ↔ p = q := by
+  sorry
+
+theorem replace_after_bigger_context {p q a b : Sig H F}
+    (inc : Below a b) (hc : (join p a).cost ≤ (join q a).cost) :
+    (join p b).cost ≤ (join q b).cost := by
+  sorry
+
+theorem context_condition (D : Set H) (p q b : Sig H F) :
+    (∀ f, Allows D (join p b) f → Allows D (join q b) f) ↔
+    (Ready D (join p b) →
+        Ready D (join q b) ∧ (join p b).cost ≤ (join q b).cost) := by
+  sorry
+
+theorem minimal_context_tests (D : Set H) (p q : Sig H F)
+    (B M : Set (Sig H F)) (hmb : M ⊆ B)
+    (small : ∀ b ∈ B, Ready D (join p b) → ∃ a ∈ M, Ready D (join p a) ∧ Below a b) :
+    (∀ b ∈ B, ∀ f, Allows D (join p b) f → Allows D (join q b) f) ↔
+    (∀ a ∈ M, Ready D (join p a) →
+      Ready D (join q a) ∧ (join p a).cost ≤ (join q a).cost) := by
+  sorry
+
+theorem expansion_pointwise (D : Set H) (p n : Sig H F) :
+    (∀ f, Allows D (join p n) f ↔ Allows D p f) ↔
+    ((Ready D (join p n) → Ready D p) ∧
+      (Ready D p → n.cost ≤ p.cost)) := by
+  sorry
+
+theorem expansion_all_contexts (D : Set H) (n : Sig H F) (B M : Set (Sig H F))
+    (hmb : M ⊆ B)
+    (small : ∀ b ∈ B, Ready D b → ∃ a ∈ M, Ready D a ∧ Below a b) :
+    (∀ b ∈ B, ∀ f, Allows D (join b n) f ↔ Allows D b f) ↔
+    ((∀ b ∈ B, Ready D (join b n) → Ready D b) ∧
+      ∀ a ∈ M, Ready D a → n.cost ≤ a.cost) := by
+  sorry
+
+theorem hidden_hard_change (D : Set H) (p n : Sig H F)
+    (old : ¬ Ready D p) (new : Ready D (join p n)) :
+    Allows D (join p n) 0 ∧ ¬ Allows D p 0 := by
+  sorry
+
+theorem hidden_cost_change (D : Set H) (p n : Sig H F)
+    (old : Ready D p) {f : F} (hf : f ∈ n.cost) (bad : f ∉ p.cost) :
+    Allows D (join p n) f ∧ ¬ Allows D p f := by
+  sorry
+
+end Signatures
+
+section Obstructions
+variable {E : Type*}
+def Hits (H : Set (Set E)) (S : Set E) : Prop := ∀ A ∈ H, (A ∩ S).Nonempty
+def Surviving (H : Set (Set E)) (N : Set E) : Set (Set E) :=
+  {A | A ∈ H ∧ Disjoint A N}
+
+theorem expansion_deletes_edges (H : Set (Set E)) (S N : Set E) :
+    Hits H (S ∪ N) ↔ Hits (Surviving H N) S := by
+  sorry
+
+theorem edge_implication_iff (H : Set (Set E)) (A : Set E) :
+    (∀ S, Hits H S → (A ∩ S).Nonempty) ↔ ∃ B ∈ H, B ⊆ A := by
+  sorry
+
+theorem equal_hit_families (H K : Set (Set E)) :
+    (∀ S, Hits H S ↔ Hits K S) ↔
+    ((∀ A ∈ H, ∃ B ∈ K, B ⊆ A) ∧ (∀ B ∈ K, ∃ A ∈ H, A ⊆ B)) := by
+  sorry
+
+theorem edge_expansion_countermodel (H K : Set (Set E)) {A : Set E} (ha : A ∈ H)
+    (bad : ¬ ∃ B ∈ K, B ⊆ A) :
+    ¬ Hits H Aᶜ ∧ Hits K Aᶜ := by
+  sorry
+
+end Obstructions
+
+section Irreducibles
+variable {A : Type*} [SemilatticeSup A] [OrderBot A] [DecidableEq A]
+def JIrred (x : A) : Prop := x ≠ ⊥ ∧ ∀ a b : A, a ⊔ b = x → a = x ∨ b = x
+
+theorem irred_finite_generator {x : A} (h : JIrred x) (S : Finset A)
+    (eq : S.sup id = x) : x ∈ S := by
+  sorry
+
+end Irreducibles
+
+section LinearLift
+variable {U V W : Type*} [AddCommGroup U] [Module ℝ U]
+  [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+variable (P : U →ₗ[ℝ] V) (Q : U →ₗ[ℝ] W)
+
+theorem kernel_necessary (L : V →ₗ[ℝ] W) (eq : L.comp P = Q) :
+    LinearMap.ker P ≤ LinearMap.ker Q := by
+  sorry
+
+theorem relation_consistency (ker : LinearMap.ker P ≤ LinearMap.ker Q)
+    {x y : U} (h : P x = P y) : Q x = Q y := by
+  sorry
+
+theorem linear_lift_iff (surj : Function.Surjective P) :
+    (∃ L : V →ₗ[ℝ] W, L.comp P = Q) ↔ LinearMap.ker P ≤ LinearMap.ker Q := by
+  sorry
+
+theorem linear_lift_unique (surj : Function.Surjective P)
+    (L M : V →ₗ[ℝ] W) (hL : L.comp P = Q) (hM : M.comp P = Q) : L = M := by
+  sorry
+
+theorem positive_lift_from_generator_surj
+    (K : Set U) (C : Set V) (D : Set W)
+    (covers : ∀ v ∈ C, ∃ u ∈ K, P u = v)
+    (pos : ∀ u ∈ K, Q u ∈ D)
+    (L : V →ₗ[ℝ] W) (eq : L.comp P = Q) : ∀ v ∈ C, L v ∈ D := by
+  sorry
+
+end LinearLift
+
+section FreeCone
+variable {ι V W : Type*} [Fintype ι]
+  [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+def combo (v : ι → V) (a : ι → ℝ) : V := ∑ i, a i • v i
+
+theorem combo_in_closed (K : Set V) (hz : (0 : V) ∈ K)
+    (hadd : ∀ x ∈ K, ∀ y ∈ K, x+y ∈ K)
+    (hsmul : ∀ (r : ℝ), 0 ≤ r → ∀ x ∈ K, r • x ∈ K)
+    (v : ι → V) (hv : ∀ i, v i ∈ K)
+    (a : ι → ℝ) (ha : ∀ i, 0 ≤ a i) :
+    combo v a ∈ K := by
+  sorry
+
+theorem combo_projects (p : V →ₗ[ℝ] W) (v : ι → V) (w : ι → W)
+    (h : ∀ i, p (v i) = w i) (a : ι → ℝ) :
+    p (combo v a) = combo w a := by
+  sorry
+
+theorem orthant_positive_lift (p : V →ₗ[ℝ] W) (K : Set V) (w : ι → W)
+    (hz : (0 : V) ∈ K)
+    (hadd : ∀ x ∈ K, ∀ y ∈ K, x+y ∈ K)
+    (hsmul : ∀ (r : ℝ), 0 ≤ r → ∀ x ∈ K, r • x ∈ K)
+    (pre : ∀ i, ∃ z ∈ K, p z = w i) :
+    ∃ L : (ι → ℝ) →ₗ[ℝ] V, (∀ a, (∀ i, 0 ≤ a i) → L a ∈ K) ∧
+      ∀ a, p (L a) = combo w a := by
+  sorry
+
+end FreeCone
+
+section Lineality
+def wedge (z : ℝ × ℝ) : Prop := |z.1| ≤ z.2
+
+theorem wedge_surj (x : ℝ) : ∃ z : ℝ × ℝ, wedge z ∧ z.1 = x := by
+  sorry
+
+theorem pointed_wedge_no_line (z : ℝ × ℝ) (hp : wedge z) (hn : wedge (-z)) : z = 0 := by
+  sorry
+
+theorem wedge_no_additive_section (L : ℝ →+ (ℝ × ℝ))
+    (positive : ∀ x, wedge (L x)) :
+    ¬ (∀ x, (L x).1 = x) := by
+  sorry
+
+end Lineality
+
+section Square
+def squareMap (a : Fin 4 → ℝ) : ℝ × ℝ × ℝ :=
+  (a 0 - a 2,a 1 - a 3,a 0 + a 1 + a 2 + a 3)
+def pos (a : Fin 4 → ℝ) : Prop := ∀ i, 0 ≤ a i
+def v0 : ℝ × ℝ × ℝ := (1,0,1)
+def v1 : ℝ × ℝ × ℝ := (0,1,1)
+def v2 : ℝ × ℝ × ℝ := (-1,0,1)
+def v3 : ℝ × ℝ × ℝ := (0,-1,1)
+def basisVec (i : Fin 4) : Fin 4 → ℝ := fun j => if j=i then 1 else 0
+
+theorem square_ray0_unique (a : Fin 4 → ℝ) (ha : pos a) (h : squareMap a = v0) :
+    a = basisVec 0 := by
+  sorry
+
+theorem square_ray1_unique (a : Fin 4 → ℝ) (ha : pos a) (h : squareMap a = v1) :
+    a = basisVec 1 := by
+  sorry
+
+theorem square_ray2_unique (a : Fin 4 → ℝ) (ha : pos a) (h : squareMap a = v2) :
+    a = basisVec 2 := by
+  sorry
+
+theorem square_ray3_unique (a : Fin 4 → ℝ) (ha : pos a) (h : squareMap a = v3) :
+    a = basisVec 3 := by
+  sorry
+
+theorem square_relation : v0 + v2 = v1 + v3 := by
+  sorry
+
+theorem impossible_basis_relation : basisVec 0 + basisVec 2 ≠ basisVec 1 + basisVec 3 := by
+  sorry
+
+theorem square_no_positive_section (L : (ℝ × ℝ × ℝ) →+ (Fin 4 → ℝ))
+    (h0 : pos (L v0)) (h1 : pos (L v1)) (h2 : pos (L v2)) (h3 : pos (L v3))
+    (eq0 : squareMap (L v0) = v0) (eq1 : squareMap (L v1) = v1)
+    (eq2 : squareMap (L v2) = v2) (eq3 : squareMap (L v3) = v3) : False := by
+  sorry
+
+end Square
+
+section MacroDormancy
+variable {O N : Type*} (recipe : N → Set O)
+def Expand (U : Set (O ⊕ N)) : Set O :=
+  {x | Sum.inl x ∈ U ∨ ∃ n, Sum.inr n ∈ U ∧ x ∈ recipe n}
+
+theorem expansion_removes_only_old (U : Set (O ⊕ N)) (t : O) :
+    Expand recipe (U \ {Sum.inl t}) ⊆ Expand recipe U := by
+  sorry
+
+theorem expansion_retains_other_old (U : Set (O ⊕ N)) (t : O) :
+    Expand recipe U \ {t} ⊆ Expand recipe (U \ {Sum.inl t}) := by
+  sorry
+
+theorem expansion_delete_dichotomy (U : Set (O ⊕ N)) (t : O) :
+    Expand recipe (U \ {Sum.inl t}) = Expand recipe U ∨
+    Expand recipe (U \ {Sum.inl t}) = Expand recipe U \ {t} := by
+  sorry
+
+theorem macro_cannot_activate_dormant (Good : Set O → Prop) (t : O)
+    (dormant : ∀ U, Good U → Good (U \ {t})) (S : Set (O ⊕ N))
+    (h : Good (Expand recipe S)) : Good (Expand recipe (S \ {Sum.inl t})) := by
+  sorry
+
+theorem macro_mandatory_occurrence (Good : Set O → Prop) (t : O)
+    (mandatory : ∀ U, Good U → t ∈ U) (S : Set (O ⊕ N))
+    (h : Good (Expand recipe S)) :
+    Sum.inl t ∈ S ∨ ∃ n, Sum.inr n ∈ S ∧ t ∈ recipe n := by
+  sorry
+
+end MacroDormancy
+
+section AntiExchange
+variable {A T : Type*} [SemilatticeSup A]
+def AntiEx (B : Set A) (v : T → A) : Prop :=
+  ∀ p ∈ B, ∀ x y : T, x ≠ y → ¬ v x ≤ p → ¬ v y ≤ p → p ⊔ v x ≠ p ⊔ v y
+def ExtendV (v : T → A) (n : A) : Option T → A
+  | none => n
+  | some t => v t
+def ExtendB (B : Set A) (n : A) : Set A := B ∪ {p | ∃ q ∈ B, p = q ⊔ n}
+
+theorem antiexchange_extension (B : Set A) (v : T → A) (n : A) :
+    AntiEx (ExtendB B n) (ExtendV v n) ↔
+      AntiEx B v ∧
+      (∀ p ∈ B, ∀ x : T, ¬ v x ≤ p → ¬ n ≤ p → p ⊔ v x ≠ p ⊔ n) ∧
+      (∀ p ∈ B, ∀ x y : T, x ≠ y → ¬ v x ≤ p ⊔ n → ¬ v y ≤ p ⊔ n →
+        (p ⊔ n) ⊔ v x ≠ (p ⊔ n) ⊔ v y) := by
+  sorry
+
+theorem nontrivial_macro_breaks_antiexchange (B : Set A) (v : T → A) (p : A) (x : T)
+    (hp : p ∈ B) (hx : ¬ v x ≤ p) :
+    ¬ AntiEx (ExtendB B (p⊔v x)) (ExtendV v (p⊔v x)) := by
+  sorry
+
+end AntiExchange
+
+section PosLineality
+variable {V W : Type*} [AddCommGroup V] [AddCommGroup W]
+def Both (C : Set V) (x : V) : Prop := x ∈ C ∧ -x ∈ C
+
+theorem positive_additive_preserves_both (C : Set V) (D : Set W) (L : V →+ W)
+    (h : ∀ x ∈ C, L x ∈ D) {x : V} (hx : Both C x) : Both D (L x) := by
+  sorry
+
+theorem positive_section_lifts_both (C : Set V) (D : Set W)
+    (p : W →+ V) (L : V →+ W)
+    (pos : ∀ x ∈ C, L x ∈ D) (sec : ∀ x ∈ C, p (L x) = x) :
+    ∀ x, Both C x → ∃ y, Both D y ∧ p y = x := by
+  sorry
+
+end PosLineality
+end NativeVocabulary
