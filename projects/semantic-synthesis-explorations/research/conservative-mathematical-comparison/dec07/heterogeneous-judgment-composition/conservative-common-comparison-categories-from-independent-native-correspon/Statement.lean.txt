@@ -1,0 +1,239 @@
+import Mathlib
+set_option autoImplicit false
+namespace NativeCollage
+
+section Rewrite
+variable {X : Type*} (R : X → X → Prop) (len : X → ℕ)
+
+inductive Reach : X → X → Prop
+  | refl (x : X) : Reach x x
+  | snoc {x y z : X} : Reach x y → R y z → Reach x z
+
+theorem reach_step {x y : X} (h : R x y) : Reach R x y := by sorry
+
+theorem reach_trans {x y z : X} (h : Reach R x y) (k : Reach R y z) : Reach R x z := by sorry
+
+theorem reach_head {x y : X} (h : Reach R x y) :
+    x = y ∨ ∃ z, R x z ∧ Reach R z y := by sorry
+
+def Normal (x : X) : Prop := ∀ y, ¬ R x y
+def Joinable (x y : X) : Prop := ∃ z, Reach R x z ∧ Reach R y z
+def Confluent : Prop := ∀ x y z, Reach R x y → Reach R x z → Joinable R y z
+def LocalConfluent : Prop := ∀ x y z, R x y → R x z → Joinable R y z
+
+theorem normal_reach_eq {x y : X} (hn : Normal R x) (h : Reach R x y) : x = y := by sorry
+
+theorem joined_normals_equal {x y : X} (hx : Normal R x) (hy : Normal R y)
+    (h : Joinable R x y) : x=y := by sorry
+
+variable (decreases : ∀ {x y : X}, R x y → len y < len x)
+
+include decreases in
+theorem reach_length {x y : X} (h : Reach R x y) : len y ≤ len x := by sorry
+
+include decreases in
+theorem step_then_reach_length {x y z : X} (h : R x y) (k : Reach R y z) :
+    len z < len x := by sorry
+
+include decreases in
+theorem has_normal (x : X) : ∃ y, Reach R x y ∧ Normal R y := by sorry
+
+theorem confluence_implies_local (h : Confluent R) : LocalConfluent R := by sorry
+
+include decreases in
+theorem local_implies_confluent (hlocal : LocalConfluent R) : Confluent R := by sorry
+
+include decreases in
+theorem local_iff_confluent : LocalConfluent R ↔ Confluent R := by sorry
+
+theorem confluent_unique_normal (h : Confluent R) {x y z : X}
+    (hy : Reach R x y) (hz : Reach R x z) (hny : Normal R y) (hnz : Normal R z) :
+    y=z := by sorry
+
+inductive Eqv : X → X → Prop
+  | step {x y : X} : R x y → Eqv x y
+  | refl (x : X) : Eqv x x
+  | symm {x y : X} : Eqv x y → Eqv y x
+  | trans {x y z : X} : Eqv x y → Eqv y z → Eqv x z
+
+def reductionSetoid : Setoid X :=
+  ⟨Eqv R,⟨Eqv.refl,Eqv.symm,Eqv.trans⟩⟩
+
+theorem reach_eqv {x y : X} (h : Reach R x y) : Eqv R x y := by sorry
+
+theorem common_reduct_eqv {x y : X} (h : Joinable R x y) : Eqv R x y := by sorry
+
+theorem joinable_symm {x y : X} (h : Joinable R x y) : Joinable R y x := by sorry
+
+theorem joinable_trans (hc : Confluent R) {x y z : X}
+    (h1 : Joinable R x y) (h2 : Joinable R y z) : Joinable R x z := by sorry
+
+theorem eqv_joinable (hc : Confluent R) {x y : X} (h : Eqv R x y) :
+    Joinable R x y := by sorry
+
+theorem normal_eqv_equal (hc : Confluent R) {x y : X} (hx : Normal R x)
+    (hy : Normal R y) (he : Eqv R x y) : x=y := by sorry
+
+theorem quotient_eq_iff (x y : X) :
+    Quotient.mk (reductionSetoid R) x = Quotient.mk (reductionSetoid R) y ↔ Eqv R x y := by sorry
+
+theorem eval_respects_eqv {Y : Type*} (f : X → Y)
+    (hf : ∀ x y, R x y → f x = f y) {x y : X} (h : Eqv R x y) :
+    f x = f y := by sorry
+
+include decreases in
+theorem confluent_iff_normal_conservative :
+    Confluent R ↔ Function.Injective
+       (fun x : {x : X // Normal R x} => Quotient.mk (reductionSetoid R) x.1) := by sorry
+
+include decreases in
+theorem normal_quotient_surj :
+    Function.Surjective
+      (fun x : {x : X // Normal R x} => Quotient.mk (reductionSetoid R) x.1) := by sorry
+
+include decreases in
+theorem normal_forms_exact_iff :
+    Confluent R ↔ Function.Bijective
+      (fun x : {x : X // Normal R x} => Quotient.mk (reductionSetoid R) x.1) := by sorry
+
+section Contexts
+def Contextual (f : X → X) : Prop := ∀ ⦃x y⦄, R x y → R (f x) (f y)
+
+theorem reach_context (f : X → X) (hf : Contextual R f)
+    {x y : X} (h : Reach R x y) : Reach R (f x) (f y) := by sorry
+
+theorem join_context (f : X → X) (hf : Contextual R f)
+    {x y : X} (h : Joinable R x y) : Joinable R (f x) (f y) := by sorry
+
+theorem critical_peak_sufficient (Critical : X → X → Prop)
+    (overlap : ∀ a b, Critical a b → Joinable R a b)
+    (classify : ∀ x y z, R x y → R x z →
+      Joinable R y z ∨ ∃ a b, ∃ f : X → X,
+        Critical a b ∧ Contextual R f ∧ y=f a ∧ z=f b) :
+    LocalConfluent R := by sorry
+
+theorem disjoint_square_join {x y z : X} (_hy : R x y) (_hz : R x z)
+    (w : X) (hyw : R y w) (hzw : R z w) : Joinable R y z := by sorry
+
+theorem positive_overlap_bound (N a b common : ℕ)
+    (ha : a ≤ N) (hb : b ≤ N) (hp : 0 < common) :
+    a+b-common ≤ 2*N-1 := by sorry
+end Contexts
+
+section Closed
+variable {W : Type*} (closed : X → Prop) (old : W → X)
+variable (preserves : ∀ {x y : X}, R x y → (closed x ↔ closed y))
+
+include preserves in
+theorem reach_closed {x y : X} (h : Reach R x y) : closed x ↔ closed y := by sorry
+
+include preserves in
+theorem eqv_closed {x y : X} (h : Eqv R x y) : closed x ↔ closed y := by sorry
+
+def ClosedUnique : Prop := ∀ x, closed x → ∀ a b : W,
+  Reach R x (old a) → Reach R x (old b) → a=b
+variable (hasOld : ∀ x, closed x → ∃ w, Reach R x (old w))
+
+theorem step_respects_old (hu : ClosedUnique R closed old) {x y : X}
+    (h : R x y) (hx : closed x) (a b : W)
+    (ha : Reach R x (old a)) (hb : Reach R y (old b)) : a=b := by sorry
+
+include preserves hasOld in
+theorem eqv_respects_old (hu : ClosedUnique R closed old) {x y : X}
+    (he : Eqv R x y) (hx : closed x) :
+    ∀ a b : W, Reach R x (old a) → Reach R y (old b) → a=b := by sorry
+
+include preserves hasOld in
+theorem closed_conservation_iff (hOld : ∀ a, closed (old a)) :
+    Function.Injective (fun a : W => Quotient.mk (reductionSetoid R) (old a)) ↔
+      ClosedUnique R closed old := by sorry
+
+include decreases preserves in
+theorem closed_has_old (hN : ∀ x, closed x → Normal R x → ∃ a, x=old a) :
+    ∀ x, closed x → ∃ a, Reach R x (old a) := by sorry
+
+include preserves hasOld in
+theorem closed_unique_implies_join (hu : ClosedUnique R closed old)
+    {x y z : X} (hx : closed x) (hy : Reach R x y) (hz : Reach R x z) :
+    Joinable R y z := by sorry
+
+theorem common_realization_forces_closed_unique {Y : Type*} (f : X → Y)
+    (hf : ∀ x y, R x y → f x = f y)
+    (hinj : Function.Injective (f ∘ old)) : ClosedUnique R closed old := by sorry
+
+include preserves hasOld in
+theorem protected_image_faithful (hOld : ∀ a, closed (old a))
+    (hu : ClosedUnique R closed old) :
+    Function.Injective (fun a : W => Quotient.mk (reductionSetoid R) (old a)) := by sorry
+
+end Closed
+end Rewrite
+
+section GradeClosure
+variable {V : Type*} {X : V → Type*}
+variable (native : (v : V) → X v → X v → Prop)
+variable (cross : Sigma X → Sigma X → Prop)
+def Step (a b : Sigma X) : Prop :=
+  cross a b ∨ ∃ v, ∃ x y : X v, a = ⟨v,x⟩ ∧ b = ⟨v,y⟩ ∧ native v x y
+abbrev Common := Reach (Step native cross)
+
+theorem common_contains_native (v : V) {x y : X v} (h : native v x y) :
+    Common native cross ⟨v,x⟩ ⟨v,y⟩ := by sorry
+
+theorem common_contains_cross {a b : Sigma X} (h : cross a b) :
+    Common native cross a b := by sorry
+theorem common_reflexive (a : Sigma X) : Common native cross a a := by sorry
+theorem common_transitive {a b c : Sigma X} (h : Common native cross a b)
+    (k : Common native cross b c) : Common native cross a c := by sorry
+
+theorem least_common (L : Sigma X → Sigma X → Prop)
+    (hrefl : Reflexive L) (htrans : Transitive L)
+    (hn : ∀ v x y, native v x y → L ⟨v,x⟩ ⟨v,y⟩)
+    (hc : ∀ a b, cross a b → L a b) {a b : Sigma X}
+    (h : Common native cross a b) : L a b := by sorry
+
+theorem common_reflection_iff :
+    (∃ L : Sigma X → Sigma X → Prop, Reflexive L ∧ Transitive L ∧
+      (∀ a b, cross a b → L a b) ∧
+      (∀ v x y, L ⟨v,x⟩ ⟨v,y⟩ ↔ native v x y)) ↔
+    (∀ v x y, Common native cross ⟨v,x⟩ ⟨v,y⟩ → native v x y) := by sorry
+
+theorem common_antisym_iff :
+    (∃ L : Sigma X → Sigma X → Prop, Reflexive L ∧ Transitive L ∧
+      (∀ a b, L a b → L b a → a=b) ∧
+      (∀ a b, cross a b → L a b) ∧
+      (∀ v x y, native v x y → L ⟨v,x⟩ ⟨v,y⟩)) ↔
+    (∀ a b, Common native cross a b → Common native cross b a → a=b) := by sorry
+
+end GradeClosure
+
+section MoritaRegular
+variable {G : Type*} [CommGroup G]
+def pairing (a x y : G) := a*x*y
+
+theorem mixed_first (a b x y z : G) :
+    pairing a x y * z = x * pairing b y z ↔ a=b := by sorry
+
+theorem mixed_second (a b x y z : G) :
+    pairing b y x * z = y * pairing a x z ↔ a=b := by sorry
+
+theorem loop_first (a x y z w : G) :
+    pairing a (pairing a x y * z) w = a*a*x*y*z*w := by sorry
+
+theorem loop_second (a b x y z w : G) :
+    pairing a (x * pairing b y z) w = a*b*x*y*z*w := by sorry
+
+theorem conflicting_closed_loop_iff (a b x y z w : G) :
+    pairing a (pairing a x y * z) w =
+      pairing a (x * pairing b y z) w ↔ a=b := by sorry
+
+theorem unknown_pairing_forced (a b : G)
+    (h : ∀ x y z : G, pairing a x y * z = x * pairing b y z) : a=b := by sorry
+
+theorem one_pairing_enough (a b : G) :
+    (∀ x y z : G, pairing a x y * z = x * pairing b y z) ↔
+    (∀ x y z w : G, pairing a (pairing a x y*z) w =
+      pairing a (x*pairing b y z) w) := by sorry
+
+end MoritaRegular
+end NativeCollage

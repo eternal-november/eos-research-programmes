@@ -1,0 +1,98 @@
+import Mathlib
+namespace O7ApproxProfiles
+open scoped ENNReal
+
+section Profiles
+variable {I B : Type*} {W : I → Type*}
+variable (ok : B → ∀ i, Set (W i)) (c : ∀ i, W i → ℝ≥0∞)
+
+def Joint := Σ b : B, ∀ i, {w : W i // w ∈ ok b i}
+noncomputable def localInf (b : B) (i : I) : ℝ≥0∞ := ⨅ w : {w : W i // w ∈ ok b i}, c i w.1
+noncomputable def jointInf : ℝ≥0∞ := ⨅ x : Joint ok, ⨆ i, c i (x.2 i).1
+
+theorem inf_sup_independent {I : Type*} {A : I → Type*}
+    (v : ∀ i, A i → ℝ≥0∞) :
+    (⨅ a : (∀ i, A i), ⨆ i, v i (a i)) = ⨆ i, ⨅ w, v i w := by sorry
+
+theorem inf_sigma {B : Type*} {A : B → Type*} (v : ∀ b,A b → ℝ≥0∞) :
+    (⨅ s : Sigma A, v s.1 s.2) = ⨅ b, ⨅ a, v b a := by sorry
+
+theorem profile_composition :
+    jointInf ok c = ⨅ b, ⨆ i, localInf ok c b i := by sorry
+
+def Budget (b : B) (i : I) (t : ℝ≥0∞) : Prop := ∃ w ∈ ok b i,c i w ≤ t
+
+theorem budget_monotone {b : B} {i : I} {t u : ℝ≥0∞} (h : t ≤ u) :
+    Budget ok c b i t → Budget ok c b i u := by sorry
+
+theorem budget_exact (t : I → ℝ≥0∞) :
+    (∃ s : Joint ok, ∀ i,c i (s.2 i).1 ≤ t i) ↔
+    ∃ b, ∀ i, Budget ok c b i (t i) := by sorry
+
+theorem local_budget_lower {b : B} {i : I} {t : ℝ≥0∞} (h : Budget ok c b i t) :
+    localInf ok c b i ≤ t := by sorry
+
+theorem local_strict_budget {b : B} {i : I} {t : ℝ≥0∞}
+    (h : localInf ok c b i < t) :
+    ∃ w ∈ ok b i,c i w < t := by sorry
+
+theorem local_inf_lt_iff {b : B} {i : I} {t : ℝ≥0∞} :
+    localInf ok c b i < t ↔ ∃ w ∈ ok b i,c i w < t := by sorry
+
+theorem strict_inf_budget {b : B} {i : I} {t : ℝ≥0∞} (h : localInf ok c b i < t) :
+    Budget ok c b i t := by sorry
+
+theorem endpoint_budget_iff {b : B} {i : I} :
+    Budget ok c b i (localInf ok c b i) ↔
+    ∃ w ∈ ok b i,c i w = localInf ok c b i := by sorry
+
+theorem joint_attain_iff :
+    (∃ s : Joint ok, (⨆ i,c i (s.2 i).1) = jointInf ok c) ↔
+    ∃ b,∀ i,Budget ok c b i (jointInf ok c) := by sorry
+
+theorem profile_lower (s : Joint ok) : jointInf ok c ≤ ⨆ i,c i (s.2 i).1 := by sorry
+
+theorem budget_implies_joint_bound (t : ℝ≥0∞)
+    (h : ∃ b,∀ i,Budget ok c b i t) : jointInf ok c ≤ t := by sorry
+
+theorem strict_profile_implies_budget (t : ℝ≥0∞) (h : jointInf ok c < t) :
+    ∃ b,∀ i,Budget ok c b i t := by sorry
+
+theorem nested_private_inf {G : Type*} {P : G → Type*} (h : ∀ g,P g → ℝ≥0∞) :
+    (⨅ b : ∀ g,P g, ⨆ g,h g (b g)) = ⨆ g,⨅ b,h g b := by sorry
+
+theorem nested_label_elimination {D G : Type*} {P : D → G → Type*}
+    (h : ∀ d g,P d g → ℝ≥0∞) :
+    (⨅ a : Σ d,∀ g,P d g, ⨆ g,h a.1 g (a.2 g)) =
+      ⨅ d,⨆ g,⨅ b,h d g b := by sorry
+
+end Profiles
+
+section Envelope
+variable {B : Type*} (A : Set B) (d r : B → ℝ≥0∞)
+def PosRadius := {e : ℝ≥0∞ // 0 < e ∧ e < ⊤}
+noncomputable def LocalSup (e : ℝ≥0∞) :=
+  ⨆ b : {b : B // b ∈ A ∧ d b < e}, r b.1
+noncomputable def Envelope := ⨅ e : PosRadius, LocalSup A d r e.1
+
+theorem envelope_le_neighborhood (e : PosRadius) :
+    Envelope A d r ≤ LocalSup A d r e.1 := by sorry
+
+theorem local_sup_point {e : ℝ≥0∞} {b : B} (hb : b ∈ A) (hd : d b < e) :
+    r b ≤ LocalSup A d r e := by sorry
+
+theorem envelope_lt_iff (t : ℝ≥0∞) :
+    Envelope A d r < t ↔ ∃ e : PosRadius, LocalSup A d r e.1 < t := by sorry
+
+theorem envelope_bad_every_neighborhood (t : ℝ≥0∞) (ht : t < Envelope A d r)
+    (e : PosRadius) : ∃ b ∈ A,d b < e.1 ∧ t < r b := by sorry
+
+theorem envelope_zero_iff :
+    Envelope A d r = 0 ↔
+    ∀ t : ℝ≥0∞, 0 < t → ∃ e : PosRadius,∀ b ∈ A,d b < e.1 → r b < t := by sorry
+
+theorem envelope_mono (r' : B → ℝ≥0∞) (h : ∀ b ∈ A,r b ≤ r' b) :
+    Envelope A d r ≤ Envelope A d r' := by sorry
+
+end Envelope
+end O7ApproxProfiles

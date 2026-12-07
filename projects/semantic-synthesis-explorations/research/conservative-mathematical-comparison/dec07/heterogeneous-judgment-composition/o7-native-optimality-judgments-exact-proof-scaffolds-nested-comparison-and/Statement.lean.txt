@@ -1,0 +1,336 @@
+import Mathlib
+
+namespace OptimalityJudgments
+
+section Core
+variable {C : Type*} {P : C → C → Type*} {F : C → Type*}
+variable (act : ∀ (a b : C), P a b → F a → F b)
+variable (comp : ∀ (a b c : C), P b c → P a b → P a c)
+variable (Q : ∀ (a b : C), P a b → P a b → Prop)
+
+def Safe (a : C) (x : F a) : Prop :=
+  ∀ (b : C) (f g : P a b), Q a b f g → act a b f x = act a b g x
+
+theorem safe_equal {a b : C} {x : F a} (h : Safe act Q a x)
+    (f g : P a b) (hfg : Q a b f g) : act a b f x = act a b g x := by sorry
+
+theorem safe_stable (hcomp : ∀ (a b c : C) (g : P b c) (f : P a b) (x : F a),
+    act a c (comp a b c g f) x = act b c g (act a b f x))
+    (hQ : ∀ (a b c : C) (f g : P b c) (h : P a b),
+      Q b c f g → Q a c (comp a b c f h) (comp a b c g h))
+    {a b : C} (h : P a b) {x : F a} (hx : Safe act Q a x) :
+    Safe act Q b (act a b h x) := by sorry
+
+theorem safe_largest (M : ∀ a, Set (F a))
+    (hM : ∀ a b (f g : P a b) (x : F a), x ∈ M a → Q a b f g → act a b f x = act a b g x)
+    (a : C) : M a ⊆ {x | Safe act Q a x} := by sorry
+
+def Global (x : ∀ a, F a) : Prop := ∀ (a b : C) (f : P a b), act a b f (x a) = x b
+
+theorem global_safe {x : ∀ a, F a} (h : Global act x) (a : C) :
+    Safe act Q a (x a) := by sorry
+
+theorem entire_safe_iff : (∀ a (x : F a), Safe act Q a x) ↔
+    ∀ a b (f g : P a b), Q a b f g → ∀ x : F a, act a b f x = act a b g x := by sorry
+
+end Core
+
+section Connectivity
+variable {C : Type*} [Preorder C]
+
+def Connected (D : Set C) : Prop :=
+  D.Nonempty ∧
+  ∀ f : C → Bool, (∀ a b, a ∈ D → b ∈ D → a ≤ b → f a = f b) →
+    ∀ a b, a ∈ D → b ∈ D → f a = f b
+
+theorem connected_nonempty {D : Set C} (h : Connected D) : D.Nonempty := by sorry
+
+theorem connected_pair {D : Set C} (h : Connected D) {Y : Type*} (f : C → Y)
+    (hf : ∀ a b, a ∈ D → b ∈ D → a ≤ b → f a = f b)
+    {a b : C} (ha : a ∈ D) (hb : b ∈ D) : f a = f b := by sorry
+
+theorem connected_of_top {D : Set C} {c : C} (hc : c ∈ D)
+    (h : ∀ x ∈ D, x ≤ c) : Connected D := by sorry
+
+theorem connected_of_bottom {D : Set C} {c : C} (hc : c ∈ D)
+    (h : ∀ x ∈ D, c ≤ x) : Connected D := by sorry
+
+theorem connected_empty : ¬ Connected (∅ : Set C) := by sorry
+
+theorem connected_singleton (c : C) : Connected ({c} : Set C) := by sorry
+
+def Lower (D : Set C) (c : C) : Set C := {x | x ∈ D ∧ x ≤ c}
+def Below (c : C) : Set C := {x | x < c}
+def Exact (D : Set C) : Prop := ∀ c, Connected (Lower D c)
+def Essential (c : C) : Prop := ¬ Connected (Below c)
+
+theorem lower_mem {D : Set C} {c x : C} :
+    x ∈ Lower D c ↔ x ∈ D ∧ x ≤ c := by sorry
+
+theorem at_member {D : Set C} {c : C} (h : c ∈ D) : Connected (Lower D c) := by sorry
+
+theorem exact_covers {D : Set C} (h : Exact D) (c : C) :
+    ∃ d ∈ D, d ≤ c := by sorry
+
+theorem full_exact : Exact (Set.univ : Set C) := by sorry
+
+end Connectivity
+
+section Scaffold
+variable {C : Type*} [PartialOrder C]
+
+theorem lower_below {D : Set C} {c : C} (h : c ∉ D) :
+    Lower D c ⊆ Below c := by sorry
+
+theorem lower_restrict {D : Set C} {c y : C} (h : y ≤ c) :
+    Lower D y ⊆ Lower D c := by sorry
+
+theorem lower_connectivity_transfer {D : Set C} {c : C} (hc : c ∉ D)
+    (h : ∀ x < c, Connected (Lower D x)) :
+    Connected (Lower D c) ↔ Connected (Below c) := by sorry
+
+theorem essential_required {D : Set C} (hD : Exact D) {c : C}
+    (hc : Essential c) : c ∈ D := by sorry
+
+theorem essential_sufficient (wf : WellFounded ((· < ·) : C → C → Prop))
+    {D : Set C} (hD : ∀ c, Essential c → c ∈ D) : Exact D := by sorry
+
+theorem exact_iff_essential (wf : WellFounded ((· < ·) : C → C → Prop))
+    (D : Set C) : Exact D ↔ ∀ c, Essential c → c ∈ D := by sorry
+
+theorem scaffold_exact (wf : WellFounded ((· < ·) : C → C → Prop)) :
+    Exact {c : C | Essential c} := by sorry
+
+theorem scaffold_least {D : Set C} (h : Exact D) :
+    {c : C | Essential c} ⊆ D := by sorry
+
+theorem relative_scaffold_exact
+    (wf : WellFounded ((· < ·) : C → C → Prop)) (R : Set C) :
+    Exact (R ∪ {c : C | Essential c}) := by sorry
+
+theorem relative_scaffold_least {R D : Set C} (hR : R ⊆ D) (hD : Exact D) :
+    R ∪ {c : C | Essential c} ⊆ D := by sorry
+
+theorem minimal_essential (c : C) (hm : ∀ x : C, ¬ x < c) : Essential c := by sorry
+
+theorem lower_bottom_inessential {c b : C} (hb : b < c)
+    (h : ∀ x < c, b ≤ x) : ¬ Essential c := by sorry
+
+theorem chain_no_least_exact : ¬ ∃ D : Set ℤ, Exact D ∧ ∀ E : Set ℤ, Exact E → D ⊆ E := by sorry
+
+end Scaffold
+
+section Sections
+variable {C : Type*} [Preorder C]
+
+structure Diagram (C : Type*) [Preorder C] where
+  F : C → Type*
+  map : ∀ {a b : C}, a ≤ b → F a → F b
+  idmap : ∀ a (x : F a), map (le_refl a) x = x
+  composition : ∀ {a b c : C} (h : a ≤ b) (k : b ≤ c) (x : F a),
+    map (h.trans k) x = map k (map h x)
+
+variable (J : Diagram C)
+def Section (s : ∀ x, J.F x) : Prop :=
+  ∀ x y (h : x ≤ y), J.map h (s x) = s y
+
+def LocalSection (D : Set C) (s : ∀ x : D, J.F x.1) : Prop :=
+  ∀ (x y : D) (h : x.1 ≤ y.1), J.map h (s x) = s y
+
+def Covers (D : Set C) : Prop := ∀ c : C, ∃ d ∈ D, d ≤ c
+def Agree (D : Set C) (s : ∀ x : D, J.F x.1) : Prop :=
+  ∀ c (x y : D) (hx : x.1 ≤ c) (hy : y.1 ≤ c), J.map hx (s x) = J.map hy (s y)
+def Extends (D : Set C) (s : ∀ x : D, J.F x.1) (g : ∀ x, J.F x) : Prop :=
+  Section J g ∧ ∀ d : D, g d.1 = s d
+
+theorem restriction_local {D : Set C} {g : ∀ x, J.F x} (h : Section J g) :
+    LocalSection J D (fun x => g x.1) := by sorry
+
+theorem extension_agrees {D : Set C} {s : ∀ x : D, J.F x.1}
+    {g : ∀ x, J.F x} (h : Extends J D s g) : Agree J D s := by sorry
+
+theorem extension_unique {D : Set C} (hc : Covers D) {s : ∀ x : D, J.F x.1}
+    {g g' : ∀ x, J.F x} (h : Extends J D s g) (h' : Extends J D s g') : g = g' := by sorry
+
+theorem agreement_extension {D : Set C} (hc : Covers D) {s : ∀ x : D, J.F x.1}
+    (h : Agree J D s) : ∃ g, Extends J D s g := by sorry
+
+theorem covered_exact_iff {D : Set C} (hc : Covers D) (s : ∀ x : D, J.F x.1) :
+    (∃ g, Extends J D s g) ↔ Agree J D s := by sorry
+
+theorem connected_implies_agreement {D : Set C} (he : Exact D) {s : ∀ x : D, J.F x.1}
+    (hs : LocalSection J D s) : Agree J D s := by sorry
+
+theorem exact_unique_extension {D : Set C} (he : Exact D) {s : ∀ x : D, J.F x.1}
+    (hs : LocalSection J D s) : ∃! g, Extends J D s g := by sorry
+
+theorem all_truth_if_covered {D : Set C} (hc : Covers D) {P : C → Prop}
+    (hup : ∀ x y, x ≤ y → P x → P y) (h : ∀ x ∈ D, P x) : ∀ c, P c := by sorry
+
+theorem coverage_necessary {D : Set C}
+    (h : ∀ P : C → Prop, (∀ x y, x ≤ y → P x → P y) → (∀ x ∈ D, P x) → ∀ c, P c) :
+    Covers D := by sorry
+
+theorem boolean_criterion {D : Set C} : Covers D ↔
+    ∀ P : C → Prop, (∀ x y, x ≤ y → P x → P y) → (∀ x ∈ D, P x) → ∀ c, P c := by sorry
+
+end Sections
+
+section Weights
+variable {A : Type*} {W : A → Type*}
+
+theorem weight_projection_surj_iff : Function.Surjective (Sigma.fst : Sigma W → A) ↔
+    ∀ a, Nonempty (W a) := by sorry
+
+theorem weight_projection_inj_iff : Function.Injective (Sigma.fst : Sigma W → A) ↔
+    ∀ a, Subsingleton (W a) := by sorry
+
+theorem weight_projection_bij_iff : Function.Bijective (Sigma.fst : Sigma W → A) ↔
+    (∀ a, Nonempty (W a)) ∧ (∀ a, Subsingleton (W a)) := by sorry
+
+theorem weight_truth_iff : Nonempty (Sigma W) ↔ ∃ a, Nonempty (W a) := by sorry
+
+theorem truth_not_arrowwise : Nonempty (Σ a : Bool, if a then Unit else Empty) ∧
+    ¬ (∀ a : Bool, Nonempty (if a then Unit else Empty)) := by sorry
+
+theorem left_inverse_blocks_noninjectivity {A B : Type*} (u : A → B)
+    (h : ¬ Function.Injective u) : ¬ ∃ s : B → A, s ∘ u = id := by sorry
+
+theorem nonunique_if_retract {A B : Type*} (u : A → B) (s : B → A)
+    (hs : ∀ a, s (u a) = a) (hn : ¬ Function.Surjective u) :
+    (u ∘ s ≠ id) ∧ (u ∘ s) ∘ u = id ∘ u := by sorry
+
+end Weights
+
+section Bridge
+variable {C B : Type*} [Preorder C]
+variable (J : Diagram C) (p : C → B)
+
+def Vertical (g : ∀ c, J.F c) : Prop :=
+  ∀ a b (h : a ≤ b), p a = p b → J.map h (g a) = g b
+def Cross (g : ∀ c, J.F c) : Prop :=
+  ∀ a b (h : a ≤ b), p a ≠ p b → J.map h (g a) = g b
+
+theorem bridge_exact (g : ∀ c, J.F c) :
+    Section J g ↔ Vertical J p g ∧ Cross J p g := by sorry
+
+theorem bridge_vertical_necessary (g : ∀ c, J.F c) (h : Section J g) :
+    Vertical J p g := by sorry
+
+theorem bridge_cross_necessary (g : ∀ c, J.F c) (h : Section J g) :
+    Cross J p g := by sorry
+
+theorem bridge_unique (g g' : ∀ c, J.F c)
+    (h : ∀ b c, p c = b → g c = g' c) : g = g' := by sorry
+
+end Bridge
+
+section Infima
+variable {Q : Type*} [CompleteLattice Q]
+
+theorem inf_partition {B : Type*} {A : B → Type*} (q : ∀ b, A b → Q) :
+    (⨅ t : Sigma A, q t.1 t.2) = ⨅ b, ⨅ a, q b a := by sorry
+
+theorem nested_value_le_local {B : Type*} {A : B → Type*} (q : ∀ b, A b → Q) (b : B) :
+    (⨅ t : Sigma A, q t.1 t.2) ≤ ⨅ a, q b a := by sorry
+
+theorem local_value_le_actual {B : Type*} {A : B → Type*} (q : ∀ b, A b → Q)
+    (b : B) (a : A b) : (⨅ x, q b x) ≤ q b a := by sorry
+
+theorem nested_attainment_iff {B : Type*} {A : B → Type*} (q : ∀ b, A b → Q)
+    (b : B) (a : A b) :
+    q b a = (⨅ t : Sigma A, q t.1 t.2) ↔
+    q b a = (⨅ x, q b x) ∧ (⨅ x, q b x) = (⨅ t : Sigma A, q t.1 t.2) := by sorry
+
+theorem nested_exists_iff {B : Type*} {A : B → Type*} (q : ∀ b, A b → Q) :
+    (∃ t : Sigma A, q t.1 t.2 = (⨅ u : Sigma A, q u.1 u.2)) ↔
+    ∃ b, (⨅ x, q b x) = (⨅ u : Sigma A,q u.1 u.2) ∧
+      ∃ a, q b a = (⨅ x,q b x) := by sorry
+
+theorem inf_prod {A B : Type*} (q : A → B → Q) :
+    (⨅ t : A × B, q t.1 t.2) = ⨅ a, ⨅ b, q a b := by sorry
+
+theorem singleton_inf {P : Type*} [CompleteLattice P] (x : P) :
+    (⨅ a : ({x} : Set P), (a : P)) = x := by sorry
+
+theorem singleton_map_inf {P : Type*} (f : P → Q) (x : P) :
+    (⨅ a : ({x} : Set P), f (a : P)) = f x := by sorry
+
+end Infima
+
+section Fusion
+variable {P R Q : Type*} [CompleteLattice P] [CompleteLattice R] [CompleteLattice Q]
+variable (G : P → R → Q)
+
+def PreserveLeft : Prop := ∀ S : Set P, S.Nonempty → ∀ y,
+  G (⨅ x : S, (x : P)) y = ⨅ x : S, G (x : P) y
+
+def PreserveRight : Prop := ∀ T : Set R, T.Nonempty → ∀ x,
+  G x (⨅ y : T, (y : R)) = ⨅ y : T, G x (y : R)
+
+def FuseAll : Prop := ∀ (S : Set P) (T : Set R), S.Nonempty → T.Nonempty →
+  G (⨅ x : S,(x : P)) (⨅ y : T,(y : R)) =
+    ⨅ t : S × T, G (t.1 : P) (t.2 : R)
+
+theorem preserve_fuse (hL : PreserveLeft G) (hR : PreserveRight G) :
+    FuseAll G := by sorry
+
+theorem fuse_left (h : FuseAll G) : PreserveLeft G := by sorry
+
+theorem fuse_right (h : FuseAll G) : PreserveRight G := by sorry
+
+theorem fuse_iff_separate : FuseAll G ↔ PreserveLeft G ∧ PreserveRight G := by sorry
+
+theorem attained_product_inf (mono : Monotone (fun t : P × R => G t.1 t.2))
+    (S : Set P) (T : Set R) {m : P} {n : R}
+    (hm : m ∈ S) (hn : n ∈ T) (hM : ∀ x ∈ S, m ≤ x) (hN : ∀ y ∈ T, n ≤ y) :
+    (⨅ t : S × T,G (t.1 : P) (t.2 : R)) = G m n := by sorry
+
+def ReflectLower : Prop := ∀ (m v : P × R), m ≤ v → G m.1 m.2 = G v.1 v.2 → m = v
+
+omit [CompleteLattice Q] in
+theorem reflect_lower_all_witnesses (h : ReflectLower G) {m v : P × R}
+    (hord : m ≤ v) : G v.1 v.2 = G m.1 m.2 ↔ v = m := by sorry
+
+theorem constant_fusion_collision :
+    ¬ ReflectLower (fun (_ : Bool) (_ : Bool) => false) := by sorry
+
+end Fusion
+
+section OuterRecords
+variable {T U : Type*} (q : T → U)
+
+theorem outer_constant_factors (P : T → Prop)
+    (hc : ∀ x y, q x = q y → (P x ↔ P y)) :
+    ∃ V : U → Prop, ∀ x, P x ↔ V (q x) := by sorry
+
+theorem outer_factor_constant (P : T → Prop)
+    (hf : ∃ V : U → Prop, ∀ x, P x ↔ V (q x)) :
+    ∀ x y, q x = q y → (P x ↔ P y) := by sorry
+
+theorem outer_factor_iff_constant (P : T → Prop) :
+    (∃ V : U → Prop, ∀ x, P x ↔ V (q x)) ↔
+    ∀ x y, q x = q y → (P x ↔ P y) := by sorry
+
+theorem outer_universal_iff_inj :
+    (∀ P : T → Prop, ∃ V : U → Prop, ∀ x, P x ↔ V (q x)) ↔ Function.Injective q := by sorry
+
+theorem exists_forall_same_if_constant (P : T → Prop) (u : U)
+    (hc : ∀ x y, q x = u → q y = u → (P x ↔ P y))
+    (hn : ∃ x, q x = u) :
+    (∃ x, q x = u ∧ P x) ↔ ∀ x, q x = u → P x := by sorry
+
+theorem same_truth_implies_constant (P : T → Prop) (u : U)
+    (h : (∃ x, q x = u ∧ P x) ↔ ∀ x, q x = u → P x) :
+    ∀ x y, q x = u → q y = u → (P x ↔ P y) := by sorry
+
+theorem separate_feasibility_not_joint :
+    (∃ a : Bool,a = true) ∧ (∃ a : Bool,a = false) ∧
+    ¬ ∃ a : Bool,a = true ∧ a = false := by sorry
+
+theorem tied_inner_outer_difference :
+    ∃ a b : Bool, a ≠ b ∧ (fun _ : Bool => (0:ℕ)) a = (fun _ : Bool => (0:ℕ)) b ∧
+      (fun x : Bool => if x then (0:ℕ) else 1) a ≠ (fun x : Bool => if x then (0:ℕ) else 1) b := by sorry
+
+end OuterRecords
+end OptimalityJudgments
