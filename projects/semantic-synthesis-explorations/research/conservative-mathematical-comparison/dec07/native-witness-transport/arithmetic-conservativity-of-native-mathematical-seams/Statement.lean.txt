@@ -1,0 +1,232 @@
+import Mathlib
+namespace NativeArithmeticJoin
+
+section Equations
+variable {P H E : Type*} [Group P] [Group H]
+variable (u v : E → P →* H)
+
+def Exact (g : P) : Prop := ∀ e, u e g = v e g
+def Shifted (b : E → H) (p : P) : Prop := ∀ e, b e * u e p = v e p
+
+theorem exact_one : Exact u v (1 : P) := sorry
+
+theorem exact_mul {g h : P} (a : Exact u v g) (b : Exact u v h) :
+    Exact u v (g * h) := sorry
+
+theorem exact_inv {g : P} (a : Exact u v g) : Exact u v g⁻¹ := sorry
+
+def exactSubgroup : Subgroup P where
+  carrier := {g | Exact u v g}
+  one_mem' := exact_one u v
+  mul_mem' := exact_mul u v
+  inv_mem' := exact_inv u v
+
+theorem offset_of_point (p : P) :
+    Shifted u v (fun e => v e p * (u e p)⁻¹) p := sorry
+
+theorem offset_unique {b : E → H} {p : P} (h : Shifted u v b p) (e : E) :
+    b e = v e p * (u e p)⁻¹ := sorry
+
+theorem shift_by_exact {b : E → H} {p g : P}
+    (a : Shifted u v b p) (c : Exact u v g) : Shifted u v b (p * g) := sorry
+
+theorem quotient_exact {b : E → H} {p q : P}
+    (a : Shifted u v b p) (c : Shifted u v b q) : Exact u v (p⁻¹ * q) := sorry
+
+theorem shifted_translate_iff {b : E → H} {p g : P} (a : Shifted u v b p) :
+    Shifted u v b (p * g) ↔ Exact u v g := sorry
+
+theorem shifted_ratio_iff {b : E → H} {p q : P} (a : Shifted u v b p) :
+    Shifted u v b q ↔ Exact u v (p⁻¹ * q) := sorry
+
+theorem unique_native_division {p q : P} :
+    ∃! g : P, p * g = q := sorry
+
+noncomputable def fibreEquiv {b : E → H} {p : P} (a : Shifted u v b p) :
+    {g : P // Exact u v g} ≃ {q : P // Shifted u v b q} where
+  toFun g := ⟨p * g.1, shift_by_exact u v a g.2⟩
+  invFun q := ⟨p⁻¹ * q.1, quotient_exact u v a q.2⟩
+  left_inv g := Subtype.ext (by simp)
+  right_inv q := Subtype.ext (by simp)
+
+theorem fibreEquiv_actual {b : E → H} {p : P} (a : Shifted u v b p)
+    (g : {g : P // Exact u v g}) :
+    (fibreEquiv u v a g).1 = p * g.1 := sorry
+
+theorem differently_pinned_fibres_disjoint {b c : E → H} {p : P}
+    (hp : Shifted u v b p) (hq : Shifted u v c p) : b = c := sorry
+
+theorem rational_fixed_offset (σ : P ≃* P) (τ : H ≃* H)
+    (commU : ∀ e p, τ (u e p) = u e (σ p))
+    (commV : ∀ e p, τ (v e p) = v e (σ p))
+    (p : P) (h : Exact u v (p⁻¹ * σ p)) (e : E) :
+    τ (v e p * (u e p)⁻¹) = v e p * (u e p)⁻¹ := sorry
+
+theorem rational_change_from_equal_coboundaries (σ : P ≃* P) {p q : P}
+    (h : p⁻¹ * σ p = q⁻¹ * σ q) : σ (q * p⁻¹) = q * p⁻¹ := sorry
+
+theorem cocycle_identity (σ τ : P ≃* P) (p : P) :
+    (p⁻¹ * σ p) * σ (p⁻¹ * τ p) = p⁻¹ * σ (τ p) := sorry
+
+theorem cocycle_base_change (σ : P ≃* P) (p g : P) :
+    (p * g)⁻¹ * σ (p * g) = g⁻¹ * (p⁻¹ * σ p) * σ g := sorry
+
+theorem marked_ratio {L : Type*} [Group L] (ρ : P →* L) {p q : P}
+    (h : ρ p = ρ q) : ρ (p⁻¹ * q) = 1 := sorry
+
+theorem marked_translate_iff {L : Type*} [Group L] (ρ : P →* L) {p g : P} :
+    ρ (p * g) = ρ p ↔ ρ g = 1 := sorry
+
+theorem pinned_translate_iff {L : Type*} [Group L] (ρ : P →* L)
+    {b : E → H} {p g : P} (a : Shifted u v b p) :
+    (Shifted u v b (p * g) ∧ ρ (p * g) = ρ p) ↔
+      (Exact u v g ∧ ρ g = 1) := sorry
+
+theorem pinned_ratio_iff {L : Type*} [Group L] (ρ : P →* L)
+    {b : E → H} {p q : P} (a : Shifted u v b p) :
+    (Shifted u v b q ∧ ρ q = ρ p) ↔
+      (Exact u v (p⁻¹ * q) ∧ ρ (p⁻¹ * q) = 1) := sorry
+
+theorem many_marks_kernel {J : Type*} {L : J → Type*} [∀ j, Group (L j)]
+    (ρ : ∀ j, P →* L j) (p g : P) :
+    (∀ j, ρ j (p * g) = ρ j p) ↔ ∀ j, ρ j g = 1 := sorry
+
+end Equations
+
+section LocalLifts
+variable {P H J : Type*} [AddCommGroup P] [AddCommGroup H]
+variable (A : P →+ H) (sat : AddSubgroup H)
+variable {M : J → Type*} [∀ j, AddCommGroup (M j)]
+variable (π : ∀ j, H →+ M j)
+
+def Local (b : H) : Prop := ∀ j, π j b ∈ ((π j).comp A).range
+def DefectFree : Prop := ∀ b ∈ sat, Local A π b → b ∈ A.range
+
+theorem global_local {b : H} (h : b ∈ A.range) : Local A π b := sorry
+
+theorem global_saturated {b : H} (hs : A.range ≤ sat) (h : b ∈ A.range) :
+    b ∈ sat := sorry
+
+theorem local_translation {b a : H} (g : a ∈ A.range) :
+    Local A π (b + a) ↔ Local A π b := sorry
+
+theorem local_menu_common_kernel_iff :
+    DefectFree A sat π ↔ ¬ ∃ b ∈ sat, Local A π b ∧ b ∉ A.range := sorry
+
+theorem local_menu_one_class_obstruction {b : H} (hs : b ∈ sat)
+    (hl : Local A π b) (hn : b ∉ A.range) : ¬ DefectFree A sat π := sorry
+
+theorem saturation_alone_suffices (h : sat ≤ A.range) : DefectFree A sat π := sorry
+
+theorem adding_tests_preserves_detection {K : Type*} {N : K → Type*}
+    [∀ k, AddCommGroup (N k)] (q : ∀ k, H →+ N k)
+    (h : DefectFree A sat π) (recover : ∀ b, Local A q b → Local A π b) :
+    DefectFree A sat q := sorry
+
+theorem local_pairwise_add {b c : H} (hb : Local A π b) (hc : Local A π c) :
+    Local A π (b + c) := sorry
+
+theorem local_sub {b c : H} (hb : Local A π b) (hc : Local A π c) :
+    Local A π (b - c) := sorry
+
+theorem prime_family_iff {I : Type*} (b : I → H) :
+    (∃ a : I → P, ∀ i, A (a i) = b i) ↔ ∀ i, b i ∈ A.range := sorry
+
+theorem prime_family_finite_support {I : Type*} (b : I → H)
+    (h : ∀ i, b i ∈ A.range) (hf : (Function.support b).Finite) :
+    ∃ a : I → P, (Function.support a).Finite ∧ ∀ i, A (a i) = b i := sorry
+
+theorem primewise_detection {I : Type*} (b : I → H)
+    (hs : ∀ i, b i ∈ sat) (hl : ∀ i, Local A π (b i)) (h : DefectFree A sat π) :
+    ∃ a : I → P, ∀ i, A (a i) = b i := sorry
+
+theorem family_one_missing_prime {I : Type*} (b : I → H) (i : I)
+    (h : b i ∉ A.range) : ¬ ∃ a : I → P, ∀ j, A (a j) = b j := sorry
+
+def restrictedLattice : AddSubgroup sat := A.range.comap sat.subtype
+
+def projectedDefect (j : J) :
+    sat ⧸ restrictedLattice A sat →+ M j ⧸ ((π j).comp A).range :=
+  QuotientAddGroup.map (restrictedLattice A sat) (((π j).comp A).range)
+    ((π j).comp sat.subtype) (by
+      intro b hb
+      change (b : H) ∈ A.range at hb
+      exact global_local A π hb j)
+
+theorem quotient_zero_iff (b : sat) :
+    (↑b : sat ⧸ restrictedLattice A sat) = 0 ↔ (b : H) ∈ A.range := sorry
+
+theorem projection_class_zero_iff (b : sat) (j : J) :
+    projectedDefect A sat π j (↑b) = 0 ↔ π j b.1 ∈ ((π j).comp A).range := sorry
+
+def menuDefect : AddSubgroup (sat ⧸ restrictedLattice A sat) :=
+  ⨅ j, (projectedDefect A sat π j).ker
+
+theorem menu_defect_membership (b : sat) :
+    (↑b : sat ⧸ restrictedLattice A sat) ∈ menuDefect A sat π ↔ Local A π b.1 := sorry
+
+theorem actual_common_kernel_iff :
+    menuDefect A sat π = ⊥ ↔ DefectFree A sat π := sorry
+
+theorem every_nonzero_class_is_a_local_obstruction
+    (c : sat ⧸ restrictedLattice A sat)
+    (hc : c ∈ menuDefect A sat π) (hn : c ≠ 0) :
+    ∃ b : sat, (↑b : sat ⧸ restrictedLattice A sat) = c ∧
+      Local A π b.1 ∧ b.1 ∉ A.range := sorry
+
+end LocalLifts
+
+section Arithmetic
+
+theorem no_rational_square_two (q : ℚ) : q ^ 2 ≠ 2 := sorry
+
+theorem irrational_mark_join : ¬ ∃ x y : ℚ, x * y = 2 ∧ x = y := sorry
+
+theorem real_mark_join : ∃ x y : ℝ, x * y = 2 ∧ x = y := sorry
+
+theorem local_mark_first : ∃ x y : ℚ, x * y = 2 := sorry
+
+theorem local_mark_second : ∃ x y : ℚ, x = y ∧ x ≠ 0 := sorry
+
+theorem cycle_edge_involution (x : ℚ) (h : x ≠ 0) : 2 / (2 / x) = x := sorry
+
+theorem cycle_edge_no_fixed_rational (x : ℚ) (h : x ≠ 0) : 2 / x ≠ x := sorry
+
+theorem cycle_edge_real_fixed : ∃ x : ℝ, x ≠ 0 ∧ 2 / x = x := sorry
+
+theorem tree_geom_surj_not_rational : ¬ ∃ x y : ℚ,
+    x ≠ 0 ∧ y ≠ 0 ∧ x ^ 2 = 2 * y ^ 2 := sorry
+
+theorem tree_geom_compatible : ∃ x y : ℝ, x ≠ 0 ∧ y ≠ 0 ∧ x ^ 2 = 2 * y ^ 2 := sorry
+
+theorem prime_cycle_telescoping (z u : ℕ → ℤ) (n : ℕ)
+    (h : ∀ i < n, z i - z (i+1) = u i) :
+    z 0 - z n = ∑ i ∈ Finset.range n, u i := sorry
+
+theorem prime_cycle_necessary (z u : ℕ → ℤ) (n : ℕ) (d : ℤ)
+    (h : ∀ i < n, z i - z (i+1) = u i)
+    (hLast : z n + (d-1)*z 0 = u n) :
+    d ∣ ∑ i ∈ Finset.range (n+1), u i := sorry
+
+theorem prime_cycle_sufficient (u : ℕ → ℤ) (n : ℕ) (d : ℤ)
+    (h : d ∣ ∑ i ∈ Finset.range (n+1), u i) :
+    ∃ z : ℕ → ℤ, (∀ i < n, z i - z (i+1) = u i) ∧
+      z n + (d-1)*z 0 = u n := sorry
+
+theorem prime_cycle_exact (u : ℕ → ℤ) (n : ℕ) (d : ℤ) :
+    (∃ z : ℕ → ℤ, (∀ i < n, z i - z (i+1) = u i) ∧
+      z n + (d-1)*z 0 = u n) ↔ d ∣ ∑ i ∈ Finset.range (n+1), u i := sorry
+
+theorem prime_cycle_omit_last (u : ℕ → ℤ) (n : ℕ) :
+    ∃ z : ℕ → ℤ, ∀ i < n, z i - z (i+1) = u i := sorry
+
+theorem prime_cycle_omit_other (u : ℕ → ℤ) (n r : ℕ) (hr : r < n) (d : ℤ) :
+    ∃ z : ℕ → ℤ, (∀ i < n, i ≠ r → z i - z (i+1) = u i) ∧
+      z n + (d-1)*z 0 = u n := sorry
+
+theorem continuous_objective_no_exact_rational (x : ℚ) : 0 < (x ^ 2 - 2) ^ 2 := sorry
+
+theorem continuous_objective_real_zero : ∃ x : ℝ, (x ^ 2 - 2)^2 = 0 := sorry
+
+end Arithmetic
+end NativeArithmeticJoin
