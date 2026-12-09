@@ -1,0 +1,3 @@
+Comparative mathematical manuscript with five written result packages. It distinguishes necessity of some additional mathematical premise from necessity of any particular structural hypothesis; characterizes actual mathematical expansion versus native-theory compatibility; and gives an exact criterion for common consequences to retain the full meaning of a family of alternative structural hypotheses across independent logical comparisons. The native strongest-necessary and weakest-sufficient bounds are characterized at the specified grade. Classical model theory, logical abduction and algebraic closure are credited as direct antecedents; no novel foundational result is claimed. All five written results passed independent mathematical review.
+
+# TeX manuscript

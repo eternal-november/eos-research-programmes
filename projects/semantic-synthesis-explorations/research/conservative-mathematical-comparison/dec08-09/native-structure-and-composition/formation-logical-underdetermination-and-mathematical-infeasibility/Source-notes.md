@@ -1,0 +1,3 @@
+Four independently reviewed written result packages separating unsettled meaning, underdetermination in a formed judgment, actual mathematical infeasibility, inconsistent premises and lack of native evidence. The results classify which meaning partitions are recoverable at a Boolean assertion grade, the exact certificate limitations of first-order logic, and when an internal categorical status classification exists. The comparison credits the close foundations in algebraic specification, free logic, Stone duality and topos logic rather than claiming that the basic distinctions are new.
+
+# TeX manuscript

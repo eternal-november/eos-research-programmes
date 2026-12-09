@@ -1,0 +1,46 @@
+import Mathlib
+namespace PartialChart
+open Set
+variable {Atom : Type*}
+abbrev Rules (A : Type*) := Set (Finset A × A)
+inductive Derives (facts : Set Atom) (rules : Rules Atom) : Atom → Prop
+  | fact {a} (h : a ∈ facts) : Derives facts rules a
+  | step {P : Finset Atom} {a} (h : (P,a) ∈ rules)
+      (hp : ∀ p ∈ P, Derives facts rules p) : Derives facts rules a
+def Closure (facts : Set Atom) (rules : Rules Atom) : Set Atom :=
+  {a | Derives facts rules a}
+def Model (facts : Set Atom) (rules : Rules Atom) (M : Set Atom) :=
+  facts ⊆ M ∧ ∀ P a, (P,a) ∈ rules → (∀ p ∈ P, p ∈ M) → a ∈ M
+def Safe (neg M : Set Atom) := ∀ a ∈ neg, a ∉ M
+theorem closure_model (facts : Set Atom) (rules : Rules Atom) :
+    Model facts rules (Closure facts rules) := by
+  sorry
+theorem closure_least (facts : Set Atom) (rules : Rules Atom) {M : Set Atom}
+    (hM : Model facts rules M) : Closure facts rules ⊆ M := by
+  sorry
+theorem possible_iff_closure (facts neg : Set Atom) (rules : Rules Atom) :
+    (∃ M, Model facts rules M ∧ Safe neg M) ↔ Safe neg (Closure facts rules) := by
+  sorry
+theorem model_add_facts (facts add : Set Atom) (rules : Rules Atom) (M : Set Atom) :
+    Model (facts ∪ add) rules M ↔ Model facts rules M ∧ add ⊆ M := by
+  sorry
+theorem model_rule_union (facts : Set Atom) (rules extra : Rules Atom) (M : Set Atom) :
+    Model facts (rules ∪ extra) M ↔ Model facts rules M ∧ Model facts extra M := by
+  sorry
+theorem entail_rule_iff (facts neg : Set Atom) (rules : Rules Atom)
+    (P : Finset Atom) (a : Atom) :
+    (∀ M, Model facts rules M → Safe neg M →
+      (∀ p ∈ P, p ∈ M) → a ∈ M) ↔
+        ¬ Safe neg (Closure (facts ∪ (↑P : Set Atom)) rules) ∨
+          a ∈ Closure (facts ∪ (↑P : Set Atom)) rules := by
+  sorry
+theorem closure_mono_rules (facts : Set Atom) {r s : Rules Atom} (h : r ⊆ s) :
+    Closure facts r ⊆ Closure facts s := by
+  sorry
+theorem inconsistency_monotone (facts neg : Set Atom) {r s : Rules Atom} (h : r ⊆ s) :
+    ¬ Safe neg (Closure facts r) → ¬ Safe neg (Closure facts s) := by
+  sorry
+theorem joint_family_model {J : Type*} (facts : Set Atom) (r : J → Rules Atom) (M : Set Atom) :
+    Model facts (⋃ j, r j) M ↔ facts ⊆ M ∧ ∀ j, Model facts (r j) M := by
+  sorry
+end PartialChart
