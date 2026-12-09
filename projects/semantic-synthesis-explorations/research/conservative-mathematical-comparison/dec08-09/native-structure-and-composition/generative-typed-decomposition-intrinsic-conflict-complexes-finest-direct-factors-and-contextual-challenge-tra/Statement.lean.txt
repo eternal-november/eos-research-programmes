@@ -1,0 +1,286 @@
+import Mathlib
+namespace GeneratedDecomposition
+open Set
+variable {X Y : Type*}
+abbrev Rival (X Y : Type*) := X → Y → X → Y → Prop
+def LeftLaw (cmp : Rival X Y) (B : Set Y) (x x' : X) :=
+  ∀ y ∈ B, cmp x y x' y
+def RightLaw (cmp : Rival X Y) (A : Set X) (y y' : Y) :=
+  ∀ x ∈ A, cmp x y x y'
+def LeftPortable (cmp : Rival X Y) (A : Set X) (B : Set Y) :=
+  ∀ x ∈ A, ∀ x' ∈ A, ∀ y ∈ B, ∀ y' ∈ B,
+    cmp x y x' y ↔ cmp x y' x' y'
+def RightPortable (cmp : Rival X Y) (A : Set X) (B : Set Y) :=
+  ∀ x ∈ A, ∀ x' ∈ A, ∀ y ∈ B, ∀ y' ∈ B,
+    cmp x y x y' ↔ cmp x' y x' y'
+def Joint (cmp : Rival X Y) (A : Set X) (B : Set Y) :=
+  ∀ x ∈ A, ∀ x' ∈ A, ∀ y ∈ B, ∀ y' ∈ B,
+    cmp x y x' y → cmp x' y x' y' → cmp x y x' y'
+def Chart (feas : X → Y → Prop) (cmp : Rival X Y) (A : Set X) (B : Set Y) :=
+  (∀ x ∈ A, ∀ y ∈ B, feas x y) ∧ LeftPortable cmp A B ∧
+    RightPortable cmp A B ∧ Joint cmp A B
+def LocalOpt {P : Type*} (r : P → P → Prop) (A : Set P) (x : P) :=
+  x ∈ A ∧ ∀ a ∈ A, r x a
+def GlobalOpt (cmp : Rival X Y) (A : Set X) (B : Set Y) (x : X) (y : Y) :=
+  x ∈ A ∧ y ∈ B ∧ ∀ a ∈ A, ∀ b ∈ B, cmp x y a b
+theorem left_law_pointwise (cmp : Rival X Y) {A : Set X} {B : Set Y}
+    (h : LeftPortable cmp A B) {x x' : X} {y : Y}
+    (hx : x ∈ A) (hx' : x' ∈ A) (hy : y ∈ B) :
+    LeftLaw cmp B x x' ↔ cmp x y x' y := by
+  sorry
+theorem right_law_pointwise (cmp : Rival X Y) {A : Set X} {B : Set Y}
+    (h : RightPortable cmp A B) {x : X} {y y' : Y}
+    (hx : x ∈ A) (hy : y ∈ B) (hy' : y' ∈ B) :
+    RightLaw cmp A y y' ↔ cmp x y x y' := by
+  sorry
+theorem chart_restrict (feas : X → Y → Prop) (cmp : Rival X Y) {A A' : Set X} {B B' : Set Y}
+    (h : Chart feas cmp A B) (ha : A' ⊆ A) (hb : B' ⊆ B) :
+    Chart feas cmp A' B' := by
+  sorry
+theorem chart_bellman (feas : X → Y → Prop) (cmp : Rival X Y)
+    {A U : Set X} {B V : Set Y} (h : Chart feas cmp A B)
+    (hu : U ⊆ A) (hv : V ⊆ B) (x : X) (y : Y) :
+    GlobalOpt cmp U V x y ↔ LocalOpt (LeftLaw cmp B) U x ∧
+      LocalOpt (RightLaw cmp A) V y := by
+  sorry
+theorem two_global (cmp : Rival X Y) (refl : ∀ x y, cmp x y x y)
+    (x a : X) (y : Y) :
+    GlobalOpt cmp ({x,a} : Set X) {y} x y ↔ cmp x y a y := by
+  sorry
+theorem two_global_right (cmp : Rival X Y) (refl : ∀ x y, cmp x y x y)
+    (x : X) (y b : Y) :
+    GlobalOpt cmp {x} ({y,b} : Set Y) x y ↔ cmp x y x b := by
+  sorry
+theorem local_two {P : Type*} (r : P → P → Prop) (refl : Reflexive r)
+    (x a : P) : LocalOpt r ({x,a} : Set P) x ↔ r x a := by
+  sorry
+theorem local_single {P : Type*} (r : P → P → Prop) (refl : Reflexive r) (x : P) :
+    LocalOpt r ({x} : Set P) x := by
+  sorry
+theorem reconstruct_laws (cmp : Rival X Y) (refl : ∀ x y, cmp x y x y)
+    (A : Set X) (B : Set Y) (l : X → X → Prop) (r : Y → Y → Prop)
+    (hl : Reflexive l) (hr : Reflexive r)
+    (h : ∀ U ⊆ A, ∀ V ⊆ B, ∀ x y,
+      GlobalOpt cmp U V x y ↔ LocalOpt l U x ∧ LocalOpt r V y) :
+    (∀ x ∈ A, ∀ a ∈ A, ∀ y ∈ B, cmp x y a y ↔ l x a) ∧
+    (∀ x ∈ A, ∀ y ∈ B, ∀ b ∈ B, cmp x y x b ↔ r y b) := by
+  sorry
+theorem partition_laws_necessary (cmp : Rival X Y) (refl : ∀ x y, cmp x y x y)
+    (A : Set X) (B : Set Y) (l : X → X → Prop) (r : Y → Y → Prop)
+    (hl : Reflexive l) (hr : Reflexive r)
+    (h : ∀ U ⊆ A, ∀ V ⊆ B, ∀ x y,
+      GlobalOpt cmp U V x y ↔ LocalOpt l U x ∧ LocalOpt r V y) :
+    LeftPortable cmp A B ∧ RightPortable cmp A B ∧ Joint cmp A B := by
+  sorry
+theorem law_unique_left (cmp : Rival X Y) (refl : ∀ x y, cmp x y x y)
+    (A : Set X) (B : Set Y) (hn : B.Nonempty) (l : X → X → Prop) (r : Y → Y → Prop)
+    (hl : Reflexive l) (hr : Reflexive r)
+    (h : ∀ U ⊆ A, ∀ V ⊆ B, ∀ x y,
+      GlobalOpt cmp U V x y ↔ LocalOpt l U x ∧ LocalOpt r V y)
+    (x a : X) (hx : x ∈ A) (ha : a ∈ A) :
+    LeftLaw cmp B x a ↔ l x a := by
+  sorry
+theorem transitive_joint (cmp : Rival X Y)
+    (ht : ∀ x y a b u v, cmp x y a b → cmp a b u v → cmp x y u v) :
+    Joint cmp (Set.univ : Set X) (Set.univ : Set Y) := by
+  sorry
+theorem singleton_chart (feas : X → Y → Prop) (cmp : Rival X Y)
+    (x : X) (y : Y) (hf : feas x y) :
+    Chart feas cmp {x} {y} := by
+  sorry
+def LDomain (Z : Set (X ⊕ Y)) : Set X := Sum.inl ⁻¹' Z
+def RDomain (Z : Set (X ⊕ Y)) : Set Y := Sum.inr ⁻¹' Z
+def PairSupport (x : X) (y : Y) : Set (X ⊕ Y) := {Sum.inl x, Sum.inr y}
+def QuadSupport (x a : X) (y b : Y) : Set (X ⊕ Y) :=
+  {Sum.inl x,Sum.inl a,Sum.inr y,Sum.inr b}
+def Bad (feas : X → Y → Prop) (cmp : Rival X Y) (S : Set (X ⊕ Y)) :=
+  (∃ x y, ¬feas x y ∧ S = PairSupport x y) ∨
+  (∃ x a y b, ¬(cmp x y a y ↔ cmp x b a b) ∧ S = QuadSupport x a y b) ∨
+  (∃ x a y b, ¬(cmp x y x b ↔ cmp a y a b) ∧ S = QuadSupport x a y b) ∨
+  (∃ x a y b, cmp x y a y ∧ cmp a y a b ∧ ¬cmp x y a b ∧ S = QuadSupport x a y b)
+def Independent (feas : X → Y → Prop) (cmp : Rival X Y) (Z : Set (X ⊕ Y)) :=
+  ∀ S, Bad feas cmp S → ¬ S ⊆ Z
+theorem pair_subset_iff (Z : Set (X ⊕ Y)) (x : X) (y : Y) :
+    PairSupport x y ⊆ Z ↔ x ∈ LDomain Z ∧ y ∈ RDomain Z := by
+  sorry
+theorem quad_subset_iff (Z : Set (X ⊕ Y)) (x a : X) (y b : Y) :
+    QuadSupport x a y b ⊆ Z ↔
+      x ∈ LDomain Z ∧ a ∈ LDomain Z ∧ y ∈ RDomain Z ∧ b ∈ RDomain Z := by
+  sorry
+theorem chart_iff_independent (feas : X → Y → Prop) (cmp : Rival X Y) (Z : Set (X ⊕ Y)) :
+    Chart feas cmp (LDomain Z) (RDomain Z) ↔ Independent feas cmp Z := by
+  sorry
+theorem bad_finite (feas : X → Y → Prop) (cmp : Rival X Y) {S : Set (X ⊕ Y)}
+    (hb : Bad feas cmp S) : S.Finite := by
+  sorry
+theorem finite_in_chain {T : Type*} (c : Set (Set T))
+    (hc : IsChain (fun x y => x ⊆ y) c) (hn : c.Nonempty)
+    (S : Set T) (hS : S.Finite) (hs : S ⊆ ⋃₀ c) :
+    ∃ Z ∈ c, S ⊆ Z := by
+  sorry
+theorem chain_union_independent (feas : X → Y → Prop) (cmp : Rival X Y)
+    (c : Set (Set (X ⊕ Y))) (hc : IsChain (fun x y => x ⊆ y) c)
+    (hn : c.Nonempty) (hi : ∀ Z ∈ c, Independent feas cmp Z) :
+    Independent feas cmp (⋃₀ c) := by
+  sorry
+theorem maximal_seam (feas : X → Y → Prop) (cmp : Rival X Y) (Z : Set (X ⊕ Y))
+    (hi : Independent feas cmp Z) :
+    ∃ M, Z ⊆ M ∧ Independent feas cmp M ∧
+      ∀ N, M ⊆ N → Independent feas cmp N → N ⊆ M := by
+  sorry
+section Tests
+variable {P Q T : Type*}
+def Summary (tests : Set (Set P)) (A : Set P) : Set (Set P) :=
+  {C | C ∈ tests ∧ A ⊆ C}
+def Hull (tests : Set (Set P)) (A : Set P) : Set P :=
+  {x | ∀ C ∈ Summary tests A, x ∈ C}
+theorem subset_hull (tests : Set (Set P)) (A : Set P) : A ⊆ Hull tests A := by
+  sorry
+theorem hull_summary (tests : Set (Set P)) (A : Set P) :
+    Summary tests (Hull tests A) = Summary tests A := by
+  sorry
+theorem hull_idem (tests : Set (Set P)) (A : Set P) :
+    Hull tests (Hull tests A) = Hull tests A := by
+  sorry
+theorem summary_iff_hull (tests : Set (Set P)) (A B : Set P) :
+    Summary tests A = Summary tests B ↔ Hull tests A = Hull tests B := by
+  sorry
+def TestStable (tests : Set (Set P)) (out : Set (Set Q)) (f : P → Q) :=
+  ∀ A : Set P, A.Nonempty → Summary out (f '' Hull tests A) = Summary out (f '' A)
+theorem test_stable_iff (tests : Set (Set P)) (out : Set (Set Q)) (f : P → Q) :
+    TestStable tests out f ↔
+      ∀ D ∈ out, (f ⁻¹' D).Nonempty → Hull tests (f ⁻¹' D) = f ⁻¹' D := by
+  sorry
+theorem pullback_tests_sufficient (tests : Set (Set P)) (out : Set (Set Q)) (f : P → Q)
+    (h : ∀ D ∈ out, f ⁻¹' D ∈ tests) : TestStable tests out f := by
+  sorry
+theorem test_stable_factors (tests : Set (Set P)) (out : Set (Set Q)) (f : P → Q)
+    (h : TestStable tests out f) {A B : Set P} (ha : A.Nonempty) (hb : B.Nonempty)
+    (he : Summary tests A = Summary tests B) :
+    Summary out (f '' A) = Summary out (f '' B) := by
+  sorry
+theorem binary_section_summary (L : Set (Set P)) (R : Set (Set Q)) (O : Set (Set T))
+    (f : P → Q → T)
+    (hl : ∀ D ∈ O, ∀ y : Q, {x | f x y ∈ D} ∈ L)
+    (hr : ∀ D ∈ O, ∀ x : P, {y | f x y ∈ D} ∈ R)
+    (A : Set P) (B : Set Q) :
+    (∀ D ∈ O, (∀ x ∈ A, ∀ y ∈ B, f x y ∈ D) ↔
+        (∀ x ∈ Hull L A, ∀ y ∈ Hull R B, f x y ∈ D)) := by
+  sorry
+theorem forced_probe_of_singleton {P : Type*} (r : P → P → Prop) (hr : Reflexive r)
+    (A : Set P) (p : P) :
+    LocalOpt r (insert p A) p ↔ A ⊆ {a | r p a} := by
+  sorry
+end Tests
+
+
+section Scopes
+variable {I : Type*} {X : I → Type*}
+def Agree (S : Set I) (a b : (i : I) → X i) := ∀ i ∈ S, a i = b i
+noncomputable def Mix (S : Set I) (a b : (i : I) → X i) : (i : I) → X i := by
+  classical
+  exact fun i => if i ∈ S then a i else b i
+def MixClosed (W : Set ((i : I) → X i)) (S : Set I) :=
+  ∀ a ∈ W, ∀ b ∈ W, Mix S a b ∈ W
+theorem mix_inter (S T : Set I) (a b : (i : I) → X i) :
+    Mix (S ∩ T) a b = Mix S (Mix T a b) b := by
+  sorry
+theorem mix_compl (S : Set I) (a b : (i : I) → X i) :
+    Mix Sᶜ a b = Mix S b a := by
+  sorry
+theorem mixed_inter_closed (W : Set ((i : I) → X i)) {S T : Set I}
+    (hs : MixClosed W S) (ht : MixClosed W T) : MixClosed W (S ∩ T) := by
+  sorry
+theorem mixed_compl_closed (W : Set ((i : I) → X i)) {S : Set I}
+    (h : MixClosed W S) : MixClosed W Sᶜ := by
+  sorry
+def ScopePortable (W : Set ((i : I) → X i))
+    (r : ((i : I) → X i) → ((i : I) → X i) → Prop) (S : Set I) :=
+  ∀ a ∈ W, ∀ b ∈ W, ∀ c ∈ W, ∀ d ∈ W,
+    Agree Sᶜ a b → Agree Sᶜ c d → Agree S a c → Agree S b d → (r a b ↔ r c d)
+theorem scope_portable_inter (W : Set ((i : I) → X i))
+    (r : ((i : I) → X i) → ((i : I) → X i) → Prop) {S T : Set I}
+    (hms : MixClosed W S) (hs : ScopePortable W r S) (ht : ScopePortable W r T) :
+    ScopePortable W r (S ∩ T) := by
+  sorry
+end Scopes
+
+
+section Contexts
+variable {Θ : Type*}
+theorem independent_all_contexts (feas : Θ → X → Y → Prop) (cmp : Θ → Rival X Y)
+    (Z : Set (X ⊕ Y)) :
+    (∀ S, (∃ θ, Bad (feas θ) (cmp θ) S) → ¬ S ⊆ Z) ↔
+      ∀ θ, Chart (feas θ) (cmp θ) (LDomain Z) (RDomain Z) := by
+  sorry
+end Contexts
+section Sharp
+def bitCost (x y : Bool) : ℕ := if x = y then 0 else 1
+def bitCompare : Rival Bool Bool := fun x y a b => bitCost x y ≤ bitCost a b
+theorem bit_trans (x y a b u v : Bool) :
+    bitCompare x y a b → bitCompare a b u v → bitCompare x y u v := by
+  sorry
+theorem bit_left_singleton (x : Bool) (B : Set Bool) :
+    Chart (fun _ _ => True) bitCompare {x} B := by
+  sorry
+theorem bit_right_singleton (y : Bool) (A : Set Bool) :
+    Chart (fun _ _ => True) bitCompare A {y} := by
+  sorry
+theorem bit_full_not_chart :
+    ¬ Chart (fun (_ : Bool) (_ : Bool) => True) bitCompare Set.univ Set.univ := by
+  sorry
+theorem bit_proper_chart (Z : Set (Bool ⊕ Bool)) (h : Z ≠ Set.univ) :
+    Chart (fun _ _ => True) bitCompare (LDomain Z) (RDomain Z) := by
+  sorry
+end Sharp
+
+
+section Refinement
+variable {I : Type*} {X : I → Type*}
+def Meets (P Q : Set (Set I)) : Set (Set I) := {S | ∃ A ∈ P, ∃ B ∈ Q, S = A ∩ B}
+def JointScopes (W : Set ((i : I) → X i))
+    (r : ((i : I) → X i) → ((i : I) → X i) → Prop) (P : Set (Set I)) :=
+  ∀ a ∈ W, ∀ b ∈ W, (∀ S ∈ P, r a (Mix S b a)) → r a b
+theorem joint_refinement (W : Set ((i : I) → X i))
+    (r : ((i : I) → X i) → ((i : I) → X i) → Prop) (P Q : Set (Set I))
+    (hp : JointScopes W r P) (hq : JointScopes W r Q)
+    (hmp : ∀ S ∈ P, MixClosed W S) : JointScopes W r (Meets P Q) := by
+  sorry
+theorem all_refinement_portable (W : Set ((i : I) → X i))
+    (r : ((i : I) → X i) → ((i : I) → X i) → Prop) (P Q : Set (Set I))
+    (hp : ∀ S ∈ P, ScopePortable W r S) (hq : ∀ S ∈ Q, ScopePortable W r S)
+    (hmp : ∀ S ∈ P, MixClosed W S) :
+    ∀ S ∈ Meets P Q, ScopePortable W r S := by
+  sorry
+theorem all_refinement_mixed (W : Set ((i : I) → X i)) (P Q : Set (Set I))
+    (hp : ∀ S ∈ P, MixClosed W S) (hq : ∀ S ∈ Q, MixClosed W S) :
+    ∀ S ∈ Meets P Q, MixClosed W S := by
+  sorry
+end Refinement
+
+
+section NativeFormation
+variable {T : Type*}
+def Avoid (edges : Set (Set T)) (A : Set T) :=
+  ∀ S ∈ edges, ¬ S ⊆ A
+theorem avoid_downward (edges : Set (Set T)) {A B : Set T}
+    (h : Avoid edges B) (sub : A ⊆ B) : Avoid edges A := by
+  sorry
+theorem native_seed_exact (edges : Set (Set T)) (native : Set T → Prop)
+    (cl : Set T → Set T)
+    (extensive : ∀ A, A ⊆ cl A)
+    (isnative : ∀ A, native (cl A))
+    (least : ∀ A B, A ⊆ B → native B → cl A ⊆ B) (A : Set T) :
+    (∃ B, A ⊆ B ∧ native B ∧ Avoid edges B) ↔ Avoid edges (cl A) := by
+  sorry
+theorem native_maximal (edges : Set (Set T)) (native : Set T → Prop)
+    (hfin : ∀ S ∈ edges, S.Finite)
+    (hunion : ∀ c : Set (Set T), IsChain (fun A B => A ⊆ B) c → c.Nonempty →
+      (∀ A ∈ c, native A) → native (⋃₀ c))
+    (A : Set T) (hA : native A) (havoid : Avoid edges A) :
+    ∃ M, A ⊆ M ∧ native M ∧ Avoid edges M ∧
+      ∀ N, M ⊆ N → native N → Avoid edges N → N ⊆ M := by
+  sorry
+end NativeFormation
+
+end GeneratedDecomposition

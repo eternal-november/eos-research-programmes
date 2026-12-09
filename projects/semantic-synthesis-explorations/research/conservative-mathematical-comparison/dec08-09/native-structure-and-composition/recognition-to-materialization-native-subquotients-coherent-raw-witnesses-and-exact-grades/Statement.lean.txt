@@ -1,0 +1,216 @@
+import Mathlib
+namespace Materialization
+
+section OneEdge
+variable {X Y U V : Type*} (q : X → U) (r : Y → V)
+variable (M : X → Y → Prop) (N : U → V → Prop)
+def Sound : Prop := ∀ x y, M x y → N (q x) (r y)
+def Back : Prop := ∀ x v, N (q x) v → ∃ y, r y = v ∧ M x y
+def ExactSupport : Prop :=
+  ∀ (B : Set V) x, (∃ y, r y ∈ B ∧ M x y) ↔
+    ∃ v, v ∈ B ∧ N (q x) v
+
+theorem exact_support_of_sound_back
+    (hs : Sound q r M N) (hb : Back q r M N) : ExactSupport q r M N := by
+  sorry
+
+theorem sound_of_exact_support (he : ExactSupport q r M N) : Sound q r M N := by
+  sorry
+
+theorem back_of_exact_support (he : ExactSupport q r M N) : Back q r M N := by
+  sorry
+
+theorem exact_support_iff :
+    ExactSupport q r M N ↔ Sound q r M N ∧ Back q r M N := by
+  sorry
+
+end OneEdge
+
+section Networks
+universe u v w
+variable {I : Type u} {T : I → Type v} {S : I → Type w}
+variable (E : I → I → Prop) (M : ∀ i j, T i → T j → Prop)
+variable (N : ∀ i j, S i → S j → Prop) (q : ∀ i, T i → S i)
+abbrev Tables (T : I → Type v) := ∀ i, Set (T i)
+def Pull (A : Tables S) : Tables T := fun i => q i ⁻¹' A i
+def Push (B : Tables T) : Tables S := fun i => q i '' B i
+def Prune (B : Tables T) : Tables T := fun i =>
+  {x | x ∈ B i ∧ ∀ j, E i j → ∃ y, y ∈ B j ∧ M i j x y}
+def Supported (B : Tables T) : Prop :=
+  ∀ i x, x ∈ B i → ∀ j, E i j → ∃ y, y ∈ B j ∧ M i j x y
+def Included (B C : Tables T) : Prop := ∀ i, B i ⊆ C i
+def Core (B : Tables T) : Tables T := fun i =>
+  {x | ∃ C : Tables T, Included C B ∧ Supported E M C ∧ x ∈ C i}
+
+variable (hs : ∀ i j, E i j → Sound (q i) (q j) (M i j) (N i j))
+variable (hb : ∀ i j, E i j → Back (q i) (q j) (M i j) (N i j))
+
+include hs hb in
+theorem prune_pull (A : Tables S) :
+    Prune E M (Pull q A) = Pull q (Prune E N A) := by
+  sorry
+
+include hb in
+theorem pull_supported {A : Tables S} (ha : Supported E N A) :
+    Supported E M (Pull q A) := by
+  sorry
+
+include hs in
+theorem push_supported {B : Tables T} (hB : Supported E M B) :
+    Supported E N (Push q B) := by
+  sorry
+
+theorem core_included (B : Tables T) : Included (Core E M B) B := by
+  sorry
+
+theorem core_supported (B : Tables T) : Supported E M (Core E M B) := by
+  sorry
+
+theorem supported_le_core {B C : Tables T}
+    (hsub : Included C B) (hC : Supported E M C) : Included C (Core E M B) := by
+  sorry
+
+include hs hb in
+theorem core_pull (A : Tables S) :
+    Core E M (Pull q A) = Pull q (Core E N A) := by
+  sorry
+
+theorem push_pull (hq : ∀ i, Function.Surjective (q i)) (A : Tables S) :
+    Push q (Pull q A) = A := by
+  sorry
+
+include hs hb in
+theorem projected_core_exact (hq : ∀ i, Function.Surjective (q i)) (A : Tables S) :
+    Push q (Core E M (Pull q A)) = Core E N A := by
+  sorry
+
+theorem pull_iInter {K : Type*} (A : K → Tables S) :
+    Pull q (fun i => ⋂ k, A k i) = (fun i => ⋂ k, Pull q (A k) i) := by
+  sorry
+
+include hs hb in
+theorem prune_iter_pull (A : Tables S) (n : ℕ) :
+    (Prune E M)^[n] (Pull q A) = Pull q ((Prune E N)^[n] A) := by
+  sorry
+
+theorem core_fixed (B : Tables T) :
+    Prune E M (Core E M B) = Core E M B := by
+  sorry
+
+end Networks
+
+section Fibres
+variable {X Y V : Type*} (q : X → Y) (w : X → V)
+def FiberGrades (y : Y) : Set V := {v | ∃ x, q x = y ∧ w x = v}
+
+theorem scalar_descent_iff (hq : Function.Surjective q) :
+    (∃ d : Y → V, w = d ∘ q) ↔
+      ∀ x z, q x = q z → w x = w z := by
+  sorry
+
+theorem fibre_grade_nonempty (hq : Function.Surjective q) (y : Y) :
+    (FiberGrades q w y).Nonempty := by
+  sorry
+
+theorem fibre_grade_singleton_of_descent (d : Y → V) (hd : w = d ∘ q) (y : Y)
+    (hy : ∃ x, q x = y) : FiberGrades q w y = {d y} := by
+  sorry
+
+end Fibres
+
+section Tree
+universe u v
+variable {I : Type u} (X : I → Type v) (root : I)
+  (parent : I → I) (depth : I → ℕ)
+  (hp : ∀ i, i ≠ root → depth (parent i) < depth i)
+  (step : ∀ i, i ≠ root → X (parent i) → X i) (r : X root)
+
+include depth hp in
+noncomputable def treeChoice (i : I) : X i := by
+  classical
+  have _ := hp
+  exact if h : i = root then h.symm ▸ r
+    else step i h (treeChoice (parent i))
+termination_by depth i
+decreasing_by exact hp i h
+
+theorem treeChoice_root :
+    treeChoice X root parent depth hp step r root = r := by
+  sorry
+
+theorem treeChoice_step (i : I) (h : i ≠ root) :
+    treeChoice X root parent depth hp step r i =
+      step i h (treeChoice X root parent depth hp step r (parent i)) := by
+  sorry
+
+include depth hp in
+theorem rooted_tree_lift (R : ∀ i, X (parent i) → X i → Prop)
+    (extend : ∀ i, i ≠ root → ∀ x : X (parent i), ∃ y, R i x y) :
+    ∃ w : ∀ i, X i, w root = r ∧ ∀ i, i ≠ root → R i (w (parent i)) (w i) := by
+  sorry
+
+include depth hp in
+theorem rooted_quotient_lift {T S : I → Type*} (q : ∀ i, T i → S i)
+    (s : ∀ i, S i) (M : ∀ i, T (parent i) → T i → Prop)
+    (back : ∀ i, i ≠ root → ∀ x, q (parent i) x = s (parent i) →
+      ∃ y, q i y = s i ∧ M i x y)
+    (rawroot : T root) (hr : q root rawroot = s root) :
+    ∃ w : ∀ i, T i, w root = rawroot ∧
+      (∀ i, q i (w i) = s i) ∧ ∀ i, i ≠ root → M i (w (parent i)) (w i) := by
+  sorry
+
+end Tree
+
+section QuotientClosure
+variable {X Y : Type*} (q : X → Y)
+def Sat (A : Set X) : Set X := q ⁻¹' (q '' A)
+def QuotClosure (j : Set X → Set X) (B : Set Y) : Set Y := q '' j (q ⁻¹' B)
+def LiftClosure (k : Set Y → Set Y) (A : Set X) : Set X := q ⁻¹' k (q '' A)
+
+theorem sat_inflation (A : Set X) : A ⊆ Sat q A := by
+  sorry
+
+theorem image_preimage_surj (hq : Function.Surjective q) (B : Set Y) :
+    q '' (q ⁻¹' B) = B := by
+  sorry
+
+theorem lift_quot_roundtrip (j : Set X → Set X)
+    (hm : Monotone j)
+    (he : ∀ A, j (j A) = j A) (hs : ∀ A, Sat q A ⊆ j A) :
+    LiftClosure q (QuotClosure q j) = j := by
+  sorry
+
+theorem quot_lift_roundtrip (hq : Function.Surjective q) (k : Set Y → Set Y) :
+    QuotClosure q (LiftClosure q k) = k := by
+  sorry
+
+theorem quotient_closed_iff (hq : Function.Surjective q)
+    (j : Set X → Set X) (hi : ∀ A, A ⊆ j A)
+    (B : Set Y) :
+    QuotClosure q j B = B ↔ j (q ⁻¹' B) = q ⁻¹' B := by
+  sorry
+
+theorem saturation_necessary (k : Set Y → Set Y) (hi : ∀ B, B ⊆ k B) :
+    ∀ A, Sat q A ⊆ LiftClosure q k A := by
+  sorry
+
+theorem lift_closure_properties (hq : Function.Surjective q)
+    (k : Set Y → Set Y) (hm : Monotone k)
+    (hi : ∀ B, B ⊆ k B) (he : ∀ B, k (k B) = k B) :
+    Monotone (LiftClosure q k) ∧
+      (∀ A, A ⊆ LiftClosure q k A) ∧
+      (∀ A, LiftClosure q k (LiftClosure q k A) = LiftClosure q k A) := by
+  sorry
+
+theorem quotient_closure_properties (hq : Function.Surjective q)
+    (j : Set X → Set X) (hm : Monotone j)
+    (hi : ∀ A, A ⊆ j A) (he : ∀ A, j (j A) = j A)
+    (hs : ∀ A, Sat q A ⊆ j A) :
+    Monotone (QuotClosure q j) ∧
+      (∀ B, B ⊆ QuotClosure q j B) ∧
+      (∀ B, QuotClosure q j (QuotClosure q j B) = QuotClosure q j B) := by
+  sorry
+
+end QuotientClosure
+
+end Materialization

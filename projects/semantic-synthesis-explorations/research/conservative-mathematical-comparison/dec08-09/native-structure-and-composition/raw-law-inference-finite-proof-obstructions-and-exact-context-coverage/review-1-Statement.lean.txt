@@ -1,0 +1,83 @@
+import Mathlib
+namespace CommonLawAudit
+universe u v w
+variable {Law : Type u} {V : Type v} (D : Law → V → Type w)
+abbrev Uniform := Σ l : Law, ∀ v : V, D l v
+abbrev Tagged :=
+  { p : Law × (∀ v : V, Σ l : Law, D l v) // ∀ v, (p.2 v).1 = p.1 }
+def tag (p : Uniform D) : Tagged D :=
+  ⟨(p.1,fun v => ⟨p.1,p.2 v⟩), fun _ => rfl⟩
+def untag (p : Tagged D) : Uniform D :=
+  ⟨p.1.1,fun v => cast (congrArg (fun l => D l v) (p.property v)) (p.1.2 v).2⟩
+theorem tag_law (p : Uniform D) : (tag D p).1.1 = p.1 := by sorry
+theorem untag_law (p : Tagged D) : (untag D p).1 = p.1.1 := by sorry
+theorem untag_tag (p : Uniform D) : untag D (tag D p) = p := by sorry
+theorem tag_untag (p : Tagged D) : tag D (untag D p) = p := by sorry
+
+def exactTagged : Uniform D ≃ Tagged D where
+  toFun := tag D
+  invFun := untag D
+  left_inv := untag_tag D
+  right_inv := tag_untag D
+
+theorem tag_injective : Function.Injective (tag D) := by sorry
+
+theorem tag_surjective : Function.Surjective (tag D) := by sorry
+end CommonLawAudit
+
+namespace OptionalLawTransport
+
+def targetSetoid (collapse : Bool) : Setoid Bool where
+  r a b := collapse = true ∨ a = b
+  iseqv :=
+    ⟨fun _ => Or.inr rfl,
+     fun h => h.elim Or.inl (fun e => Or.inr e.symm),
+     fun h k => h.elim Or.inl (fun e => k.elim Or.inl (fun f => Or.inr (e.trans f)))⟩
+
+def sourceRel (collapse : Bool) : Option Bool → Option Bool → Prop
+  | none, none => True
+  | some a, some b => (targetSetoid collapse).r a b
+  | _, _ => False
+
+def sourceSetoid (collapse : Bool) : Setoid (Option Bool) where
+  r := sourceRel collapse
+  iseqv := by
+    constructor
+    · intro a; cases a <;> simp [sourceRel,targetSetoid]
+    · intro a b h
+      cases a <;> cases b
+      · trivial
+      · exact h.elim
+      · exact h.elim
+      · exact (targetSetoid collapse).iseqv.symm h
+    · intro a b c h₁ h₂
+      cases a <;> cases b <;> cases c
+      all_goals first | trivial | exact h₁.elim | exact h₂.elim | exact (targetSetoid collapse).iseqv.trans h₁ h₂
+
+def mapChoice (collapse value : Bool) :
+    Quotient (sourceSetoid collapse) → Quotient (targetSetoid collapse) :=
+  Quotient.lift (fun t => Quotient.mk _ (t.getD value)) (by
+    intro a b h
+    apply Quotient.sound
+    cases a <;> cases b
+    · exact Or.inr rfl
+    · exact h.elim
+    · exact h.elim
+    · exact h)
+
+theorem on_constants (collapse value c : Bool) :
+    mapChoice collapse value (Quotient.mk _ (some c)) = Quotient.mk _ c := by sorry
+
+theorem on_generator (collapse value : Bool) :
+    mapChoice collapse value (Quotient.mk _ none) = Quotient.mk _ value := by sorry
+
+theorem pair_equality (collapse : Bool) :
+    (Quotient.mk (targetSetoid collapse) false =
+      Quotient.mk (targetSetoid collapse) true) ↔ collapse = true := by sorry
+
+theorem actual_map_equality (collapse : Bool) :
+    mapChoice collapse false = mapChoice collapse true ↔ collapse = true := by sorry
+
+theorem optional_law_forces_transport :
+    mapChoice true false = mapChoice true true ∧ mapChoice false false ≠ mapChoice false true := by sorry
+end OptionalLawTransport

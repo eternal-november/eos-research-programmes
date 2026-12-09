@@ -1,0 +1,366 @@
+import Mathlib
+
+namespace QuantitativeBridge
+
+section Closure
+variable {A : Type*} [CompleteLattice A]
+
+structure Hull (A : Type*) [CompleteLattice A] where
+  close : A → A
+  mono : Monotone close
+  extensive : ∀ x, x ≤ close x
+  idem : ∀ x, close (close x) = close x
+
+def Model (h : Hull A) (L U x : A) : Prop :=
+  h.close x = x ∧ L ≤ x ∧ x ≤ U
+
+theorem close_le_model (h : Hull A) {L U x : A}
+    (hx : Model h L U x) : h.close L ≤ x := sorry
+
+theorem least_model (h : Hull A) {L U : A} (ok : h.close L ≤ U) :
+    Model h L U (h.close L) := sorry
+
+theorem feasible_iff (h : Hull A) (L U : A) :
+    (∃ x, Model h L U x) ↔ h.close L ≤ U := sorry
+
+theorem threshold_iff (h : Hull A) (L U t : A) :
+    (∃ x, Model h L U x ∧ t ≤ x) ↔ h.close (L ⊔ t) ≤ U := sorry
+
+theorem common_meet (h : Hull A) (L U x y : A)
+    (hx : Model h L U x) (hy : Model h L U y) :
+    Model h L U (x ⊓ y) := sorry
+
+theorem common_inf (h : Hull A) (L U : A) (S : Set A)
+    (hn : S.Nonempty) (hs : ∀ x ∈ S, Model h L U x) :
+    Model h L U (sInf S) := sorry
+
+def Envelope (h : Hull A) (L U : A) : A := sSup {x | Model h L U x}
+
+theorem model_le_envelope (h : Hull A) {L U x : A} (hx : Model h L U x) :
+    x ≤ Envelope h L U := sorry
+
+theorem envelope_le_cap (h : Hull A) (L U : A) :
+    Envelope h L U ≤ U := sorry
+
+theorem greatest_iff (h : Hull A) (L U : A) (ok : h.close L ≤ U) :
+    (∃ x, Model h L U x ∧ ∀ y, Model h L U y → y ≤ x)
+      ↔ h.close (Envelope h L U) = Envelope h L U := sorry
+
+theorem unique_iff (h : Hull A) (L U : A) (ok : h.close L ≤ U) :
+    (∀ x, Model h L U x → x = h.close L) ↔ Envelope h L U = h.close L := sorry
+
+theorem tightened_cap_same (h : Hull A) (L U x : A) :
+    Model h L U x ↔ Model h L (Envelope h L U) x := sorry
+
+theorem strengthen_lower (h : Hull A) {L L' U x : A} (hl : L ≤ L')
+    (hx : Model h L' U x) : Model h L U x := sorry
+
+theorem tighten_upper (h : Hull A) {L U U' x : A} (hu : U' ≤ U)
+    (hx : Model h L U' x) : Model h L U x := sorry
+
+end Closure
+
+section Grades
+variable {G X : Type*} [CompleteLattice G]
+
+structure IntegralLaw (G : Type*) [CompleteLattice G] where
+  mul : G → G → G
+  assoc : ∀ a b c, mul (mul a b) c = mul a (mul b c)
+  one_left : ∀ a, mul ⊤ a = a
+  one_right : ∀ a, mul a ⊤ = a
+  mono : ∀ {a b c d}, a ≤ b → c ≤ d → mul a c ≤ mul b d
+  left_sup : ∀ a b c, mul (a ⊔ b) c = mul a c ⊔ mul b c
+  right_sup : ∀ a b c, mul a (b ⊔ c) = mul a b ⊔ mul a c
+  left_sSup : ∀ (S : Set G) c, mul (sSup S) c = sSup ((fun x => mul x c) '' S)
+  right_sSup : ∀ a (S : Set G), mul a (sSup S) = sSup (mul a '' S)
+
+variable (q : IntegralLaw G)
+
+def Closed (H : X → X → G) : Prop :=
+  (∀ x, H x x = ⊤) ∧ ∀ x y z, q.mul (H x y) (H y z) ≤ H x z
+
+theorem mul_le_left (a b : G) : q.mul a b ≤ a := sorry
+
+theorem mul_le_right (a b : G) : q.mul a b ≤ b := sorry
+
+def Bolster (C : X → X → G) (a b : X) (t : G) (x y : X) : G :=
+  C x y ⊔ q.mul (q.mul (C x a) t) (C b y)
+
+theorem bolster_base (C : X → X → G) (a b : X) (t : G) :
+    C ≤ Bolster q C a b t := sorry
+
+theorem bolster_mono (C : X → X → G) (a b : X) :
+    Monotone (Bolster q C a b) := sorry
+
+theorem bolster_mark (C : X → X → G) (hc : Closed q C) (a b : X) (t : G) :
+    Bolster q C a b t a b = C a b ⊔ t := sorry
+
+theorem bolster_closed (C : X → X → G) (hc : Closed q C) (a b : X) (t : G) :
+    Closed q (Bolster q C a b t) := sorry
+
+theorem bolster_least (C H : X → X → G) (hh : Closed q H) (hCH : C ≤ H)
+    (a b : X) (t : G) (ht : t ≤ H a b) :
+    Bolster q C a b t ≤ H := sorry
+
+theorem bolster_idle (C : X → X → G) (hc : Closed q C) (a b : X) (t : G)
+    (ht : t ≤ C a b) : Bolster q C a b t = C := sorry
+
+def Candidate (C U H : X → X → G) : Prop := Closed q H ∧ C ≤ H ∧ H ≤ U
+
+theorem threshold_characterization (C U : X → X → G) (hc : Closed q C) (a b : X) (t : G) :
+    (∃ H, Candidate q C U H ∧ t ≤ H a b) ↔ Bolster q C a b t ≤ U := sorry
+
+theorem exact_characterization (C U : X → X → G) (hc : Closed q C) (a b : X) (t : G) :
+    (∃ H, Candidate q C U H ∧ H a b = t) ↔
+      C a b ≤ t ∧ Bolster q C a b t ≤ U := sorry
+
+theorem marginal_order_convex (C U : X → X → G) (hc : Closed q C) (a b : X)
+    {s t : G} (hst : s ≤ t) (hcs : C a b ≤ s)
+    (ht : ∃ H, Candidate q C U H ∧ H a b = t) :
+    ∃ H, Candidate q C U H ∧ H a b = s := sorry
+
+def Cap (C U : X → X → G) (a b : X) : G :=
+  sSup {t | Bolster q C a b t ≤ U}
+
+theorem cap_upper (C U : X → X → G) (a b : X) (t : G)
+    (ht : Bolster q C a b t ≤ U) : t ≤ Cap q C U a b := sorry
+
+theorem base_le_cap (C U : X → X → G) (hc : Closed q C) (hCU : C ≤ U) (a b : X) :
+    C a b ≤ Cap q C U a b := sorry
+
+theorem cap_le_upper (C U : X → X → G) (hc : Closed q C) (a b : X) :
+    Cap q C U a b ≤ U a b := sorry
+
+theorem capacity_attains (C U : X → X → G) (hCU : C ≤ U)
+    (a b : X) : Bolster q C a b (Cap q C U a b) ≤ U := sorry
+
+theorem exact_interval (C U : X → X → G) (hc : Closed q C) (a b : X)
+    (hm : Bolster q C a b (Cap q C U a b) ≤ U) (t : G) :
+    (∃ H, Candidate q C U H ∧ H a b = t) ↔ C a b ≤ t ∧ t ≤ Cap q C U a b := sorry
+
+theorem candidate_le_cap (C U H : X → X → G) (hc : Closed q C)
+    (hh : Candidate q C U H) : H ≤ Cap q C U := sorry
+
+theorem greatest_candidate (C U : X → X → G) (hc : Closed q C) (hCU : C ≤ U)
+    (hp : Closed q (Cap q C U)) :
+    Candidate q C U (Cap q C U) ∧ ∀ H, Candidate q C U H → H ≤ Cap q C U := sorry
+
+theorem greatest_candidate_only_if (C U : X → X → G) (hc : Closed q C)
+    (hm : ∀ a b, Bolster q C a b (Cap q C U a b) ≤ U)
+    (H : X → X → G) (hh : Candidate q C U H)
+    (hg : ∀ H', Candidate q C U H' → H' ≤ H) :
+    H = Cap q C U := sorry
+
+def Protect (D : X → X → Prop) (H : X → X → G) : Prop :=
+  ∀ x y, D x y → ¬ (H x y = ⊤ ∧ H y x = ⊤)
+
+theorem protect_down {D : X → X → Prop} {H K : X → X → G} (hh : Protect D H)
+    (hk : K ≤ H) : Protect D K := sorry
+
+theorem protected_exact (C U : X → X → G) (hc : Closed q C) (D : X → X → Prop)
+    (a b : X) (t : G) :
+    (∃ H, Candidate q C U H ∧ Protect D H ∧ H a b = t) ↔
+    C a b ≤ t ∧ Bolster q C a b t ≤ U ∧ Protect D (Bolster q C a b t) := sorry
+
+theorem principal_capacity_iff (C U : X → X → G) (hc : Closed q C) (hCU : C ≤ U)
+    (a b : X) (t : G) :
+    (∃ H, Candidate q C U H ∧ t ≤ H a b) ↔ t ≤ Cap q C U a b := sorry
+
+theorem exact_interval_unconditional (C U : X → X → G) (hc : Closed q C) (hCU : C ≤ U)
+    (a b : X) (t : G) :
+    (∃ H, Candidate q C U H ∧ H a b = t) ↔ C a b ≤ t ∧ t ≤ Cap q C U a b := sorry
+
+theorem all_upper_attain_iff (C U : X → X → G) (hc : Closed q C) (hCU : C ≤ U) :
+    (∃ H, Candidate q C U H ∧ ∀ a b, H a b = Cap q C U a b) ↔ Closed q (Cap q C U) := sorry
+
+theorem unique_candidate_iff (C U : X → X → G) (hc : Closed q C) (hCU : C ≤ U) :
+    (∀ H, Candidate q C U H → H = C) ↔ Cap q C U = C := sorry
+
+def TopPrime (G : Type*) [CompleteLattice G] : Prop :=
+  ∀ S : Set G, S.Nonempty → sSup S = ⊤ → ⊤ ∈ S
+
+theorem top_prime_join {G : Type*} [CompleteLattice G] (hp : TopPrime G) (a b : G)
+    (h : a ⊔ b = ⊤) : a = ⊤ ∨ b = ⊤ := sorry
+
+theorem bolster_top_without_new (C : X → X → G) (a b : X) (t : G)
+    (hp : TopPrime G) (ht : t ≠ ⊤) (x y : X)
+    (hh : Bolster q C a b t x y = ⊤) : C x y = ⊤ := sorry
+
+theorem protected_non_top (C : X → X → G) (a b : X) (t : G)
+    (hp : TopPrime G) (ht : t ≠ ⊤) (D : X → X → Prop) (hC : Protect D C) :
+    Protect D (Bolster q C a b t) := sorry
+
+theorem protected_sup (C : X → X → G) (a b : X)
+    (hp : TopPrime G) (D : X → X → Prop) (hC : Protect D C)
+    (S : Set G) (hn : S.Nonempty) (hS : ∀ t ∈ S, Protect D (Bolster q C a b t)) :
+    Protect D (Bolster q C a b (sSup S)) := sorry
+
+def ProtectedCap (C U : X → X → G) (D : X → X → Prop) (a b : X) : G :=
+  sSup {t | Bolster q C a b t ≤ U ∧ Protect D (Bolster q C a b t)}
+
+theorem protected_cap_attains (C U : X → X → G) (hc : Closed q C) (hCU : C ≤ U)
+    (D : X → X → Prop) (hC : Protect D C) (hp : TopPrime G) (a b : X) :
+    Bolster q C a b (ProtectedCap q C U D a b) ≤ U ∧
+      Protect D (Bolster q C a b (ProtectedCap q C U D a b)) := sorry
+
+theorem protected_interval (C U : X → X → G) (hc : Closed q C) (hCU : C ≤ U)
+    (D : X → X → Prop) (hC : Protect D C) (hp : TopPrime G) (a b : X) (t : G) :
+    (∃ H, Candidate q C U H ∧ Protect D H ∧ H a b = t) ↔
+      C a b ≤ t ∧ t ≤ ProtectedCap q C U D a b := sorry
+
+end Grades
+
+section Sandwich
+variable {G : Type*} [CompleteLattice G]
+variable (m : G → G → G)
+variable (mm : ∀ {a b c d : G}, a ≤ b → c ≤ d → m a c ≤ m b d)
+include mm
+
+def Stable (c t : G) : Prop := m (m t c) t ≤ t
+
+def Sat (c t : G) : G := sInf {v | t ≤ v ∧ Stable m c v}
+
+omit mm in
+theorem sat_extensive (c t : G) : t ≤ Sat m c t := sorry
+
+omit mm in
+theorem sat_least (c t v : G) (ht : t ≤ v) (hv : Stable m c v) :
+    Sat m c t ≤ v := sorry
+
+theorem sat_stable (c t : G) : Stable m c (Sat m c t) := sorry
+
+theorem sat_fixed_iff (c t : G) : Sat m c t = t ↔ Stable m c t := sorry
+
+theorem sat_mono (c : G) : Monotone (Sat m c) := sorry
+
+theorem sat_idem (c t : G) : Sat m c (Sat m c t) = Sat m c t := sorry
+
+def satHull (c : G) : Hull G :=
+  ⟨Sat m c,sat_mono m mm c,sat_extensive m c,sat_idem m mm c⟩
+
+omit mm in
+theorem stable_join_iff (c p q : G)
+    (hmL : ∀ a b d, m (a ⊔ b) d = m a d ⊔ m b d)
+    (hmR : ∀ a b d, m a (b ⊔ d) = m a b ⊔ m a d)
+    (hp : Stable m c p) (hq : Stable m c q) :
+    Stable m c (p ⊔ q) ↔ m (m p c) q ≤ p ⊔ q ∧ m (m q c) p ≤ p ⊔ q := sorry
+
+theorem stable_directed_sup (c : G) (S : Set G)
+    (hd : ∀ x ∈ S, ∀ y ∈ S, ∃ z ∈ S, x ≤ z ∧ y ≤ z)
+    (hs : ∀ x ∈ S, Stable m c x)
+    (hl : ∀ (T : Set G) a, m (sSup T) a = sSup ((fun x => m x a) '' T))
+    (hr : ∀ a (T : Set G), m a (sSup T) = sSup (m a '' T)) :
+    Stable m c (sSup S) := sorry
+
+theorem sat_join_preserves_iff (c : G) :
+    (∀ p q, Sat m c (p ⊔ q) = Sat m c p ⊔ Sat m c q) ↔
+      (∀ p q, Stable m c p → Stable m c q → Stable m c (p ⊔ q)) := sorry
+
+theorem sat_sup_preserves_iff (c : G) :
+    (∀ S : Set G, Sat m c (sSup S) = sSup (Sat m c '' S)) ↔
+      (∀ S : Set G, (∀ v ∈ S, Stable m c v) → Stable m c (sSup S)) := sorry
+
+theorem all_caps_principal_iff (c : G) :
+    (∀ r : G, ∀ S : Set G, (∀ t ∈ S, Sat m c t ≤ r) → Sat m c (sSup S) ≤ r)
+      ↔ (∀ S : Set G, Sat m c (sSup S) = sSup (Sat m c '' S)) := sorry
+
+end Sandwich
+
+section SharpMark
+variable {G : Type*} [CompleteLattice G]
+variable (q : IntegralLaw G)
+
+def TwoGrade (t : G) : Bool → Bool → G
+  | false, true => t
+  | _, _ => ⊤
+
+theorem twoGrade_closed (t : G) : Closed q (TwoGrade t) := sorry
+
+def TwoProtect (x y : Bool) : Prop := x ≠ y
+
+theorem twoGrade_protected_iff (t : G) : Protect TwoProtect (TwoGrade t) ↔ t ≠ ⊤ := sorry
+
+theorem twoGrade_monotone : Monotone (TwoGrade : G → Bool → Bool → G) := sorry
+
+theorem twoGrade_sSup (S : Set G) (hn : S.Nonempty) :
+    TwoGrade (sSup S) = fun x y => ⨆ t : S, TwoGrade (t : G) x y := sorry
+
+theorem universal_protected_marginal_requires_prime
+    (h : ∀ (C U : Bool → Bool → G), Closed q C → C ≤ U → Protect TwoProtect C →
+      ∃ H, Candidate q C U H ∧ Protect TwoProtect H ∧
+        ∀ K, Candidate q C U K → Protect TwoProtect K → K false true ≤ H false true) :
+    TopPrime G := sorry
+
+theorem universal_protected_marginal_iff :
+    (∀ (C U : Bool → Bool → G), Closed q C → C ≤ U → Protect TwoProtect C →
+      ∃ H, Candidate q C U H ∧ Protect TwoProtect H ∧
+        ∀ K, Candidate q C U K → Protect TwoProtect K → K false true ≤ H false true)
+      ↔ TopPrime G := sorry
+
+end SharpMark
+
+section PathSharp
+def Chain (S : Set Nat) (x y : Nat) : Prop :=
+  x ≤ y ∧ ∀ k, x ≤ k → k < y → k ∈ S
+
+theorem chain_refl (S : Set Nat) (x : Nat) : Chain S x x := sorry
+
+theorem chain_trans (S : Set Nat) {x y z : Nat} (hxy : Chain S x y) (hyz : Chain S y z) :
+    Chain S x z := sorry
+
+theorem chain_step (S : Set Nat) (k : Nat) : Chain S k (k+1) ↔ k ∈ S := sorry
+
+theorem chain_cap (S : Set Nat) (n : Nat) :
+    ¬ Chain S 0 n ↔ ∃ k, k < n ∧ k ∉ S := sorry
+
+theorem forced_chain (R : Nat → Nat → Prop) (hr : R 0 0)
+    (htrans : ∀ x y z, R x y → R y z → R x z) (n : Nat)
+    (hall : ∀ k < n, R k (k+1)) : R 0 n := sorry
+
+theorem full_mark_set_impossible (n : Nat) :
+    ¬ ∃ R : Nat → Nat → Prop, (∀ x, R x x) ∧
+      (∀ x y z, R x y → R y z → R x z) ∧ (∀ k < n, R k (k+1)) ∧ ¬ R 0 n := sorry
+
+theorem proper_marks_feasible (n : Nat) (S : Set Nat) (h : ∃ k, k < n ∧ k ∉ S) :
+    ∃ R : Nat → Nat → Prop, (∀ x, R x x) ∧
+      (∀ x y z, R x y → R y z → R x z) ∧
+      (∀ k, R k (k+1) ↔ k ∈ S) ∧ ¬ R 0 n := sorry
+
+end PathSharp
+
+section Readout
+variable {A B I : Type*} [CompleteLattice A] [CompleteLattice B]
+variable (h : Hull A)
+
+def ReadoutBounds (r : I → A → B) (l u : I → B) (x : A) : Prop :=
+  ∀ i, l i ≤ r i x ∧ r i x ≤ u i
+
+theorem normalized_bounds (r : I → A → B) (left right : I → B → A)
+    (l u : I → B) (x : A)
+    (hl : ∀ i b a, left i b ≤ a ↔ b ≤ r i a)
+    (hu : ∀ i a b, r i a ≤ b ↔ a ≤ right i b) :
+    ReadoutBounds r l u x ↔ (⨆ i, left i (l i)) ≤ x ∧ x ≤ ⨅ i, right i (u i) := sorry
+
+theorem normalized_native_feasible (r : I → A → B) (left right : I → B → A)
+    (l u : I → B)
+    (hl : ∀ i b a, left i b ≤ a ↔ b ≤ r i a)
+    (hu : ∀ i a b, r i a ≤ b ↔ a ≤ right i b) :
+    (∃ x, h.close x = x ∧ ReadoutBounds r l u x) ↔
+      h.close (⨆ i, left i (l i)) ≤ ⨅ i, right i (u i) := sorry
+
+theorem least_readout (L U : A) (ok : h.close L ≤ U)
+    (r : A → B) (hm : Monotone r) :
+    r (h.close L) = sInf {b | ∃ x, Model h L U x ∧ r x = b} := sorry
+
+variable {G : Type*} [CompleteLattice G]
+variable (read : A → G) (hm : Monotone read)
+include hm
+
+theorem exact_between_extrema (L U : A) (ok : h.close L ≤ U)
+    (hg : h.close (Envelope h L U) = Envelope h L U) :
+    (∀ x, Model h L U x → read x = read (h.close L)) ↔
+      read (Envelope h L U) = read (h.close L) := sorry
+
+end Readout
+
+end QuantitativeBridge
