@@ -1,0 +1,370 @@
+import Mathlib
+open Set
+namespace IncrementalObstruction
+section Completion
+variable {X Y Q A : Type*}
+def Match (K : Set X) (q : Q→X→A) (S : Set Q) (x : X) : Set X :=
+  {y∈K | ∀j∈S,q j y=q j x}
+def CommonOutput (B : Set X) (out : X→Set Y) :=
+  ∃o : Y,∀y∈B,o∈out y
+def Conflict (out : X→Set Y) (B : Set X) := ¬CommonOutput B out
+def Cut (q : Q→X→A) (x : X) (B : Set X) : Set Q :=
+  {j | ∃y∈B,q j y≠q j x}
+
+theorem hit_iff_separates (K : Set X) (q : Q→X→A) (S : Set Q) (x : X)
+    (B : Set X) (hB : B⊆K) :
+    (∃j∈S,j∈Cut q x B) ↔ ¬B⊆Match K q S x := sorry
+theorem exact_hypergraph_leaf (K : Set X) (q : Q→X→A) (S : Set Q) (x : X)
+    (out : X→Set Y) :
+    CommonOutput (Match K q S x) out ↔
+    ∀B⊆K,Conflict out B→∃j∈S,j∈Cut q x B := sorry
+theorem finite_conflict [TopologicalSpace Y] [CompactSpace Y]
+    (out : X→Set Y) (hc : ∀x,IsClosed (out x)) (B : Set X)
+    (h : Conflict out B) :
+    ∃F : Finset B, ¬∃o : Y,∀x∈F,o∈out x.val := sorry
+theorem compact_hypergraph_leaf [TopologicalSpace Y] [CompactSpace Y]
+    (K : Set X) (q : Q→X→A) (S : Set Q) (x : X)
+    (out : X→Set Y) (hc : ∀x,IsClosed (out x)) :
+    CommonOutput (Match K q S x) out ↔
+    ∀B⊆K,B.Finite→ Conflict out B→∃j∈S,j∈Cut q x B := sorry
+theorem exact_value_certificate (K : Set X) (q : Q→X→A) (S : Set Q) (x : X)
+    (hx : x∈K) (f : X→Y) :
+    CommonOutput (Match K q S x) (fun y=>{f y}) ↔
+      ∀y∈K,f y≠f x→∃j∈S,q j y≠q j x := sorry
+theorem approximate_pair_obstruction [MetricSpace Y]
+    (f : X→Y) (eps : ℝ) (a b : X)
+    (hd : 2*eps<dist (f a) (f b)) :
+    ¬∃o : Y,dist (f a) o≤eps∧dist (f b) o≤eps := sorry
+
+end Completion
+end IncrementalObstruction
+
+
+namespace IncrementalObstruction
+open Set
+section Pivots
+variable {I : Type*} {D : I→Type*}
+def Agree (S : Set I) (x y : ∀i,D i) := ∀i∈S,x i=y i
+def Pivot (E : (∀i,D i)→(∀i,D i)→Prop) (x : ∀i,D i) (i : I) :=
+  ∃y : ∀i,D i,(∀j,j≠i→x j=y j)∧¬E x y
+def Relevant (E : (∀i,D i)→(∀i,D i)→Prop) : Set I :=
+  {i | ∃x,Pivot E x i}
+def CertificateAt (E : (∀i,D i)→(∀i,D i)→Prop) (S : Set I) (x : ∀i,D i) :=
+  ∀y,Agree S x y→ E x y
+def Controls (E : (∀i,D i)→(∀i,D i)→Prop) (S : Set I) :=
+  ∀x,CertificateAt E S x
+
+theorem pivot_must_read (E : (∀i,D i)→(∀i,D i)→Prop) (S : Set I)
+    (z : ∀i,D i) (hz : CertificateAt E S z) (i : I) (hp : Pivot E z i) : i∈S := sorry
+theorem simultaneous_pivots_certificate (E : (∀i,D i)→(∀i,D i)→Prop)
+    (z : ∀i,D i) (R S : Set I) (hp : ∀i∈R,Pivot E z i)
+    (hc : CertificateAt E S z) : R⊆S := sorry
+theorem irrelevant_change_equiv (E : (∀i,D i)→(∀i,D i)→Prop)
+    (i : I) (hi : i∉Relevant E) (x y : ∀i,D i)
+    (ha : ∀j,j≠i→x j=y j) : E x y := sorry
+
+noncomputable def Splice (S : Finset I) (x y : ∀i,D i) : ∀i,D i := by
+  classical exact fun i=>if i∈S then y i else x i
+
+theorem splice_irrelevant (E : (∀i,D i)→(∀i,D i)→Prop) (hE : Equivalence E)
+    (x y : ∀i,D i) (S : Finset I) (h : ∀i∈S,i∉Relevant E) :
+    E x (Splice S x y) := sorry
+theorem relevant_controls [Fintype I] (E : (∀i,D i)→(∀i,D i)→Prop)
+    (hE : Equivalence E) : Controls E (Relevant E) := sorry
+theorem minimal_weighted_pivots [Fintype I] (E : (∀i,D i)→(∀i,D i)→Prop)
+    (z : ∀i,D i) (R S : Finset I) (hp : ∀i∈R,Pivot E z i)
+    (hc : CertificateAt E (↑S) z) (w : I→ℝ) (hw : ∀i,0≤w i) :
+    (∑ i∈R,w i)≤∑i∈S,w i := sorry
+
+end Pivots
+end IncrementalObstruction
+
+
+namespace IncrementalObstruction
+open Set
+section Menus
+variable {I Q : Type*} {D : I→Type*} {V : Q→Type*} [∀q,LinearOrder (V q)]
+def Winner (M : Q→Set I) (s : ∀q i,D i→V q) (z : ∀i,D i) (q : Q) (i : I) :=
+  i∈M q ∧ ∀j∈M q,s q i (z i)≤s q j (z j)
+def RowEq (M : Q→Set I) (s : ∀q i,D i→V q) (z w : ∀i,D i) (q : Q) :=
+  (∀i,Winner M s z q i↔Winner M s w q i) ∧
+  (∀i,Winner M s z q i→s q i (z i)=s q i (w i))
+def MenusEq (M : Q→Set I) (s : ∀q i,D i→V q) (z w : ∀i,D i) :=
+  ∀q,RowEq M s z w q
+
+theorem row_eq_symm (M : Q→Set I) (s : ∀q i,D i→V q)
+    (z w : ∀i,D i) (q : Q) (h : RowEq M s z w q) : RowEq M s w z q := sorry
+theorem menus_equivalence (M : Q→Set I) (s : ∀q i,D i→V q) :
+    Equivalence (MenusEq M s) := sorry
+theorem row_eq_of_equal_scores (M : Q→Set I) (s : ∀q i,D i→V q)
+    (z w : ∀i,D i) (q : Q)
+    (h : ∀i∈M q,s q i (z i)=s q i (w i)) : RowEq M s z w q := sorry
+theorem losing_increase_unchanged (M : Q→Set I) (s : ∀q i,D i→V q)
+    (z w : ∀i,D i) (q : Q) (x : I)
+    (hx : x∈M q) (hother : ∀j,j≠x→z j=w j)
+    (hle : s q x (z x)≤s q x (w x))
+    (hn : ¬Winner M s z q x) : RowEq M s z w q := sorry
+
+def LowWinnerWitness (M : Q→Set I) (s : ∀q i,D i→V q) (x : I) :=
+  ∃ (q : Q) (z w : ∀i,D i), (∀j,j≠x→z j=w j) ∧ Winner M s z q x ∧
+    s q x (z x)<s q x (w x)
+
+theorem low_winner_relevant (M : Q→Set I) (s : ∀q i,D i→V q) (x : I)
+    (h : LowWinnerWitness M s x) : x∈Relevant (MenusEq M s) := sorry
+theorem relevant_low_winner (M : Q→Set I) (s : ∀q i,D i→V q) (x : I)
+    (h : x∈Relevant (MenusEq M s)) : LowWinnerWitness M s x := sorry
+theorem exact_relevant_score_test (M : Q→Set I) (s : ∀q i,D i→V q) (x : I) :
+    x∈Relevant (MenusEq M s)↔LowWinnerWitness M s x := sorry
+theorem high_completion_pivotal (M : Q→Set I) (s : ∀q i,D i→V q)
+    (x : I) (q : Q) (z w c : ∀i,D i)
+    (hz : Winner M s z q x) (hlt : s q x (z x)<s q x (w x))
+    (hdom : ∀i,s q i (z i)≤s q i (c i))
+    (hhigh : s q x (w x)≤s q x (c x)) : Pivot (MenusEq M s) c x := sorry
+
+def JointUpper (s : ∀q i,D i→V q) :=
+  ∀F : Finset (∀i,D i),∃c : ∀i,D i,∀z∈F,∀q i,s q i (z i)≤s q i (c i)
+
+theorem simultaneous_menu_pivots [Fintype I]
+    (M : Q→Set I) (s : ∀q i,D i→V q) (hup : JointUpper s) :
+    ∃c : ∀i,D i,∀x∈Relevant (MenusEq M s),Pivot (MenusEq M s) c x := sorry
+theorem exact_menu_control [Fintype I]
+    (M : Q→Set I) (s : ∀q i,D i→V q) :
+    Controls (MenusEq M s) (Relevant (MenusEq M s)) := sorry
+theorem local_upper_joint (s : ∀q i,D i→V q)
+    (h : ∀i,∀F : Finset (D i),∃a : D i,∀b∈F,∀q,s q i b≤s q i a) :
+    JointUpper s := sorry
+theorem exact_weighted_reconstruction [Fintype I]
+    (M : Q→Set I) (s : ∀q i,D i→V q) (hup : JointUpper s)
+    (w : I→ℝ) (hw : ∀i,0≤w i) :
+    ∃R : Finset I, (↑R : Set I)=Relevant (MenusEq M s) ∧
+      Controls (MenusEq M s) (↑R) ∧
+      ∃z : ∀i,D i,∀S : Finset I,
+        CertificateAt (MenusEq M s) (↑S) z→
+        (∑i∈R,w i)≤∑i∈S,w i := sorry
+
+end Menus
+end IncrementalObstruction
+
+
+namespace IncrementalObstruction
+open Set
+section OldRows
+variable {I Q : Type*}
+def OldWinner (M : Q→Set I) (c : I→ℝ) (q : Q) (i : I) :=
+  i∈M q ∧ ∀j∈M q,c i≤c j
+def OldGrade (M W : Q→Set I) (v : Q→ℝ) (c : I→ℝ) :=
+  ∀q,(∀i,OldWinner M c q i↔i∈W q) ∧ (∀i∈W q,c i=v q)
+def LocalOldFiber (B : I→Set ℝ) (M W : Q→Set I) (v : Q→ℝ) (i : I) : Set ℝ :=
+  {a∈B i | ∀q,i∈M q→(i∈W q→a=v q)∧(i∉W q→v q<a)}
+
+theorem old_grade_exact_fibres (B : I→Set ℝ) (M W : Q→Set I) (v : Q→ℝ)
+    (hsub : ∀q,W q⊆M q) (hne : ∀q,(W q).Nonempty)
+    (c : I→ℝ) :
+    ((∀i,c i∈B i)∧OldGrade M W v c) ↔
+      ∀i,c i∈LocalOldFiber B M W v i := sorry
+
+end OldRows
+end IncrementalObstruction
+
+
+namespace IncrementalObstruction
+open Set
+section LinearEvidence
+variable {K X : Type*} [Field K] [AddCommGroup X] [Module K X]
+def LinearAgree (R : Submodule K (Module.Dual K X)) (x y : X) :=
+  ∀f∈R,f x=f y
+def LinearControls (M N : Submodule K (Module.Dual K X)) :=
+  ∀x y : X,LinearAgree M x y→LinearAgree N x y
+
+theorem linear_read_sufficient (M N : Submodule K (Module.Dual K X)) (h : N≤M) :
+    LinearControls M N := sorry
+theorem linear_read_necessary [FiniteDimensional K X]
+    (M N : Submodule K (Module.Dual K X)) (h : LinearControls M N) : N≤M := sorry
+theorem linear_read_exact [FiniteDimensional K X]
+    (M N : Submodule K (Module.Dual K X)) : LinearControls M N ↔ N≤M := sorry
+theorem linear_missing_witness [FiniteDimensional K X]
+    (M N : Submodule K (Module.Dual K X)) (hn : ¬N≤M) :
+    ∃x : X,LinearAgree M x 0 ∧ ¬LinearAgree N x 0 := sorry
+theorem linear_probe_rank_lower [FiniteDimensional K X]
+    (M N : Submodule K (Module.Dual K X)) (A : Finset (Module.Dual K X))
+    (h : LinearControls (M⊔Submodule.span K (↑A:Set (Module.Dual K X))) N) :
+    Module.finrank K ↥(M⊔N)-Module.finrank K ↥M≤A.card := sorry
+
+set_option synthInstance.maxHeartbeats 400000 in
+theorem rank_basis_cover [FiniteDimensional K X]
+    (M N : Submodule K (Module.Dual K X)) :
+    ∃A : Finset (Module.Dual K X),
+      LinearControls (M⊔Submodule.span K (↑A:Set (Module.Dual K X))) N ∧
+      A.card=Module.finrank K ↥(M⊔N)-Module.finrank K ↥M := sorry
+
+end LinearEvidence
+end IncrementalObstruction
+
+
+namespace IncrementalObstruction
+open Set
+section Recut
+variable {A B : Type*} [DecidableEq B]
+def GridCost (b0 : B) (x : A×B→Bool) (p : A×B) : ℝ :=
+  if p.2=b0 then 0 else if x p then 2 else 1
+def RowMenu (a : A) : Set (A×B) := {p|p.1=a}
+def ColMenu (b : B) : Set (A×B) := {p|p.2=b}
+def RowWinners (b0 : B) (a : A) : Set (A×B) := {(a,b0)}
+
+theorem old_grid_all_true (b0 : B) (x : A×B→Bool) :
+    OldGrade RowMenu (RowWinners b0) (fun _=>0) (GridCost b0 x) := sorry
+theorem high_grid_cell_distinguishes [DecidableEq A]
+    (b0 b : B) (hb : b≠b0) (a : A) :
+    ∃x' : A×B→Bool, (∀p,p≠(a,b)→x' p=true) ∧
+      GridCost b0 x' (a,b)=1 ∧
+      (∀p : A×B,p∈ColMenu b→ GridCost b0 (fun _=>true) p=2) ∧
+      OldWinner ColMenu (GridCost b0 x') b (a,b) := sorry
+theorem grid_hidden_pivot [DecidableEq A]
+    (b0 b : B) (hb : b≠b0) (a : A) :
+    Pivot (MenusEq (ColMenu (A:=A)) (V:=fun _ : B=>ℝ)
+      (D:=fun _ : A×B=>Bool)
+      (fun _ p x=>GridCost b0 (fun _=>x) p)) (fun _=>true) (a,b) := sorry
+
+end Recut
+
+section Approx
+variable {I : Type*}
+def LeastValue (c : I→ℝ) (m : ℝ) := (∃i,c i=m)∧∀i,m≤c i
+
+theorem value_range_exact_bounds (l u c : I→ℝ) (L U v : ℝ)
+    (hl : LeastValue l L) (hu : LeastValue u U) (hv : LeastValue c v)
+    (hb : ∀i,l i≤c i∧c i≤u i) :
+    L≤v∧v≤U := sorry
+theorem midpoint_error_bound (L U v : ℝ) (hl : L≤v) (hu : v≤U) :
+    |v-(L+U)/2|≤(U-L)/2 := sorry
+theorem midpoint_error_lower (L U z eps : ℝ)
+    (hL : |L-z|≤eps) (hU : |U-z|≤eps) :
+    (U-L)/2≤eps := sorry
+theorem robust_selected_regret_iff [DecidableEq I]
+    (l u : I→ℝ) (hl : ∀i,l i≤u i) (i : I) (eps : ℝ) (he : 0≤eps) :
+    (∀c : I→ℝ,(∀j,l j≤c j∧c j≤u j)→∀j,c i-c j≤eps)↔
+    ∀j,j≠i→u i-l j≤eps := sorry
+
+end Approx
+end IncrementalObstruction
+
+
+namespace IncrementalObstruction
+open Set
+section Partition
+variable {I : Type*}
+def BinaryFeasible (R : I→I→Prop) (x : I→Bool) :=
+  ∀i j,R i j→x i=x j
+def ProductExact (P Q : I→I→Prop) :=
+  ∀z : I→Bool,(∀i,∃x : I→Bool,BinaryFeasible P x∧∀j,Q i j→x j=z j)→
+    BinaryFeasible P z
+
+theorem binary_partition_factor_iff (P Q : I→I→Prop) (hQ : Equivalence Q) :
+    ProductExact P Q ↔ ∀i j,P i j→Q i j := sorry
+
+def TranscriptClosure (L N : I→I→Prop) := Relation.EqvGen (fun i j=>L i j∨N i j)
+
+theorem transcript_closure_equiv (L N : I→I→Prop) :
+    Equivalence (TranscriptClosure L N) := sorry
+theorem transcript_closure_upper (L N U : I→I→Prop) (hU : Equivalence U)
+    (hL : ∀i j,L i j→U i j) (hN : ∀i j,N i j→U i j) :
+    ∀i j,TranscriptClosure L N i j→U i j := sorry
+theorem negative_transcript_realized (L N U : I→I→Prop)
+    (hU : Equivalence U)
+    (hL : ∀i j,L i j→U i j) (hN : ∀i j,N i j→U i j) :
+    ProductExact (TranscriptClosure L N) U ∧
+    (∀i j,L i j→TranscriptClosure L N i j) ∧
+    (∀i j,N i j→TranscriptClosure L N i j) := sorry
+theorem transcript_lower_alternative (L N U : I→I→Prop) (hU : Equivalence U)
+    (hL : ∀i j,L i j→U i j) (hN : ∀i j,N i j→U i j)
+    (hd : ∃i j,U i j∧¬TranscriptClosure L N i j) :
+    ProductExact (TranscriptClosure L N) U ∧
+    ¬ProductExact U (TranscriptClosure L N) := sorry
+
+end Partition
+
+section ProofGrade
+variable {I : Type*}
+def DirectProofAvailable (pre : Bool) (b : I→Bool) (i : I) (d : Option Bool) :=
+  (pre=true∧ d=none)∨d=some (b i)
+
+theorem all_old_selected_proofs (b : I→Bool) (i : I) :
+    DirectProofAvailable true b i none := sorry
+theorem after_delete_conclusion_unchanged (b : I→Bool) (i : I) :
+    ∃d,DirectProofAvailable false b i d := sorry
+theorem actual_after_proof_unique (b : I→Bool) (i : I) (d : Option Bool) :
+    DirectProofAvailable false b i d ↔ d=some (b i) := sorry
+theorem full_after_proofs_identify (b c : I→Bool) :
+    (∀i d,DirectProofAvailable false b i d↔DirectProofAvailable false c i d)↔ b=c := sorry
+theorem all_proof_bits_pivotal [DecidableEq I] (b : I→Bool) (i : I) :
+    Pivot (D:=fun _ : I=>Bool) (fun x y=>∀j d,
+      DirectProofAvailable false x j d↔DirectProofAvailable false y j d) b i := sorry
+
+end ProofGrade
+end IncrementalObstruction
+
+
+namespace IncrementalObstruction
+open Set
+section JointRank
+variable {K X T : Type*} [Field K] [AddCommGroup X] [Module K X] [FiniteDimensional K X]
+
+theorem simultaneous_linear_demands (R : Submodule K (Module.Dual K X))
+    (N : T→Submodule K (Module.Dual K X)) :
+    (∀t,LinearControls R (N t))↔LinearControls R (⨆t,N t) := sorry
+theorem sequence_evidence_lower (M : Submodule K (Module.Dual K X))
+    (N : T→Submodule K (Module.Dual K X)) (A : Finset (Module.Dual K X))
+    (h : ∀t,LinearControls (M⊔Submodule.span K (↑A:Set (Module.Dual K X))) (N t)) :
+    Module.finrank K ↥(M⊔⨆t,N t)-Module.finrank K ↥M≤A.card := sorry
+theorem sequence_evidence_exact (M : Submodule K (Module.Dual K X))
+    (N : T→Submodule K (Module.Dual K X)) :
+    ∃A : Finset (Module.Dual K X),
+      (∀t,LinearControls (M⊔Submodule.span K (↑A:Set (Module.Dual K X))) (N t)) ∧
+        A.card=Module.finrank K ↥(M⊔⨆t,N t)-Module.finrank K ↥M := sorry
+theorem retention_two_demands (M N R : Submodule K (Module.Dual K X))
+    (A : Finset (Module.Dual K X))
+    (hN : LinearControls (M⊔Submodule.span K (↑A:Set (Module.Dual K X))) N)
+    (hR : LinearControls (M⊔Submodule.span K (↑A:Set (Module.Dual K X))) R) :
+    Module.finrank K ↥(M⊔N⊔R)-Module.finrank K ↥M≤A.card := sorry
+
+end JointRank
+
+section HilbertRadius
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+theorem symmetric_hidden_error_lower (T : E→L[ℝ] F) (x h : E) (v : F) (eps : ℝ)
+    (ha : ‖T (x+h)-v‖≤eps) (hb : ‖T (x-h)-v‖≤eps) : ‖T h‖≤eps := sorry
+theorem actual_residual_projection_bound (T : E→L[ℝ] F)
+    (K : Submodule ℝ E) (h : E) (z : K) (r : ℝ)
+    (hz : ‖z‖≤r) :
+    ‖T h-T (h-(z:E))‖≤‖T.comp K.subtypeL‖*r := sorry
+theorem norm_radius_necessity (T : E→L[ℝ] F)
+    (K : Submodule ℝ E) (r eps : ℝ) (hr : 0<r)
+    (x : E) (v : F)
+    (h : ∀u : K,‖u‖≤r→
+      ‖T (x+(u:E))-v‖≤eps∧‖T (x-(u:E))-v‖≤eps) :
+    ‖T.comp K.subtypeL‖≤eps/r := sorry
+
+end HilbertRadius
+end IncrementalObstruction
+
+
+namespace IncrementalObstruction
+open Set
+section IntervalRelevance
+variable {I Q : Type*}
+abbrev ClosedCost (l u : I→ℝ) (i : I) := {c : ℝ // l i≤c∧c≤u i}
+def ShiftedScore (l u : I→ℝ) (δ : Q→I→ℝ) (q : Q) (i : I)
+    (z : ClosedCost l u i) : ℝ := z.val+δ q i
+
+theorem interval_upper_directed (l u : I→ℝ) (hlu : ∀i,l i≤u i)
+    (δ : Q→I→ℝ) :
+    JointUpper (V:=fun _ : Q=>ℝ) (ShiftedScore l u δ) := sorry
+theorem interval_relevant_iff (l u : I→ℝ) (hlu : ∀i,l i≤u i)
+    (M : Q→Set I) (δ : Q→I→ℝ) (i : I) :
+    i∈Relevant (MenusEq (V:=fun _ : Q=>ℝ) M (ShiftedScore l u δ)) ↔
+      l i<u i ∧ ∃q,i∈M q∧∀j∈M q,j≠i→l i+δ q i≤u j+δ q j := sorry
+
+end IntervalRelevance
+end IncrementalObstruction
