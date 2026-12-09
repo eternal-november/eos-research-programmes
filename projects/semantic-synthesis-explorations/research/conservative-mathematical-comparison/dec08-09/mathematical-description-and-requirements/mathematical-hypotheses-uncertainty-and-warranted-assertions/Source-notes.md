@@ -1,0 +1,3 @@
+This comparative mathematical note distinguishes a conditional premise, a candidate representation, a tentatively accepted assertion and a probability-bearing proposition. It connects the reviewed representation-warrant, nonconservative-description and probabilistic-description studies to established imprecise probability and conditional logic. Two elementary mathematical propositions characterize the exact probability interval allowed by a supplied hypothesis-label law and the precise condition for robust probability-threshold acceptance to be conjunction-closed. No novelty claim about classical probability or logic is made. Both propositions passed independent mathematical review, and the finite threshold test passed all 262,392 bounded checks.
+
+# TeX note
