@@ -1,0 +1,19 @@
+# Scope and result
+
+Independent audit of the full three-part constructive source [internal manuscript reference] and its 54-declaration Lean source [internal manuscript reference]. All major written claims pass under the stated actual joint-assembly, native proof export and checker hypotheses; no mathematical correction required.
+
+# Written proof checks
+
+The primitive rival elimination map is exactly the right adjoint of actual inverse image. Local soundness and exact native assembly/readout completeness are separately used to establish precisely the infeasible complement; the actual proof and optimizer fibres are not identified merely by equal excluded sets. The equivalent conditions on arbitrary open probes are sharp: openness of universal output iff the map is closed, finite support iff every fibre is compact, hence both iff the chosen proper-map convention applies. The metric-net certificate construction handles finite nonempty covers with positive margins, and its empty-fibre case is explicit. Crucially neither compactness nor semantic inclusion is presented as a proof-finding algorithm.
+
+Nested universal elimination and parent-local union transport follow exactly by fibre quantification, including empty fibres; union of finite supports proves cofinality of nested and flat conclusion regions, not equality of native proof terms. Checker translation and occurrence cost are separately pinned. Branch elimination has precisely the full-product criterion under all complement-singleton probes (and T1 open probes), otherwise the appropriate actual rectangle-hit condition, not assumed independence. Commuting context transport yields the sound inclusion; literal equality is equivalent to actual surjectivity on rival fibre images for all probes. The compact-fibre tube argument establishes arbitrary actual topological pullback stability without imposing an unnecessary Hausdorff assumption.
+
+The grade-level complement export is exact; grade-independent reuse retains actual fibres separately. Noncompact strict challenge vs compact closed exhaustion explains the endpoint finite-support gap at attained optimum; actual nonattainment is an independent obstruction. The compact closed feasible-fibre theorem with finite lsc grades proves attainment and open strict value regions via restricted proper maps. Supremum recovers extended value exactly, not optimizing record identity. Strong prior comparisons with inference duality (Hooker–Ottosson), mixed decision procedures/interpolants, generalized OMT and finite-domain verified CP proof checking are accurately scoped: no novelty claimed for universal quantification, proper-map topology, strict rival exclusion or generic cut optimization itself.
+
+# Independent Lean replay
+
+All 54 declarations independently verified from persisted exact proof/skeleton source (fresh comment; Lean 4.28.0; ignore_imports=false; use_def_eq=false; permitted_sorries=[]; allow_statement_axioms=false; allow_bv_decide=false). Request [historical check receipt omitted] returned okay=true, no failed declarations, zero Lean and tool errors/warnings, cached_response=false. The source formalizes the set-valued and compact/proper interface results, actual witness-grade tests, counterexamples and value/epsilon arithmetic; full written proofs retain their separate status.
+
+# Companion obstruction
+
+[internal manuscript reference] provides independent conic/price/facet obstruction and actual native realization extension classifications at their stated grades, complementing but not implying the open-exclusion interface. Both distinguish certificate existence, effective verification, actual native proof identity, true original optimizers, and representation/maintenance costs. Neither is a completion claim for unrestricted compositional optimization.

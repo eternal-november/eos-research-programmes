@@ -1,0 +1,267 @@
+import Mathlib
+open Set
+open scoped BigOperators
+
+namespace OptimalityCertificate
+section CertificateCone
+variable {J V : Type*} [AddCommGroup V] [Module ℝ V]
+
+def NativeCert (u:J→V) (L:Submodule ℝ V) (g:V) : Prop :=
+  ∃b∈L,∃a:J→₀ℝ,(∀j,0≤a j)∧g=b+(Finsupp.linearCombination ℝ u) a
+
+theorem zero_certificate (u:J→V) (L:Submodule ℝ V) :
+    NativeCert u L 0 := sorry
+theorem balance_certificate (u:J→V) (L:Submodule ℝ V) (b:V) (hb:b∈L) :
+    NativeCert u L b := sorry
+theorem generator_certificate (u:J→V) (L:Submodule ℝ V) (j:J) :
+    NativeCert u L (u j) := sorry
+theorem certificate_add (u:J→V) (L:Submodule ℝ V) (g h:V)
+    (hg:NativeCert u L g) (hh:NativeCert u L h) :
+    NativeCert u L (g+h) := sorry
+theorem certificate_smul (u:J→V) (L:Submodule ℝ V) (g:V) (t:ℝ)
+    (ht:0≤t) (hg:NativeCert u L g) : NativeCert u L (t•g) := sorry
+
+def certCone (u:J→V) (L:Submodule ℝ V) : ConvexCone ℝ V where
+  carrier:={x|NativeCert u L x}
+  add_mem':=by intro x hx y hy; exact certificate_add u L x y hx hy
+  smul_mem':=fun _ ht _ hg=>certificate_smul u L _ _ ht.le hg
+
+theorem dual_nonnegative_certificate (u:J→V) (L:Submodule ℝ V) (g:V)
+    (ell:V→ₗ[ℝ]ℝ) (hu:∀j,0≤ell (u j)) (hL:∀b∈L,ell b=0)
+    (hg:NativeCert u L g) : 0≤ell g := sorry
+theorem separating_dual_forbids_exact_certificate
+    (u:J→V) (L:Submodule ℝ V) (g:V) (ell:V→ₗ[ℝ]ℝ)
+    (hu:∀j,0≤ell (u j)) (hL:∀b∈L,ell b=0) (hn:ell g<0) :
+    ¬NativeCert u L g := sorry
+
+end CertificateCone
+
+section ActualRivals
+variable {J X : Type*}
+
+def evalAt (x:X) : (X→ℝ)→ₗ[ℝ]ℝ where
+  toFun f:=f x
+  map_add' _ _:=rfl
+  map_smul' _ _:=rfl
+
+theorem actual_gap_certificate_sound (u:J→X→ℝ) (L:Submodule ℝ (X→ℝ))
+    (A:Set X) (g:X→ℝ) (hu:∀j,∀x∈A,0≤u j x)
+    (hL:∀b∈L,∀x∈A,b x=0) (hg:NativeCert u L g) :
+    ∀x∈A,0≤g x := sorry
+theorem certified_candidate_minimal (u:J→X→ℝ) (L:Submodule ℝ (X→ℝ))
+    (A:Set X) (f:X→ℝ) (x0:X) (hx0:x0∈A)
+    (hu:∀j,∀x∈A,0≤u j x) (hL:∀b∈L,∀x∈A,b x=0)
+    (hg:NativeCert u L (fun x=>f x-f x0)) :
+    IsLeast (f '' A) (f x0) := sorry
+
+end ActualRivals
+end OptimalityCertificate
+namespace OptimalityCertificate
+open Set
+section ClosedDual
+variable {V J : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+theorem closed_cone_dual_exact (C:ConvexCone ℝ V) (hC:IsClosed (C:Set V)) (hz:(0:V)∈C) (g:V) :
+    g∈C ↔ ∀ell:V→L[ℝ]ℝ,(∀u∈C,0≤ell u)→0≤ell g := sorry
+theorem closure_certificate_dual (u:J→V) (L:Submodule ℝ V) (g:V) :
+    g∈closure {x|NativeCert u L x} ↔
+      ∀ell:V→L[ℝ]ℝ,(∀j,0≤ell (u j))→(∀b∈L,ell b=0)→0≤ell g := sorry
+theorem closed_certificate_dual_iff (u:J→V) (L:Submodule ℝ V) (g:V)
+    (hclosed:IsClosed {x|NativeCert u L x}) :
+    NativeCert u L g↔
+      ∀ell:V→L[ℝ]ℝ,(∀j,0≤ell (u j))→(∀b∈L,ell b=0)→0≤ell g := sorry
+
+end ClosedDual
+end OptimalityCertificate
+namespace OptimalityCertificate
+open Set
+open scoped BigOperators
+section LocalPrices
+variable {I W : Type*} [Fintype I] (X:I→Type*)
+
+def totalLocal (f:(i:I)→X i→ℝ) (x:(i:I)→X i):ℝ := ∑i,f i (x i)
+
+theorem local_price_bound (f p:(i:I)→X i→ℝ) (m:I→ℝ) (B:ℝ)
+    (x:(i:I)→X i)
+    (hlo:∀i xi,m i≤f i xi+p i xi)
+    (hb:totalLocal X p x≤B) :
+    (∑i,m i)-B≤totalLocal X f x := sorry
+theorem local_price_tight_iff (f p:(i:I)→X i→ℝ) (m:I→ℝ) (B:ℝ)
+    (x:(i:I)→X i)
+    (hlo:∀i xi,m i≤f i xi+p i xi)
+    (hb:totalLocal X p x≤B) :
+    totalLocal X f x=(∑i,m i)-B ↔
+    (∀i,m i=f i (x i)+p i (x i))∧totalLocal X p x=B := sorry
+theorem all_marked_global_winners_from_tightness
+    (A:Set W) (rho:W→(i:I)→X i)
+    (f p:(i:I)→X i→ℝ) (m:I→ℝ) (B:ℝ)
+    (hlo:∀i xi,m i≤f i xi+p i xi)
+    (hb:∀w∈A,totalLocal X p (rho w)≤B)
+    (w0:W) (hw0:w0∈A) (ht:totalLocal X f (rho w0)=(∑i,m i)-B) :
+    ∀w∈A, (∀z∈A,totalLocal X f (rho w)≤totalLocal X f (rho z)) ↔
+      (∀i,m i=f i (rho w i)+p i (rho w i))∧totalLocal X p (rho w)=B := sorry
+
+variable [∀i,Fintype (X i)]
+
+def expectation (mu:(i:I)→X i→ℝ) (f:(i:I)→X i→ℝ) (i:I) :ℝ :=
+  ∑x,mu i x*f i x
+
+omit [Fintype I] in
+theorem actual_local_bound_on_distribution (mu:(i:I)→X i→ℝ)
+    (g:(i:I)→X i→ℝ) (m:I→ℝ)
+    (hm:∀i,∀x,0 ≤ mu i x) (hunit:∀i,∑x,mu i x=1)
+    (hlo:∀i x,m i≤g i x) (i:I) :
+    m i≤expectation X mu g i := sorry
+theorem pseudo_marginal_price_bound (mu f p:(i:I)→X i→ℝ) (m:I→ℝ) (B:ℝ)
+    (hm:∀i,∀x,0 ≤ mu i x) (hunit:∀i,∑x,mu i x=1)
+    (hlo:∀i x,m i≤f i x+p i x)
+    (hb:∑i,expectation X mu p i≤B) :
+    (∑i,m i)-B≤∑i,expectation X mu f i := sorry
+
+end LocalPrices
+end OptimalityCertificate
+namespace OptimalityCertificate
+open Set
+open scoped BigOperators
+section Triangle
+
+def leftBit (s:Fin 3):Bool := decide (s=1)
+def rightBit (s:Fin 3):Bool := decide (s=2)
+noncomputable def pairCost (s:Fin 3):ℝ := -(if leftBit s then 1 else 0)/2-(if rightBit s then 1 else 0)/2
+
+def stable3 (x:Fin 3→Bool):Prop := ∀i,¬(x i=true∧x (i+1)=true)
+
+def localState (x:Fin 3→Bool) (i:Fin 3):Fin 3 :=
+  if x i then 1 else if x (i+1) then 2 else 0
+
+def edgeCompatible (s:Fin 3→Fin 3):Prop :=
+  ∀i,rightBit (s i)=leftBit (s (i+1))
+
+theorem localState_left (x:Fin 3→Bool) (i:Fin 3) :
+    leftBit (localState x i)=x i := sorry
+theorem localState_right (x:Fin 3→Bool) (hx:stable3 x) (i:Fin 3) :
+    rightBit (localState x i)=x (i+1) := sorry
+theorem actual_stable_yields_compatible (x:Fin 3→Bool) (hx:stable3 x) :
+    edgeCompatible (localState x) := sorry
+theorem state_has_no_double (s:Fin 3) : ¬(leftBit s=true∧rightBit s=true) := sorry
+theorem compatible_yields_stable (s:Fin 3→Fin 3) (hs:edgeCompatible s) :
+    stable3 (fun i=>leftBit (s i)) := sorry
+theorem actual_state_reconstruction (s:Fin 3→Fin 3) (hs:edgeCompatible s) :
+    localState (fun i=>leftBit (s i))=s := sorry
+theorem stable_integer_total_bound :
+    ∀x:Fin 3→Bool,stable3 x→(∑i,if x i then (1:ℕ) else 0)≤1 := sorry
+
+noncomputable def stableCost (x:Fin 3→Bool):ℝ := -(∑i,if x i then (1:ℝ) else 0)
+
+theorem actual_stable_optimum_lower (x:Fin 3→Bool) (hx:stable3 x) :
+    -1≤stableCost x := sorry
+theorem actual_stable_optimum_attained :
+    ∃x:Fin 3→Bool,stable3 x∧stableCost x= -1 := sorry
+
+def edgePrice (lambda:Fin 3→Bool→ℝ) (i s:Fin 3):ℝ :=
+  lambda i (leftBit s)-lambda (i+1) (rightBit s)
+
+theorem actual_pair_price_cancels (lambda:Fin 3→Bool→ℝ)
+    (s:Fin 3→Fin 3) (hs:edgeCompatible s) :
+    ∑i,edgePrice lambda i (s i)=0 := sorry
+theorem triangle_fractional_dual_gap (lambda:Fin 3→Bool→ℝ) (m:Fin 3→ℝ)
+    (h:∀i s,m i≤pairCost s+edgePrice lambda i s) :
+    (∑i,m i)≤ -(3:ℝ)/2 := sorry
+theorem triangle_dual_bound_attained :
+    ∃lambda:Fin 3→Bool→ℝ,∃m:Fin 3→ℝ,
+      (∀i s,m i≤pairCost s+edgePrice lambda i s)∧(∑i,m i)= -(3:ℝ)/2 := sorry
+theorem actual_pair_cost_equals_global (x:Fin 3→Bool) (hx:stable3 x) :
+    (∑i,pairCost (localState x i))=stableCost x := sorry
+
+end Triangle
+end OptimalityCertificate
+namespace OptimalityCertificate
+open Set
+open scoped BigOperators
+section Parity
+variable {I J : Type*} [Fintype I] [DecidableEq I]
+
+def bitParity (x:I→Bool):ZMod 2 := ∑i,if x i then 1 else 0
+
+def flipAt (x:I→Bool) (i:I):I→Bool := Function.update x i (!x i)
+
+omit [Fintype I] in
+theorem flip_outside_scope (x:I→Bool) (i:I) (S:Set I) (hi:i∉S) :
+    ∀j∈S,flipAt x i j=x j := sorry
+theorem bitParity_flip (x:I→Bool) (i:I) :
+    bitParity (flipAt x i)=bitParity x+1 := sorry
+theorem odd_has_even_proper_scope_lift (z:I→Bool) (hz:bitParity z=1)
+    (S:Set I) (hp:∃i,i∉S) :
+    ∃x:I→Bool,bitParity x=0∧∀j∈S,x j=z j := sorry
+theorem proper_scope_nonneg_cannot_detect_odd
+    (S:Set I) (hS:∃i,i∉S) (u:(I→Bool)→ℝ)
+    (hu:∀x y:I→Bool,(∀i∈S,x i=y i)→u x=u y)
+    (hn:∀x,bitParity x=0→0≤u x)
+    (z:I→Bool) (hz:bitParity z=1) :
+    0≤u z := sorry
+theorem no_proper_scope_gap_certificate
+    (S:J→Set I) (hS:∀j,∃i,i∉S j)
+    (u:J→(I→Bool)→ℝ)
+    (hu:∀j,∀x y:I→Bool,(∀i∈S j,x i=y i)→u j x=u j y)
+    (hn:∀j x,bitParity x=0→0≤u j x)
+    (L:Submodule ℝ ((I→Bool)→ℝ))
+    (z:I→Bool) (hz:bitParity z=1)
+    (hL:∀b∈L,b z=0) (g:(I→Bool)→ℝ) (hg:g z<0) :
+    ¬NativeCert u L g := sorry
+
+def hamming (x z:I→Bool):ℕ := (Finset.univ.filter (fun i=>x i≠z i)).card
+
+omit [DecidableEq I] in
+theorem opposite_parity_hamming_positive (x z:I→Bool)
+    (hx:bitParity x=0) (hz:bitParity z=1) :
+    1≤hamming x z := sorry
+theorem hamming_single_flip (z:I→Bool) (i:I) :
+    hamming (flipAt z i) z=1 := sorry
+theorem odd_hamming_optimum_one [Nonempty I] (z:I→Bool) (hz:bitParity z=1) :
+    (∀x,bitParity x=0→1≤hamming x z)∧∃x,bitParity x=0∧hamming x z=1 := sorry
+
+end Parity
+end OptimalityCertificate
+namespace OptimalityCertificate
+open Set
+open scoped BigOperators
+section ConvexInterface
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+theorem all_linear_bounds_exact_iff (P M:Set V)
+    (hP:Convex ℝ P) (hclosed:IsClosed P) (hsub:P⊆M) :
+    M=P ↔ ∀ell:V→L[ℝ]ℝ,∀r:ℝ,(∀p∈P,r≤ell p)→∀m∈M,r≤ell m := sorry
+theorem each_cheaper_pseudo_is_separated
+    (D:Set V) (ell:V→L[ℝ]ℝ) (b:ℝ)
+    (A:I→Set V) (S:Set I)
+    (hexact:∀x∈D,(∀i∈S,x∈A i)→b≤ell x) :
+    ∀x∈D,ell x<b→∃i∈S,x∉A i := sorry
+theorem chosen_cuts_exact_bound_iff
+    (D:Set V) (ell:V→L[ℝ]ℝ) (b:ℝ)
+    (A:I→Set V) (S:Set I) :
+    (∀x∈D,(∀i∈S,x∈A i)→b≤ell x)↔
+    (∀x∈D,ell x<b→∃i∈S,x∉A i) := sorry
+
+end ConvexInterface
+
+section DiracWitness
+variable {I W : Type*} [Fintype W] (X:I→Type*) [∀i,DecidableEq (X i)]
+
+theorem dirac_marginals_actual_witness (rho:(i:I)→W→X i)
+    (x:(i:I)→X i) (mu:W→ℝ)
+    (hmu:∀w,0 ≤ mu w) (hunit:∑w,mu w=1)
+    (hdirac:∀i,∑w,(if rho i w≠x i then mu w else 0)=0) :
+    ∃w:W,0 < mu w∧∀i,rho i w=x i := sorry
+
+end DiracWitness
+
+section EqualityCut
+variable {E:Type*} [AddCommGroup E] [Module ℝ E]
+
+theorem equality_only_cannot_exclude_triangle_corner
+    (B:(ℝ×ℝ)→ₗ[ℝ]E) (b:E)
+    (h0:B (0,0)=b) (h1:B (1,0)=b) (h2:B (0,1)=b) :
+    B (1,1)=b := sorry
+
+end EqualityCut
+end OptimalityCertificate

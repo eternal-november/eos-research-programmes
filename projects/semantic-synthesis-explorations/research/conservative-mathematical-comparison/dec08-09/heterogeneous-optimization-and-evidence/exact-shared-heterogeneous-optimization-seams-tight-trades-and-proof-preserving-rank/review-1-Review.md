@@ -1,0 +1,64 @@
+Independent written audit and fresh strict replay of all 54 declarations passed. Proof-fibre scope correction has been patched and checked. Exact finite-real factor-rank gap is fully formalized, alongside all-witness and calibration cores.
+
+```tex
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\title{Independent audit of shared heterogeneous optimization seams}
+\date{7 December 2026}\author{}
+\begin{document}\maketitle
+\section{Verdict and scope}
+The \textit{shared-seam manuscript} has passed independent written review of its central theorems. Its architecture is explicitly a minimum of independently local additive real potentials, over arbitrary native record sets and arbitrary finite nonzero arity, with changing observed context products. The result is not claimed for arbitrary nonlinear interfaces or as an unrestricted heterogeneous-optimization solution. Unknown cells outside the observed context union are not treated as forbidden.
+
+One material proof-identity qualification was identified: a unique-tight-label rank lower bound does not automatically apply to arbitrary original proof fibres. A projected \(n+1\)-label cover itself defines possible original fibres by its tight labels; those fibres have a bijective actual assembly even when the singleton-proof/unique-label rank is \(2^n\). The corrected statement must retain singleton original fibres or a force-one-tight-label condition for the latter bound, and use the actual proof assembly map and multiplicity-sensitive determinant for general fibres. The main unique-label theorem and the weighted determinant statement are unaffected.
+
+\section{Exact contextual semantics}
+Singleton candidate masks establish necessity of pointwise domination, forbidden-tuple unavailability and actual tight attainment. This last condition is essential: equality of label infima without attainment loses the original singleton optimizer. Conversely the attained minimum expression permits exchange of label and independent coordinate infima. A genuinely minimizing original tuple is conditionally minimizing in each coordinate of every tight label, because a strict local improvement gives an actual better tuple in the same queried product. This validates complete original optimizer projection and identifies its exact fibre as the set of tight labels. No probabilistic independence or fabricated witness is involved.
+
+The cover/partition rank is therefore exact in the declared domain grammar. Restriction to the rectangular hull of a tight pattern is justified only when the grammar permits such local domains; the source explicitly preserves this distinction.
+
+\section{Trade duality and infinite-context checks}
+Finite balanced-trade recognition follows from the actual integral incidence matrix and Farkas' lemma. A strict violating real multiplier can be rationally approximated in its supported rational nullspace while preserving positivity and strict violation, producing a multiset witness. For finite strict realization, normalization gives a rational multiplier polytope with finitely many vertices; a positive slack survives all vertices exactly when each strict-cell trade has positive gap.
+
+For a complete finite-valued hull, the mixed actual cells provide finite lower and upper bounds on each normalized coordinate potential. These bounds and finite subsystem feasibility give a genuine compact-product finite-intersection proof. The normalization does not assume a global bounded cost or a topology on the original native record sets. The countable strict argument is also valid: each positive margin gives an individually strict solution, and a positive countable mixture converges coordinatewise inside the common finite bounds, preserving every strict requirement. The complete uncountable ordinal table correctly shows that individual strict margins do not imply simultaneous strictness.
+
+For arbitrary incomplete observations, the compact convex native potential criterion uses the support functions of the actual permitted function classes. Separation has nonnegative multiplier normals because the target image is enlarged by a downward orthant. The native image is compact convex, so its sum with that closed orthant is closed. Compactness then lifts finite feasibility to a common native function tuple. The coordinate-budget and finite-dimensional norm-budget specializations follow without replacing allowed functions by an arbitrary encoding. Nonconvex grammars do not inherit the convex dual unchanged.
+
+The countable path criterion is sound. Enumeration maintains all finite path bounds between previously assigned vertices, making the new lower and upper bounds compatible. Increasing one designated edge under the strict reverse-margin condition preserves finite path bounds; a carefully weighted countable mixture yields all strict edges together. The uncountable real-sequence example and vanishing reverse-margin example isolate distinct failures. The corrected \href{https://arxiv.org/pdf/2011.13263}{Artstein-Avidan--Sadovsky--Wyczesany primary source, March 2025 version} explicitly distinguishes countable and uncountable solvability, as the manuscript does. \href{https://arxiv.org/pdf/1601.05608}{Griessler's multimarginal splitting argument} is an appropriately strong comparator, not omitted prior art.
+
+\section{Calibration and exact rank separation}
+The isolated two-competitor graph is connected within each nonempty context with diameter at most its finite arity: a third feasible mixed tuple splits the number of changed coordinates additively, yielding induction. Unary perturbation on one differing coordinate measures the exact pair switch. Hence complete optimizer responses determine costs only up to one additive constant per feasible context-overlap component. The shortest-path calibration error is sharp by the graph-distance error potential. This is stronger than approximate scalar-value preservation and correctly distinguishes record overlap from overlap of complete tuples.
+
+The projected rank \(n+1\) for the finite non-disjointness cost follows from the explicit singleton terms plus the constant term and the crossed-cell lower bounds. The unique-label rank \(2^n\) follows from the invertible nonempty-subset incidence matrix and the unique-tight determinant, or the simpler zero-tight rectangle partition argument. In the latter proof any two zero-tight cells force both crossed cells to be zero-tight by additivity and nonnegativity; the tight zero-set of each term is therefore a rectangle. Unique tightness partitions the Boolean non-disjointness matrix, whose real rank is \(2^n-1\). A term tight at empty--empty cannot be tight at any zero cell, supplying the extra label. This works for general real potential terms, not only explicitly Boolean rectangle factors. The signed leading determinant remains a useful general arbitrary-cost and multiplicity-sensitive obstruction, but is not needed solely for this example.
+
+The differing shared ranks under identical local optimizer responses are valid because the group-pair contexts do not share actual tuple cells. Their additive gauge constants remain uncalibrated. Restriction to one actual record per group gives the lower bounds; admitted constant-on-group potentials give the upper bounds. The general lower bound cannot be defeated by merely coding both native types into one set. \href{https://arxiv.org/abs/math/0312114}{Develin--Santos--Sturmfels} supplies the classical min-plus factor-rank baseline.
+
+\section{Connection with the all-witness native Bellman theorem}
+The \textit{general challenge/Bellman theorem} does not impose additivity. It distinguishes primitive survival reflection, challenge-information transport, actual rectangular assembly and protected fibres. The additive seam result supplies concrete recognition and rank obstructions for one important native assembly architecture. A non-tight lifted label has a larger objective than its projected original tuple, so a simple grade-equality map cannot connect the doctrines. The subsequent lax-grade cover theorem addresses that exact issue; its proof and formal checks are recorded separately once audited.
+
+Formal verification counts and identifiers will be appended after exact source replay. The current verdict is a written-proof audit, not a claim that all compactness, rank, and infinitary arguments are Lean formalized.
+\end{document}
+```
+
+```tex
+\section*{Correction resolved and strict independent verification}
+The source has now patched the proof-fibre qualification: singleton original proof fibres, or an explicit force-one-attaining-label grade, are required for the unique-label lower bound; arbitrary richer fibres use the actual assembly map and the multiplicity-sensitive leading coefficient. The source also now gives the simpler zero-tight rectangle-rank proof as the primary exponential-gap proof. Both revisions have been read back and independently checked.
+
+The \textit{complete 54-declaration Lean source} passes fresh strict independent replay against its exact skeleton. Request \texttt{[historical check receipt omitted]} is uncached, with no errors, warnings, failed declarations, permitted sorries or extra statement axioms. Four proof fragments and four skeleton fragments were each concatenated with two line feeds.
+
+The formalized content is substantial: arbitrary dependent finite-arity local cost/witness identities and tight fibres, balanced-trade necessities, the full Hamming mixed-cube connectivity argument and contextual gauge bounds, and for arbitrary \(n\) the actual non-disjointness zeta determinant and exact finite-real factor-rank bounds \(n+1\) versus \(2^n\). The rank lower bound is not merely assumed as an interface: the zero-tight indicator matrices are constructed from the actual real potentials and shown to factor the full-rank matrix. The source also verifies anchor bounds and actual divergent-path, vanishing-margin and uncountable-potential obstructions. Farkas sufficiency, compact-product existence, countable mixture convergence and the analytic leading-determinant alternative remain written proofs, as appropriate.
+
+```
+
+```tex
+\section*{Final connecting theorem: exact lax grade covers}
+The \textit{lax-grade connector} passes independent written review and fresh strict replay of all 19 declarations, request \texttt{[historical check receipt omitted]}, uncached with no warnings, errors or failed declarations and no extra axioms/sorries.
+
+The logical reduction is exact. Fibrewise equality of challenge-column intersections is equivalent to equality of challenge information on every pulled-back target menu. Under that equality a source witness \(w\) optimizes in menu \(A\) exactly when \(r(w)\in A\) and \(A\subseteq S(a(w))\). Thus choosing the menus \(S(b(v))\) and \(S(a(w))\) proves the two claimed row conditions necessary; the same formula proves sufficiency. This keeps arbitrary reflexive rival relations rather than silently using transitivity. The three-grade finite countermodel correctly shows why the no-spurious-viable-row condition is independently necessary.
+
+In a preorder, equality of the columns makes each original grade the greatest lower bound of its actual refined fibre grades. Exact optimizer coverage then requires and suffices for an actual grade-equivalent lift. Equivalently all refined grades dominate the original and at least one actually attains it. The precise optimizer fibre consists of every such tight actual lift, independent of the other admitted rivals. This is exactly the domination-and-tight-attainment hypothesis of the additive seam, not false grade equality on every label.
+
+Composition is verified by actual iterated pullbacks, challenge equality and image equality of optimizer sets. The uniform unique-viable-lift criterion is read under the exact column \emph{and row} hypotheses, as in the formal theorem; uniqueness of a viable lift alone does not replace the row laws. In the seam application the target carrier is the original finite-cost feasible tuples, with forbidden tuples excluded, matching its finite-optimizer convention. Both scope clarifications have now been committed in the source and read back; the verified formulas already had the correct hypotheses.
+
+This closes the intended integration: native challenge/Bellman recognition derives a general all-witness evaluator, tight additive patterns recognize one concrete heterogeneous native seam, and the lax cover theorem proves that its non-tight refined label records do not create spurious original optima. The independent optimization tranche has \(45+54+19=118\) strict checked declarations, with the full written and formal boundaries recorded in the linked sources. It does not close unrestricted native grammar discovery, arbitrary new hidden-witness constraints, or efficient synthesis.
+
+```

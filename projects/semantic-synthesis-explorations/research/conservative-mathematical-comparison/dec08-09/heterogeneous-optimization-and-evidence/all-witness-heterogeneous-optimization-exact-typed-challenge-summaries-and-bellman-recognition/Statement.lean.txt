@@ -1,0 +1,197 @@
+import Mathlib
+namespace NativeOptimization
+variable {P Q R W V : Type*}
+def LB [Preorder P] (A : Set P) : Set P := {p | ∀ a ∈ A, p ≤ a}
+def UB [Preorder P] (A : Set P) : Set P := {p | ∀ a ∈ A, a ≤ p}
+def UC [Preorder P] (A : Set P) : Set P := UB (LB A)
+def Bounds [Preorder Q] (f : P → Q) (A : Set P) : Set Q :=
+  {q | ∀ a ∈ A, q ≤ f a}
+def Best [Preorder Q] (f : W → Q) (A : Set W) (w : W) : Prop :=
+  w ∈ A ∧ ∀ v ∈ A, f w ≤ f v
+theorem subset_uc [Preorder P] (A : Set P) : A ⊆ UC A := by
+  sorry
+theorem uc_mono [Preorder P] {A B : Set P} (h : A ⊆ B) : UC A ⊆ UC B := by
+  sorry
+theorem lb_uc [Preorder P] (A : Set P) : LB (UC A) = LB A := by
+  sorry
+theorem uc_idem [Preorder P] (A : Set P) : UC (UC A) = UC A := by
+  sorry
+theorem bounds_eq_lb [Preorder P] (A : Set P) : Bounds id A = LB A := by
+  sorry
+theorem bounds_antitone [Preorder Q] (f : P → Q) {A B : Set P}
+    (h : A ⊆ B) : Bounds f B ⊆ Bounds f A := by
+  sorry
+def Stable [Preorder P] [Preorder Q] (f : P → Q) : Prop :=
+  ∀ A, Bounds f (UC A) = Bounds f A
+theorem stable_iff_inverse_upper_cut [Preorder P] [Preorder Q] (f : P → Q) :
+    Stable f ↔ ∀ q, UC {p | q ≤ f p} = {p | q ≤ f p} := by
+  sorry
+theorem stable_factors_bounds [Preorder P] [Preorder Q] {f : P → Q}
+    (h : Stable f) {A B : Set P} (e : LB A = LB B) :
+    Bounds f A = Bounds f B := by
+  sorry
+theorem bounds_factor_iff_stable [Preorder P] [Preorder Q] (f : P → Q) :
+    (∀ A B, LB A = LB B → Bounds f A = Bounds f B) ↔ Stable f := by
+  sorry
+theorem bounds_image [Preorder Q] [Preorder R] (f : P → Q) (g : Q → R) (A : Set P) :
+    Bounds g (f '' A) = Bounds (g ∘ f) A := by
+  sorry
+theorem lb_image [Preorder Q] (f : P → Q) (A : Set P) :
+    LB (f '' A) = Bounds f A := by
+  sorry
+theorem stable_comp [Preorder P] [Preorder Q] [Preorder R]
+    {f : P → Q} {g : Q → R} (hf : Stable f) (hg : Stable g) :
+    Stable (g ∘ f) := by
+  sorry
+theorem right_adjoint_stable [Preorder P] [Preorder Q] (f : P → Q) (l : Q → P)
+    (adj : ∀ q p, l q ≤ p ↔ q ≤ f p) : Stable f := by
+  sorry
+theorem best_embedding [Preorder P] [Preorder Q] (e : P → Q)
+    (he : ∀ x y, e x ≤ e y ↔ x ≤ y) (f : W → P) (A : Set W) (w : W) :
+    Best (e ∘ f) A w ↔ Best f A w := by
+  sorry
+theorem best_two_iff [Preorder P] (x y : P) :
+    Best id {x,y} x ↔ x ≤ y := by
+  sorry
+theorem all_best_iff_embedding [Preorder P] [Preorder Q] (e : P → Q) :
+    (∀ A x, Best e A x ↔ Best id A x) ↔
+    (∀ x y, e x ≤ e y ↔ x ≤ y) := by
+  sorry
+def PairBest [Preorder R] (F : P → Q → R) (A : Set P) (B : Set Q) (x : P) (y : Q) :=
+  x ∈ A ∧ y ∈ B ∧ ∀ a ∈ A, ∀ b ∈ B, F x y ≤ F a b
+def PairLaw [Preorder P] [Preorder Q] [Preorder R] (F : P → Q → R) :=
+  ∀ A B x y, PairBest F A B x y ↔ Best id A x ∧ Best id B y
+theorem pair_law_of_sections [Preorder P] [Preorder Q] [Preorder R]
+    (F : P → Q → R)
+    (hx : ∀ y x a, F x y ≤ F a y ↔ x ≤ a)
+    (hy : ∀ x y b, F x y ≤ F x b ↔ y ≤ b) : PairLaw F := by
+  sorry
+theorem pair_law_iff_sections [Preorder P] [Preorder Q] [Preorder R]
+    (F : P → Q → R) :
+    PairLaw F ↔ ((∀ y x a, F x y ≤ F a y ↔ x ≤ a) ∧
+      (∀ x y b, F x y ≤ F x b ↔ y ≤ b)) := by
+  sorry
+def PairBounds [Preorder R] (F : P → Q → R) (A : Set P) (B : Set Q) : Set R :=
+  {r | ∀ a ∈ A, ∀ b ∈ B, r ≤ F a b}
+theorem pair_bounds_cut_exact [Preorder P] [Preorder Q] [Preorder R]
+    (F : P → Q → R) (hx : ∀ b, Stable (fun a => F a b))
+    (hy : ∀ a, Stable (F a)) (A : Set P) (B : Set Q) :
+    PairBounds F (UC A) (UC B) = PairBounds F A B := by
+  sorry
+theorem bounds_union [Preorder Q] (f : W → Q) (A B : Set W) :
+    Bounds f (A ∪ B) = Bounds f A ∩ Bounds f B := by
+  sorry
+theorem best_union_left [Preorder Q] (f : W → Q) (A B : Set W) (w : W) (hw : w ∈ A) :
+    Best f (A ∪ B) w ↔ Best f A w ∧ f w ∈ Bounds f B := by
+  sorry
+theorem best_surjective_pullback [Preorder Q] (r : W → V) (hr : Function.Surjective r)
+    (f : V → Q) (B : Set V) (w : W) :
+    Best (f ∘ r) (r ⁻¹' B) w ↔ Best f B (r w) := by
+  sorry
+theorem best_surjective_image [Preorder Q] (r : W → V) (hr : Function.Surjective r)
+    (f : V → Q) (B : Set V) :
+    r '' {w | Best (f ∘ r) (r ⁻¹' B) w} = {v | Best f B v} := by
+  sorry
+theorem max_loses_optimizer_witness :
+    PairBest (fun x y : ℕ => max x y) {0,1} {1} 1 1 ∧
+      ¬ Best id ({0,1} : Set ℕ) 1 := by
+  sorry
+theorem negative_ints_no_best (n : ℤ) : ¬ Best id {z : ℤ | z < 0} n := by
+  sorry
+theorem zero_is_best_singleton : Best id ({0} : Set ℤ) 0 := by
+  sorry
+theorem discarded_nonattainment_creates_false_optimum :
+    ¬ Best id ({z : ℤ | z < 0} ∪ {0}) 0 := by
+  sorry
+def StableNE [Preorder P] [Preorder Q] (f : P → Q) : Prop :=
+  ∀ A : Set P, A.Nonempty → Bounds f (UC A) = Bounds f A
+theorem stable_ne_iff_inverse_upper_cut [Preorder P] [Preorder Q] (f : P → Q) :
+    StableNE f ↔ ∀ q, ({p | q ≤ f p} : Set P).Nonempty →
+      UC {p | q ≤ f p} = {p | q ≤ f p} := by
+  sorry
+theorem stable_ne_factors_bounds [Preorder P] [Preorder Q] {f : P → Q}
+    (h : StableNE f) {A B : Set P} (ha : A.Nonempty) (hb : B.Nonempty)
+    (e : LB A = LB B) : Bounds f A = Bounds f B := by
+  sorry
+theorem stable_ne_comp [Preorder P] [Preorder Q] [Preorder R]
+    {f : P → Q} {g : Q → R} (hf : StableNE f) (hg : StableNE g) :
+    StableNE (g ∘ f) := by
+  sorry
+theorem pair_bounds_cut_ne_exact [Preorder P] [Preorder Q] [Preorder R]
+    (F : P → Q → R) (hx : ∀ b, StableNE (fun a => F a b))
+    (hy : ∀ a, StableNE (F a)) (A : Set P) (B : Set Q)
+    (ha : A.Nonempty) (hb : B.Nonempty) :
+    PairBounds F (UC A) (UC B) = PairBounds F A B := by
+  sorry
+theorem feasible_empty_vs_top_same_cut :
+    LB (∅ : Set Bool) = LB {true} := by
+  sorry
+def Survive (rel : P → P → Prop) (A : Set P) : Set P :=
+  {p | ∀ a ∈ A, rel p a}
+def Sat (rel : P → P → Prop) (A : Set P) : Set P :=
+  {a | ∀ p ∈ Survive rel A, rel p a}
+def Seen (rel : Q → Q → Prop) (f : P → Q) (A : Set P) : Set Q :=
+  {q | ∀ a ∈ A, rel q (f a)}
+def ChallengeStable (r : P → P → Prop) (t : Q → Q → Prop) (f : P → Q) :=
+  ∀ A : Set P, A.Nonempty → Seen t f (Sat r A) = Seen t f A
+theorem subset_sat (r : P → P → Prop) (A : Set P) : A ⊆ Sat r A := by
+  sorry
+theorem sat_mono (r : P → P → Prop) {A B : Set P} (h : A ⊆ B) :
+    Sat r A ⊆ Sat r B := by
+  sorry
+theorem survive_sat (r : P → P → Prop) (A : Set P) :
+    Survive r (Sat r A) = Survive r A := by
+  sorry
+theorem sat_idem (r : P → P → Prop) (A : Set P) :
+    Sat r (Sat r A) = Sat r A := by
+  sorry
+theorem challenge_stable_iff_tests (r : P → P → Prop) (t : Q → Q → Prop)
+    (f : P → Q) :
+    ChallengeStable r t f ↔ ∀ q, ({a | t q (f a)} : Set P).Nonempty →
+      Sat r {a | t q (f a)} = {a | t q (f a)} := by
+  sorry
+theorem challenge_summary_exact (r : P → P → Prop) (t : Q → Q → Prop)
+    (f : P → Q) (h : ChallengeStable r t f)
+    {A B : Set P} (ha : A.Nonempty) (hb : B.Nonempty)
+    (e : Survive r A = Survive r B) : Seen t f A = Seen t f B := by
+  sorry
+theorem seen_image (t : Q → Q → Prop) (f : P → Q) (A : Set P) :
+    Survive t (f '' A) = Seen t f A := by
+  sorry
+theorem challenge_stable_comp (r : P → P → Prop) (t : Q → Q → Prop)
+    (u : R → R → Prop) (f : P → Q) (g : Q → R)
+    (hf : ChallengeStable r t f) (hg : ChallengeStable t u g) :
+    ChallengeStable r u (g ∘ f) := by
+  sorry
+theorem survive_union (r : P → P → Prop) (A B : Set P) :
+    Survive r (A ∪ B) = Survive r A ∩ Survive r B := by
+  sorry
+theorem survives_iff_no_strict_better [Preorder P] (A : Set P) (p : P) :
+    p ∈ Survive (fun x y : P => ¬ y < x) A ↔ ¬ ∃ a ∈ A, a < p := by
+  sorry
+def Rectangular (r : P → Q → Prop) := ∀ x y x' y', r x y → r x' y' → r x y'
+theorem rectangular_iff_projection_product (r : P → Q → Prop) :
+    Rectangular r ↔ ∀ x y, r x y ↔ (∃ y',r x y') ∧ (∃ x',r x' y) := by
+  sorry
+def Winner (r : P → P → Prop) (A : Set P) (p : P) :=
+  p ∈ A ∧ p ∈ Survive r A
+def PairWinner (r : R → R → Prop) (F : P → Q → R)
+    (A : Set P) (B : Set Q) (x : P) (y : Q) :=
+  x ∈ A ∧ y ∈ B ∧ ∀ a ∈ A, ∀ b ∈ B, r (F x y) (F a b)
+theorem general_bellman_suff (r : P → P → Prop) (s : Q → Q → Prop)
+    (t : R → R → Prop) (F : P → Q → R)
+    (joint : ∀ x y a b, r x a → s y b → t (F x y) (F a b))
+    (left : ∀ x y a, t (F x y) (F a y) → r x a)
+    (right : ∀ x y b, t (F x y) (F x b) → s y b)
+    (A : Set P) (B : Set Q) (x : P) (y : Q) :
+    PairWinner t F A B x y ↔ Winner r A x ∧ Winner s B y := by
+  sorry
+theorem general_bellman_necessary (r : P → P → Prop) (s : Q → Q → Prop)
+    (t : R → R → Prop) (F : P → Q → R)
+    (rr : Reflexive r) (ss : Reflexive s) (tt : Reflexive t)
+    (law : ∀ A B x y, PairWinner t F A B x y ↔ Winner r A x ∧ Winner s B y) :
+    (∀ x y a b, r x a → s y b → t (F x y) (F a b)) ∧
+    (∀ x y a, t (F x y) (F a y) → r x a) ∧
+    (∀ x y b, t (F x y) (F x b) → s y b) := by
+  sorry
+end NativeOptimization

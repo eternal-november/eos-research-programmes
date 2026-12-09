@@ -1,0 +1,747 @@
+import Mathlib
+open Set
+namespace NativeAmalgam
+
+universe u v w z
+section GroundTerms
+variable {X : Type u} {O : Type v} {P : Type w} (ar : O → ℕ) (pr : P → ℕ)
+
+inductive Term (X : Type u) (O : Type v) (ar : O → ℕ) where
+  | named : X → Term X O ar
+  | op (o : O) : (Fin (ar o) → Term X O ar) → Term X O ar
+
+def Term.eval {B : Type*} (ops : ∀ o : O, (Fin (ar o) → B) → B)
+    (val : X → B) : Term X O ar → B
+  | .named x => val x
+  | .op o t => ops o (fun i => Term.eval ops val (t i))
+
+inductive Atom (X : Type u) (O : Type v) (P : Type w) (ar : O → ℕ) (pr : P → ℕ) where
+  | eq : Term X O ar → Term X O ar → Atom X O P ar pr
+  | rel (r : P) : (Fin (pr r) → Term X O ar) → Atom X O P ar pr
+
+structure Rule (A : Type*) where
+  premise : List A
+  concl : A
+
+def Truth {B : Type*} (ops : ∀ o : O, (Fin (ar o) → B) → B)
+    (rels : ∀ r : P, (Fin (pr r) → B) → Prop) (val : X → B) :
+    Atom X O P ar pr → Prop
+  | .eq s t => Term.eval ar ops val s = Term.eval ar ops val t
+  | .rel r t => rels r (fun i => Term.eval ar ops val (t i))
+
+inductive Derive (D : Set (Atom X O P ar pr))
+    (H : Set (Rule (Atom X O P ar pr))) : Atom X O P ar pr → Prop
+  | fact {a} : a ∈ D → Derive D H a
+  | refl (t) : Derive D H (.eq t t)
+  | symm {s t} : Derive D H (.eq s t) → Derive D H (.eq t s)
+  | trans {s t u} : Derive D H (.eq s t) → Derive D H (.eq t u) → Derive D H (.eq s u)
+  | opCong (o : O) {s t : Fin (ar o) → Term X O ar} :
+      (∀ i, Derive D H (.eq (s i) (t i))) → Derive D H (.eq (.op o s) (.op o t))
+  | relSubst (r : P) {s t : Fin (pr r) → Term X O ar} :
+      Derive D H (.rel r s) → (∀ i, Derive D H (.eq (s i) (t i))) →
+        Derive D H (.rel r t)
+  | horn (r : Rule (Atom X O P ar pr)) : r ∈ H →
+      (∀ p ∈ r.premise, Derive D H p) → Derive D H r.concl
+
+theorem derive_sound {B : Type*} (ops : ∀ o : O, (Fin (ar o) → B) → B)
+    (rels : ∀ r : P, (Fin (pr r) → B) → Prop) (val : X → B)
+    (D : Set (Atom X O P ar pr)) (H : Set (Rule (Atom X O P ar pr)))
+    (hD : ∀ a ∈ D, Truth ar pr ops rels val a)
+    (hH : ∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr ops rels val p) →
+      Truth ar pr ops rels val r.concl) :
+    ∀ a, Derive ar pr D H a → Truth ar pr ops rels val a := by
+  sorry
+
+theorem derive_mono {D D' : Set (Atom X O P ar pr)}
+    {H H' : Set (Rule (Atom X O P ar pr))}
+    (hD : D ⊆ D') (hH : H ⊆ H') :
+    ∀ a, Derive ar pr D H a → Derive ar pr D' H' a := by
+  sorry
+
+def DerivedEq (D : Set (Atom X O P ar pr)) (H : Set (Rule (Atom X O P ar pr))) :
+    Setoid (Term X O ar) where
+  r s t := Derive ar pr D H (.eq s t)
+  iseqv := ⟨Derive.refl,Derive.symm,Derive.trans⟩
+
+abbrev Glue (D : Set (Atom X O P ar pr)) (H : Set (Rule (Atom X O P ar pr))) :=
+  Quotient (DerivedEq ar pr D H)
+
+def qterm (D : Set (Atom X O P ar pr)) (H : Set (Rule (Atom X O P ar pr)))
+    (t : Term X O ar) : Glue ar pr D H :=
+  Quotient.mk _ t
+
+theorem qterm_eq_iff (D : Set (Atom X O P ar pr)) (H : Set (Rule (Atom X O P ar pr)))
+    (s t : Term X O ar) : qterm ar pr D H s = qterm ar pr D H t ↔ Derive ar pr D H (.eq s t) := by
+  sorry
+
+noncomputable def glueOps (D : Set (Atom X O P ar pr))
+    (H : Set (Rule (Atom X O P ar pr))) (o : O)
+    (q : Fin (ar o) → Glue ar pr D H) : Glue ar pr D H :=
+  qterm ar pr D H (.op o (fun i => Quotient.out (q i)))
+
+theorem glueOps_mk (D : Set (Atom X O P ar pr))
+    (H : Set (Rule (Atom X O P ar pr))) (o : O)
+    (t : Fin (ar o) → Term X O ar) :
+    glueOps ar pr D H o (fun i => qterm ar pr D H (t i)) =
+      qterm ar pr D H (.op o t) := by
+  sorry
+
+noncomputable def glueRels (D : Set (Atom X O P ar pr))
+    (H : Set (Rule (Atom X O P ar pr))) (r : P)
+    (q : Fin (pr r) → Glue ar pr D H) : Prop :=
+  Derive ar pr D H (.rel r (fun i => Quotient.out (q i)))
+
+theorem glueRels_mk (D : Set (Atom X O P ar pr))
+    (H : Set (Rule (Atom X O P ar pr))) (r : P)
+    (t : Fin (pr r) → Term X O ar) :
+    glueRels ar pr D H r (fun i => qterm ar pr D H (t i)) ↔
+      Derive ar pr D H (.rel r t) := by
+  sorry
+
+theorem glue_evaluation (D : Set (Atom X O P ar pr))
+    (H : Set (Rule (Atom X O P ar pr))) (t : Term X O ar) :
+    Term.eval ar (glueOps ar pr D H) (fun x => qterm ar pr D H (.named x)) t =
+      qterm ar pr D H t := by
+  sorry
+
+theorem glue_truth_exact (D : Set (Atom X O P ar pr))
+    (H : Set (Rule (Atom X O P ar pr))) (a : Atom X O P ar pr) :
+    Truth ar pr (glueOps ar pr D H) (glueRels ar pr D H)
+      (fun x => qterm ar pr D H (.named x)) a ↔ Derive ar pr D H a := by
+  sorry
+
+theorem actual_glue_ground_model (D : Set (Atom X O P ar pr))
+    (H : Set (Rule (Atom X O P ar pr))) :
+    (∀ a ∈ D, Truth ar pr (glueOps ar pr D H) (glueRels ar pr D H)
+      (fun x => qterm ar pr D H (.named x)) a) ∧
+    (∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr (glueOps ar pr D H) (glueRels ar pr D H)
+      (fun x => qterm ar pr D H (.named x)) p) →
+      Truth ar pr (glueOps ar pr D H) (glueRels ar pr D H)
+        (fun x => qterm ar pr D H (.named x)) r.concl) := by
+  sorry
+
+end GroundTerms
+end NativeAmalgam
+
+
+
+namespace NativeAmalgam
+section GroundModelMaps
+variable {X : Type u} {O : Type v} {P : Type w} (ar : O → ℕ) (pr : P → ℕ)
+variable {B A : Type*}
+variable (D : Set (Atom X O P ar pr)) (H : Set (Rule (Atom X O P ar pr)))
+
+def EvalGlue (ops : ∀ o : O, (Fin (ar o) → B) → B)
+    (rels : ∀ r : P, (Fin (pr r) → B) → Prop) (val : X → B)
+    (hD : ∀ a ∈ D, Truth ar pr ops rels val a)
+    (hH : ∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr ops rels val p) →
+      Truth ar pr ops rels val r.concl) :
+    Glue ar pr D H → B :=
+  Quotient.lift (Term.eval ar ops val)
+    (fun s t h => derive_sound ar pr ops rels val D H hD hH (.eq s t) h)
+
+theorem eval_glue_mk (ops : ∀ o : O, (Fin (ar o) → B) → B)
+    (rels : ∀ r : P, (Fin (pr r) → B) → Prop) (val : X → B)
+    (hD : ∀ a ∈ D, Truth ar pr ops rels val a)
+    (hH : ∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr ops rels val p) →
+      Truth ar pr ops rels val r.concl) (t : Term X O ar) :
+    EvalGlue ar pr D H ops rels val hD hH (qterm ar pr D H t) =
+      Term.eval ar ops val t := by
+  sorry
+
+theorem eval_glue_ops (ops : ∀ o : O, (Fin (ar o) → B) → B)
+    (rels : ∀ r : P, (Fin (pr r) → B) → Prop) (val : X → B)
+    (hD : ∀ a ∈ D, Truth ar pr ops rels val a)
+    (hH : ∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr ops rels val p) →
+      Truth ar pr ops rels val r.concl) (o : O) (q : Fin (ar o) → Glue ar pr D H) :
+    EvalGlue ar pr D H ops rels val hD hH (glueOps ar pr D H o q) =
+      ops o (fun i => EvalGlue ar pr D H ops rels val hD hH (q i)) := by
+  sorry
+
+theorem eval_glue_rel (ops : ∀ o : O, (Fin (ar o) → B) → B)
+    (rels : ∀ r : P, (Fin (pr r) → B) → Prop) (val : X → B)
+    (hD : ∀ a ∈ D, Truth ar pr ops rels val a)
+    (hH : ∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr ops rels val p) →
+      Truth ar pr ops rels val r.concl) (r : P) (q : Fin (pr r) → Glue ar pr D H)
+    (hr : glueRels ar pr D H r q) :
+    rels r (fun i => EvalGlue ar pr D H ops rels val hD hH (q i)) := by
+  sorry
+
+theorem actual_names_no_false_identification
+    (ops : ∀ o : O, (Fin (ar o) → A) → A)
+    (rels : ∀ r : P, (Fin (pr r) → A) → Prop) (val : X → A)
+    (hD : ∀ a ∈ D, Truth ar pr ops rels val a)
+    (hH : ∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr ops rels val p) →
+      Truth ar pr ops rels val r.concl) (hinj : Function.Injective val) :
+    Function.Injective (fun x : X => qterm ar pr D H (.named x)) := by
+  sorry
+
+theorem glue_map_unique (ops : ∀ o : O, (Fin (ar o) → B) → B)
+    (val : X → B) (f g : Glue ar pr D H → B)
+    (hf : ∀ x, f (qterm ar pr D H (.named x)) = val x)
+    (hg : ∀ x, g (qterm ar pr D H (.named x)) = val x)
+    (hfop : ∀ o q, f (glueOps ar pr D H o q) = ops o (fun i => f (q i)))
+    (hgop : ∀ o q, g (glueOps ar pr D H o q) = ops o (fun i => g (q i))) :
+    f = g := by
+  sorry
+
+theorem universal_actual_glue_map (ops : ∀ o : O, (Fin (ar o) → B) → B)
+    (rels : ∀ r : P, (Fin (pr r) → B) → Prop) (val : X → B)
+    (hD : ∀ a ∈ D, Truth ar pr ops rels val a)
+    (hH : ∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr ops rels val p) →
+      Truth ar pr ops rels val r.concl) :
+    ∃! f : Glue ar pr D H → B,
+      (∀ x, f (qterm ar pr D H (.named x)) = val x) ∧
+      (∀ o q, f (glueOps ar pr D H o q) = ops o (fun i => f (q i))) ∧
+      (∀ r q, glueRels ar pr D H r q → rels r (fun i => f (q i))) := by
+  sorry
+
+variable (opsA : ∀ o : O, (Fin (ar o) → A) → A)
+variable (relsA : ∀ r : P, (Fin (pr r) → A) → Prop)
+variable (valA : X → A) (rep : A → Term X O ar)
+
+def NameBasis : Prop :=
+  ∀ x, Derive ar pr D H (.eq (.named x) (rep (valA x)))
+
+def OpBasis : Prop :=
+  ∀ o (a : Fin (ar o) → A), Derive ar pr D H
+      (.eq (.op o (fun i => rep (a i))) (rep (opsA o a)))
+
+def RelBasis : Prop :=
+  ∀ r (a : Fin (pr r) → A), relsA r a →
+    Derive ar pr D H (.rel r (fun i => rep (a i)))
+
+theorem native_normalization (hn : NameBasis ar pr D H valA rep)
+    (ho : OpBasis ar pr D H opsA rep) (t : Term X O ar) :
+    Derive ar pr D H (.eq t (rep (Term.eval ar opsA valA t))) := by
+  sorry
+
+theorem operation_table_basis_exact
+    (hD : ∀ a ∈ D, Truth ar pr opsA relsA valA a)
+    (hH : ∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr opsA relsA valA p) →
+      Truth ar pr opsA relsA valA r.concl)
+    (hn : NameBasis ar pr D H valA rep) (ho : OpBasis ar pr D H opsA rep)
+    (hr : RelBasis ar pr D H relsA rep) (a : Atom X O P ar pr) :
+    Derive ar pr D H a ↔ Truth ar pr opsA relsA valA a := by
+  sorry
+
+theorem actual_eval_glue_bijective
+    (hD : ∀ a ∈ D, Truth ar pr opsA relsA valA a)
+    (hH : ∀ r ∈ H, (∀ p ∈ r.premise, Truth ar pr opsA relsA valA p) →
+      Truth ar pr opsA relsA valA r.concl)
+    (hrep : ∀ a, Term.eval ar opsA valA (rep a) = a)
+    (hn : NameBasis ar pr D H valA rep) (ho : OpBasis ar pr D H opsA rep) :
+    Function.Bijective (EvalGlue ar pr D H opsA relsA valA hD hH) := by
+  sorry
+
+theorem table_basis_necessary (hrep : ∀ a, Term.eval ar opsA valA (rep a) = a)
+    (hexact : ∀ a, Truth ar pr opsA relsA valA a → Derive ar pr D H a) :
+    NameBasis ar pr D H valA rep ∧ OpBasis ar pr D H opsA rep ∧
+      RelBasis ar pr D H relsA rep := by
+  sorry
+
+end GroundModelMaps
+end NativeAmalgam
+
+
+
+namespace NativeAmalgam
+section RelativeMap
+variable {X : Type u} {O : Type v} {P : Type w} (ar : O → ℕ) (pr : P → ℕ)
+variable {A B : Type*} (opA : ∀ o : O, (Fin (ar o) → A) → A)
+    (relA : ∀ r : P, (Fin (pr r) → A) → Prop) (vA : X → A)
+    (opB : ∀ o : O, (Fin (ar o) → B) → B)
+    (relB : ∀ r : P, (Fin (pr r) → B) → Prop) (vB : X → B)
+    (rep : A → Term X O ar)
+
+def Preserves (h : A → B) : Prop :=
+  (∀ o a, h (opA o a) = opB o (fun i => h (a i))) ∧
+    ∀ r a, relA r a → relB r (fun i => h (a i))
+
+theorem hom_commutes_terms (h : A → B)
+    (hp : Preserves ar pr opA relA opB relB h)
+    (hv : ∀ x, h (vA x) = vB x) (t : Term X O ar) :
+    h (Term.eval ar opA vA t) = Term.eval ar opB vB t := by
+  sorry
+
+def TargetBasis : Prop :=
+  (∀ x, vB x = Term.eval ar opB vB (rep (vA x))) ∧
+  (∀ o (a : Fin (ar o) → A),
+    opB o (fun i => Term.eval ar opB vB (rep (a i))) =
+      Term.eval ar opB vB (rep (opA o a))) ∧
+  (∀ r (a : Fin (pr r) → A), relA r a →
+    relB r (fun i => Term.eval ar opB vB (rep (a i))))
+
+theorem target_relative_extension_iff
+    (hrep : ∀ a, Term.eval ar opA vA (rep a) = a) :
+    TargetBasis ar pr opA relA vA opB relB vB rep ↔
+      ∃! f : A → B, Preserves ar pr opA relA opB relB f ∧
+        ∀ x, f (vA x) = vB x := by
+  sorry
+
+end RelativeMap
+
+section ScopedProof
+variable {I A : Type*}
+
+structure ScopeRule (I A : Type*) where
+  guard : Finset I
+  prem : Finset A
+  out : A
+
+inductive ScopedProof (R : Set (ScopeRule I A)) (J : Set I) : A → Prop
+  | step (r : ScopeRule I A) : r ∈ R → (∀ i ∈ r.guard, i ∈ J) →
+      (∀ a ∈ r.prem, ScopedProof R J a) → ScopedProof R J r.out
+
+theorem scoped_proof_mono (R : Set (ScopeRule I A)) {J K : Set I}
+    (h : J ⊆ K) : ∀ a, ScopedProof R J a → ScopedProof R K a := by
+  sorry
+
+theorem finite_actual_support (R : Set (ScopeRule I A)) (J : Set I) :
+    ∀ a, ScopedProof R J a ↔ ∃ F : Finset I, (F : Set I) ⊆ J ∧ ScopedProof R (F : Set I) a := by
+  sorry
+
+def MinimalSupport (R : Set (ScopeRule I A)) (a : A) (F : Finset I) : Prop :=
+  ScopedProof R (F : Set I) a ∧
+    ∀ G : Finset I, G ⊂ F → ¬ ScopedProof R (G : Set I) a
+
+theorem minimal_support_exists (R : Set (ScopeRule I A)) (a : A) (F : Finset I)
+    (h : ScopedProof R (F : Set I) a) :
+    ∃ G : Finset I, G ⊆ F ∧ MinimalSupport R a G := by
+  sorry
+
+theorem proof_support_antichain_exact (R : Set (ScopeRule I A)) (J : Set I) (a : A) :
+    ScopedProof R J a ↔ ∃ F : Finset I, (F : Set I) ⊆ J ∧ MinimalSupport R a F := by
+  sorry
+
+theorem minimal_support_incomparable (R : Set (ScopeRule I A)) (a : A)
+    {F G : Finset I} (hF : MinimalSupport R a F) (hG : MinimalSupport R a G)
+    (h : F ⊆ G) : F = G := by
+  sorry
+
+end ScopedProof
+end NativeAmalgam
+
+
+
+namespace NativeAmalgam
+section Anchoring
+variable {X : Type u} {O : Type v} {P : Type w} {G A : Type*}
+    (ar : O → ℕ) (pr : P → ℕ)
+
+def renameTerm (ι : G → X) : Term G O ar → Term X O ar
+  | .named g => .named (ι g)
+  | .op o ts => .op o (fun i => renameTerm ι (ts i))
+
+theorem rename_eval (ι : G → X) (ops : ∀ o : O, (Fin (ar o) → A) → A)
+    (v : X → A) (t : Term G O ar) :
+    Term.eval ar ops v (renameTerm ar ι t) = Term.eval ar ops (v ∘ ι) t := by
+  sorry
+
+theorem generator_terms_normalize
+    (D : Set (Atom X O P ar pr)) (H : Set (Rule (Atom X O P ar pr)))
+    (ι : G → X) (ops : ∀ o : O, (Fin (ar o) → A) → A) (v : X → A)
+    (rep : A → Term X O ar)
+    (hg : ∀ g, Derive ar pr D H (.eq (.named (ι g)) (rep (v (ι g)))))
+    (ho : OpBasis ar pr D H ops rep) (t : Term G O ar) :
+    Derive ar pr D H (.eq (renameTerm ar ι t)
+        (rep (Term.eval ar ops (v ∘ ι) t))) := by
+  sorry
+
+theorem anchors_discharge_new_names
+    (D : Set (Atom X O P ar pr)) (H : Set (Rule (Atom X O P ar pr)))
+    (ι : G → X) (ops : ∀ o : O, (Fin (ar o) → A) → A) (v : X → A)
+    (rep : A → Term X O ar)
+    (hg : ∀ g, Derive ar pr D H (.eq (.named (ι g)) (rep (v (ι g)))))
+    (ho : OpBasis ar pr D H ops rep)
+    (ha : ∀ x, ∃ t : Term G O ar, Term.eval ar ops (v ∘ ι) t = v x ∧
+      Derive ar pr D H (.eq (.named x) (renameTerm ar ι t))) :
+    NameBasis ar pr D H v rep := by
+  sorry
+
+end Anchoring
+
+section LiteralOverlap
+variable {I A B : Type*}
+
+def UnionCarrier (U : I → Set A) := {a : A // ∃ i, a ∈ U i}
+
+def Agree (U : I → Set A) (f : ∀ i, {a // a ∈ U i} → B) : Prop :=
+  ∀ i j a (hi : a ∈ U i) (hj : a ∈ U j), f i ⟨a,hi⟩ = f j ⟨a,hj⟩
+
+def restrictToPieces (U : I → Set A) (g : UnionCarrier U → B) :
+    {f : ∀ i, {a // a ∈ U i} → B // Agree U f} :=
+  ⟨fun i a => g ⟨a.1, i,a.2⟩, by intro i j a hi hj; rfl⟩
+
+noncomputable def extendPieces (U : I → Set A)
+    (f : {f : ∀ i, {a // a ∈ U i} → B // Agree U f})
+    (a : UnionCarrier U) : B :=
+  f.1 (Classical.choose a.2) ⟨a.1,Classical.choose_spec a.2⟩
+
+theorem extendPieces_on_actual (U : I → Set A)
+    (f : {f : ∀ i, {a // a ∈ U i} → B // Agree U f})
+    (i : I) (a : A) (h : a ∈ U i) :
+    extendPieces U f ⟨a,i,h⟩ = f.1 i ⟨a,h⟩ := by
+  sorry
+
+noncomputable def overlapFunctionEquiv (U : I → Set A) :
+    (UnionCarrier U → B) ≃ {f : ∀ i, {a // a ∈ U i} → B // Agree U f} where
+  toFun := restrictToPieces U
+  invFun := extendPieces U
+  left_inv g := by
+    funext a
+    rcases a with ⟨a,ha⟩
+    rfl
+  right_inv f := by
+    apply Subtype.ext
+    funext i a
+    exact extendPieces_on_actual U f i a.1 a.2
+
+end LiteralOverlap
+
+section ContextualSeam
+variable {I A B W : Type*} {C : I → Type*} (U : I → Set A)
+    (parent : I → Type*) (pRead : ∀ i, parent i → {a // a ∈ U i} → B)
+    (assemble : ∀ i, C i ≃ parent i)
+
+def ParentAgree (h : ∀ i, parent i) : Prop :=
+  ∀ i j a (hi : a ∈ U i) (hj : a ∈ U j), pRead i (h i) ⟨a,hi⟩ = pRead j (h j) ⟨a,hj⟩
+
+def InheritedSeam (c : ∀ i, C i) : Prop :=
+  ∀ i j a (hi : a ∈ U i) (hj : a ∈ U j),
+    pRead i (assemble i (c i)) ⟨a,hi⟩ = pRead j (assemble j (c j)) ⟨a,hj⟩
+
+def contextualSeamEquiv :
+    {h : ∀ i, parent i // ParentAgree U parent pRead h} ≃
+      {c : ∀ i, C i // InheritedSeam U parent pRead assemble c} where
+  toFun h := ⟨fun i => (assemble i).symm (h.1 i),by
+    intro i j a hi hj
+    simpa using h.2 i j a hi hj⟩
+  invFun c := ⟨fun i => assemble i (c.1 i),c.2⟩
+  left_inv h := by
+    apply Subtype.ext
+    funext i
+    simp
+  right_inv c := by
+    apply Subtype.ext
+    funext i
+    simp
+
+def flattenAllWitnesses (root : W ≃ {h : ∀ i, parent i // ParentAgree U parent pRead h}) :
+    W ≃ {c : ∀ i, C i // InheritedSeam U parent pRead assemble c} :=
+  root.trans (contextualSeamEquiv U parent pRead assemble)
+
+theorem inherited_seams_necessary_sufficient
+    (root : W ≃ {h : ∀ i, parent i // ParentAgree U parent pRead h})
+    (c : ∀ i, C i) :
+    (∃ w : W, ∀ i, (assemble i).symm ((root w).1 i) = c i) ↔
+      InheritedSeam U parent pRead assemble c := by
+  sorry
+
+end ContextualSeam
+end NativeAmalgam
+
+
+
+namespace NativeAmalgam
+section AdditiveDefect
+variable {L V M J : Type*} [AddCommGroup L] [AddCommGroup V]
+    [AddCommGroup M] [AddCommGroup J]
+    (q : L →+ M) (i : V →+ M) (α : J →+ L) (β : J →+ V)
+
+def OldCycle := {p : L // q p = 0}
+def Cycle := {p : L × V // q p.1 + i p.2 = 0}
+def Overlap := {v : V // ∃ p, q p = i v}
+
+def OldRel (p r : OldCycle q) : Prop :=
+  ∃ j, β j = 0 ∧ p.1 - r.1 = α j
+
+def CycleRel (p r : Cycle q i) : Prop :=
+  ∃ j, p.1.1-r.1.1=α j ∧ p.1.2-r.1.2=-(β j)
+
+def OverlapRel (v w : Overlap q i) : Prop :=
+  ∃ j, v.1-w.1=β j
+
+theorem killed_old_cycles_are_cycles (hcomm : ∀ j, q (α j) = i (β j)) (j : J) (hj : β j=0) : q (α j)=0 := by
+  sorry
+
+def OldDefectSetoid : Setoid (OldCycle q) where
+  r := OldRel q α β
+  iseqv := by
+    constructor
+    · intro p
+      exact ⟨0,by simp,by simp⟩
+    · rintro p r ⟨j,hβ,hα⟩
+      refine ⟨-j,by simp [hβ],?_⟩
+      rw [map_neg,← hα]
+      abel
+    · rintro p r s ⟨j,hβ,hα⟩ ⟨k,hβ',hα'⟩
+      refine ⟨j+k,by simp [hβ,hβ'],?_⟩
+      rw [map_add,← hα,← hα']
+      abel
+
+def NewDefectSetoid : Setoid (Cycle q i) where
+  r := CycleRel q i α β
+  iseqv := by
+    constructor
+    · intro p
+      exact ⟨0,by simp,by simp⟩
+    · rintro p r ⟨j,hα,hβ⟩
+      refine ⟨-j,?_,?_⟩
+      · rw [map_neg,← hα]; abel
+      · rw [map_neg,← neg_eq_iff_eq_neg.mpr hβ]; abel
+    · rintro p r s ⟨j,hα,hβ⟩ ⟨k,hα',hβ'⟩
+      refine ⟨j+k,?_,?_⟩
+      · rw [map_add,← hα,← hα']; abel
+      · calc
+          p.1.2-s.1.2 = (p.1.2-r.1.2)+(r.1.2-s.1.2) := by abel
+          _ = -(β (j+k)) := by rw [hβ,hβ',map_add]; abel
+
+def OverlapSetoid : Setoid (Overlap q i) where
+  r := OverlapRel q i β
+  iseqv := by
+    constructor
+    · intro v
+      exact ⟨0,by simp⟩
+    · rintro v w ⟨j,hj⟩
+      refine ⟨-j,?_⟩
+      rw [map_neg,← hj]; abel
+    · rintro v w a ⟨j,hj⟩ ⟨k,hk⟩
+      refine ⟨j+k,?_⟩
+      rw [map_add,← hj,← hk]; abel
+
+def oldToCycle (p : OldCycle q) : Cycle q i :=
+  ⟨(p.1,0),by simp [p.2]⟩
+
+def cycleToOverlap (c : Cycle q i) : Overlap q i :=
+  ⟨-c.1.2,c.1.1,by rw [map_neg]; exact eq_neg_of_add_eq_zero_left c.2⟩
+
+theorem old_cycle_rel_iff (p r : OldCycle q) :
+    CycleRel q i α β (oldToCycle q i p) (oldToCycle q i r) ↔ OldRel q α β p r := by
+  sorry
+
+theorem cycle_projection_respects (p r : Cycle q i)
+    (h : CycleRel q i α β p r) :
+    OverlapRel q i β (cycleToOverlap q i p) (cycleToOverlap q i r) := by
+  sorry
+
+def defectInj : Quotient (OldDefectSetoid q α β) →
+    Quotient (NewDefectSetoid q i α β) :=
+  Quotient.map' (oldToCycle q i) (fun p r h => (old_cycle_rel_iff q i α β p r).mpr h)
+
+def defectProj : Quotient (NewDefectSetoid q i α β) →
+    Quotient (OverlapSetoid q i β) :=
+  Quotient.map' (cycleToOverlap q i) (fun p r h =>
+    cycle_projection_respects q i α β p r h)
+
+theorem defectInj_injective : Function.Injective (defectInj q i α β) := by
+  sorry
+
+theorem overlap_projection_surjective : Function.Surjective (defectProj q i α β) := by
+  sorry
+
+def zeroOverlap : Overlap q i := ⟨0,0,by simp⟩
+
+theorem defect_projection_kernel_exact (hcomm : ∀ j, q (α j) = i (β j)) (c : Cycle q i) :
+    defectProj q i α β (Quotient.mk _ c) =
+      Quotient.mk _ (zeroOverlap q i) ↔
+    ∃ h : OldCycle q, defectInj q i α β (Quotient.mk _ h) = Quotient.mk _ c := by
+  sorry
+
+theorem defect_exact_on_quotient (hcomm : ∀ j, q (α j) = i (β j))
+    (c : Quotient (NewDefectSetoid q i α β)) :
+    defectProj q i α β c = Quotient.mk _ (zeroOverlap q i) ↔
+      c ∈ Set.range (defectInj q i α β) := by
+  sorry
+
+end AdditiveDefect
+end NativeAmalgam
+
+
+
+namespace NativeAmalgam
+section AdditiveExample
+
+abbrev Trip := ℤ × ℤ × ℤ
+abbrev Quad := (ℤ × ℤ) × (ℤ × ℤ)
+
+def leftPlane (x : ℤ × ℤ) : Trip := (x.1,x.2,0)
+def rightPlane (x : ℤ × ℤ) : Trip := (x.1,x.1,x.2)
+def flatSum (x : Quad) : Trip :=
+  (x.1.1+x.2.1,x.1.2+x.2.1,x.2.2)
+
+theorem actual_parent_overlap (a b c d : ℤ) :
+    leftPlane (a,b) = rightPlane (c,d) ↔ a=c ∧ b=c ∧ d=0 := by
+  sorry
+
+theorem parent_planes_generate (t : Trip) :
+    ∃ x, flatSum x=t := by
+  sorry
+
+theorem flat_four_lines_exact_kernel (x : Quad) :
+    flatSum x = (0,0,0) ↔ ∃ c : ℤ, x=((-c,-c),(c,0)) := by
+  sorry
+
+theorem flat_four_lines_not_injective : ¬Function.Injective flatSum := by
+  sorry
+
+theorem inherited_seam_exactly_repairs_quad (x y : Quad) :
+    flatSum x = flatSum y ↔
+      ∃ c : ℤ, x.1.1-y.1.1 = -c ∧ x.1.2-y.1.2= -c ∧
+        x.2.1-y.2.1=c ∧ x.2.2=y.2.2 := by
+  sorry
+
+def lineVec (j : Fin 4) (t : ℤ) : Trip :=
+  if j=0 then (t,0,0) else if j=1 then (0,t,0)
+  else if j=2 then (t,t,0) else (0,0,t)
+
+theorem four_literal_line_intersections_zero (j k : Fin 4) (hne : j ≠ k)
+    (s t : ℤ) (he : lineVec j s = lineVec k t) : s=0 ∧ t=0 := by
+  sorry
+
+theorem flat_maps_can_disagree_on_derived_parent_overlap :
+    (∀ j k : Fin 4, j ≠ k → ∀ s t : ℤ,
+      lineVec j s = lineVec k t →
+      (if j=2 then s else 0) = (if k=2 then t else 0)) ∧
+    ¬ ∃ h : Trip →+ ℤ, h (1,0,0)=0 ∧ h (0,1,0)=0 ∧ h (1,1,0)=1 := by
+  sorry
+
+end AdditiveExample
+
+section OverlapOptimization
+variable {Z I W : Type*} {O : I → Type*}
+
+def ScopeReading (ρ : ∀ i, Z → O i) (S : Set I) (z : Z) : ∀ i : S, O i.1 :=
+  fun i => ρ i.1 z
+
+def ProjectedConstraint (ρ : ∀ i, Z → O i) (A : Set Z) (S : Set I) : Set Z :=
+  {z | ScopeReading ρ S z ∈ ScopeReading ρ S '' A}
+
+def DistinguishingScopes (ρ : ∀ i, Z → O i) (A : Set Z)
+    (Library : Set (Set I)) (z : Z) : Set (Set I) :=
+  {S | S ∈ Library ∧ z ∉ ProjectedConstraint ρ A S}
+
+theorem actual_projection_inflates (ρ : ∀ i, Z → O i) (A : Set Z) (S : Set I) :
+    A ⊆ ProjectedConstraint ρ A S := by
+  sorry
+
+theorem overlap_exclusion_exact (ρ : ∀ i, Z → O i) (A : Set Z)
+    (Library U : Set (Set I)) (hU : U ⊆ Library) :
+    A = {z | ∀ S ∈ U, z ∈ ProjectedConstraint ρ A S} ↔
+      ∀ z ∉ A, (U ∩ DistinguishingScopes ρ A Library z).Nonempty := by
+  sorry
+
+theorem native_scope_refinement (ρ : ∀ i, Z → O i) (A : Set Z)
+    {S T : Set I} (h : S ⊆ T) :
+    ProjectedConstraint ρ A T ⊆ ProjectedConstraint ρ A S := by
+  sorry
+
+theorem unresolved_scope_obstruction (ρ : ∀ i, Z → O i) (A : Set Z)
+    (Library : Set (Set I)) (z : Z) (hz : z ∉ A)
+    (hn : DistinguishingScopes ρ A Library z = ∅) :
+    ¬∃ U ⊆ Library, A={w | ∀ S ∈ U, w ∈ ProjectedConstraint ρ A S} := by
+  sorry
+
+def Winners (A : Set Z) (R : Z → Z → Prop) : Set Z :=
+  {a | a ∈ A ∧ ∀ b ∈ A, R a b}
+
+def PairProjection (ρ : ∀ i, Z → O i) (A : Set Z) (R : Z → Z → Prop)
+    (S T : Set I) : Set ((∀ i : S, O i.1) × (∀ i : T, O i.1)) :=
+  (fun p : Z×Z => (ScopeReading ρ S p.1,ScopeReading ρ T p.2)) ''
+    {p | p.1 ∈ A ∧ p.2 ∈ A ∧ R p.1 p.2}
+
+def LocalSurvive (ρ : ∀ i, Z → O i) (A : Set Z) (R : Z → Z → Prop)
+    (S T : Set I) : Set (∀ i : S, O i.1) :=
+  {u | ∀ v ∈ ScopeReading ρ T '' A, (u,v) ∈ PairProjection ρ A R S T}
+
+theorem overlap_complete_optimizers (ρ : ∀ i, Z → O i) (A : Set Z)
+    (R : Z → Z → Prop) (Lib : Set (Set I × Set I))
+    (hR : ∀ a ∈ A, ∀ b ∈ A, R a b ↔ ∀ p ∈ Lib,
+      (ScopeReading ρ p.1 a, ScopeReading ρ p.2 b) ∈ PairProjection ρ A R p.1 p.2) :
+    Winners A R = {a ∈ A | ∀ p ∈ Lib,
+          ScopeReading ρ p.1 a ∈ LocalSurvive ρ A R p.1 p.2} := by
+  sorry
+
+theorem all_original_proof_fibres (q : W → Z) (S : Set W)
+    (R : Z → Z → Prop) :
+    {w ∈ S | ∀ b ∈ S, R (q w) (q b)} =
+      {w ∈ S | q w ∈ Winners (q '' S) R} := by
+  sorry
+
+end OverlapOptimization
+end NativeAmalgam
+
+
+
+namespace NativeAmalgam
+section CategorySeam
+open CategoryTheory
+variable {C : Type*} [Category C] {I : Type*} {J : I → Type*}
+  (A Q : C) (P : I → C) (U : ∀ i, J i → C) (O : I → I → C)
+  (p : ∀ i, P i ⟶ A) (k : ∀ i j, U i j ⟶ P i)
+  (t : ∀ i j, U i j ⟶ Q) (b : ∀ i j, O i j ⟶ P i)
+  (b' : ∀ i j, O i j ⟶ P j) (q : Q ⟶ A) (h : ∀ i, P i ⟶ Q)
+
+def CompatibleArrows (B : C) (f : ∀ i, P i ⟶ B) : Prop :=
+  ∀ i j, b i j ≫ f i = b' i j ≫ f j
+
+def CoequalizesSeam (B : C) (f : Q ⟶ B) : Prop :=
+  ∀ i j, b i j ≫ h i ≫ f = b' i j ≫ h j ≫ f
+
+theorem inherited_native_q_coequalizes
+    (hhq : ∀ i, h i ≫ q = p i)
+    (hp : ∀ i j, b i j ≫ p i = b' i j ≫ p j) :
+    CoequalizesSeam Q P O b b' h A q := by
+  sorry
+
+theorem categorical_inherited_seam_coequalizer
+    (hhq : ∀ i, h i ≫ q = p i) (hkt : ∀ i j, k i j ≫ h i = t i j)
+    (parentUniversal : ∀ (B : C) (f : ∀ i, P i ⟶ B),
+      CompatibleArrows P O b b' B f → ∃! g : A ⟶ B, ∀ i, p i ≫ g = f i)
+    (flatUnique : ∀ (B : C) (f g : Q ⟶ B), (∀ i j, t i j ≫ f=t i j ≫ g) → f=g)
+    (B : C) (f : Q ⟶ B) (hf : CoequalizesSeam Q P O b b' h B f) :
+    ∃! g : A ⟶ B, q ≫ g=f := by
+  sorry
+
+theorem equal_seam_implies_actual_inverse
+    (hhq : ∀ i, h i ≫ q = p i) (hkt : ∀ i j, k i j ≫ h i=t i j)
+    (parentUniversal : ∀ (B : C) (f : ∀ i, P i ⟶ B),
+      CompatibleArrows P O b b' B f → ∃! g : A ⟶ B, ∀ i, p i ≫ g=f i)
+    (flatUnique : ∀ (B : C) (f g : Q ⟶ B), (∀ i j, t i j ≫ f=t i j ≫ g) → f=g)
+    (hseam : ∀ i j, b i j ≫ h i = b' i j ≫ h j)
+    (hp : CompatibleArrows P O b b' A p) :
+    ∃ g : A ⟶ Q, q ≫ g=𝟙 Q ∧ g ≫ q=𝟙 A := by
+  sorry
+
+theorem actual_inverse_implies_equal_seams
+    (hhq : ∀ i, h i ≫ q=p i) (hp : CompatibleArrows P O b b' A p)
+    (g : A ⟶ Q) (hg : q≫g=𝟙 Q) :
+    ∀ i j, b i j≫h i=b' i j≫h j := by
+  sorry
+
+end CategorySeam
+
+section ActualMapProbes
+variable {X I : Type*} {Y : I → Type*}
+
+def RestrictScope (ρ : ∀ i, X→Y i) (J : Set I) (x : X) : ∀ i : J, Y i.1 :=
+  fun i => ρ i.1 x
+
+theorem unique_map_disagreement_exact (ρ : ∀ i, X→Y i) (J : Set I) :
+    Function.Injective (RestrictScope ρ J) ↔
+      ∀ x y : X, x≠y → ∃ i∈J, ρ i x≠ρ i y := by
+  sorry
+
+theorem compact_map_witness_criterion [TopologicalSpace X] [CompactSpace X]
+    (ρ : ∀ i, X→Y i) (v : ∀ i, Y i)
+    (hc : ∀ i, IsClosed {x : X | ρ i x=v i}) :
+    (∃ x : X, ∀ i, ρ i x=v i) ↔
+      ∀ F : Finset I, ∃ x : X, ∀ i∈F, ρ i x=v i := by
+  sorry
+
+theorem fixed_two_point_probe_detects_bijective {A B : Type*} (q : A → B) :
+    Function.Bijective q ↔ Function.Bijective (fun f : B→Bool => f ∘ q) := by
+  sorry
+
+end ActualMapProbes
+end NativeAmalgam

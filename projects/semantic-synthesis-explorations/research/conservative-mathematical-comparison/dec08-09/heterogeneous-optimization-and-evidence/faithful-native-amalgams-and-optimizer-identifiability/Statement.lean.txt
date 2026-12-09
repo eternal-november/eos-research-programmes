@@ -1,0 +1,237 @@
+import Mathlib
+open Set
+namespace NativeGlueObstruction
+section Marks
+variable {I U : Type*} {A : I→Type*}
+def MarkSafe (e : ∀i,A i→U) (M : ∀i j,A i→A j→Prop) (r : U→U→Prop) :=
+  ∀i j x y,r (e i x) (e j y)↔M i j x y
+
+theorem actual_mark_quotient_exact (e : ∀i,A i→U) (M : ∀i j,A i→A j→Prop)
+    (r : Setoid U) :
+    MarkSafe e M r.r ↔
+      ∀i j x y,(Quotient.mk r (e i x)=Quotient.mk r (e j y))↔M i j x y := sorry
+theorem quotient_cannot_repair_overlap (e : ∀i,A i→U) (M : ∀i j,A i→A j→Prop)
+    (hforced : ∀i j x y,M i j x y→e i x=e j y)
+    (r : Setoid U) (h : MarkSafe e M r.r) :
+    MarkSafe e M Eq := sorry
+theorem between_mark_safe (e : ∀i,A i→U) (M : ∀i j,A i→A j→Prop)
+    (r s : U→U→Prop) (h : MarkSafe e M r)
+    (hrs : ∀x y,s x y→ r x y)
+    (hm : ∀i j x y,M i j x y→s (e i x) (e j y)) :
+    MarkSafe e M s := sorry
+theorem quotient_readout_exact (r : Setoid U) {V : Type*} (f : U→V) :
+    (∃g : Quotient r→V,∀u,g (Quotient.mk r u)=f u)↔
+    ∀u v,r.r u v→f u=f v := sorry
+theorem actual_quotient_relation_exact (r s : Setoid U) :
+    (∀x y,Quotient.mk r x=Quotient.mk r y↔Quotient.mk s x=Quotient.mk s y)↔
+        ∀x y,r.r x y↔s.r x y := sorry
+
+end Marks
+end NativeGlueObstruction
+
+
+namespace NativeGlueObstruction
+open Set
+section KernelOrder
+variable {K C R : Type*} [CompleteLattice K]
+def SafeDown (S : Set K) := ∀a b,a≤b→b∈S→a∈S
+def Optimizers (c : C→K) (r : R→K) (ok : C→R→Prop) (k : K) : Set C :=
+  {a | c a≤k ∧ ∀b,r b≤k→ ok a b}
+def PossibleOpt (S : Set K) (c : C→K) (r : R→K) (ok : C→R→Prop) : Set C :=
+  {a | ∃k∈S,a∈Optimizers c r ok k}
+def NecessaryOpt (S : Set K) (c : C→K) (r : R→K) (ok : C→R→Prop) : Set C :=
+  {a | ∀k∈S,a∈Optimizers c r ok k}
+
+theorem principle_possible (S : Set K) (hs : SafeDown S) (a : K) :
+    (∃k∈S,a≤k)↔a∈S := sorry
+theorem greatest_safe_classifier (S : Set K) :
+    (∃g∈S,∀k∈S,k≤g)↔sSup S∈S := sorry
+theorem possible_optimizers_minimal (S : Set K) (hs : SafeDown S)
+    (c : C→K) (r : R→K) (ok : C→R→Prop) (a : C) :
+    a∈PossibleOpt S c r ok ↔ c a∈S ∧ ∀b,r b≤c a→ ok a b := sorry
+theorem necessary_optimizers_all_rivals (S : Set K) (hs : SafeDown S)
+    (hbot : (⊥:K)∈S) (c : C→K) (r : R→K) (ok : C→R→Prop) (a : C) :
+    a∈NecessaryOpt S c r ok ↔ c a=⊥ ∧ ∀b,r b∈S→ ok a b := sorry
+
+def JointReq (c : C→K) (W : Set C) : K := sSup (c '' W)
+
+theorem joint_winners_classifier (S : Set K) (hs : SafeDown S)
+    (c : C→K) (r : R→K) (ok : C→R→Prop) (W : Set C) :
+    (∃k∈S,W⊆Optimizers c r ok k)↔
+      JointReq c W∈S ∧ ∀a∈W,∀b,r b≤JointReq c W→ ok a b := sorry
+
+def JoinedReq (c : C→K) (r : R→K) (W : Set C) (B : Set R) := JointReq c W ⊔ JointReq r B
+
+def ExactOptCertificate (S : Set K) (c : C→K) (r : R→K) (ok : C→R→Prop) (W : Set C)
+    (B : Set R) (X : Set C) :=
+  let k := JoinedReq c r W B
+  k∈S ∧ (∀a∈W,∀b,r b≤k→ ok a b) ∧
+    (∀a∈X,¬c a≤k) ∧ (∀a∉W,a∈X∨∃b∈B,¬ok a b)
+
+theorem exact_opt_certificate_sufficient (S : Set K) (c : C→K) (r : R→K)
+    (ok : C→R→Prop) (W : Set C) (B : Set R) (X : Set C)
+    (h : ExactOptCertificate S c r ok W B X) :
+    ∃k∈S,Optimizers c r ok k=W := sorry
+theorem exact_opt_certificate_necessary (S : Set K) (hs : SafeDown S)
+    (c : C→K) (r : R→K) (ok : C→R→Prop) (W : Set C)
+    (k : K) (hk : k∈S) (hW : Optimizers c r ok k=W) :
+    ∃B : Set R,∃X : Set C,ExactOptCertificate S c r ok W B X := sorry
+theorem exact_optimizer_set_classifier (S : Set K) (hs : SafeDown S)
+    (c : C→K) (r : R→K) (ok : C→R→Prop) (W : Set C) :
+    (∃k∈S,Optimizers c r ok k=W)↔
+      ∃B : Set R,∃X : Set C,ExactOptCertificate S c r ok W B X := sorry
+theorem invariant_optimizer_sets (S : Set K) (hS : S.Nonempty)
+    (c : C→K) (r : R→K) (ok : C→R→Prop) :
+    PossibleOpt S c r ok=NecessaryOpt S c r ok ↔
+      ∀k∈S,∀j∈S,Optimizers c r ok k=Optimizers c r ok j := sorry
+
+end KernelOrder
+end NativeGlueObstruction
+
+
+namespace NativeGlueObstruction
+open Set
+section Linear
+variable {F P I : Type*} [Field F] [AddCommGroup P] [Module F P]
+def LinearSafe (W : I→Submodule F P) (K : Submodule F P) :=
+  ∀i,Disjoint K (W i)
+
+theorem quotient_restriction_injective (K W : Submodule F P) :
+    Disjoint K W ↔ Function.Injective (fun x : W=>K.mkQ (x:P)) := sorry
+theorem protected_pair_overlap_exact (K A B : Submodule F P) :
+    Disjoint K (A⊔B) ↔
+      ∀x∈A,∀y∈B,K.mkQ x=K.mkQ y→x=y := sorry
+theorem linear_safe_down (W : I→Submodule F P) :
+    SafeDown {K : Submodule F P|LinearSafe W K} := sorry
+theorem safe_line_iff (W : I→Submodule F P) (x : P) (hx : x≠0) :
+    LinearSafe W (F∙x) ↔ ∀i,x∉W i := sorry
+theorem unique_linear_glue_iff (W : I→Submodule F P) :
+    (∀K,LinearSafe W K→K=⊥) ↔ ∀x:P,x≠0→∃i,x∈W i := sorry
+theorem safe_greatest_elements (W : I→Submodule F P) (G : Submodule F P)
+    (hG : LinearSafe W G) (hmax : ∀K,LinearSafe W K→K≤G) (x : P) :
+    x∈G ↔ x=0∨∀i,x∉W i := sorry
+theorem safe_extension_line (W : I→Submodule F P) (K : Submodule F P) (hK : LinearSafe W K)
+    (x : P) (hx : x∉K) :
+    LinearSafe W (K⊔(F∙x)) ↔ ∀i,x∉K⊔W i := sorry
+theorem safe_rank_bound [FiniteDimensional F P] (W : I→Submodule F P)
+    (K : Submodule F P) (hK : LinearSafe W K) (i : I) :
+    Module.finrank F ↥K+Module.finrank F ↥(W i)≤Module.finrank F P := sorry
+theorem safe_line_rank [FiniteDimensional F P] (K : Submodule F P) (x : P)
+    (hx : x∉K) :
+    Module.finrank F ↥(K⊔(F∙x))=Module.finrank F ↥K+1 := sorry
+theorem dimension_extension [FiniteDimensional F P] [Finite I] [Nonempty I] [Infinite F]
+    (W : I→Submodule F P) (K : Submodule F P) (hK : LinearSafe W K)
+    (hlt : ∀i,Module.finrank F ↥K+Module.finrank F ↥(W i)<Module.finrank F P) :
+    ∃L : Submodule F P, K<L ∧ LinearSafe W L ∧
+      Module.finrank F ↥L=Module.finrank F ↥K+1 := sorry
+
+def MaximalSafe (W : I→Submodule F P) (K : Submodule F P) :=
+  LinearSafe W K ∧ ∀L,LinearSafe W L→K≤L→L=K
+
+theorem maximal_safe_rank [FiniteDimensional F P] [Finite I] [Nonempty I] [Infinite F]
+    (W : I→Submodule F P) (K : Submodule F P) (hK : MaximalSafe W K) :
+    ∃i,Module.finrank F ↥K+Module.finrank F ↥(W i)=Module.finrank F P := sorry
+theorem greatest_safe_infinite_field [Finite I] [Infinite F]
+    (W : I→Submodule F P) (hproper : ∀i,W i≠⊤)
+    (hnonzero : ∃i,W i≠⊥) :
+    ¬∃G : Submodule F P,LinearSafe W G∧∀K,LinearSafe W K→K≤G := sorry
+theorem maximal_safe_has_min_quotient_rank [FiniteDimensional F P] [Finite I] [Nonempty I] [Infinite F]
+    (W : I→Submodule F P) (K L : Submodule F P) (hK : MaximalSafe W K)
+    (hL : LinearSafe W L) :
+    Module.finrank F (P ⧸ K)≤Module.finrank F (P ⧸ L) := sorry
+theorem safe_extends_maximal [FiniteDimensional F P] (W : I→Submodule F P)
+    (K : Submodule F P) (hK : LinearSafe W K) :
+    ∃L : Submodule F P,K≤L∧MaximalSafe W L := sorry
+
+end Linear
+end NativeGlueObstruction
+
+
+namespace NativeGlueObstruction
+open Set
+section QuotientGrades
+variable {F P Z I : Type*} [Field F] [AddCommGroup P] [Module F P]
+  [AddCommGroup Z] [Module F Z]
+
+theorem linear_grade_descends_iff (K : Submodule F P) (f : P→ₗ[F] Z) :
+    (∃g : (P⧸K)→ₗ[F] Z,g.comp K.mkQ=f)↔K≤f.ker := sorry
+
+omit [AddCommGroup Z] [Module F Z] in
+theorem safe_quotient_reduction (L K W : Submodule F P) (hLK : L≤K) (hL : Disjoint L W) :
+    Disjoint K W ↔ Disjoint (K.map L.mkQ) (W.map L.mkQ) := sorry
+
+omit [AddCommGroup Z] [Module F Z] in
+theorem target_line_requirement (K : Submodule F P) (a p : P) :
+    K.mkQ a=K.mkQ p↔(F∙(a-p))≤K := sorry
+
+omit [AddCommGroup Z] [Module F Z] in
+theorem possible_target_feasible (W : I→Submodule F P) (a p : P) :
+    (∃K : Submodule F P,LinearSafe W K∧K.mkQ a=K.mkQ p)↔
+     a=p∨∀i,a-p∉W i := sorry
+
+end QuotientGrades
+end NativeGlueObstruction
+
+
+namespace NativeGlueObstruction
+open Set
+section MixedDependence
+variable {F C I : Type*} [Field F] [AddCommGroup C] [Module F C]
+def CoreSubspace (J : Set I) : Submodule F (C×(I→F)) where
+  carrier := {x | ∀i,i∉J→x.2 i=0}
+  zero_mem' := by simp
+  add_mem' := by
+    intro x y hx hy i hi
+    change x.2 i+y.2 i=0
+    rw [hx i hi,hy i hi,add_zero]
+  smul_mem' := by
+    intro a x hx i hi
+    change a*x.2 i=0
+    rw [hx i hi,mul_zero]
+def CircuitVector : C×(I→F) := (0,fun _=>1)
+def ProperScopes (I : Type*) := {J : Set I // J≠univ}
+
+theorem proper_scope_circuit_outside (J : Set I) (hJ : J≠univ) :
+    CircuitVector (F:=F) (C:=C) (I:=I)∉CoreSubspace J := sorry
+theorem proper_scope_collapse_preserves_all [Nonempty I] :
+    LinearSafe (fun j : ProperScopes I=>CoreSubspace (F:=F) (C:=C) j.val)
+      (F∙CircuitVector (F:=F) (C:=C) (I:=I)) := sorry
+theorem proper_scope_glues_distinct [Nonempty I] :
+    ∃K : Submodule F (C×(I→F)),K≠⊥ ∧
+    LinearSafe (fun j : ProperScopes I=>CoreSubspace (F:=F) (C:=C) j.val) K := sorry
+theorem core_scope_overlap (J L : Set I) :
+    CoreSubspace (F:=F) (C:=C) J ⊓ CoreSubspace L=CoreSubspace (J∩L) := sorry
+
+end MixedDependence
+end NativeGlueObstruction
+
+
+namespace NativeGlueObstruction
+open Set
+open scoped InnerProductSpace
+section Energy
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+noncomputable def GlueEnergy (K : Submodule ℝ E) [K.HasOrthogonalProjection] (p : E) :=
+  ‖p-K.starProjection p‖^2
+
+theorem glue_energy_zero_iff (K : Submodule ℝ E) [K.HasOrthogonalProjection] (p : E) :
+    GlueEnergy K p=0↔p∈K := sorry
+theorem glue_energy_minimum (K : Submodule ℝ E) [K.HasOrthogonalProjection] (p k : E)
+    (hk : k∈K) :
+    GlueEnergy K p≤‖p-k‖^2 := sorry
+theorem glue_energy_unique_nearest (K : Submodule ℝ E) [K.HasOrthogonalProjection]
+    (p k : E) (hk : k∈K) (h : ‖p-k‖^2=GlueEnergy K p) :
+    k=K.starProjection p := sorry
+theorem glue_energy_exact_attained (K : Submodule ℝ E) [K.HasOrthogonalProjection] (p : E) :
+    (∀k∈K,GlueEnergy K p≤‖p-k‖^2)∧
+      ∃!k:E,k∈K∧‖p-k‖^2=GlueEnergy K p := sorry
+theorem energy_identifies_glue (K L : Submodule ℝ E)
+    [K.HasOrthogonalProjection] [L.HasOrthogonalProjection] :
+    (∀p,GlueEnergy K p=GlueEnergy L p)↔K=L := sorry
+theorem residual_energy_polarization (K : Submodule ℝ E) [K.HasOrthogonalProjection] (p q : E) :
+    GlueEnergy K (p+q)-GlueEnergy K p-GlueEnergy K q =
+      2*⟪p-K.starProjection p,q-K.starProjection q⟫_ℝ := sorry
+
+end Energy
+end NativeGlueObstruction

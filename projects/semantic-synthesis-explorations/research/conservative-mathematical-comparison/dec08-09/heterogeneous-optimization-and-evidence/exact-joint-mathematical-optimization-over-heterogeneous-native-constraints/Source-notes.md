@@ -1,0 +1,3 @@
+An exact relative mathematical joint-formulation theorem for independently declared heterogeneous native constraints. It proves a sharp running-intersection criterion for simultaneous complete-theory and actual model formation, classifies all marked native gluing witnesses on the valid shapes, establishes finite logical separation and a uniform finite-interface criterion across compact varying grade spaces, and distinguishes exact optimum coverage from approximation and original witness transport. Strong primary prior art explicitly credited. Independent mathematical review passed all five written results; the review additionally supplied a finite-model strengthening using Atserias–Kolaitis’s bag-consistency theorem.
+
+# TeX manuscript
