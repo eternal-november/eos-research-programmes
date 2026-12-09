@@ -26,6 +26,8 @@ The [relative interaction completion](research/Relative_Elaboration_Interaction_
 
 ## Background
 
+[LLMs in compiler frameworks — critical scoping review and evidence map](background/llm-compilers/README.md) asks how language models select, transform, lower, implement, verify and test compiler artifacts, and what their acceptance procedures establish. Covers 197 indexed records through 9 December 2026, including 132 direct-integration records, with the manuscript, annotated evidence workbook, 210 seed-screening entries and a separately triaged 300-entry kernel catalogue. Source-reading depth, unresolved leads, search costs and proof boundaries remain explicit; no field-wide recall or independent experimental replication is claimed.
+
 [LLMs in controller synthesis — scoping review and evidence map](background/llm-controller-synthesis/README.md) asks where language models enter controller construction and which correctness claims survive. Covers 190 indexed records through 4 December 2026, including 124 direct studies, with a 26-page review, an annotated evidence workbook, and searchable screening, search and citation-tracing tables. The corpus is a scoped evidence map; no field-wide recall or pooled performance estimate is established.
 
 [Controller synthesis under constrained interaction](background/controller-synthesis-under-constrained-interaction.md) explains the categorical synthesis judgment, the roles of observations and authority, and what must be preserved to reuse synthesis across substrates.
