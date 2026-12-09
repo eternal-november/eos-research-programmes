@@ -1,0 +1,63 @@
+
+namespace Change
+open CategoryTheory
+variable {C : Type u} [Category.{v} C]
+variable {A B W I : C} {f : I ⟶ A} {g : I ⟶ B} (h : W ⟶ I)
+variable (P : SpanAssembly (h ≫ f) (h ≫ g)) (Q : SpanAssembly f g)
+
+def excessMap : P.obj ⟶ Q.obj :=
+  P.desc Q.i Q.j (by simp only [Category.assoc,Q.matchLeg])
+
+theorem excessMap_left : P.i ≫ excessMap h P Q = Q.i := by apply P.facL
+theorem excessMap_right : P.j ≫ excessMap h P Q = Q.j := by apply P.facR
+
+theorem excess_coequalizer (T : C) (x : P.obj ⟶ T) :
+    (∃! y : Q.obj ⟶ T, excessMap h P Q ≫ y = x) ↔
+    (f ≫ P.i) ≫ x = (g ≫ P.j) ≫ x := by
+  constructor
+  · rintro ⟨y,hy,_⟩
+    rw [← hy]
+    simp only [Category.assoc]
+    rw [← Category.assoc P.i, excessMap_left, ← Category.assoc P.j, excessMap_right]
+    simpa only [Category.assoc] using congrArg (fun k => k ≫ y) Q.matchLeg
+  · intro hx
+    have hm : f ≫ (P.i ≫ x) = g ≫ (P.j ≫ x) := by simpa only [Category.assoc] using hx
+    let y := Q.desc (P.i ≫ x) (P.j ≫ x) hm
+    have hy : excessMap h P Q ≫ y = x := by
+      apply P.unique
+      · rw [← Category.assoc, excessMap_left]
+        exact Q.facL _ _ _
+      · rw [← Category.assoc, excessMap_right]
+        exact Q.facR _ _ _
+    refine ⟨y,hy,?_⟩
+    intro z hz
+    apply Q.unique
+    · rw [Q.facL]
+      rw [← excessMap_left h P Q,Category.assoc,hz]
+    · rw [Q.facR]
+      rw [← excessMap_right h P Q,Category.assoc,hz]
+
+theorem excess_injective (T : C) :
+    Function.Injective (fun y : Q.obj ⟶ T => excessMap h P Q ≫ y) := by
+  intro y z he
+  change excessMap h P Q ≫ y = excessMap h P Q ≫ z at he
+  apply Q.unique
+  · rw [← excessMap_left h P Q,Category.assoc,Category.assoc,he]
+  · rw [← excessMap_right h P Q,Category.assoc,Category.assoc,he]
+
+theorem excess_exact_iff :
+    (∃ r : Q.obj ⟶ P.obj, excessMap h P Q ≫ r = 𝟙 P.obj ∧
+       r ≫ excessMap h P Q = 𝟙 Q.obj) ↔ f ≫ P.i = g ≫ P.j := by
+  constructor
+  · rintro ⟨r,hr,_⟩
+    have he := (excess_coequalizer h P Q P.obj (𝟙 P.obj)).mp
+      ⟨r,hr,by intro z hz; exact excess_injective h P Q P.obj (hz.trans hr.symm)⟩
+    simpa only [Category.comp_id] using he
+  · intro he
+    have hx : (f ≫ P.i) ≫ 𝟙 P.obj = (g ≫ P.j) ≫ 𝟙 P.obj := by simp [he]
+    obtain ⟨r,hr,_⟩ := (excess_coequalizer h P Q P.obj (𝟙 P.obj)).mpr hx
+    refine ⟨r,hr,?_⟩
+    apply excess_injective h P Q Q.obj
+    change excessMap h P Q ≫ (r ≫ excessMap h P Q) = excessMap h P Q ≫ 𝟙 Q.obj
+    rw [← Category.assoc,hr,Category.id_comp,Category.comp_id]
+end Change

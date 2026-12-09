@@ -1,0 +1,130 @@
+import Mathlib
+namespace ProductizationClosure
+open Set
+universe u v w
+def Admissible {X : Type u} (E : Set X → Set X) (r : X → X → Prop)
+    (D : Set X) : Prop := E D ⊆ D ∧ ∀ x ∈ D, ∀ y, r x y → y ∈ D
+def Generated {X : Type u} (E : Set X → Set X) (r : X → X → Prop)
+    (A : Set X) : Set X :=
+  {x | ∀ D : Set X, A ⊆ D → Admissible E r D → x ∈ D}
+theorem generated_extensive {X : Type u} (E : Set X → Set X)
+    (r : X → X → Prop) (A : Set X) : A ⊆ Generated E r A := by sorry
+
+theorem generated_least {X : Type u} (E : Set X → Set X) (r : X → X → Prop)
+    {A D : Set X} (hAD : A ⊆ D) (hD : Admissible E r D) :
+    Generated E r A ⊆ D := by sorry
+
+theorem generated_admissible {X : Type u} {E : Set X → Set X}
+    (hE : Monotone E) (r : X → X → Prop) (A : Set X) :
+    Admissible E r (Generated E r A) := by sorry
+
+theorem generated_mono {X : Type u} (E : Set X → Set X) (r : X → X → Prop) :
+    Monotone (Generated E r) := by sorry
+
+theorem generated_idem {X : Type u} {E : Set X → Set X}
+    (hE : Monotone E) (r : X → X → Prop) (A : Set X) :
+    Generated E r (Generated E r A) = Generated E r A := by sorry
+
+theorem generated_majorizes {X : Type u} {E : Set X → Set X}
+    (hE : Monotone E) (r : X → X → Prop) (A : Set X) :
+    E A ⊆ Generated E r A := by sorry
+
+theorem generated_surgery {X : Type u} {E : Set X → Set X}
+    (hE : Monotone E) {r : X → X → Prop} {A : Set X}
+    {x y : X} (hx : x ∈ A) (h : r x y) : y ∈ Generated E r A := by sorry
+
+theorem preimage_admissible {X : Type u} {Y : Type v}
+    {E : Set X → Set X} {F : Set Y → Set Y}
+    {r : X → X → Prop} {s : Y → Y → Prop} (hF : Monotone F)
+    (f : X → Y) (hf : ∀ A, f '' E A ⊆ F (f '' A))
+    (hr : ∀ x y, r x y → s (f x) (f y))
+    {D : Set Y} (hD : Admissible F s D) :
+    Admissible E r (f ⁻¹' D) := by sorry
+
+theorem image_generated {X : Type u} {Y : Type v}
+    {E : Set X → Set X} {F : Set Y → Set Y}
+    {r : X → X → Prop} {s : Y → Y → Prop} (hF : Monotone F)
+    (f : X → Y) (hf : ∀ A, f '' E A ⊆ F (f '' A))
+    (hr : ∀ x y, r x y → s (f x) (f y)) {A : Set X}
+    {D : Set Y} (hAD : f '' A ⊆ D) (hD : Admissible F s D) :
+    f '' Generated E r A ⊆ D := by sorry
+
+section Composition
+variable {X : Type u} {Y : Type v} {Z : Type w}
+variable {E : Set X → Set X} {F : Set Y → Set Y} {G : Set Z → Set Z}
+variable {r : X → X → Prop} {s : Y → Y → Prop} {t : Z → Z → Prop}
+def Composite (H : X → Y → Z → Prop) (A : Set X) (B : Set Y) : Set Z :=
+  {z | ∃ a ∈ A, ∃ b ∈ B, H a b z}
+theorem markov_pair_image (hG : Monotone G) (m : X → Y → Z)
+    (hE : ∀ b A, (fun a => m a b) '' E A ⊆ G ((fun a => m a b) '' A))
+    (hF : ∀ a B, m a '' F B ⊆ G (m a '' B))
+    (hr : ∀ b a a', r a a' → t (m a b) (m a' b))
+    (hs : ∀ a b b', s b b' → t (m a b) (m a b'))
+    {A : Set X} {B : Set Y} {D : Set Z} (hD : Admissible G t D)
+    (hAB : ∀ a ∈ A, ∀ b ∈ B, m a b ∈ D) :
+    ∀ a ∈ Generated E r A, ∀ b ∈ Generated F s B, m a b ∈ D := by sorry
+
+theorem composition_nucleus (hG : Monotone G) (m : X → Y → Z)
+    (H : X → Y → Z → Prop) (hm : ∀ a b, H a b (m a b))
+    (hsurg : ∀ a b z, H a b z → t (m a b) z)
+    (hE : ∀ b A, (fun a => m a b) '' E A ⊆ G ((fun a => m a b) '' A))
+    (hF : ∀ a B, m a '' F B ⊆ G (m a '' B))
+    (hr : ∀ b a a', r a a' → t (m a b) (m a' b))
+    (hs : ∀ a b b', s b b' → t (m a b) (m a b'))
+    (A : Set X) (B : Set Y) :
+    Composite H (Generated E r A) (Generated F s B) ⊆
+      Generated G t (Composite H A B) := by sorry
+
+end Composition
+theorem minimality {X : Type u} {E : Set X → Set X} {r : X → X → Prop}
+    (j : Set X → Set X) (hj : Monotone j) (hje : ∀ A, A ⊆ j A)
+    (hji : ∀ A, j (j A) ⊆ j A) (hmajor : ∀ A, E A ⊆ j A)
+    (hs : ∀ x y, r x y → y ∈ j {x}) (A : Set X) :
+    Generated E r A ⊆ j A := by sorry
+
+end ProductizationClosure
+
+namespace FiniteProductization
+open BigOperators
+variable {X Y Z I : Type*} [Fintype X] [Fintype Y] [Fintype Z] [Fintype I]
+def LeftMarginal (p : X → Y → ℝ) (x : X) : ℝ := ∑ y, p x y
+def RightMarginal (p : X → Y → ℝ) (y : Y) : ℝ := ∑ x, p x y
+def Independent (p : X → Y → ℝ) (x : X) (y : Y) : ℝ :=
+  LeftMarginal p x * RightMarginal p y
+def Update (p : X → Y → ℝ) (K : Y → Z → ℝ) (x : X) (z : Z) : ℝ :=
+  ∑ y, p x y * K y z
+def Mixture (w : I → ℝ) (p : I → X → Y → ℝ) (x : X) (y : Y) : ℝ :=
+  ∑ i, w i * p i x y
+omit [Fintype X] in
+theorem update_left (p : X → Y → ℝ) (K : Y → Z → ℝ)
+    (hK : ∀ y, ∑ z, K y z = 1) (x : X) :
+    LeftMarginal (Update p K) x = LeftMarginal p x := by sorry
+
+omit [Fintype Z] in
+theorem update_right (p : X → Y → ℝ) (K : Y → Z → ℝ) (z : Z) :
+    RightMarginal (Update p K) z = ∑ y, RightMarginal p y * K y z := by sorry
+
+theorem update_independent (p : X → Y → ℝ) (K : Y → Z → ℝ)
+    (hK : ∀ y, ∑ z, K y z = 1) :
+    Update (Independent p) K = Independent (Update p K) := by sorry
+
+omit [Fintype X] [Fintype Z] in
+theorem update_mixture (w : I → ℝ) (p : I → X → Y → ℝ) (K : Y → Z → ℝ) :
+    Update (Mixture w p) K = Mixture w (fun i => Update (p i) K) := by sorry
+
+omit [Fintype X] [Fintype Z] in
+theorem update_nonnegative (p : X → Y → ℝ) (K : Y → Z → ℝ)
+    (hp : ∀ x y, 0 ≤ p x y) (hK : ∀ y z, 0 ≤ K y z) (x : X) (z : Z) :
+    0 ≤ Update p K x z := by sorry
+
+def Surgery (a b : X → Y → ℝ) : Prop :=
+  ∃ (w : I → ℝ) (p : I → X → Y → ℝ),
+      (∀ i, 0 ≤ w i) ∧ (∑ i, w i = 1) ∧
+      (∀ i x y, 0 ≤ p i x y) ∧ (∀ i, ∑ x, ∑ y, p i x y = 1) ∧
+      a = Mixture w (fun i => Independent (p i)) ∧ b = Mixture w p
+theorem update_surgery {a b : X → Y → ℝ} (K : Y → Z → ℝ)
+    (hK0 : ∀ y z, 0 ≤ K y z) (hK1 : ∀ y, ∑ z, K y z = 1)
+    (h : Surgery (I:=I) a b) :
+    Surgery (I:=I) (Update a K) (Update b K) := by sorry
+
+end FiniteProductization

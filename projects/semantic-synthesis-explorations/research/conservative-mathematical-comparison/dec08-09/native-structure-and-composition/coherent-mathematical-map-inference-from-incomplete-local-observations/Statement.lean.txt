@@ -1,0 +1,133 @@
+import Mathlib
+namespace TransportInference
+universe u v w
+section Pruning
+variable {I : Type u} {T : I → Type v}
+abbrev Tables (T : I → Type v) := ∀ i, Set (T i)
+variable (E : I → I → Prop) (M : ∀ i j, T i → T j → Prop)
+def prune (R : Tables T) : Tables T := fun i =>
+  {x | x ∈ R i ∧ ∀ j, E i j → ∃ y ∈ R j, M i j x y}
+def LeT (P Q : Tables T) : Prop := ∀ i, P i ⊆ Q i
+def Stable (R : Tables T) : Prop := ∀ i (x : T i), x ∈ R i → ∀ j, E i j → ∃ y ∈ R j, M i j x y
+def survivors (R : Tables T) : Tables T := fun i =>
+  {x | ∃ Q : Tables T, LeT Q R ∧ Stable E M Q ∧ x ∈ Q i}
+def Global (R : Tables T) (a : ∀ i, T i) : Prop :=
+  (∀ i, a i ∈ R i) ∧ ∀ i j, E i j → M i j (a i) (a j)
+def projection (R : Tables T) : Tables T := fun i =>
+  {x | ∃ a : ∀ i, T i, Global E M R a ∧ a i = x}
+
+theorem prune_down (R : Tables T) : LeT (prune E M R) R := by sorry
+
+theorem prune_mono {P Q : Tables T} (h : LeT P Q) :
+    LeT (prune E M P) (prune E M Q) := by sorry
+
+theorem stable_iff_fixed (R : Tables T) : Stable E M R ↔ prune E M R = R := by sorry
+
+theorem survivors_down (R : Tables T) : LeT (survivors E M R) R := by sorry
+
+theorem survivors_stable (R : Tables T) : Stable E M (survivors E M R) := by sorry
+
+theorem survivors_fixed (R : Tables T) : prune E M (survivors E M R) = survivors E M R := by sorry
+
+theorem survivors_greatest (R Q : Tables T) (h : LeT Q R) (s : Stable E M Q) :
+    LeT Q (survivors E M R) := by sorry
+
+theorem survivors_mono {R S : Tables T} (h : LeT R S) :
+    LeT (survivors E M R) (survivors E M S) := by sorry
+
+theorem survivors_idem (R : Tables T) : survivors E M (survivors E M R) = survivors E M R := by sorry
+
+theorem projection_down (R : Tables T) : LeT (projection E M R) R := by sorry
+
+theorem projection_stable (R : Tables T) : Stable E M (projection E M R) := by sorry
+
+theorem global_survives (R : Tables T) : LeT (projection E M R) (survivors E M R) := by sorry
+
+theorem empty_no_global (R : Tables T) (i : I) (h : survivors E M R i = ∅) :
+    ¬ ∃ a, Global E M R a := by sorry
+end Pruning
+
+section Layered
+variable {N : ℕ → Type u}
+variable {T : ∀ n, N n → Type v}
+variable (p : ∀ n, N (n+1) → N n)
+variable (R : ∀ n (i : N n), Set (T n i))
+variable (m : ∀ n (j : N (n+1)), T n (p n j) → T (n+1) j → Prop)
+variable (h : ∀ n (j : N (n+1)) (x : T n (p n j)), x ∈ R n (p n j) → ∃ y ∈ R (n+1) j, m n j x y)
+variable (init : ∀ i : N 0, {x : T 0 i // x ∈ R 0 i})
+noncomputable def packed : ∀ n (i : N n), {x : T n i // x ∈ R n i}
+  | 0 => init
+  | n+1 => fun j =>
+    let v := packed n (p n j)
+    ⟨Classical.choose (h n j v.val v.property), (Classical.choose_spec (h n j v.val v.property)).1⟩
+noncomputable def choice (n : ℕ) (i : N n) : T n i := (packed p R m h init n i).val
+
+theorem chosen_init (i : N 0) : choice p R m h init 0 i = (init i).val := by sorry
+
+theorem chosen_allowed (n : ℕ) (i : N n) : choice p R m h init n i ∈ R n i := by sorry
+
+theorem chosen_compatible (n : ℕ) (j : N (n+1)) :
+    m n j (choice p R m h init n (p n j)) (choice p R m h init (n+1) j) := by sorry
+end Layered
+
+section Gluing
+variable {V : Type w} {I : Type u} {D : V → Type v}
+variable (bag : I → Set V)
+abbrev Local (bag : I → Set V) (D : V → Type v) := ∀ i (x : bag i), D x.1
+variable (t : Local bag D)
+def agree (i j : I) : Prop :=
+  ∀ (v : V) (hi : v ∈ bag i) (hj : v ∈ bag j), t i ⟨v,hi⟩ = t j ⟨v,hj⟩
+variable (E : I → I → Prop)
+def StepAt (v : V) (i j : I) : Prop := E i j ∧ v ∈ bag i ∧ v ∈ bag j
+
+theorem path_agreement {v : V} {i j : I} (hi : v ∈ bag i) (hj : v ∈ bag j)
+    (edges : ∀ a b, E a b → agree bag t a b)
+    (path : Relation.ReflTransGen (StepAt bag E v) i j) :
+    t i ⟨v,hi⟩ = t j ⟨v,hj⟩ := by sorry
+variable (cover : ∀ v : V, ∃ i, v ∈ bag i)
+noncomputable def glued (v : V) : D v :=
+  t (Classical.choose (cover v)) ⟨v,Classical.choose_spec (cover v)⟩
+
+theorem glue_restrict (hmatches : ∀ i j, agree bag t i j) (i : I) (v : bag i) :
+    glued bag t cover v.1 = t i v := by sorry
+
+theorem glue_unique (f : ∀ v, D v) (res : ∀ i (v : bag i), f v.1 = t i v) :
+    f = glued bag t cover := by sorry
+
+theorem glue_on_cover (edges : ∀ i j, E i j → agree bag t i j)
+    (conn : ∀ v i j, v ∈ bag i → v ∈ bag j →
+      Relation.ReflTransGen (StepAt bag E v) i j) :
+    ∀ i (v : bag i), glued bag t cover v.1 = t i v := by sorry
+end Gluing
+section OrdinalRay
+open Ordinal
+def rayStage (lam xi : Ordinal) : Set (Ordinal × Ordinal) :=
+  {x | x.1 < lam ∧ x.2 < x.1 ∧ xi ≤ x.2}
+def rayPrune (R : Set (Ordinal × Ordinal)) : Set (Ordinal × Ordinal) :=
+  {x | x ∈ R ∧ (∃ y ∈ R, y.1 = x.2) ∧ (∃ z ∈ R, z.2 = x.1)}
+
+theorem ray_step (lam xi : Ordinal) (hl : Order.IsSuccLimit lam) :
+    rayPrune (rayStage lam xi) = rayStage lam (Order.succ xi) := by sorry
+
+theorem ray_limit (lam xi : Ordinal) (hl : Order.IsSuccLimit xi) (hp : 0 < xi) :
+    rayStage lam xi = {x | ∀ a < xi, x ∈ rayStage lam a} := by sorry
+
+theorem ray_nonempty (lam xi : Ordinal) (hl : Order.IsSuccLimit lam) (h : xi < lam) :
+    (rayStage lam xi).Nonempty := by sorry
+
+theorem ray_empty (lam : Ordinal) : rayStage lam lam = ∅ := by sorry
+
+theorem no_descending (x : ℕ → Ordinal) : ¬ ∀ n, x (n+1) < x n := by sorry
+end OrdinalRay
+section LinearObstruction
+variable {J K : Type*} [Fintype J] [DecidableEq J] [Field K]
+open Finset
+theorem omit_sum (x : J → K) (i : J) :
+    ∑ j ∈ univ.erase i, x j = (∑ j, x j) - x i := by sorry
+theorem leave_one_total (x : J → K) :
+    (∑ i, ∑ j ∈ univ.erase i, x j) = ((Fintype.card J : K) - 1) * (∑ j, x j) := by sorry
+theorem incompatible_omission (b : J → K) (hn : (Fintype.card J : K) - 1 = 0)
+    (hb : (∑ i, b i) ≠ 0) :
+    ¬ ∃ x : J → K, ∀ i, ∑ j ∈ univ.erase i, x j = b i := by sorry
+end LinearObstruction
+end TransportInference

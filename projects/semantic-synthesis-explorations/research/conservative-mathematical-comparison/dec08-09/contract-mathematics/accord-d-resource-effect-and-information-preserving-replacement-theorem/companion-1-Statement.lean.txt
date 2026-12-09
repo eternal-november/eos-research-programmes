@@ -1,0 +1,490 @@
+import Mathlib
+open Set
+namespace Accord
+
+section Tests
+variable {I : Type*} {X : I→Type*}
+
+def Pull {i j : I} (f : X i→Option (X j)) (B : Set (X j)) : Set (X i) :=
+  {x | ∃ y∈B, f x = some y}
+
+def Dom {i j : I} (f : X i→Option (X j)) : Set (X i) :=
+  {x | ∃ y, f x=some y}
+
+inductive Generated (A : ∀ i, Set (Set (X i)))
+    (E : ∀ i j, Set (X i→Option (X j))) : ∀ i, Set (X i)→Prop
+  | pin {i B} : B∈A i → Generated A E i B
+  | all (i) : Generated A E i univ
+  | compl {i B} : Generated A E i B → Generated A E i Bᶜ
+  | inter {i B C} : Generated A E i B → Generated A E i C → Generated A E i (B∩C)
+  | domain {i j f} : f∈E i j → Generated A E i (Dom f)
+  | pull {i j f B} : f∈E i j → Generated A E j B → Generated A E i (Pull f B)
+
+def ObsEq (A : ∀ i, Set (Set (X i))) (E : ∀ i j, Set (X i→Option (X j)))
+    (i : I) (x y : X i) : Prop :=
+  ∀ B, Generated A E i B → (x∈B ↔ y∈B)
+
+def Preserves (A : ∀ i, Set (Set (X i))) (E : ∀ i j, Set (X i→Option (X j)))
+    (R : ∀ i, X i→X i→Prop) : Prop :=
+  (∀ i x y, R i x y → ∀ B∈A i, x∈B ↔ y∈B) ∧
+  (∀ i j f, f∈E i j → ∀ x y, R i x y →
+     (x∈Dom f ↔ y∈Dom f) ∧
+     ∀ u v, f x=some u → f y=some v → R j u v)
+
+theorem obsEq_refl (A : ∀ i, Set (Set (X i))) (E : ∀ i j, Set (X i→Option (X j)))
+    (i : I) (x : X i) : ObsEq A E i x x := by
+  sorry
+
+theorem obsEq_symm (A : ∀ i, Set (Set (X i))) (E : ∀ i j, Set (X i→Option (X j)))
+    (i : I) {x y : X i} (h : ObsEq A E i x y) : ObsEq A E i y x := by
+  sorry
+
+theorem obsEq_trans (A : ∀ i, Set (Set (X i))) (E : ∀ i j, Set (X i→Option (X j)))
+    (i : I) {x y z : X i} (h : ObsEq A E i x y) (h' : ObsEq A E i y z) :
+    ObsEq A E i x z := by
+  sorry
+
+theorem pull_some {i j : I} (f : X i→Option (X j)) (B : Set (X j))
+    (x : X i) (u : X j) (h : f x=some u) : x∈Pull f B ↔ u∈B := by
+  sorry
+
+theorem obsEq_preserves (A : ∀ i, Set (Set (X i))) (E : ∀ i j, Set (X i→Option (X j))) :
+    Preserves A E (ObsEq A E) := by
+  sorry
+
+theorem generated_saturated (A : ∀ i, Set (Set (X i)))
+    (E : ∀ i j, Set (X i→Option (X j))) (R : ∀ i, X i→X i→Prop)
+    (hR : Preserves A E R) {i : I} {B : Set (X i)} (hB : Generated A E i B) :
+    ∀ x y, R i x y → (x∈B ↔ y∈B) := by
+  sorry
+
+theorem greatest_exact_kernel (A : ∀ i, Set (Set (X i)))
+    (E : ∀ i j, Set (X i→Option (X j))) (R : ∀ i, X i→X i→Prop)
+    (hR : Preserves A E R) :
+    ∀ i x y, R i x y → ObsEq A E i x y := by
+  sorry
+
+def Record (A : ∀ i, Set (Set (X i))) (E : ∀ i j, Set (X i→Option (X j)))
+    (i : I) (x : X i) : Set (Set (X i)) := {B | Generated A E i B ∧ x∈B}
+
+theorem record_eq_iff (A : ∀ i, Set (Set (X i))) (E : ∀ i j, Set (X i→Option (X j)))
+    (i : I) (x y : X i) : Record A E i x=Record A E i y ↔ ObsEq A E i x y := by
+  sorry
+
+end Tests
+
+section Factor
+variable {X Q Y : Type*}
+theorem surjective_factor (q : X→Q) (p : X→Y) (hq : Function.Surjective q)
+    (h : ∀ x y, q x=q y → p x=p y) :
+    ∃! f : Q→Y, ∀ x, f (q x)=p x := by
+  sorry
+
+def RelatedOption (R : Y→Y→Prop) (a b : Option Y) : Prop :=
+  match a,b with
+  | none,none => True
+  | some x,some y => R x y
+  | _,_ => False
+
+theorem relatedOption_trans {R : Y→Y→Prop}
+    (hR : ∀ x y z, R x y → R y z → R x z)
+    {a b c : Option Y} (ha : RelatedOption R a b) (hb : RelatedOption R b c) :
+    RelatedOption R a c := by
+  sorry
+
+theorem binary_sections_strong {A B C : Type*} (f : A→B→Option C)
+    (RA : A→A→Prop) (RB : B→B→Prop) (RC : C→C→Prop)
+    (ht : ∀ x y z, RC x y → RC y z → RC x z)
+    (hA : ∀ a a', RA a a' → ∀ b, RelatedOption RC (f a b) (f a' b))
+    (hB : ∀ b b', RB b b' → ∀ a, RelatedOption RC (f a b) (f a b'))
+    (a a' : A) (b b' : B) (ha : RA a a') (hb : RB b b') :
+    RelatedOption RC (f a b) (f a' b') := by
+  sorry
+
+end Factor
+
+end Accord
+
+namespace Accord
+section Frames
+variable {R : Type*}
+def FrameProfile (op : R→R→Option R) (F : Set R) (x : R) : Set R :=
+  {a∈F | ∃ y, op x a=some y}
+
+theorem frame_update (op : R→R→Option R) (F : Set R)
+    (hassoc : ∀ x a b, (op x a).bind (fun r=>op r b)=(op a b).bind (op x))
+    (hclosed : ∀ a∈F,∀ b∈F,∀ c,op a b=some c→c∈F)
+    (x a y : R) (ha : a∈F) (hy : op x a=some y) :
+    FrameProfile op F y = {b∈F | ∃ c∈FrameProfile op F x,op a b=some c} := by
+  sorry
+
+theorem frame_inclusion_transfer (op : R→R→Option R) (F : Set R)
+    (hassoc : ∀ x a b, (op x a).bind (fun r=>op r b)=(op a b).bind (op x))
+    (hc : ∀ a∈F,∀ b∈F,∀ c,op a b=some c→c∈F)
+    (x y a x' : R) (ha : a∈F) (hx' : op x a=some x')
+    (hxy : FrameProfile op F x ⊆ FrameProfile op F y) :
+    ∃ y',op y a=some y' ∧ FrameProfile op F x'⊆FrameProfile op F y' := by
+  sorry
+
+theorem frame_equality_transfer (op : R→R→Option R) (F : Set R)
+    (hassoc : ∀ x a b, (op x a).bind (fun r=>op r b)=(op a b).bind (op x))
+    (hc : ∀ a∈F,∀ b∈F,∀ c,op a b=some c→c∈F)
+    (x y a : R) (ha : a∈F) (hxy : FrameProfile op F x=FrameProfile op F y) :
+    RelatedOption (fun u v=>FrameProfile op F u=FrameProfile op F v) (op x a) (op y a) := by
+  sorry
+
+end Frames
+
+section Release
+variable {X Y : Type*}
+def ReleaseExact (qX : X→Set Unit) (qY : Y→Set Unit)
+    (f : X→Option Y) : Prop :=
+  ∀ a b, qY a=qY b →
+    ((∃ x,f x=some a)↔(∃ y,f y=some b)) ∧
+    ∀ x y,f x=some a→f y=some b→qX x=qX y
+
+theorem partial_inverse_grade {Q T : Type*} (f : X→Option Y) (g : Y→Option X)
+    (qX : X→Q) (qY : Y→T)
+    (hinv : ∀ x y, f x=some y↔g y=some x) :
+    (∀ a b, qY a=qY b → RelatedOption (fun x y=>qX x=qX y) (g a) (g b)) ↔
+    ((∀ a b, qY a=qY b → ((∃ x,f x=some a)↔(∃ y,f y=some b))) ∧
+     ∀ x y a b,f x=some a→f y=some b→qY a=qY b→qX x=qX y) := by
+  sorry
+
+def SmallFrame : Set ℕ := {a | a=0∨2≤a∧a≤5}
+def SmallProfile (x : ℕ) : Set ℕ := {a∈SmallFrame | x+a≤5}
+
+theorem small_top_collapsed : SmallProfile 4=SmallProfile 5 := by
+  sorry
+
+theorem small_preimages_distinct : SmallProfile 2≠SmallProfile 3 := by
+  sorry
+
+theorem small_add2_domain_saturated (x y : ℕ) (h : SmallProfile x=SmallProfile y) :
+    2≤x ↔ 2≤y := by
+  sorry
+
+theorem total_amount_release_distinguishes (x y : ℕ) (h : ∀ a : ℕ,a≤x↔a≤y) : x=y := by
+  sorry
+
+end Release
+
+section Translation
+variable {X : Type*} [AddCommGroup X]
+def Displacement (C : Set X) (V : AddSubgroup X) (x : X) : Set X :=
+  {v∈V | x+v∈C}
+
+theorem displacement_update (C : Set X) (V : AddSubgroup X) (x v : X) (hv : v∈V) :
+    Displacement C V (x+v)={w | v+w∈Displacement C V x} := by
+  sorry
+
+def WordDefined (C : Set X) (V : AddSubgroup X) (x : X) : List X→Prop
+  | [] => True
+  | v::w => v∈Displacement C V x ∧ WordDefined C V (x+v) w
+
+theorem same_profile_words (C : Set X) (V : AddSubgroup X) (w : List X)
+    (x y : X) (h : Displacement C V x=Displacement C V y) :
+    WordDefined C V x w↔WordDefined C V y w := by
+  sorry
+
+theorem frame_words_converse (C : Set X) (V : AddSubgroup X) (x y : X)
+    (h : ∀ w, WordDefined C V x w↔WordDefined C V y w) :
+    Displacement C V x=Displacement C V y := by
+  sorry
+
+theorem two_order_exact (C : Set X) (V : AddSubgroup X) (x u v : X) :
+    WordDefined C V x [u,v] ∧ WordDefined C V x [v,u] ↔
+      u∈Displacement C V x ∧ v∈Displacement C V x ∧ u+v∈Displacement C V x := by
+  sorry
+
+end Translation
+end Accord
+
+namespace Accord
+section Geometry
+variable {I : Type*} [Fintype I] [DecidableEq I]
+
+omit [Fintype I] in
+theorem finite_small_positive (s : Finset I) (b d : I→ℝ)
+    (hb : ∀ i∈s,0<b i) (hd : ∀ i∈s,0≤d i) :
+    ∃ ε : ℝ,0<ε ∧ ∀ i∈s,ε*d i<b i := by
+  sorry
+
+variable {E Q : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup Q] [Module ℝ Q]
+
+def PolyDomain (a : I→E→ₗ[ℝ]ℝ) (b : I→ℝ) : Set E :=
+  {x | ∀ i, a i x≤b i}
+
+def ShiftProfile (a : I→E→ₗ[ℝ]ℝ) (b : I→ℝ) (V : Submodule ℝ E) (x : E) : Set E :=
+  {v∈V | x+v∈PolyDomain a b}
+
+theorem facet_separator_pos (a : I→E→ₗ[ℝ]ℝ) (b : I→ℝ) (V : Submodule ℝ E)
+    (L : E→ₗ[ℝ]Q) (j : I) (c k w : E)
+    (hj : a j c=b j) (hstrict : ∀ i, i≠j→a i c<b i)
+    (hwV : w∈V) (hw : a j w=1) (hk : L k=0) (hpos : 0<a j k) :
+    ∃ x∈PolyDomain a b,∃ y∈PolyDomain a b,
+      L x=L y ∧ ShiftProfile a b V x≠ShiftProfile a b V y := by
+  sorry
+
+theorem visible_facet_separator (a : I→E→ₗ[ℝ]ℝ) (b : I→ℝ) (V : Submodule ℝ E)
+    (L : E→ₗ[ℝ]Q) (j : I) (c k : E)
+    (hj : a j c=b j) (hstrict : ∀ i, i≠j→a i c<b i)
+    (hv : ∃ w∈V,a j w≠0) (hk : L k=0) (hne : a j k≠0) :
+    ∃ x∈PolyDomain a b,∃ y∈PolyDomain a b,
+      L x=L y ∧ ShiftProfile a b V x≠ShiftProfile a b V y := by
+  sorry
+
+omit [Fintype I] [DecidableEq I] in
+theorem visible_facets_sufficient (a : I→E→ₗ[ℝ]ℝ) (b : I→ℝ) (V : Submodule ℝ E)
+    (L : E→ₗ[ℝ]Q)
+    (h : ∀ k,L k=0→∀ j,(∃ v∈V,a j v≠0)→a j k=0) :
+    ∀ x∈PolyDomain a b,∀ y∈PolyDomain a b,L x=L y→
+      ShiftProfile a b V x=ShiftProfile a b V y := by
+  sorry
+
+theorem visible_facets_exact (a : I→E→ₗ[ℝ]ℝ) (b : I→ℝ) (V : Submodule ℝ E)
+    (L : E→ₗ[ℝ]Q)
+    (hfacet : ∀ j,∃ c,a j c=b j ∧ ∀ i,i≠j→a i c<b i) :
+    (∀ k,L k=0→∀ j,(∃ v∈V,a j v≠0)→a j k=0) ↔
+    (∀ x∈PolyDomain a b,∀ y∈PolyDomain a b,L x=L y→
+      ShiftProfile a b V x=ShiftProfile a b V y) := by
+  sorry
+
+end Geometry
+end Accord
+
+namespace Accord
+section Fix
+variable {X Q : Type*}
+
+theorem finite_fibre_chain_common (q : X→Q)
+    (hf : ∀ y, (q ⁻¹' {y}).Finite)
+    (C : Set (Set X)) (hc : IsChain (fun A B=>A⊆B) C) (hne : C.Nonempty)
+    (y : Q) (h : ∀ A∈C, y∈q '' A) :
+    ∃ x, q x=y ∧ ∀ A∈C,x∈A := by
+  sorry
+
+theorem quotient_lfp_exact (q : X→Q) (hq : Function.Surjective q)
+    (F : Set X→o Set X) (G : Set Q→o Set Q) (h : ∀ A,q '' F A=G (q '' A)) :
+    q '' F.lfp=G.lfp := by
+  sorry
+
+theorem quotient_gfp_forward (q : X→Q) (F : Set X→o Set X) (G : Set Q→o Set Q)
+    (h : ∀ A,q '' F A=G (q '' A)) : q '' F.gfp⊆G.gfp := by
+  sorry
+
+theorem quotient_gfp_finite_fibre (q : X→Q) (hq : Function.Surjective q)
+    (hf : ∀ y,(q ⁻¹' {y}).Finite)
+    (F : Set X→o Set X) (G : Set Q→o Set Q)
+    (h : ∀ A,q '' F A=G (q '' A)) :
+    q '' F.gfp=G.gfp := by
+  sorry
+
+noncomputable def ShiftFibre (q : X→Q) (b : Q) (seq : ℕ→X) (x : X) : X := by
+  classical
+  exact if h : x∈range seq then seq (Classical.choose h+1)
+    else if q x=b then seq 0 else x
+
+theorem shift_fibre_on_seq (q : X→Q) (b : Q) (seq : ℕ→X)
+    (he : Function.Injective seq) (n : ℕ) :
+    ShiftFibre q b seq (seq n)=seq (n+1) := by
+  sorry
+
+theorem shift_fibre_same_q (q : X→Q) (b : Q) (seq : ℕ→X)
+    (hs : ∀ n,q (seq n)=b) (x : X) : q (ShiftFibre q b seq x)=q x := by
+  sorry
+
+theorem shift_fibre_image_range (q : X→Q) (b : Q) (seq : ℕ→X)
+    {x : X} (h : q x=b) : ShiftFibre q b seq x∈range seq := by
+  sorry
+
+def ImageOp (f : X→X) : Set X→o Set X :=
+  ⟨fun A=>f '' A,fun _ _ h=>image_mono h⟩
+
+theorem shift_fibre_no_fixed_witness (q : X→Q) (b : Q) (seq : ℕ→X)
+    (he : Function.Injective seq) (hs : ∀ n,q (seq n)=b)
+    (A : Set X) (hA : ShiftFibre q b seq '' A=A) :
+    b∉q '' A := by
+  sorry
+
+theorem infinite_fibre_gfp_obstruction (q : X→Q) (b : Q)
+    (hinf : (q ⁻¹' {b}).Infinite) :
+    ∃ F : Set X→o Set X,
+      (∀ A,q '' F A=q '' A) ∧ b∉q '' F.gfp := by
+  sorry
+
+theorem finite_fibre_universal_gfp_iff (q : X→Q) (hq : Function.Surjective q) :
+    (∀ y,(q ⁻¹' {y}).Finite) ↔
+    (∀ F : Set X→o Set X,∀ G : Set Q→o Set Q,
+        (∀ A,q '' F A=G (q '' A))→q '' F.gfp=G.gfp) := by
+  sorry
+
+end Fix
+end Accord
+
+namespace Accord
+section Measure
+open MeasureTheory
+variable {X Q Y A : Type*} [MeasurableSpace X] [MeasurableSpace Q]
+
+def PullbackInfo (q : X→Q) : Prop :=
+  ∀ B : Set X, MeasurableSet B ↔ ∃ C : Set Q, MeasurableSet C ∧ q ⁻¹' C=B
+
+theorem pullback_info_space_iff (q : X→Q) :
+    PullbackInfo q ↔ (inferInstance : MeasurableSpace X)=MeasurableSpace.comap q (inferInstance : MeasurableSpace Q) := by
+  sorry
+
+theorem pullback_info_q_measurable (q : X→Q) (h : PullbackInfo q) : Measurable q := by
+  sorry
+
+theorem pullback_event_saturated (q : X→Q) (h : PullbackInfo q)
+    (B : Set X) (hB : MeasurableSet B) {x y : X} (he : q x=q y) :
+    x∈B ↔ y∈B := by
+  sorry
+
+theorem measurable_choice_factor [MeasurableSpace Y] (q : X→Q) (p : X→Y)
+    (hq : Function.Surjective q) (hinfo : PullbackInfo q)
+    (hp : Measurable p)
+    (hsep : ∀ u v : Y, (∀ B : Set Y, MeasurableSet B→(u∈B↔v∈B))→u=v) :
+    ∃! f : Q→Y, Measurable f ∧ ∀ x,f (q x)=p x := by
+  sorry
+
+theorem pullback_choice_measurable [MeasurableSpace Y] (q : X→Q)
+    (h : PullbackInfo q) (f : Q→Y) (hf : Measurable f) :
+    Measurable (f ∘ q) := by
+  sorry
+
+theorem measurable_kernel_factor [MeasurableSpace A] (q : X→Q)
+    (P : X→Measure A) (hq : Function.Surjective q) (hinfo : PullbackInfo q)
+    (heval : ∀ B : Set A, MeasurableSet B→Measurable (fun x=>P x B)) :
+    ∃! F : Q→Measure A,
+      (∀ B : Set A,MeasurableSet B→Measurable (fun x=>F x B)) ∧
+      ∀ x,F (q x)=P x := by
+  sorry
+
+theorem exact_integral_pushforward (q : X→Q) (hinfo : PullbackInfo q)
+    (μ : Measure X) (f : Q→ℝ) (hf : AEStronglyMeasurable f (Measure.map q μ)) :
+    ∫ y,f y ∂Measure.map q μ = ∫ x,f (q x) ∂μ := by
+  sorry
+
+end Measure
+
+section Tables
+variable {X Y : Type*}
+
+def Rectangle (f : X→Y→ℝ) : Prop :=
+  ∀ x x' y y',f x y+f x' y'=f x y'+f x' y
+
+def AdditiveTable (f : X→Y→ℝ) : Prop :=
+  ∃ u : X→ℝ,∃ v : Y→ℝ,∀ x y,f x y=u x+v y
+
+theorem additive_rectangle (f : X→Y→ℝ) (h : AdditiveTable f) : Rectangle f := by
+  sorry
+
+theorem rectangle_additive (f : X→Y→ℝ) (x₀ : X) (y₀ : Y) (h : Rectangle f) :
+    AdditiveTable f := by
+  sorry
+
+theorem rectangle_additive_iff (f : X→Y→ℝ) (x₀ : X) (y₀ : Y) :
+    Rectangle f↔AdditiveTable f := by
+  sorry
+
+theorem boolean_rectangle_one_factor (f : X→Y→ℝ)
+    (hbool : ∀ x y,f x y=0∨f x y=1) (hr : Rectangle f) :
+    (∀ x y y',f x y=f x y')∨(∀ x x' y,f x y=f x' y) := by
+  sorry
+
+theorem one_factor_rectangle (f : X→Y→ℝ)
+    (h : (∀ x y y',f x y=f x y')∨(∀ x x' y,f x y=f x' y)) :
+    Rectangle f := by
+  sorry
+
+theorem boolean_additive_iff_one_factor (f : X→Y→ℝ) (x₀ : X) (y₀ : Y)
+    (hbool : ∀ x y,f x y=0∨f x y=1) :
+    AdditiveTable f↔((∀ x y y',f x y=f x y')∨(∀ x x' y,f x y=f x' y)) := by
+  sorry
+
+theorem rectangle_mass_invariant (a b c d ε : ℝ) :
+    (a+ε)+(b-ε)=a+b ∧ (c-ε)+(d+ε)=c+d ∧
+    (a+ε)+(c-ε)=a+c ∧ (b-ε)+(d+ε)=b+d := by
+  sorry
+
+theorem rectangle_score_difference (a b c d ε A B C D : ℝ) :
+    ((a+ε)*A+(b-ε)*B+(c-ε)*C+(d+ε)*D)-
+    ((a-ε)*A+(b+ε)*B+(c+ε)*C+(d-ε)*D)=
+     2*ε*(A+D-B-C) := by
+  sorry
+
+theorem aggregate_bit_choice_flip :
+    ((1/2:ℝ)<3/4) ∧ (3/4:ℝ)<1 := by
+  sorry
+
+end Tables
+end Accord
+
+namespace Accord
+section Aggregate
+
+theorem sum_table_second_difference (f u v : ℕ→ℝ) (n m : ℕ)
+    (hn : 0 < n) (hm : 0 < m)
+    (ha : ∀ i ≤ n, ∀ j ≤ m, f (i+j)=u i+v j)
+    (s : ℕ) (hs : s+2 ≤ n+m) :
+    f s+f (s+2)=2*f (s+1) := by
+  sorry
+
+theorem affine_from_second_difference (f : ℕ→ℝ) (N : ℕ)
+    (h : ∀ s,s+2 ≤ N→ f s+f (s+2)=2*f (s+1)) :
+    ∀ k ≤ N, f k=f 0+(k:ℝ)*(f 1-f 0) := by
+  sorry
+
+theorem sum_table_affine (f u v : ℕ→ℝ) (n m : ℕ)
+    (hn : 0 < n) (hm : 0 < m)
+    (ha : ∀ i ≤ n, ∀ j ≤ m, f (i+j)=u i+v j) :
+    ∀ s ≤ n+m,  f s=f 0+(s:ℝ)*(f 1-f 0) := by
+  sorry
+
+def Threshold (s c : ℕ) : ℝ := if s≤c then 1 else 0
+
+theorem threshold_difference (s c : ℕ) :
+    Threshold s (c+1)-Threshold s c = (if s=c+1 then 1 else 0) := by
+  sorry
+
+theorem threshold_zero (s : ℕ) : Threshold s 0=(if s=0 then 1 else 0) := by
+  sorry
+
+theorem affine_functions_unique (a b c d : ℝ)
+    (h0 : a=c) (h1 : a+b=c+d) : a=c ∧ b=d := by
+  sorry
+
+end Aggregate
+
+section Concrete
+def Coupled (a b z : ℝ) : Prop :=
+  0≤a∧a≤1∧0≤b∧b≤1∧1≤z∧z≤2∧a+b≤z
+
+theorem separate_axis_one_same (a : ℝ) : Coupled a 0 1↔Coupled a 0 2 := by
+  sorry
+
+theorem separate_axis_two_same (b : ℝ) : Coupled 0 b 1↔Coupled 0 b 2 := by
+  sorry
+
+theorem coupled_joint_separates : ¬Coupled 1 1 1 ∧ Coupled 1 1 2 := by
+  sorry
+
+theorem box_diagonal_interval {I : Type*} (x : I→ℝ) (m M t : ℝ)
+    (hm : ∀ i,m≤x i) (hM : ∀ i,x i≤M)
+    (ha : ∃ i,x i=m) (hb : ∃ i,x i=M) :
+    (∀ i,0≤x i+t ∧ x i+t≤1)↔(-m≤t ∧ t≤1-M) := by
+  sorry
+
+theorem effect_append_not_restored {E : Type*} (log : List E) (a b : E) :
+    log++[a,b]≠log := by
+  sorry
+
+theorem mixed_prefix_obstruction :
+    (0:ℤ)+1∈Set.Icc 0 1 ∧ (0:ℤ)+1-1∈Set.Icc 0 1 ∧
+    ¬((0:ℤ)-1∈Set.Icc 0 1) := by
+  sorry
+
+end Concrete
+end Accord

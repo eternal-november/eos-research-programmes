@@ -1,0 +1,3 @@
+A focused mathematical answer to part of the upstream correspondence question: independent proofs of shared universal properties or generator relations can derive an actual comparison without taking the whole map as premise. Common quotient values can lose genuine joint relation data; the exact finite comparison is governed by classical Mal'tsev, majority and arithmetical-category results, including Gran's September 2026 characterization. The shared mathematical roles and coverage assumptions remain essential. Both numbered results, the accompanying universal-property and finite/infinite CRT arguments, and the prior-art comparisons passed independent written review. No Lean verification is claimed.
+
+# TeX mathematical note

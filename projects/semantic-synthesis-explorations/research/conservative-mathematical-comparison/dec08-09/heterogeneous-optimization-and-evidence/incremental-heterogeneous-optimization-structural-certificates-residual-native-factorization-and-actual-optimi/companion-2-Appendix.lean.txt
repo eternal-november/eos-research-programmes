@@ -1,0 +1,174 @@
+
+namespace IncrementalNative
+section PositiveRegime
+variable {N : ℕ}
+
+abbrev ARecord (N : ℕ) := Sum (Fin 2) (Fin N)
+
+def aBoundary (a : ARecord N) : Fin 3 :=
+  match a with
+  | Sum.inl v => ⟨v.val,by omega⟩
+  | Sum.inr _ => 2
+
+def APresent (bits : Fin N → Bool) (a : ARecord N) : Prop :=
+  match a with
+  | Sum.inl _ => True
+  | Sum.inr i => bits i = true
+
+def NewCoupled (bits : Fin N → Bool) : Set (ARecord N × Fin 3) :=
+  {p | APresent bits p.1 ∧ aBoundary p.1 = p.2}
+
+def BoundaryCost (p : ARecord N × Fin 3) : ℕ :=
+  if p.2 = 2 then 0 else 1
+
+def newOpt (bits : Fin N → Bool) : Set (ARecord N × Fin 3) :=
+  Winners (NewCoupled bits) (NewCoupled bits) (fun p q => BoundaryCost p ≤ BoundaryCost q)
+
+theorem old_boundary_export_exact (bits : Fin N → Bool) :
+    (2 : Fin 3) ∈ aBoundary '' {a : ARecord N | APresent bits a} ↔
+      ∃ i, bits i = true := by
+  constructor
+  · rintro ⟨a,ha,he⟩
+    cases a with
+    | inl j =>
+      change (⟨j.val,_⟩ : Fin 3) = 2 at he
+      have h := congrArg Fin.val he
+      simp at h
+      omega
+    | inr i => exact ⟨i,ha⟩
+  · rintro ⟨i,hi⟩
+    exact ⟨Sum.inr i,hi,rfl⟩
+
+theorem genuine_coupling_merge (bits : Fin N → Bool) :
+    ((Sum.inl (0:Fin 2), (0:Fin 3)) : ARecord N × Fin 3) ∈ NewCoupled bits ∧
+    ((Sum.inl (1:Fin 2), (1:Fin 3)) : ARecord N × Fin 3) ∈ NewCoupled bits ∧
+    ((Sum.inl (0:Fin 2), (1:Fin 3)) : ARecord N × Fin 3) ∉ NewCoupled bits := by
+  simp [NewCoupled,APresent,aBoundary]
+
+theorem new_opt_with_optional (bits : Fin N → Bool) (h : ∃ i, bits i=true) :
+    newOpt bits = {p | ∃ i, bits i=true ∧ p=(Sum.inr i, (2:Fin 3))} := by
+  ext p
+  obtain ⟨i,hi⟩ := h
+  constructor
+  · intro hp
+    have hq : (Sum.inr i, (2:Fin 3)) ∈ NewCoupled bits := ⟨hi,rfl⟩
+    have hc := hp.2 _ hq
+    have hcost : BoundaryCost p = 0 := by
+      simpa [BoundaryCost] using hc
+    have hb : p.2 = 2 := by
+      unfold BoundaryCost at hcost
+      split at hcost
+      · assumption
+      · contradiction
+    rcases p with ⟨a,b⟩
+    change b = 2 at hb
+    subst b
+    rcases a with j | j
+    · have he := hp.1.2
+      change (⟨j.val,_⟩ : Fin 3) = 2 at he
+      have hh := congrArg Fin.val he
+      simp at hh
+      omega
+    · exact ⟨j,hp.1.1,rfl⟩
+  · rintro ⟨j,hj,rfl⟩
+    refine ⟨⟨hj,rfl⟩,?_⟩
+    intro q _
+    simp [BoundaryCost]
+
+theorem new_opt_without_optional (bits : Fin N → Bool) (h : ∀ i, bits i=false) :
+    newOpt bits = {p | ∃ j : Fin 2, p=(Sum.inl j,(⟨j.val,by omega⟩ : Fin 3))} := by
+  ext p
+  constructor
+  · intro hp
+    rcases p with ⟨a,b⟩
+    cases a with
+    | inl j =>
+      have hb := hp.1.2
+      change aBoundary (Sum.inl j) = b at hb
+      exact ⟨j,by rw [← hb]; rfl⟩
+    | inr i =>
+      have hh : bits i=true := hp.1.1
+      rw [h i] at hh
+      contradiction
+  · rintro ⟨j,rfl⟩
+    refine ⟨⟨trivial,rfl⟩,?_⟩
+    intro q hq
+    rcases q with ⟨a,b⟩
+    rcases a with k | k
+    · have hb := hq.2
+      change aBoundary (Sum.inl k) = b at hb
+      rw [← hb]
+      have h1 : (⟨j.val,by omega⟩ : Fin 3) ≠ 2 := by
+        intro he
+        have hh := congrArg Fin.val he
+        simp at hh
+        omega
+      have h2 : (⟨k.val,by omega⟩ : Fin 3) ≠ 2 := by
+        intro he
+        have hh := congrArg Fin.val he
+        simp at hh
+        omega
+      simp [BoundaryCost,aBoundary,h1,h2]
+    · have hh : bits k=true := hq.1
+      rw [h k] at hh
+      contradiction
+
+noncomputable def CurrentValue (bits : Fin N → Bool) : ℕ := by
+  classical exact if ∃ i, bits i=true then 0 else 1
+
+theorem value_exact_from_export (bits : Fin N → Bool) :
+    CurrentValue bits = 0 ↔ (2 : Fin 3) ∈ aBoundary '' {a : ARecord N | APresent bits a} := by
+  classical
+  rw [old_boundary_export_exact]
+  simp [CurrentValue]
+
+def SingleBit (i : Fin N) : Fin N → Bool := fun j => if j=i then true else false
+
+theorem cold_all_bits_necessary (Q : Set (Fin N))
+    (h : ∀ bits : Fin N → Bool, (∀ i ∈ Q, bits i=false) →
+      CurrentValue bits = CurrentValue (fun _ : Fin N => false)) :
+    Q = Set.univ := by
+  classical
+  apply Set.eq_univ_of_forall
+  intro i
+  by_contra hn
+  have hq : ∀ j ∈ Q, SingleBit i j=false := by
+    intro j hj
+    have hne : j ≠ i := by
+      intro he
+      exact hn (he ▸ hj)
+    simp [SingleBit,hne]
+  have hh := h (SingleBit i) hq
+  have h1 : ∃ j, SingleBit i j=true := ⟨i,by simp [SingleBit]⟩
+  simp [CurrentValue,h1] at hh
+
+theorem actual_current_value (bits : Fin N → Bool) :
+    IsLeast (BoundaryCost '' NewCoupled bits) (CurrentValue bits) := by
+  classical
+  by_cases h : ∃ i, bits i=true
+  · have hvalue : CurrentValue bits = 0 := by simp [CurrentValue,h]
+    rw [hvalue]
+    constructor
+    · rcases h with ⟨i,hi⟩
+      exact ⟨(Sum.inr i,2),⟨hi,rfl⟩,by simp [BoundaryCost]⟩
+    · intro r _
+      exact Nat.zero_le r
+  · have hvalue : CurrentValue bits = 1 := by simp [CurrentValue,h]
+    rw [hvalue]
+    constructor
+    · exact ⟨(Sum.inl 0,0),⟨trivial,rfl⟩,by simp [BoundaryCost]⟩
+    · rintro r ⟨⟨a,b⟩,hp,rfl⟩
+      rcases a with j | i
+      · have he := hp.2
+        change aBoundary (Sum.inl j) = b at he
+        rw [← he]
+        have hne : (⟨j.val,by omega⟩ : Fin 3) ≠ 2 := by
+          intro he'
+          have hh := congrArg Fin.val he'
+          simp at hh
+          omega
+        simp [BoundaryCost,aBoundary,hne]
+      · exact False.elim (h ⟨i,hp.1⟩)
+
+end PositiveRegime
+end IncrementalNative

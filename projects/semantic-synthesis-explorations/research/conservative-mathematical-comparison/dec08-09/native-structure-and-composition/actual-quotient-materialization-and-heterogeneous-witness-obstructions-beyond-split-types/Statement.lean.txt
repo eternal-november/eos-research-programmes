@@ -1,0 +1,208 @@
+import Mathlib
+namespace NativeQuotientBridge
+universe u v w
+
+section QuotientRelations
+variable {S : Type*} {T : Type*} {Q : Type*} {R : Type*}
+variable (q : S → Q) (r : T → R)
+def GraphRel (h : Q → R) (s : S) (t : T) : Prop := r t = h (q s)
+
+def TotalRel (P : S → T → Prop) : Prop := ∀ s, ∃ t, P s t
+def Saturated (P : S → T → Prop) : Prop :=
+  ∀ s s' t t', q s = q s' → r t = r t' → P s t → P s' t'
+def Functional (P : S → T → Prop) : Prop :=
+  ∀ s s' t t', q s = q s' → P s t → P s' t' → r t = r t'
+
+theorem graph_total (hr : Function.Surjective r) (h : Q → R) :
+    TotalRel (GraphRel q r h) := by sorry
+
+theorem graph_saturated (h : Q → R) :
+    Saturated q r (GraphRel q r h) := by sorry
+
+theorem graph_functional (h : Q → R) :
+    Functional q r (GraphRel q r h) := by sorry
+
+noncomputable def descended (hq : Function.Surjective q) {P : S → T → Prop}
+    (ht : TotalRel P) : Q → R :=
+  fun a => r (Classical.choose (ht (Classical.choose (hq a))))
+
+theorem descended_represents (hq : Function.Surjective q) {P : S → T → Prop}
+    (ht : TotalRel P) (hsat : Saturated q r P) (hfun : Functional q r P)
+    (s : S) (t : T) : P s t ↔ GraphRel q r (descended q r hq ht) s t := by sorry
+
+theorem graph_unique (hq : Function.Surjective q) (hr : Function.Surjective r)
+    (h k : Q → R) (he : ∀ s t, GraphRel q r h s t ↔ GraphRel q r k s t) : h = k := by sorry
+
+variable {U V : Type*} (p : U → V)
+theorem composite_witness_fibre (h : Q → R) (k : R → V)
+    (s : S) (u : U) (he : p u = k (h (q s))) :
+    {t : T | GraphRel q r h s t ∧ GraphRel r p k t u} = {t | r t = h (q s)} := by sorry
+
+theorem composite_witness_empty (h : Q → R) (k : R → V)
+    (s : S) (u : U) (he : p u ≠ k (h (q s))) :
+    {t : T | GraphRel q r h s t ∧ GraphRel r p k t u} = ∅ := by sorry
+
+theorem quotient_readout_criterion {V : Type*} (hq : Function.Surjective q)
+    (c : S → V) :
+    (∃ h : Q → V, c = h ∘ q) ↔ ∀ s s', q s = q s' → c s = c s' := by sorry
+end QuotientRelations
+
+section Actions
+variable {G : Type u} [Group G] {X : Type v} {Y : Type w}
+variable [MulAction G X] [MulAction G Y]
+def Equivariant (f : X → Y) : Prop := ∀ (g : G) (x : X), f (g • x) = g • f x
+
+theorem stabilizer_monotone (f : X → Y) (hf : Equivariant (G:=G) f)
+    (x : X) (g : G) (h : g • x = x) : g • f x = f x := by sorry
+
+theorem stabilizer_equal_inj (f : X → Y) (hf : Equivariant (G:=G) f)
+    (hi : Function.Injective f) (x : X) (g : G) :
+    g • x = x ↔ g • f x = f x := by sorry
+
+theorem translate_well_defined (x0 : X) (y0 : Y)
+    (h : ∀ g : G, g • x0 = x0 → g • y0 = y0)
+    (a b : G) (he : a • x0 = b • x0) : a • y0 = b • y0 := by sorry
+
+theorem transitive_map_exists (x0 : X) (y0 : Y)
+    (cover : ∀ x : X, ∃ g : G, g • x0 = x)
+    (h : ∀ g : G, g • x0 = x0 → g • y0 = y0) :
+    ∃ f : X → Y, Equivariant (G:=G) f ∧ f x0 = y0 := by sorry
+
+theorem equivariant_determined (x0 : X)
+    (cover : ∀ x : X, ∃ g : G, g • x0 = x)
+    (f g : X → Y) (hf : Equivariant (G:=G) f) (hg : Equivariant (G:=G) g)
+    (he : f x0 = g x0) : f = g := by sorry
+
+theorem transitive_section_iff (q : X → Y) (hq : Equivariant (G:=G) q) (y0 : Y)
+    (cover : ∀ y : Y, ∃ g : G, g • y0 = y) :
+    (∃ s : Y → X, Equivariant (G:=G) s ∧ q ∘ s = id) ↔
+    ∃ x : X, q x = y0 ∧ ∀ g : G, g • y0 = y0 → g • x = x := by sorry
+
+theorem transitive_lift_iff {Z : Type*} [MulAction G Z] (r : Y → Z)
+    (hr : Equivariant (G:=G) r) (t : X → Z) (ht : Equivariant (G:=G) t)
+    (x0 : X) (cover : ∀ x : X, ∃ g : G, g • x0 = x) :
+    (∃ f : X → Y, Equivariant (G:=G) f ∧ r ∘ f = t) ↔
+    ∃ y : Y, r y = t x0 ∧ ∀ g : G, g • x0 = x0 → g • y = y := by sorry
+
+theorem fixed_target_no_section (q : X → Y)
+    (y : Y) (g : G) (hy : g • y = y)
+    (hn : ∀ x : X, g • x ≠ x) :
+    ¬ ∃ s : Y → X, Equivariant (G:=G) s ∧ q ∘ s = id := by sorry
+
+
+def FreeAct (G : Type u) [Group G] (X : Type v) [MulAction G X] : Prop :=
+  ∀ (g : G) (x : X), g • x = x → g = 1
+
+theorem free_of_equivariant (f : X → Y) (hf : Equivariant (G:=G) f)
+    (hy : FreeAct G Y) : FreeAct G X := by sorry
+
+theorem free_power {I : Type*} [Nonempty I] (hx : FreeAct G X) :
+    FreeAct G (I → X) := by sorry
+
+theorem fixed_point_cannot_embed (f : X → Y) (hf : Equivariant (G:=G) f)
+    (hy : FreeAct G Y) (x : X) (g : G) (hg : g ≠ 1) (hx : g • x = x) : False := by sorry
+
+
+theorem tuple_stabilizer {I : Type*} (x : I → X) (g : G) :
+    g • x = x ↔ ∀ i, g • x i = x i := by sorry
+
+def baseExtension {I : Type*} (w : I → X) : Sum X I → X :=
+  Sum.elim id w
+
+theorem base_extension_stabilizer {I : Type*} (w : I → X) (g : G) :
+    g • baseExtension w = baseExtension w ↔ ∀ x : X, g • x = x := by sorry
+
+theorem base_extensions_distinct_orbits {I : Type*} (w v : I → X) (g : G)
+    (h : g • baseExtension w = baseExtension v) : w = v := by sorry
+
+variable {Q : Type*} {R : Type*} [MulAction G Q] [MulAction G R]
+theorem graph_action (q : X → Q) (r : Y → R) (h : Q → R)
+    (hq : Equivariant (G:=G) q) (hr : Equivariant (G:=G) r)
+    (hh : Equivariant (G:=G) h) (g : G) (x : X) (y : Y)
+    (he : GraphRel q r h x y) : GraphRel q r h (g • x) (g • y) := by sorry
+
+theorem action_graph_descends (q : X → Q) (r : Y → R) (h : Q → R)
+    (hq : Equivariant (G:=G) q) (hr : Equivariant (G:=G) r)
+    (sq : Function.Surjective q) (sr : Function.Surjective r)
+    (he : ∀ (g : G) (x : X) (y : Y), GraphRel q r h x y → GraphRel q r h (g • x) (g • y)) :
+    Equivariant (G:=G) h := by sorry
+end Actions
+
+section WeightedEnergy
+variable {I : Type*} [Fintype I]
+def energy (w x : I → ℝ) := ∑ i, w i * (x i)^2
+def pairing (w x y : I → ℝ) := ∑ i, w i * x i * y i
+
+theorem expansion (w x y : I → ℝ) :
+    energy w (fun i => x i+y i) = energy w x + energy w y + 2*pairing w x y := by sorry
+
+theorem weighted_nonnegative (w x : I → ℝ) (hw : ∀ i, 0 ≤ w i) :
+    0 ≤ energy w x := by sorry
+
+theorem weighted_zero_iff (w x : I → ℝ) (hw : ∀ i, 0 < w i) :
+    energy w x = 0 ↔ x = 0 := by sorry
+
+theorem orthogonal_minimum (w r s : I → ℝ) (hw : ∀ i, 0 < w i)
+    (ho : pairing w r s = 0) :
+    energy w r ≤ energy w (fun i => r i+s i) ∧
+      (energy w r = energy w (fun i => r i+s i) ↔ s=0) := by sorry
+
+theorem all_centres_separate (w x y : I → ℝ) (hw : ∀ i, 0 < w i)
+    (h : ∀ b : I → ℝ, energy w (fun i => x i-b i) = energy w (fun i => y i-b i)) :
+    x=y := by sorry
+end WeightedEnergy
+
+section Gauge
+def shift {I : Type*} (t : ℝ) (u : I → ℝ) : I → ℝ := fun i => u i + t
+
+theorem shift_zero {I : Type*} (u : I → ℝ) : shift 0 u = u := by sorry
+
+theorem shift_add {I : Type*} (s t : ℝ) (u : I → ℝ) :
+    shift s (shift t u) = shift (s+t) u := by sorry
+
+theorem shift_free {I : Type*} [Nonempty I] (t : ℝ) (u : I → ℝ)
+    (h : shift t u = u) : t = 0 := by sorry
+
+theorem no_invariant_choice {I Q : Type*} [Nonempty I] [Nonempty Q]
+    (s : Q → I → ℝ) : ¬ ∀ q t, shift t (s q) = s q := by sorry
+
+variable (u0 u1 u2 u3 : ℝ)
+def costA : ℝ := (u1-u0-1)^2 + (u1-u2)^2 + (u3-u2-1)^2 + (u0-u3)^2
+def costB : ℝ := (u1-u0)^2 + (u1-u2-1)^2 + (u3-u2)^2 + (u0-u3-1)^2
+
+theorem cycle_law : (u1-u0)-(u1-u2)+(u3-u2)+(u0-u3)=0 := by sorry
+
+theorem costA_complete_square :
+    costA u0 u1 u2 u3 = 1 + (u1-u0-1/2)^2 + (u1-u2-1/2)^2 +
+      (u3-u2-1/2)^2 + (u0-u3+1/2)^2 := by sorry
+
+theorem costA_lower : 1 ≤ costA u0 u1 u2 u3 := by sorry
+
+theorem costB_lower : 0 ≤ costB u0 u1 u2 u3 := by sorry
+
+theorem costA_min_witness (a : ℝ) : costA a (a+1/2) a (a+1/2) = 1 := by sorry
+theorem costB_min_witness (a : ℝ) : costB a a (a-1) (a-1) = 0 := by sorry
+
+theorem costA_exact :
+    costA u0 u1 u2 u3 = 1 ↔ u1=u0+1/2 ∧ u2=u0 ∧ u3=u0+1/2 := by sorry
+
+theorem costB_exact :
+    costB u0 u1 u2 u3 = 0 ↔ u1=u0 ∧ u2=u0-1 ∧ u3=u0-1 := by sorry
+theorem mixed_lower (l : ℝ) (choice : Bool) :
+    min 1 l ≤ if choice then costA u0 u1 u2 u3 else l+costB u0 u1 u2 u3 := by sorry
+
+theorem mixed_minimum_exists (l : ℝ) :
+    ∃ (choice : Bool) (a b c d : ℝ),
+      (if choice then costA a b c d else l+costB a b c d) = min 1 l := by sorry
+
+theorem A_can_minimize_iff (l : ℝ) :
+    (∃ a b c d, costA a b c d = min 1 l) ↔ 1 ≤ l := by sorry
+
+theorem B_can_minimize_iff (l : ℝ) :
+    (∃ a b c d, l+costB a b c d = min 1 l) ↔ l ≤ 1 := by sorry
+
+-- Explicit parity quotient automorphism obstruction at the arithmetic level.
+theorem odd_lift_not_involution (x : Fin 4) (h : x.val % 2 = 1) :
+    (2*x.val) % 4 ≠ 0 := by sorry
+end Gauge
+end NativeQuotientBridge

@@ -1,0 +1,127 @@
+
+namespace AccordMeasured
+
+section FibreConnector
+open scoped RealInnerProductSpace
+variable {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+def ActualFibre (K : Set E) (q : E → Y) (y : Y) : Set E :=
+  {x | x ∈ K ∧ q x = y}
+
+theorem fibre_backlift_iff (K : Set E) (H : Submodule ℝ E)
+    (q : E → Y) (y : Y) :
+    y ∈ q '' (K ∩ (H : Set E)) ↔ (ActualFibre K q y ∩ (H : Set E)).Nonempty := by
+  sorry
+
+theorem joint_fibre_exact_backlift (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (q : E → Y) (y : Y)
+    (hconv : Convex ℝ (ActualFibre K q y))
+    (hc : IsComplete (Hᗮ.starProjection '' ActualFibre K q y))
+    {M : ℝ} (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    y ∈ q '' (K ∩ (H : Set E)) ↔
+    (ActualFibre K q y).Nonempty ∧
+      ∀ z ∈ Hᗮ, 0 ≤ support (ActualFibre K q y) z := by
+  sorry
+
+theorem entire_target_backlift_iff (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (q : E → Y) (T : Set Y)
+    (hconv : ∀ y ∈ T, Convex ℝ (ActualFibre K q y))
+    (hc : ∀ y ∈ T, IsComplete (Hᗮ.starProjection '' ActualFibre K q y))
+    {M : ℝ} (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    T ⊆ q '' (K ∩ (H : Set E)) ↔
+    ∀ y ∈ T, (ActualFibre K q y).Nonempty ∧
+      ∀ z ∈ Hᗮ, 0 ≤ support (ActualFibre K q y) z := by
+  sorry
+
+theorem exact_score_interval {C : Set E} (p u v : E)
+    (hconv : Convex ℝ C) (hu : u ∈ C) (hv : v ∈ C)
+    (hmin : ∀ x ∈ C, inner ℝ p u ≤ inner ℝ p x)
+    (hmax : ∀ x ∈ C, inner ℝ p x ≤ inner ℝ p v) :
+    (fun x => inner ℝ p x) '' C = Set.Icc (inner ℝ p u) (inner ℝ p v) := by
+  sorry
+
+theorem orthogonal_inner_symm (H : Submodule ℝ E) [H.HasOrthogonalProjection]
+    (w x : E) : inner ℝ w (Hᗮ.starProjection x) =
+      inner ℝ (Hᗮ.starProjection w) x := by
+  sorry
+
+noncomputable def NativeScoreImage (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p : E) : Set (E × ℝ) :=
+  (fun x => (Hᗮ.starProjection x, inner ℝ p x)) '' K
+
+theorem score_image_convex (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p : E) (hK : Convex ℝ K) :
+    Convex ℝ (NativeScoreImage K H p) := by
+  sorry
+
+theorem score_dual_below_probe (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p x : E)
+    (hx : x ∈ K) (hH : x ∈ H) (z : E) (hz : z ∈ Hᗮ)
+    {M : ℝ} (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    inner ℝ p x ≤ support K (p+z) := by
+  sorry
+
+theorem score_dual_strict_upper_certificate (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p : E) (v t : ℝ)
+    (hK : Convex ℝ K) (hc : IsClosed (NativeScoreImage K H p))
+    (hopt : ∃ x ∈ K, x ∈ H ∧ inner ℝ p x = v)
+    (hmax : ∀ x ∈ K, x ∈ H → inner ℝ p x ≤ v) (ht : v < t) :
+    ∃ z ∈ Hᗮ, support K (p+z) < t := by
+  sorry
+
+theorem score_dual_inf_exact (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p : E) (v : ℝ)
+    (hK : Convex ℝ K) (hc : IsClosed (NativeScoreImage K H p))
+    (hopt : ∃ x ∈ K, x ∈ H ∧ inner ℝ p x = v)
+    (hmax : ∀ x ∈ K, x ∈ H → inner ℝ p x ≤ v)
+    {M : ℝ} (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    IsGLB {r : ℝ | ∃ z ∈ Hᗮ, r = support K (p+z)} v := by
+  sorry
+
+theorem dual_sequence_gap_exact (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p x : E) (hH : x ∈ H)
+    (z : ℕ → E) (hz : ∀ n, z n ∈ Hᗮ)
+    (v : ℝ) (ht : Tendsto (fun n => support K (p+z n)) atTop (𝓝 v)) :
+    Tendsto (fun n => support K (p+z n) - inner ℝ (p+z n) x) atTop (𝓝 0) ↔
+      inner ℝ p x = v := by
+  sorry
+
+end FibreConnector
+end AccordMeasured
+
+
+
+namespace AccordMeasured
+
+section DualNonattainment
+
+def ParaMenu : Set (ℝ × ℝ) := {p | p.1^2 ≤ p.2 ∧ p.2 ≤ 1}
+
+noncomputable def ParaSupport (b : ℝ) : ℝ :=
+  sSup ((fun p : ℝ × ℝ => p.1+b*p.2) '' ParaMenu)
+
+theorem para_actual_witness (b : ℝ) :
+    ∃ p ∈ ParaMenu, 0 < p.1+b*p.2 := by
+  sorry
+
+theorem para_bdd (b : ℝ) : BddAbove ((fun p : ℝ × ℝ => p.1+b*p.2) '' ParaMenu) := by
+  sorry
+
+theorem para_support_strict (b : ℝ) : 0 < ParaSupport b := by
+  sorry
+
+theorem para_support_approaches (ε : ℝ) (hε : 0 < ε) :
+    ∃ b : ℝ, ParaSupport b ≤ ε := by
+  sorry
+
+theorem para_no_finite_attainment :
+    IsGLB (Set.range ParaSupport) 0 ∧ ¬ ∃ b, ParaSupport b = 0 := by
+  sorry
+
+theorem para_actual_feasible_score_zero (u0 v0 u1 v1 : ℝ)
+    (h0 : (u0,v0) ∈ ParaMenu) (h1 : u1=0 ∧ v1=0)
+    (htrivial : v0=v1) : u0=0 := by
+  sorry
+
+end DualNonattainment
+end AccordMeasured

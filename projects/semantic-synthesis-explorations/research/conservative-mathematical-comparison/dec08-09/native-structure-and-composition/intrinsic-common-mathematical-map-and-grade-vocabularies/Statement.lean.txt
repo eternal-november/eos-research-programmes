@@ -1,0 +1,362 @@
+import Mathlib
+
+namespace NativeVocabulary
+
+section Natural
+variable {I : Type} {U V W : I → Type}
+variable (E : I → I → Type)
+variable (u : ∀ {i j}, E i j → U i → U j)
+variable (v : ∀ {i j}, E i j → V i → V j)
+variable (w : ∀ {i j}, E i j → W i → W j)
+
+def IsNatural (f : ∀ i, U i → V i) : Prop :=
+  ∀ i j (e : E i j) x, v e (f i x) = f j (u e x)
+
+theorem natural_id : IsNatural E u u (fun _ x => x) := by sorry
+
+theorem natural_comp (f : ∀ i, U i → V i) (g : ∀ i, V i → W i)
+    (hf : IsNatural E u v f) (hg : IsNatural E v w g) :
+    IsNatural E u w (fun i x => g i (f i x)) := by sorry
+
+theorem natural_pair (f : ∀ i, U i → V i) (g : ∀ i, U i → W i)
+    (hf : IsNatural E u v f) (hg : IsNatural E u w g) :
+    IsNatural E u (fun e z => (v e z.1, w e z.2)) (fun i x => (f i x, g i x)) := by sorry
+
+theorem natural_fst :
+    IsNatural E (fun e (z : V _ × W _) => (v e z.1, w e z.2)) v (fun _ z => z.1) := by sorry
+
+theorem natural_snd :
+    IsNatural E (fun e (z : V _ × W _) => (v e z.1, w e z.2)) w (fun _ z => z.2) := by sorry
+
+theorem generic_readout (g : I) (a : U g) (f : ∀ i, U i → V i)
+    (hf : IsNatural E u v f) (i : I) (x : U i) (e : E g i)
+    (he : u e a = x) :
+    f i x = v e (f g a) := by sorry
+
+theorem generic_determines (g : I) (a : U g) (f h : ∀ i, U i → V i)
+    (hf : IsNatural E u v f) (hh : IsNatural E u v h)
+    (cover : ∀ i (x : U i), ∃ e : E g i, u e a = x)
+    (eqv : f g a = h g a) : f = h := by sorry
+
+omit E u v w
+theorem generic_eval_inverse {G : Type} {X : G → Type} {Y : G → Type}
+    (g : G) (a : X g) (mk : Y g → ∀ i, X i → Y i)
+    (h : ∀ y, mk y g a = y) : Function.Injective mk := by sorry
+
+end Natural
+
+section Generic
+variable {I : Type} {U V : I → Type}
+variable (E : I → I → Type)
+variable (u : ∀ {i j}, E i j → U i → U j)
+variable (v : ∀ {i j}, E i j → V i → V j)
+variable {G : Type} (m : G → I) (a : ∀ g, U (m g))
+
+def CompatibleValues (b : ∀ g, V (m g)) : Prop :=
+  ∀ g h i (e : E (m g) i) (e' : E (m h) i),
+    u e (a g) = u e' (a h) → v e (b g) = v e' (b h)
+
+theorem natural_readouts_compatible (f : ∀ i, U i → V i)
+    (hf : IsNatural E u v f) :
+    CompatibleValues E u v m a (fun g => f (m g) (a g)) := by sorry
+
+noncomputable def decodeFamily (b : ∀ g, V (m g))
+    (cover : ∀ i (x : U i), ∃ p : Σ g, E (m g) i, u p.2 (a p.1) = x) :
+    ∀ i, U i → V i := fun i x =>
+  let p := Classical.choose (cover i x)
+  v p.2 (b p.1)
+
+theorem decode_agrees (b : ∀ g, V (m g))
+    (cover : ∀ i (x : U i), ∃ p : Σ g, E (m g) i, u p.2 (a p.1) = x)
+    (hb : CompatibleValues E u v m a b)
+    (g : G) (i : I) (e : E (m g) i) (x : U i) (he : u e (a g) = x) :
+    decodeFamily E u v m a b cover i x = v e (b g) := by sorry
+
+theorem decode_natural (b : ∀ g, V (m g))
+    (cover : ∀ i (x : U i), ∃ p : Σ g, E (m g) i, u p.2 (a p.1) = x)
+    (hb : CompatibleValues E u v m a b)
+    (comp : ∀ {i j k}, E j k → E i j → E i k)
+    (u_comp : ∀ i j k (d : E j k) (e : E i j) x,
+      u (comp d e) x = u d (u e x))
+    (v_comp : ∀ i j k (d : E j k) (e : E i j) x,
+      v (comp d e) x = v d (v e x)) :
+    IsNatural E u v (decodeFamily E u v m a b cover) := by sorry
+
+theorem decode_generic (b : ∀ g, V (m g))
+    (cover : ∀ i (x : U i), ∃ p : Σ g, E (m g) i, u p.2 (a p.1) = x)
+    (hb : CompatibleValues E u v m a b)
+    (ident : ∀ i, E i i)
+    (ui : ∀ i x, u (ident i) x = x)
+    (vi : ∀ i x, v (ident i) x = x) (g : G) :
+    decodeFamily E u v m a b cover (m g) (a g) = b g := by sorry
+
+theorem decode_recovers_natural (f : ∀ i, U i → V i)
+    (hf : IsNatural E u v f)
+    (cover : ∀ i (x : U i), ∃ p : Σ g, E (m g) i, u p.2 (a p.1) = x) :
+    decodeFamily E u v m a (fun g => f (m g) (a g)) cover = f := by sorry
+
+end Generic
+
+section CutClosure
+variable {α : Type}
+
+def cutClose (cuts : Set (Set α)) (S : Set α) : Set α :=
+  {x | ∀ T ∈ cuts, S ⊆ T → x ∈ T}
+
+theorem le_cutClose (cuts : Set (Set α)) (S : Set α) : S ⊆ cutClose cuts S := by sorry
+
+theorem cutClose_mono (cuts : Set (Set α)) {S T : Set α} (h : S ⊆ T) :
+    cutClose cuts S ⊆ cutClose cuts T := by sorry
+
+theorem cutClose_le_cut (cuts : Set (Set α)) {S T : Set α} (ht : T ∈ cuts)
+    (hs : S ⊆ T) : cutClose cuts S ⊆ T := by sorry
+
+theorem cutClose_cut (cuts : Set (Set α)) {T : Set α} (ht : T ∈ cuts) :
+    cutClose cuts T = T := by sorry
+
+theorem cutClose_idem (cuts : Set (Set α)) (S : Set α) :
+    cutClose cuts (cutClose cuts S) = cutClose cuts S := by sorry
+
+theorem cutClose_antitone {A B : Set (Set α)} (h : A ⊆ B) (S : Set α) :
+    cutClose B S ⊆ cutClose A S := by sorry
+
+theorem cutClose_characterizes_inclusion (cuts : Set (Set α)) (A B : Set α) :
+    A ⊆ cutClose cuts B ↔ ∀ T ∈ cuts, B ⊆ T → A ⊆ T := by sorry
+
+theorem cutClose_equal_iff_profile (cuts : Set (Set α)) (A B : Set α) :
+    cutClose cuts A = cutClose cuts B ↔ ∀ T ∈ cuts, (A ⊆ T ↔ B ⊆ T) := by sorry
+
+def Stable (ctx : Set (α → α)) (k : Set α → Set α) : Prop :=
+  ∀ c ∈ ctx, ∀ S, c '' (k S) ⊆ k (c '' S)
+
+def ClosedFamily (cuts : Set (Set α)) (ctx : Set (α → α)) : Prop :=
+  ∀ c ∈ ctx, ∀ T ∈ cuts, c ⁻¹' T ∈ cuts
+
+theorem closedFamily_stable (ctx : Set (α → α)) (cuts : Set (Set α))
+    (hc : ClosedFamily cuts ctx) : Stable ctx (cutClose cuts) := by sorry
+
+def saturated (ctx : Set (α → α)) (cuts : Set (Set α)) : Set (Set α) :=
+  {T | ∃ c ∈ ctx, ∃ H ∈ cuts, T = c ⁻¹' H}
+
+theorem saturation_contains (ctx : Set (α → α)) (cuts : Set (Set α))
+    (hid : id ∈ ctx) : cuts ⊆ saturated ctx cuts := by sorry
+
+theorem saturation_closed (ctx : Set (α → α)) (cuts : Set (Set α))
+    (hcomp : ∀ c ∈ ctx, ∀ d ∈ ctx, d ∘ c ∈ ctx) :
+    ClosedFamily (saturated ctx cuts) ctx := by sorry
+
+theorem saturation_stable (ctx : Set (α → α)) (cuts : Set (Set α))
+    (hcomp : ∀ c ∈ ctx, ∀ d ∈ ctx, d ∘ c ∈ ctx) :
+    Stable ctx (cutClose (saturated ctx cuts)) := by sorry
+
+theorem saturated_fixed_primitive (ctx : Set (α → α)) (cuts : Set (Set α))
+    (hid : id ∈ ctx) {T : Set α} (ht : T ∈ cuts) :
+    cutClose (saturated ctx cuts) T = T := by sorry
+
+theorem stable_preserves_preimage (ctx : Set (α → α)) (k : Set α → Set α)
+    (ext : ∀ S, S ⊆ k S) (mono : Monotone k) (stable : Stable ctx k)
+    {c : α → α} (hc : c ∈ ctx) {T : Set α} (ht : k T = T) :
+    k (c ⁻¹' T) = c ⁻¹' T := by sorry
+
+theorem greatest_observational (ctx : Set (α → α)) (cuts : Set (Set α))
+    (k : Set α → Set α) (ext : ∀ S, S ⊆ k S) (mono : Monotone k)
+    (stable : Stable ctx k) (fix : ∀ T ∈ cuts, k T = T) (S : Set α) :
+    k S ⊆ cutClose (saturated ctx cuts) S := by sorry
+
+theorem closure_test_exact (k : Set α → Set α) (ext : ∀ S, S ⊆ k S)
+    (mono : Monotone k) (T : Set α) :
+    k T = T ↔ ∀ S, (k S ⊆ T ↔ S ⊆ T) := by sorry
+
+def RuleCuts (ctx : Set (α → α)) (rules : Set (Set α × Set α)) : Set (Set α) :=
+  {H | ∀ p ∈ rules, ∀ c ∈ ctx, c '' p.2 ⊆ H → c '' p.1 ⊆ H}
+
+theorem ruleCuts_closed (ctx : Set (α → α)) (rules : Set (Set α × Set α))
+    (hcomp : ∀ c ∈ ctx, ∀ d ∈ ctx, d ∘ c ∈ ctx) :
+    ClosedFamily (RuleCuts ctx rules) ctx := by sorry
+
+theorem ruleClosure_stable (ctx : Set (α → α)) (rules : Set (Set α × Set α))
+    (hcomp : ∀ c ∈ ctx, ∀ d ∈ ctx, d ∘ c ∈ ctx) :
+    Stable ctx (cutClose (RuleCuts ctx rules)) := by sorry
+
+theorem ruleClosure_enforces (ctx : Set (α → α)) (rules : Set (Set α × Set α))
+    (hid : id ∈ ctx) {A B : Set α} (h : (A,B) ∈ rules) :
+    A ⊆ cutClose (RuleCuts ctx rules) B := by sorry
+
+theorem fixed_cut_obeys_rules (ctx : Set (α → α)) (rules : Set (Set α × Set α))
+    (k : Set α → Set α) (mono : Monotone k) (stab : Stable ctx k)
+    (laws : ∀ p ∈ rules, p.1 ⊆ k p.2)
+    {T : Set α} (fix : k T = T) : T ∈ RuleCuts ctx rules := by sorry
+
+theorem least_rule_closure (ctx : Set (α → α)) (rules : Set (Set α × Set α))
+    (k : Set α → Set α) (ext : ∀ S, S ⊆ k S) (mono : Monotone k)
+    (idem : ∀ S, k (k S) = k S) (stab : Stable ctx k)
+    (laws : ∀ p ∈ rules, p.1 ⊆ k p.2) (S : Set α) :
+    cutClose (RuleCuts ctx rules) S ⊆ k S := by sorry
+
+theorem consistent_rules_iff_cuts (ctx : Set (α → α)) (cuts : Set (Set α))
+    (rules : Set (Set α × Set α)) :
+    (∀ T ∈ cuts, T ∈ RuleCuts ctx rules) ↔
+      (∀ p ∈ rules, p.1 ⊆ cutClose (saturated ctx cuts) p.2) := by sorry
+
+theorem consistent_rules_interval (ctx : Set (α → α)) (cuts : Set (Set α))
+    (rules : Set (Set α × Set α))
+    (hid : id ∈ ctx) (hcomp : ∀ c ∈ ctx, ∀ d ∈ ctx, d ∘ c ∈ ctx) :
+    (∀ S, cutClose (RuleCuts ctx rules) S ⊆ cutClose (saturated ctx cuts) S) ↔
+      (∀ T ∈ cuts, T ∈ RuleCuts ctx rules) := by sorry
+
+theorem interval_exact_test (ctx : Set (α → α)) (cuts : Set (Set α))
+    (rules : Set (Set α × Set α)) (hid : id ∈ ctx)
+    (k : Set α → Set α) (ext : ∀ S, S ⊆ k S)
+    (lo : ∀ S, cutClose (RuleCuts ctx rules) S ⊆ k S)
+    (hi : ∀ S, k S ⊆ cutClose (saturated ctx cuts) S) :
+    (∀ p ∈ rules, p.1 ⊆ k p.2) ∧ ∀ T ∈ cuts, k T = T := by sorry
+
+theorem closure_context_congruence (ctx : Set (α → α)) (k : Set α → Set α)
+    (ext : ∀ S, S ⊆ k S) (mono : Monotone k) (idem : ∀ S, k (k S) = k S)
+    (stable : Stable ctx k) {c : α → α} (hc : c ∈ ctx) (S : Set α) :
+    k (c '' k S) = k (c '' S) := by sorry
+
+theorem separating_cuts_identity (cuts : Set (Set α)) :
+    (∀ S, cutClose cuts S = S) ↔ ∀ x, ∃ T ∈ cuts, T = ({x} : Set α)ᶜ := by sorry
+
+theorem negative_inclusion_possible (lo hi : Set α → Set α)
+    (hlohi : ∀ S, lo S ⊆ hi S) (N : Set (Set α × Set α)) :
+    (∃ k : Set α → Set α, (∀ S, lo S ⊆ k S) ∧ (∀ S, k S ⊆ hi S) ∧
+      ∀ p ∈ N, ¬ p.1 ⊆ k p.2) ↔ ∀ p ∈ N, ¬ p.1 ⊆ lo p.2 := by sorry
+
+theorem negative_closed_cut (k : Set α → Set α)
+    (ext : ∀ S, S ⊆ k S) (mono : Monotone k) (idem : ∀ S, k (k S) = k S)
+    (A B : Set α) :
+    (¬ A ⊆ k B) ↔ ∃ H : Set α, k H = H ∧ B ⊆ H ∧ ¬ A ⊆ H := by sorry
+
+theorem law_separation_identity (ctx : Set (α → α)) (cuts : Set (Set α))
+    (rules : Set (Set α × Set α)) :
+    (∀ S, cutClose (RuleCuts ctx rules) S = cutClose (saturated ctx cuts) S) ↔
+      ∀ S x, x ∉ cutClose (RuleCuts ctx rules) S ↔
+        ∃ T ∈ saturated ctx cuts, S ⊆ T ∧ x ∉ T := by sorry
+
+def binaryImage (mul : α → α → α) (S T : Set α) : Set α :=
+  {z | ∃ x ∈ S, ∃ y ∈ T, mul x y = z}
+
+theorem context_binary_compatible (ctx : Set (α → α)) (k : Set α → Set α)
+    (mono : Monotone k) (idem : ∀ S, k (k S) = k S)
+    (stable : Stable ctx k) (mul : α → α → α)
+    (left : ∀ y, (fun x => mul x y) ∈ ctx)
+    (right : ∀ x, mul x ∈ ctx) (S T : Set α) :
+    binaryImage mul (k S) (k T) ⊆ k (binaryImage mul S T) := by sorry
+
+theorem binary_context_necessary (k : Set α → Set α) (ext : ∀ S, S ⊆ k S)
+    (mul : α → α → α)
+    (compat : ∀ S T, binaryImage mul (k S) (k T) ⊆ k (binaryImage mul S T))
+    (y : α) (S : Set α) :
+    (fun x => mul x y) '' k S ⊆ k ((fun x => mul x y) '' S) := by sorry
+
+end CutClosure
+
+section Local
+variable {I A : Type} {B : I → Type}
+variable (r : ∀ i, A → B i)
+variable (k : ∀ i, Set (B i) → Set (B i))
+
+def localClosure (S : Set A) : Set A :=
+  {x | ∀ i, r i x ∈ k i (r i '' S)}
+
+theorem local_ext (ext : ∀ i S, S ⊆ k i S) (S : Set A) :
+    S ⊆ localClosure r k S := by sorry
+
+theorem local_mono (mono : ∀ i, Monotone (k i)) :
+    Monotone (localClosure r k) := by sorry
+
+theorem local_image_le (i : I) (S : Set A) :
+    r i '' localClosure r k S ⊆ k i (r i '' S) := by sorry
+
+theorem local_grade_preserves (ext : ∀ i S, S ⊆ k i S)
+    (mono : ∀ i, Monotone (k i)) (idem : ∀ i S, k i (k i S) = k i S)
+    (i : I) (S : Set A) : k i (r i '' localClosure r k S) = k i (r i '' S) := by sorry
+
+theorem local_idem (ext : ∀ i S, S ⊆ k i S)
+    (mono : ∀ i, Monotone (k i)) (idem : ∀ i S, k i (k i S) = k i S)
+    (S : Set A) : localClosure r k (localClosure r k S) = localClosure r k S := by sorry
+
+theorem local_cap_iff (ext : ∀ i S, S ⊆ k i S)
+    (mono : ∀ i, Monotone (k i)) (H : ∀ i, Set (B i))
+    (fix : ∀ i, k i (H i) = H i) (S : Set A) :
+    S ⊆ {x | ∀ i, r i x ∈ H i} ↔ ∀ i, k i (r i '' S) ⊆ H i := by sorry
+
+theorem local_tuple_realizable (ext : ∀ i S, S ⊆ k i S)
+    (mono : ∀ i, Monotone (k i)) (H : ∀ i, Set (B i))
+    (fix : ∀ i, k i (H i) = H i) :
+    (∃ S : Set A, ∀ i, k i (r i '' S) = H i) ↔
+      ∀ i, k i (r i '' {x | ∀ j, r j x ∈ H j}) = H i := by sorry
+
+theorem local_precise_iff_private (ext : ∀ i S, S ⊆ k i S)
+    (mono : ∀ i, Monotone (k i)) :
+    (∀ S, localClosure r k S = S) ↔
+      ∀ x, ∃ i, r i x ∉ k i (r i '' ({x} : Set A)ᶜ) := by sorry
+
+theorem local_singleton_identity (x y : A) :
+    x ∈ localClosure r (fun _ => id) ({y} : Set A) ↔ ∀ i, r i x = r i y := by sorry
+
+theorem local_full_projection_private :
+    (∀ S, localClosure r (fun _ => id) S = S) ↔
+      ∀ x, ∃ i, ∀ y, r i y = r i x → y = x := by sorry
+
+def diag : Set (Bool × Bool) := {x | x.1 = x.2}
+def anti : Set (Bool × Bool) := {x | x.1 ≠ x.2}
+
+theorem diag_ne_anti : diag ≠ anti := by sorry
+
+theorem diag_fst : Prod.fst '' diag = Set.univ := by sorry
+
+theorem anti_fst : Prod.fst '' anti = Set.univ := by sorry
+
+theorem diag_snd : Prod.snd '' diag = Set.univ := by sorry
+
+theorem anti_snd : Prod.snd '' anti = Set.univ := by sorry
+
+theorem same_marginals_distinct :
+    ∃ S T : Set (Bool × Bool), S ≠ T ∧
+      Prod.fst '' S = Prod.fst '' T ∧ Prod.snd '' S = Prod.snd '' T := by sorry
+
+end Local
+
+section Support
+variable {A : Type}
+
+def Avoids (bad : Set (Set A)) (S : Set A) : Prop :=
+  ∀ B ∈ bad, ¬ B ⊆ S
+
+theorem avoids_downward {bad : Set (Set A)} {S T : Set A} (h : S ⊆ T)
+    (ht : Avoids bad T) : Avoids bad S := by sorry
+
+def IsCandidate (cl : Set A → Set A) (P : Set A) (bad : Set (Set A)) (S : Set A) : Prop :=
+  cl S = S ∧ P ⊆ S ∧ Avoids bad S
+
+theorem candidate_least (cl : Set A → Set A) (P : Set A) (bad : Set (Set A))
+    (mono : Monotone cl) {S : Set A} (h : IsCandidate cl P bad S) : cl P ⊆ S := by sorry
+
+theorem candidate_exists_iff (cl : Set A → Set A) (P : Set A) (bad : Set (Set A))
+    (ext : ∀ S, S ⊆ cl S) (mono : Monotone cl) (idem : ∀ S, cl (cl S) = cl S) :
+    (∃ S, IsCandidate cl P bad S) ↔ Avoids bad (cl P) := by sorry
+
+theorem possible_iff (cl : Set A → Set A) (P : Set A) (bad : Set (Set A))
+    (ext : ∀ S, S ⊆ cl S) (mono : Monotone cl) (idem : ∀ S, cl (cl S) = cl S)
+    (x : A) : (∃ S, IsCandidate cl P bad S ∧ x ∈ S) ↔ Avoids bad (cl (P ∪ {x})) := by sorry
+
+def Possible (cl : Set A → Set A) (P : Set A) (bad : Set (Set A)) : Set A :=
+  {x | ∃ S, IsCandidate cl P bad S ∧ x ∈ S}
+
+theorem candidate_subset_possible (cl : Set A → Set A) (P : Set A) (bad : Set (Set A))
+    {S : Set A} (h : IsCandidate cl P bad S) : S ⊆ Possible cl P bad := by sorry
+
+theorem greatest_iff_possible (cl : Set A → Set A) (P : Set A) (bad : Set (Set A)) :
+    (∃ S, IsCandidate cl P bad S ∧ ∀ T, IsCandidate cl P bad T → T ⊆ S) ↔
+      IsCandidate cl P bad (Possible cl P bad) := by sorry
+
+theorem unique_iff_possible_base (cl : Set A → Set A) (P : Set A) (bad : Set (Set A))
+    (ext : ∀ S, S ⊆ cl S) (mono : Monotone cl) (idem : ∀ S, cl (cl S) = cl S)
+    (hbase : Avoids bad (cl P)) :
+    (∀ S, IsCandidate cl P bad S → S = cl P) ↔ Possible cl P bad = cl P := by sorry
+
+end Support
+end NativeVocabulary

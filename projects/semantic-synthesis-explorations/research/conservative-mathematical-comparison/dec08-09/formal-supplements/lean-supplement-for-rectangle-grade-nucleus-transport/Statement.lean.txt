@@ -1,0 +1,192 @@
+import Mathlib
+open scoped BigOperators
+namespace RectangleGrade
+section Basis
+variable {I : Type*} [DecidableEq I]
+def basis (a i:I) : ℝ := if i=a then 1 else 0
+
+variable [Fintype I]
+theorem basis_sum (a:I) : (∑ i,basis a i)=1 := by sorry
+
+theorem coefficient_basis (c:I→ℝ) (j:I) : (∑ i,c i*basis i j)=c j := by sorry
+
+theorem coefficient_basis_rev (c:I→ℝ) (j:I) : (∑ i,basis i j*c i)=c j := by sorry
+
+theorem basis_at_coefficient (c:I→ℝ) (i:I) : (∑ j,basis i j*c j)=c i := by sorry
+
+theorem zero_vector_decompose (c:I→ℝ) (hc:(∑ i,c i)=0) (o j:I) :
+    (∑ i,c i*(basis i j-basis o j))=c j := by sorry
+
+end Basis
+
+section Rectangles
+variable {X Y Z : Type*} [DecidableEq X] [DecidableEq Y] [DecidableEq Z]
+
+def switch (x x':X) (y y':Y) : X→Y→ℝ :=
+  fun i j=>(basis x i-basis x' i)*(basis y j-basis y' j)
+
+def Generators (R:X→Y→Prop) : Set (X→Y→ℝ) :=
+  {d | ∃ x x' y y', R x y ∧ R x y' ∧ R x' y ∧ R x' y' ∧ d=switch x x' y y'}
+def RectSpan (R:X→Y→Prop) : Submodule ℝ (X→Y→ℝ) :=
+  Submodule.span ℝ (Generators R)
+
+theorem switch_mem (R:X→Y→Prop) (x x':X) (y y':Y)
+    (h1:R x y) (h2:R x y') (h3:R x' y) (h4:R x' y') :
+    switch x x' y y'∈RectSpan R := by sorry
+
+theorem switch_transpose (x x':X) (y y':Y) :
+    (fun j i=>switch x x' y y' i j)=switch y y' x x' := by sorry
+
+variable [Fintype X] [Fintype Y] [Fintype Z]
+omit [Fintype X] in
+theorem switch_zero_rows (x x':X) (y y':Y) (i:X) :
+    (∑ j,switch x x' y y' i j)=0 := by sorry
+
+omit [Fintype Y] in
+theorem switch_zero_cols (x x':X) (y y':Y) (j:Y) :
+    (∑ i,switch x x' y y' i j)=0 := by sorry
+
+theorem zero_margins_decompose (d:X→Y→ℝ)
+    (hr:∀ x,∑ y,d x y=0) (hc:∀ y,∑ x,d x y=0) (x0:X)(y0:Y) :
+    d=∑ x,∑ y,d x y • switch x x0 y y0 := by sorry
+
+theorem zero_rectangle_in_span (R:X→Y→Prop) (P:Set X)(Q:Set Y)
+    (hrect:∀ x∈P,∀ y∈Q,R x y) (x0:X)(y0:Y) (hx0:x0∈P)(hy0:y0∈Q)
+    (d:X→Y→ℝ) (hr:∀ x,∑ y,d x y=0) (hc:∀ y,∑ x,d x y=0)
+    (hsupp:∀ x y,d x y≠0→x∈P ∧ y∈Q) :
+    d∈RectSpan R := by sorry
+
+def RelComp (R:X→Y→Prop) (S:Y→Z→Prop) : X→Z→Prop :=
+  fun x z=>∃ y,R x y ∧ S y z
+
+def matMul (d:X→Y→ℝ) (k:Y→Z→ℝ) : X→Z→ℝ :=
+  fun x z=>∑ y,d x y*k y z
+
+def mulRight (k:Y→Z→ℝ) : (X→Y→ℝ)→ₗ[ℝ](X→Z→ℝ) where
+  toFun d := matMul d k
+  map_add' d e := by
+    funext x z
+    simp [matMul,add_mul,Finset.sum_add_distrib]
+  map_smul' a d := by
+    funext x z
+    simp only [matMul,Pi.smul_apply,smul_eq_mul,RingHom.id_apply]
+    simp only [mul_assoc]
+    rw [←Finset.mul_sum]
+
+omit [Fintype X] [Fintype Z] [DecidableEq Z] in
+theorem switch_mul (x x':X) (y y':Y) (k:Y→Z→ℝ) (i:X)(z:Z) :
+    matMul (switch x x' y y') k i z=
+      (basis x i-basis x' i)*(k y z-k y' z) := by sorry
+
+omit [Fintype X] in
+theorem switch_mul_span (R:X→Y→Prop)(S:Y→Z→Prop) (k:Y→Z→ℝ)
+    (hk:∀ y,∑ z,k y z=1) (hs:∀ y z,k y z≠0→S y z)
+    (x x':X)(y y':Y) (h1:R x y)(h2:R x y')(h3:R x' y)(h4:R x' y') :
+    matMul (switch x x' y y') k∈RectSpan (RelComp R S) := by sorry
+
+omit [Fintype X] in
+theorem rectspan_right_transport (R:X→Y→Prop)(S:Y→Z→Prop)(k:Y→Z→ℝ)
+    (hk:∀ y,∑ z,k y z=1) (hs:∀ y z,k y z≠0→S y z)
+    (d:X→Y→ℝ) (hd:d∈RectSpan R) : matMul d k∈RectSpan (RelComp R S) := by sorry
+
+def transposeLin : (X→Y→ℝ)→ₗ[ℝ](Y→X→ℝ) where
+  toFun d := fun y x=>d x y
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+omit [Fintype X] [Fintype Y] in
+theorem rectspan_transpose (R:X→Y→Prop) (d:X→Y→ℝ) (hd:d∈RectSpan R) :
+    (fun y x=>d x y)∈RectSpan (fun y x=>R x y) := by sorry
+
+omit [Fintype X] [Fintype Z] [DecidableEq X] [DecidableEq Y] [DecidableEq Z] in
+theorem transpose_mul (d:X→Y→ℝ)(k:Y→Z→ℝ) :
+    (fun z x=>matMul d k x z)=matMul (fun z y=>k y z) (fun y x=>d x y) := by sorry
+
+omit [Fintype Z] in
+theorem rectspan_left_transport (R:X→Y→Prop)(S:Y→Z→Prop)(k:X→Y→ℝ)
+    (hk:∀ y,∑ x,k x y=1) (hs:∀ x y,k x y≠0→R x y)
+    (d:Y→Z→ℝ) (hd:d∈RectSpan S) : matMul k d∈RectSpan (RelComp R S) := by sorry
+
+noncomputable def markov (m:Y→ℝ) (a:X→Y→ℝ) (b:Y→Z→ℝ) : X→Z→ℝ :=
+  fun x z=>∑ y,a x y*b y z/m y
+
+omit [Fintype X] [Fintype Z] [DecidableEq X] [DecidableEq Y] [DecidableEq Z] in
+theorem markov_difference (m:Y→ℝ) (a a0:X→Y→ℝ) (b b0:Y→Z→ℝ) :
+    markov m a b-markov m a0 b0=
+    matMul (a-a0) (fun y z=>b y z/m y)+matMul (fun x y=>a0 x y/m y) (b-b0) := by sorry
+
+theorem markov_rectspan_difference (R:X→Y→Prop)(S:Y→Z→Prop)
+    (m:Y→ℝ) (hm:∀ y,m y≠0) (a a0:X→Y→ℝ) (b b0:Y→Z→ℝ)
+    (ha:∀ y,∑ x,a0 x y=m y) (hb:∀ y,∑ z,b y z=m y)
+    (hsa:∀ x y,a0 x y≠0→R x y) (hsb:∀ y z,b y z≠0→S y z)
+    (da:a-a0∈RectSpan R) (db:b-b0∈RectSpan S) :
+    markov m a b-markov m a0 b0∈RectSpan (RelComp R S) := by sorry
+
+omit [DecidableEq Y] [Fintype Y] in
+theorem joint_deviation_one_middle (R:X→Y→Prop)(S:Y→Z→Prop)
+    (m:Y→ℝ) (hm:∀ y,m y≠0) (a:X→Y→ℝ) (b:Y→Z→ℝ)
+    (ha:∀ y,∑ x,a x y=m y) (hb:∀ y,∑ z,b y z=m y)
+    (hsa:∀ x y,a x y≠0→R x y) (hsb:∀ y z,b y z≠0→S y z)
+    (L:X→Y→Z→ℝ) (hL:∀ x y z,0≤L x y z)
+    (hl:∀ x y,∑ z,L x y z=a x y) (hr:∀ y z,∑ x,L x y z=b y z)
+    (y:Y) : (fun x z=>L x y z-a x y*b y z/m y)∈RectSpan (RelComp R S) := by sorry
+
+omit [DecidableEq Y] in
+theorem joint_markov_deviation (R:X→Y→Prop)(S:Y→Z→Prop)
+    (m:Y→ℝ) (hm:∀ y,m y≠0) (a:X→Y→ℝ) (b:Y→Z→ℝ)
+    (ha:∀ y,∑ x,a x y=m y) (hb:∀ y,∑ z,b y z=m y)
+    (hsa:∀ x y,a x y≠0→R x y) (hsb:∀ y z,b y z≠0→S y z)
+    (L:X→Y→Z→ℝ) (hL:∀ x y z,0≤L x y z)
+    (hl:∀ x y,∑ z,L x y z=a x y) (hr:∀ y z,∑ x,L x y z=b y z) :
+    (fun x z=>∑ y,L x y z)-markov m a b∈RectSpan (RelComp R S) := by sorry
+
+omit [DecidableEq X] [DecidableEq Y] [DecidableEq Z] [Fintype X] [Fintype Z] in
+theorem markov_positive_on_path (m:Y→ℝ) (a:X→Y→ℝ) (b:Y→Z→ℝ)
+    (ha:∀ x y,0≤a x y) (hb:∀ y z,0≤b y z) (hm:∀ y,0 < m y)
+    (x:X)(y:Y)(z:Z) (h1:0<a x y)(h2:0<b y z) :
+    0 < markov m a b x z := by sorry
+
+omit [DecidableEq X] [DecidableEq Y] [DecidableEq Z] in
+theorem joint_support_has_path (a:X→Y→ℝ)(b:Y→Z→ℝ)
+    (L:X→Y→Z→ℝ)(hL:∀ x y z,0≤L x y z)
+    (hl:∀ x y,∑ z,L x y z=a x y) (hr:∀ y z,∑ x,L x y z=b y z)
+    (x:X)(z:Z)(hn:(∑ y,L x y z)≠0) :
+    ∃ y,0<a x y ∧ 0<b y z := by sorry
+
+omit [Fintype X] [Fintype Y] in
+theorem rectangle_free_span_zero (R:X→Y→Prop)
+    (h:∀ x x' y y',R x y→R x y'→R x' y→R x' y'→x=x' ∨ y=y') :
+    RectSpan R=⊥ := by sorry
+
+theorem rectspan_zero_margins (R:X→Y→Prop)(d:X→Y→ℝ)(hd:d∈RectSpan R) :
+    (∀ x,∑ y,d x y=0) ∧ (∀ y,∑ x,d x y=0) := by sorry
+
+def grade (g d:X→Y→ℝ) : ℝ := ∑ x,∑ y,g x y*d x y
+
+def gradeLin (g:X→Y→ℝ) : (X→Y→ℝ)→ₗ[ℝ]ℝ where
+  toFun := grade g
+  map_add' a b := by
+    simp [grade,mul_add,Finset.sum_add_distrib]
+  map_smul' a b := by
+    unfold grade
+    simp only [Pi.smul_apply,smul_eq_mul,RingHom.id_apply]
+    calc
+      (∑ x,∑ y,g x y*(a*b x y)) =
+          ∑ x,∑ y,a*(g x y*b x y) := by
+            apply Finset.sum_congr rfl
+            intro x hx
+            apply Finset.sum_congr rfl
+            intro y hy
+            ring
+      _ = a*∑ x,∑ y,g x y*b x y := by simp [←Finset.mul_sum]
+
+theorem grade_switch (g:X→Y→ℝ)(x x':X)(y y':Y) :
+    grade g (switch x x' y y')=g x y-g x y'-g x' y+g x' y' := by sorry
+
+theorem grade_annihilator_iff_rectangles (R:X→Y→Prop)(g:X→Y→ℝ) :
+    (∀ d∈RectSpan R,grade g d=0) ↔
+      ∀ x x' y y', R x y→R x y'→R x' y→R x' y'→
+        g x y+g x' y'=g x y'+g x' y := by sorry
+
+end Rectangles
+end RectangleGrade

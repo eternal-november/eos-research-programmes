@@ -1,0 +1,1 @@
+Three consecutive TeX source fragments; concatenate in order. This mathematical manuscript develops actual support certificates, shape-changing colimit gluing and joint record reconstruction. Independent review and Lean replay will be linked when complete.

@@ -1,0 +1,3 @@
+**Conditional comparison package using established mathematics.** The virtual profile comparison is precisely the Hoare lower powerdomain of the powerset of declared tests, with the empty family adjoined; the compact maximality theorem is a specialization of Wallace's result. The manuscript explains how these mathematical tools separate source warrant, native co-satisfaction, actual realization and coherent native comparison. It does not derive native semantics or construct adequate descriptions from independently specified artifact languages, so the broader obligation remains open.
+
+# TeX manuscript

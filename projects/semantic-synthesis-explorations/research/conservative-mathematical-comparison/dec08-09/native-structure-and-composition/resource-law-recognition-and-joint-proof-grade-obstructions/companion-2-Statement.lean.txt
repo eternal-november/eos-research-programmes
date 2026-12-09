@@ -1,0 +1,297 @@
+import Mathlib
+open scoped BigOperators
+namespace CopyGrade
+section Algebra
+variable {R : Type*} [CommSemiring R]
+
+def OrthComp (a b : R) : Prop := a+b=1 ∧ a*b=0
+def CentralPart (a : R) : Prop := ∃ b, OrthComp a b
+
+theorem orthComp_symm {a b : R} (h : OrthComp a b) : OrthComp b a := by sorry
+
+theorem orthComp_idem {a b : R} (h : OrthComp a b) : a*a=a := by sorry
+
+theorem orthComp_unique {a b c : R} (h : OrthComp a b) (k : OrthComp a c) : b=c := by sorry
+
+theorem orthComp_mul {a b a' b' : R} (h : OrthComp a a') (k : OrthComp b b') :
+    OrthComp (a*b) (a'+a*b') := by sorry
+
+theorem centralPart_mul {a b : R} (h : CentralPart a) (k : CentralPart b) :
+    CentralPart (a*b) := by sorry
+
+theorem no_nontriv_center_iff (h : ∀ a : R, CentralPart a → a=0 ∨ a=1)
+    {a b : R} (hab : OrthComp a b) : (a=0 ∧ b=1) ∨ (a=1 ∧ b=0) := by sorry
+
+def AddUnit (a : R) : Prop := ∃ b, a+b=0
+
+theorem addUnit_zero : AddUnit (0:R) := by sorry
+
+theorem addUnit_add {a b : R} (ha : AddUnit a) (hb : AddUnit b) : AddUnit (a+b) := by sorry
+
+theorem addUnit_mul {a b : R} (ha : AddUnit a) : AddUnit (a*b) := by sorry
+
+theorem addUnit_of_double_zero {a : R} (h : a+a=0) : AddUnit a := by sorry
+
+theorem addUnit_sum {I : Type*} (s : Finset I) (v : I→R)
+    (h : ∀ i∈s, AddUnit (v i)) : AddUnit (∑ i∈s, v i) := by sorry
+
+theorem addUnit_of_zero_sum {I : Type*} (s : Finset I) (v : I→R)
+    (hz : ∑ i∈s, v i = 0) {i : I} (hi : i∈s) : AddUnit (v i) := by sorry
+
+theorem zero_cover_addUnit {I K : Type*} [Fintype I] (v:I→R)
+    (bad : K → Finset I) (hz : ∀ k, ∑ i∈bad k, v i = 0)
+    (hcover : ∀ i, v i=0 ∨ ∃ k, i∈bad k) :
+    AddUnit (∑ i, v i) := by sorry
+
+theorem supported_joint_witness {I K : Type*} [Fintype I] (v:I→R)
+    (bad : K → Finset I) (hz : ∀ k, ∑ i∈bad k, v i = 0)
+    (hn : ¬ AddUnit (∑ i, v i)) :
+    ∃ i, v i≠0 ∧ ∀ k, i∉bad k := by sorry
+
+def ZeroSumFree : Prop := ∀ a b : R, a+b=0 → a=0 ∧ b=0
+
+theorem zerosumfree_term {I : Type*} (h : ZeroSumFree (R:=R)) (s : Finset I)
+    (v : I→R) (hz : ∑ i∈s,v i=0) {i : I} (hi : i∈s) : v i=0 := by sorry
+
+theorem central_double_zero_of_binary {a b c : R}
+    (ha : OrthComp a (b+c)) (hb : OrthComp b (a+c))
+    (hc : OrthComp (a+b) c) :
+    CentralPart (a*b) ∧ a*b+a*b=0 := by sorry
+
+theorem binary_detects_pair (h : ∀ a : R, CentralPart a → a+a=0 → a=0)
+    {a b c : R} (ha : OrthComp a (b+c)) (hb : OrthComp b (a+c))
+    (hc : OrthComp (a+b) c) : a*b=0 := by sorry
+
+theorem charTwo_complement {a b : R} (h : OrthComp a b) (ha : a+a=0) : 1+a=b := by sorry
+
+theorem charTwo_binary_counterexample {a b : R}
+    (h : OrthComp a b) (ha : a+a=0) (hne : a≠0) :
+    OrthComp 1 (a+a) ∧ OrthComp a (1+a) ∧ OrthComp a (1+a) ∧ (1:R)*a≠0 := by sorry
+
+theorem missing_corner_marginals {a b z : R}
+    (h : OrthComp a b) (hz : a+z=0) :
+    OrthComp 1 (a+z) ∧ OrthComp a (1+z) := by sorry
+
+end Algebra
+
+section Rows
+variable {R : Type*} [CommSemiring R] {I J : Type*} [Fintype I]
+
+def Normalized (p : I→R) : Prop := ∑ i, p i = 1
+def CopyNatural (p : I→R) : Prop :=
+  (∀ i, p i*p i=p i) ∧ ∀ i j, i≠j → p i*p j=0
+
+theorem copy_of_orthogonal (p : I→R) (hn : Normalized p)
+    (ho : ∀ i j, i≠j → p i*p j=0) : CopyNatural p := by sorry
+
+theorem copy_entries_central (p : I→R) (hn : Normalized p) (hc : CopyNatural p)
+    (i : I) : CentralPart (p i) := by sorry
+
+theorem trivial_center_copy_pure [Nontrivial R] (p : I→R) (hn : Normalized p)
+    (hc : CopyNatural p) (h : ∀ a : R, CentralPart a → a=0 ∨ a=1) :
+    ∃ i, p i=1 ∧ ∀ j, j≠i → p j=0 := by sorry
+
+theorem paired_binary_test_copy (p : I→R) (hn : Normalized p)
+    (h : ∀ a : R, CentralPart a → a+a=0 → a=0)
+    (ht : ∀ i j, i≠j → ∃ r,
+      OrthComp (p i) (p j+r) ∧ OrthComp (p j) (p i+r) ∧ OrthComp (p i+p j) r) :
+    CopyNatural p := by sorry
+
+theorem ternary_test_copy (p : I→R) (hn : Normalized p)
+    (ht : ∀ i j, i≠j → p i*p j=0) : CopyNatural p := by sorry
+
+variable [Fintype J]
+
+def RowMarginal (t : I→J→R) (i : I) : R := ∑ j,t i j
+def ColMarginal (t : I→J→R) (j : J) : R := ∑ i,t i j
+
+omit [Fintype I] in
+theorem copy_marginal_annihilates (hz : ZeroSumFree (R:=R))
+    (t : I→J→R) (p:I→R) (hr : ∀ i, RowMarginal t i=p i)
+    (hc : CopyNatural p) {i k : I} (hik : i≠k) (j:J) :
+    p i*t k j=0 := by sorry
+
+theorem copy_marginal_acts_identity (hz : ZeroSumFree (R:=R))
+    (t : I→J→R) (p:I→R) (hr : ∀ i, RowMarginal t i=p i)
+    (hn : Normalized p) (hc : CopyNatural p) (i:I) (j:J) :
+    p i*t i j=t i j := by sorry
+
+theorem deterministic_marginal_unique (hz : ZeroSumFree (R:=R))
+    (t : I→J→R) (p:I→R) (hr : ∀ i, RowMarginal t i=p i)
+    (hn : Normalized p) (hc : CopyNatural p) (i:I) (j:J) :
+    t i j=p i*ColMarginal t j := by sorry
+
+def diagCoupling (p:I→R) [DecidableEq I] (i j:I) : R :=
+  if i=j then p i else 0
+
+def prodCoupling (p : I→R) (q:J→R) (i:I) (j:J) : R := p i*q j
+
+theorem diag_left [DecidableEq I] (p:I→R) (i:I) :
+    RowMarginal (diagCoupling p) i=p i := by sorry
+
+theorem diag_right [DecidableEq I] (p:I→R) (j:I) :
+    ColMarginal (diagCoupling p) j=p j := by sorry
+
+omit [Fintype I] in
+theorem product_left (p:I→R) (q:J→R) (hn:Normalized q) (i:I) :
+    RowMarginal (prodCoupling p q) i=p i := by sorry
+
+omit [Fintype J] in
+theorem product_right (p:I→R) (q:J→R) (hn:Normalized p) (j:J) :
+    ColMarginal (prodCoupling p q) j=q j := by sorry
+
+omit [Fintype I] in
+theorem copy_iff_diagonal_product [DecidableEq I] (p:I→R) :
+    CopyNatural p ↔ diagCoupling p=prodCoupling p p := by sorry
+
+theorem self_coupling_unique_iff [DecidableEq I] (hz:ZeroSumFree (R:=R))
+    (p:I→R) (hn:Normalized p) :
+    CopyNatural p ↔ ∀ t:I→I→R,
+      (∀ i, RowMarginal t i=p i) → (∀ j, ColMarginal t j=p j) → t=prodCoupling p p := by sorry
+
+end Rows
+
+section Cancel
+variable {R : Type*} [CommSemiring R]
+def cancelTable (a b:R) : Bool→Bool→R
+  | false,false => 1
+  | false,true => 0
+  | true,false => a
+  | true,true => b
+def pureFalse : Bool→R := fun b => if b=false then 1 else 0
+
+theorem cancelTable_rows {a b:R} (h:a+b=0) (i:Bool) :
+    RowMarginal (cancelTable a b) i=pureFalse i := by sorry
+
+theorem pureFalse_normalized : Normalized (pureFalse (R:=R)) := by sorry
+
+theorem pureFalse_copy : CopyNatural (pureFalse (R:=R)) := by sorry
+
+theorem cancelTable_not_product {a b:R} (hne:a≠0) :
+    cancelTable a b ≠ prodCoupling pureFalse (ColMarginal (cancelTable a b)) := by sorry
+
+end Cancel
+
+section Probes
+variable {R : Type*} [CommSemiring R] {I J : Type*} [Fintype I] [DecidableEq I]
+
+def AllBinaryTests (p:I→R) : Prop :=
+  ∀ s : Finset I, OrthComp (∑ i∈s,p i) (∑ i∈Finset.univ\s,p i)
+
+theorem allBinary_pair_groups (p:I→R) (h:AllBinaryTests p) (i j:I) (hne:i≠j) :
+    ∃ r, OrthComp (p i) (p j+r) ∧ OrthComp (p j) (p i+r) ∧ OrthComp (p i+p j) r := by sorry
+
+theorem binary_overlap_central_double (p:I→R) (h:AllBinaryTests p) {i j:I} (hne:i≠j) :
+    CentralPart (p i*p j) ∧ p i*p j+p i*p j=0 := by sorry
+
+theorem allBinary_detects_copy (p:I→R) (hn:Normalized p) (h:AllBinaryTests p)
+    (h2:∀ a:R, CentralPart a → a+a=0 → a=0) : CopyNatural p := by sorry
+
+theorem copy_allBinary (p:I→R) (hn:Normalized p) (hc:CopyNatural p) : AllBinaryTests p := by sorry
+
+def tripleCounter (a:R) : Fin 3→R := fun i => if i=0 then 1 else a
+
+theorem tripleCounter_normalized {a:R} (ha:a+a=0) :
+    Normalized (tripleCounter a) := by sorry
+
+theorem tripleCounter_not_copy {a:R} (ha:a≠0) :
+    ¬ CopyNatural (tripleCounter a) := by sorry
+
+theorem tripleCounter_binary {a b:R} (h:OrthComp a b) (ha:a+a=0) :
+    AllBinaryTests (tripleCounter a) := by sorry
+
+def pushRow [DecidableEq J] (g:I→J) (p:I→R) (z:J) : R :=
+  ∑ i, if g i=z then p i else 0
+
+omit [DecidableEq I] in
+theorem separated_zero_product [DecidableEq J] (hz:ZeroSumFree (R:=R))
+    (g:I→J) (p:I→R) (h:CopyNatural (pushRow g p)) (i j:I) (hne:g i≠g j) :
+    p i*p j=0 := by sorry
+
+omit [DecidableEq I] in
+theorem separating_probes_detect_copy {K : Type*} [DecidableEq J]
+    (hz:ZeroSumFree (R:=R)) (p:I→R) (hn:Normalized p)
+    (g:K→I→J) (hc:∀ k, CopyNatural (pushRow (g k) p))
+    (hs:∀ i j, i≠j → ∃ k, g k i≠g k j) : CopyNatural p := by sorry
+
+def ternaryRead (i j:I) (k:I) : Fin 3 :=
+  if k=i then 0 else if k=j then 1 else 2
+
+theorem ternary_first (p:I→R) (i j:I) : pushRow (ternaryRead i j) p 0=p i := by sorry
+
+theorem ternary_second (p:I→R) (i j:I) (hne:i≠j) :
+    pushRow (ternaryRead i j) p 1=p j := by sorry
+
+theorem allTernary_detect_copy (p:I→R) (hn:Normalized p)
+    (hc:∀ g:I→Fin 3, CopyNatural (pushRow g p)) : CopyNatural p := by sorry
+
+end Probes
+
+section Boundary
+variable {R : Type*} [CommSemiring R]
+
+theorem binary_three_universal_iff :
+    (∀ p : Fin 3→R, Normalized p → AllBinaryTests p → CopyNatural p) ↔
+      (∀ a:R, CentralPart a → a+a=0 → a=0) := by sorry
+
+theorem dmi_universal_iff :
+    (∀ (t:Bool→Bool→R) (p:Bool→R), Normalized p → CopyNatural p →
+       (∀ i,RowMarginal t i=p i) → t=prodCoupling p (ColMarginal t)) ↔
+    ZeroSumFree (R:=R) := by sorry
+
+end Boundary
+
+section JointPatterns
+variable {R : Type*} [CommSemiring R] {I J K : Type*} [Fintype I] [DecidableEq J]
+
+theorem pattern_supported (p:I→R) (hp:Normalized p) (e:R) (he:¬ AddUnit e)
+    (g:K→I→J) (z:K→J)
+    (hzero:∀ k j, j≠z k → e*pushRow (g k) p j=0) :
+    ∃ i, e*p i≠0 ∧ ∀ k, g k i=z k := by sorry
+
+theorem pushRow_normalized [Fintype J] (p:I→R) (hp:Normalized p) (g:I→J) :
+    Normalized (pushRow g p) := by sorry
+
+theorem centralPart_prod {L : Type*} (s : Finset L) (v:L→R)
+    (h:∀ l∈s, CentralPart (v l)) : CentralPart (∏ l∈s,v l) := by sorry
+
+theorem joint_pattern_supported [Fintype J] [Fintype K] [DecidableEq K]
+    (p:I→R) (hp:Normalized p) (g:K→I→J) (z:K→J)
+    (hc:∀ k, CopyNatural (pushRow (g k) p))
+    (hNoRing:∀ e:R, CentralPart e → AddUnit e → e=0)
+    (hne:(∏ k, pushRow (g k) p (z k))≠0) :
+    ∃ i, (∏ k,pushRow (g k) p (z k))*p i≠0 ∧ ∀ k,g k i=z k := by sorry
+
+end JointPatterns
+
+section Spans
+variable {W X Y : Type*} (p:W→X) (q:W→Y)
+def FibSquare := {w:W×W // p w.1=p w.2}
+def canonicalDiag (w:W) : FibSquare p := ⟨(w,w),rfl⟩
+
+theorem canonicalDiag_surjective_iff :
+    Function.Surjective (canonicalDiag p) ↔ Function.Injective p := by sorry
+
+theorem canonicalDiag_injective : Function.Injective (canonicalDiag p) := by sorry
+
+theorem canonicalDiag_bijective_iff :
+    Function.Bijective (canonicalDiag p) ↔ Function.Injective p := by sorry
+
+def CopyAfter (x:X) (y z:Y) : Prop := ∃ w:W,p w=x ∧ q w=y ∧ q w=z
+def CopyBefore (x:X) (y z:Y) : Prop :=
+  ∃ a b:W,p a=x ∧ p b=x ∧ q a=y ∧ q b=z
+
+theorem relational_copy_iff :
+    (∀ x y z, CopyAfter p q x y z ↔ CopyBefore p q x y z) ↔
+      ∀ a b, p a=p b → q a=q b := by sorry
+
+theorem proof_copy_implies_relational (h:Function.Injective p) :
+    ∀ x y z, CopyAfter p q x y z ↔ CopyBefore p q x y z := by sorry
+
+theorem constant_rel_copy_not_proof :
+    (∀ x y z, CopyAfter (fun _:Bool=>()) (fun _:Bool=>()) x y z ↔
+      CopyBefore (fun _:Bool=>()) (fun _:Bool=>()) x y z) ∧
+       ¬ Function.Surjective (canonicalDiag (fun _:Bool=>())) := by sorry
+
+end Spans
+end CopyGrade

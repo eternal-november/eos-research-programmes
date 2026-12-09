@@ -1,0 +1,349 @@
+import Mathlib
+open Set
+universe u v w
+namespace NativeCert
+
+def allElim {Z B : Type*} (p : Z → B) (U : Set Z) : Set B :=
+  {b | ∀ z, p z = b → z ∈ U}
+
+theorem elim_mem {Z B : Type*} (p : Z → B) (U : Set Z) (b : B) :
+    b ∈ allElim p U ↔ p ⁻¹' {b} ⊆ U := by
+  sorry
+
+theorem elim_compl_image {Z B : Type*} (p : Z → B) (U : Set Z) :
+    allElim p U = (p '' Uᶜ)ᶜ := by
+  sorry
+
+theorem elim_adjunction {Z B : Type*} (p : Z → B) (U : Set Z) (V : Set B) :
+    p ⁻¹' V ⊆ U ↔ V ⊆ allElim p U := by
+  sorry
+
+theorem elim_mono {Z B : Type*} (p : Z → B) : Monotone (allElim p) := by
+  sorry
+
+theorem elim_comp {Z Y B : Type*} (p : Z → Y) (q : Y → B) (U : Set Z) :
+    allElim (q ∘ p) U = allElim q (allElim p U) := by
+  sorry
+
+theorem elim_inter {Z B : Type*} (p : Z → B) (U V : Set Z) :
+    allElim p (U ∩ V) = allElim p U ∩ allElim p V := by
+  sorry
+
+theorem elim_iInter {Z B : Type*} {I : Type*} (p : Z → B) (U : I → Set Z) :
+    allElim p (⋂ i,U i) = ⋂ i,allElim p (U i) := by
+  sorry
+
+theorem elim_parent_union {Z Y : Type*} (p : Z → Y) (V : Set Y) (O : Set Z) :
+    allElim p (p ⁻¹' V ∪ O) = V ∪ allElim p O := by
+  sorry
+
+theorem elim_nested_parent {Z Y B : Type*} (p : Z → Y) (q : Y → B)
+    (V : Set Y) (O : Set Z) :
+    allElim q (V ∪ allElim p O) = allElim (q ∘ p) (p ⁻¹' V ∪ O) := by
+  sorry
+
+def noRival {Z B : Type*} (p : Z → B) (F : Set Z) : Set B :=
+  {b | ¬ ∃ z ∈ F, p z = b}
+
+theorem noRival_eq {Z B : Type*} (p : Z → B) (F : Set Z) :
+    noRival p F = allElim p Fᶜ := by
+  sorry
+
+theorem noRival_sound {Z B I : Type*} (p : Z → B) (F : Set Z) (O : I → Set Z)
+    (hs : ∀ i, Disjoint F (O i)) {b : B}
+    (h : b ∈ allElim p (⋃ i,O i)) : b ∈ noRival p F := by
+  sorry
+
+theorem local_proofs_exact {Z : Type u} {I : Type v} {X : I → Type w}
+    {P : I → Type*} (r : ∀ i,Z → X i) (F : Set Z) (Fi : ∀ i,Set (X i))
+    (U : ∀ i,P i → Set (X i))
+    (glue : F = ⋂ i,r i ⁻¹' Fi i)
+    (complete : ∀ i,(Fi i)ᶜ = ⋃ j,U i j) :
+    Fᶜ = ⋃ l : Σ i,P i, r l.1 ⁻¹' U l.1 l.2 := by
+  sorry
+
+def finiteRegion {Z I : Type*} (O : I → Set Z) (L : Finset I) : Set Z :=
+  ⋃ i ∈ L,O i
+
+theorem region_mem {Z I : Type*} (O : I → Set Z) (L : Finset I) (z : Z) :
+    z ∈ finiteRegion O L ↔ ∃ i ∈ L, z ∈ O i := by
+  sorry
+
+theorem region_mono {Z I : Type*} (O : I → Set Z) {L M : Finset I} (h : L ⊆ M) :
+    finiteRegion O L ⊆ finiteRegion O M := by
+  sorry
+
+theorem finite_leaf_sound {Z I B : Type*} (p : Z → B) (F : Set Z)
+    (O : I → Set Z) (L : Finset I)
+    (hO : ∀ i ∈ L, Disjoint F (O i)) :
+    allElim p (finiteRegion O L) ⊆ noRival p F := by
+  sorry
+
+theorem nested_flat_contains {Z Y B I : Type*} (p : Z → Y) (q : Y → B)
+    (O : I → Set Z) (L : Finset I) (M : Set (Finset I))
+    (h : ∀ K ∈ M, K ⊆ L) (V : Set Y) :
+    allElim q (V ∪ ⋃ K ∈ M,allElim p (finiteRegion O K)) ⊆
+      allElim (q ∘ p) (p ⁻¹' V ∪ finiteRegion O L) := by
+  sorry
+
+end NativeCert
+
+namespace NativeCert
+open Set
+theorem elim_open_of_closed {Z B : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    (p : Z → B) (hp : IsClosedMap p) (U : Set Z) (hu : IsOpen U) :
+    IsOpen (allElim p U) := by
+  sorry
+
+theorem elim_open_iff_closed {Z B : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    (p : Z → B) :
+    (∀ U : Set Z, IsOpen U → IsOpen (allElim p U)) ↔ IsClosedMap p := by
+  sorry
+
+theorem finite_elim_mem {Z B I : Type*} [TopologicalSpace Z]
+    (p : Z → B) (b : B) (hp : IsCompact (p ⁻¹' {b})) (O : I → Set Z)
+    (ho : ∀ i, IsOpen (O i)) :
+    b ∈ allElim p (⋃ i,O i) ↔ ∃ L : Finset I, b ∈ allElim p (finiteRegion O L) := by
+  sorry
+
+theorem finite_elim {Z B I : Type*} [TopologicalSpace Z]
+    (p : Z → B) (hp : ∀ b, IsCompact (p ⁻¹' {b})) (O : I → Set Z)
+    (ho : ∀ i, IsOpen (O i)) :
+    allElim p (⋃ i,O i) = ⋃ L : Finset I, allElim p (finiteRegion O L) := by
+  sorry
+
+theorem compact_of_finite_elim {Z : Type u} {B : Type v} [TopologicalSpace Z]
+    (p : Z → B)
+    (h : ∀ {I : Type u} (O : I → Set Z), (∀ i, IsOpen (O i)) →
+      allElim p (⋃ i,O i) = ⋃ L : Finset I, allElim p (finiteRegion O L)) :
+    ∀ b, IsCompact (p ⁻¹' {b}) := by
+  sorry
+
+theorem proper_certificate_characterization {Z : Type u} {B : Type v}
+    [TopologicalSpace Z] [TopologicalSpace B] (p : Z → B) (hc : Continuous p) :
+    IsProperMap p ↔
+      (∀ U : Set Z, IsOpen U → IsOpen (allElim p U)) ∧
+      (∀ {I : Type u} (O : I → Set Z), (∀ i, IsOpen (O i)) →
+        allElim p (⋃ i,O i) = ⋃ L : Finset I, allElim p (finiteRegion O L)) := by
+  sorry
+
+theorem directed_finite_upper {Z I : Type*} [Nonempty I]
+    (O : I → Set Z) (hd : Directed (· ⊆ ·) O) (L : Finset I) :
+    ∃ i : I, finiteRegion O L ⊆ O i := by
+  sorry
+
+theorem directed_elim {Z B I : Type*} [TopologicalSpace Z] [Nonempty I]
+    (p : Z → B) (hp : ∀ b, IsCompact (p ⁻¹' {b})) (O : I → Set Z)
+    (ho : ∀ i, IsOpen (O i)) (hd : Directed (· ⊆ ·) O) :
+    allElim p (⋃ i,O i) = ⋃ i, allElim p (O i) := by
+  sorry
+
+theorem finiteRegion_open {Z I : Type*} [TopologicalSpace Z] (O : I → Set Z)
+    (L : Finset I) (ho : ∀ i, IsOpen (O i)) :
+    IsOpen (finiteRegion O L) := by
+  sorry
+
+theorem finite_certificate_export {Z B I : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    (p : Z → B) (hp : IsProperMap p) (F : Set Z) (O : I → Set Z)
+    (ho : ∀ i, IsOpen (O i)) (hex : Fᶜ = ⋃ i,O i) :
+    noRival p F = ⋃ L : Finset I, allElim p (finiteRegion O L) := by
+  sorry
+
+theorem finite_certificate_region_open {Z B I : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    (p : Z → B) (hp : IsClosedMap p) (O : I → Set Z) (ho : ∀ i, IsOpen (O i))
+    (L : Finset I) : IsOpen (allElim p (finiteRegion O L)) := by
+  sorry
+
+theorem noRival_open {Z B I : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    (p : Z → B) (hp : IsProperMap p) (F : Set Z) (O : I → Set Z)
+    (ho : ∀ i, IsOpen (O i)) (hex : Fᶜ = ⋃ i,O i) :
+    IsOpen (noRival p F) := by
+  sorry
+
+end NativeCert
+
+namespace NativeCert
+open Set
+def Rectangular {J B I : Type*} {Z : I → Type*}
+    (p : ∀ i,Z i → B) (q : J → B) (r : ∀ i,J → Z i) : Prop :=
+  ∀ (b : B) (z : ∀ i,Z i), (∀ i,p i (z i) = b) →
+    ∃ j : J, q j = b ∧ ∀ i,r i j = z i
+
+theorem branch_sound {J B I : Type*} {Z : I → Type*}
+    (p : ∀ i,Z i → B) (q : J → B) (r : ∀ i,J → Z i)
+    (comm : ∀ i j,p i (r i j) = q j) (O : ∀ i,Set (Z i)) :
+    (⋃ i, allElim (p i) (O i)) ⊆ allElim q (⋃ i,r i ⁻¹' O i) := by
+  sorry
+
+theorem branch_exact_of_rect {J B I : Type*} {Z : I → Type*}
+    (p : ∀ i,Z i → B) (q : J → B) (r : ∀ i,J → Z i)
+    (comm : ∀ i j,p i (r i j) = q j) (hrect : Rectangular p q r)
+    (O : ∀ i,Set (Z i)) :
+    allElim q (⋃ i,r i ⁻¹' O i) = ⋃ i,allElim (p i) (O i) := by
+  sorry
+
+theorem branch_rect_iff {J B I : Type*} {Z : I → Type*}
+    (p : ∀ i,Z i → B) (q : J → B) (r : ∀ i,J → Z i)
+    (comm : ∀ i j,p i (r i j) = q j) :
+    (∀ O : ∀ i,Set (Z i), allElim q (⋃ i,r i ⁻¹' O i) = ⋃ i,allElim (p i) (O i)) ↔
+      Rectangular p q r := by
+  sorry
+
+theorem diagonal_joint_certificate :
+    let q : Bool → Unit := fun _ => ()
+    let U : Set Bool := {true}
+    let V : Set Bool := {false}
+    () ∈ allElim q (U ∪ V) ∧ () ∉ allElim q U ∧ () ∉ allElim q V := by
+  sorry
+
+section Context
+variable {Z B Z' B' : Type*}
+variable (p : Z → B) (p' : Z' → B') (h : Z' → Z) (g : B' → B)
+def FibreBack : Prop :=
+  ∀ b' z,p z = g b' → ∃ z',p' z' = b' ∧ h z' = z
+
+theorem context_sound (comm : ∀ z',p (h z') = g (p' z')) (O : Set Z) :
+    g ⁻¹' allElim p O ⊆ allElim p' (h ⁻¹' O) := by
+  sorry
+
+theorem context_exact_of_back (comm : ∀ z',p (h z') = g (p' z'))
+    (back : FibreBack p p' h g) (O : Set Z) :
+    g ⁻¹' allElim p O = allElim p' (h ⁻¹' O) := by
+  sorry
+
+theorem context_open_exact_iff [TopologicalSpace Z] [T1Space Z]
+    (comm : ∀ z',p (h z') = g (p' z')) :
+    (∀ O : Set Z, IsOpen O → g ⁻¹' allElim p O = allElim p' (h ⁻¹' O)) ↔
+      FibreBack p p' h g := by
+  sorry
+
+theorem context_exact_iff (comm : ∀ z',p (h z') = g (p' z')) :
+    (∀ O : Set Z, g ⁻¹' allElim p O = allElim p' (h ⁻¹' O)) ↔
+      FibreBack p p' h g := by
+  sorry
+
+theorem pullback_elim (O : Set Z) :
+    g ⁻¹' allElim p O =
+      allElim (fun x : {a : Z × B' // p a.1 = g a.2} => x.1.2)
+        ((fun x : {a : Z × B' // p a.1 = g a.2} => x.1.1) ⁻¹' O) := by
+  sorry
+
+theorem proof_payload_reuse {I K : Type*} [DecidableEq K]
+    (comm : ∀ z',p (h z') = g (p' z')) (O : I → Set Z)
+    (N : K → Set Z') (L : Finset I) (translate : I → Finset K)
+    (ht : ∀ i ∈ L,h ⁻¹' O i ⊆ finiteRegion N (translate i)) :
+    g ⁻¹' allElim p (finiteRegion O L) ⊆
+      allElim p' (finiteRegion N (L.biUnion translate)) := by
+  sorry
+
+end Context
+
+theorem attainable_grade_export {Z B I : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    (a : Z → B) (hp : IsProperMap a) (F : Set Z) (O : I → Set Z)
+    (ho : ∀ i, IsOpen (O i)) (hex : Fᶜ = ⋃ i,O i) :
+    (a '' F)ᶜ = ⋃ L : Finset I, allElim a (finiteRegion O L) := by
+  sorry
+
+end NativeCert
+
+namespace NativeCert
+open Set
+
+theorem finite_net_export_exists {Z I : Type*} [PseudoMetricSpace Z] (K : Set Z)
+    (hK : IsCompact K) (O : I → Set Z) (ho : ∀ i, IsOpen (O i))
+    (hO : K ⊆ ⋃ i,O i) :
+    ∃ δ : ℝ, 0 < δ ∧ ∃ N : Set Z, N ⊆ K ∧ N.Finite ∧
+      (∀ z ∈ K, ∃ n ∈ N, dist z n ≤ δ) ∧
+      (∀ n ∈ N, ∃ i, Metric.closedBall n δ ⊆ O i) := by
+  sorry
+
+theorem net_finite_certificate {Z I : Type*} [PseudoMetricSpace Z] [DecidableEq I]
+    (K : Set Z) (N : Finset Z) (δ : ℝ) (O : I → Set Z)
+    (hn : ∀ z ∈ K, ∃ n ∈ N, dist z n ≤ δ)
+    (leaf : Z → I)
+    (hm : ∀ n ∈ N, K ∩ Metric.closedBall n δ ⊆ O (leaf n)) :
+    K ⊆ finiteRegion O (N.image leaf) := by
+  sorry
+
+theorem proper_compose {Z Y B : Type*} [TopologicalSpace Z] [TopologicalSpace Y]
+    [TopologicalSpace B] (p : Z → Y) (q : Y → B)
+    (hp : IsProperMap p) (hq : IsProperMap q) : IsProperMap (q ∘ p) := by
+  sorry
+
+theorem feasible_fibre_min {Z B : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    (p : Z → B) (hp : IsProperMap p) (F : Set Z) (hF : IsClosed F)
+    (c : Z → ℝ) (hc : LowerSemicontinuous c) (b : B)
+    (hne : (p ⁻¹' {b} ∩ F).Nonempty) :
+    ∃ z ∈ p ⁻¹' {b} ∩ F, IsMinOn c (p ⁻¹' {b} ∩ F) z := by
+  sorry
+
+theorem strict_value_cut_export {Z B I : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    (p : Z → B) (hp : IsProperMap p) (F : Set Z)
+    (O : I → Set Z) (ho : ∀ i, IsOpen (O i)) (hex : Fᶜ = ⋃ i,O i)
+    (c : Z → ℝ) (hc : LowerSemicontinuous c) (t : ℝ) :
+    {b : B | ∀ z ∈ F,p z = b → t < c z} =
+      ⋃ L : Finset I, allElim (fun z : {z : Z // c z ≤ t} => p z.1)
+        (finiteRegion (fun i => (fun z : {z : Z // c z ≤ t} => z.1) ⁻¹' O i) L) := by
+  sorry
+
+theorem strict_cut_open {Z B I : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    (p : Z → B) (hp : IsProperMap p) (F : Set Z)
+    (O : I → Set Z) (ho : ∀ i, IsOpen (O i)) (hex : Fᶜ = ⋃ i,O i)
+    (c : Z → ℝ) (hc : LowerSemicontinuous c) (t : ℝ) :
+    IsOpen {b : B | ∀ z ∈ F,p z = b → t < c z} := by
+  sorry
+
+theorem strict_challenge_exhaust (t x : ℝ) :
+    x < t ↔ ∃ n : ℕ, x ≤ t - 1 / ((n : ℝ) + 1) := by
+  sorry
+
+theorem strict_level_dual_sup (α : ℝ) (B : Set ℝ)
+    (sound : ∀ t ∈ B,t ≤ α) (complete : ∀ t < α,t ∈ B) :
+    sSup B = α := by
+  sorry
+
+theorem epsilon_witness_bound {W : Type*} (F : Set W) (c : W → ℝ) (t ε : ℝ)
+    (hl : ∀ z ∈ F,t ≤ c z) (w : W) (hw : w ∈ F) (hU : c w ≤ t+ε) :
+    w ∈ F ∧ ∀ z ∈ F,c w ≤ c z + ε := by
+  sorry
+
+end NativeCert
+
+namespace NativeCert
+open Set
+theorem proper_pullback {Z B B' : Type*} [TopologicalSpace Z] [TopologicalSpace B]
+    [TopologicalSpace B'] (p : Z → B) (g : B' → B)
+    (hp : IsProperMap p) (hg : Continuous g) :
+    IsProperMap (fun x : {a : Z × B' // p a.1 = g a.2} => x.1.2) := by
+  sorry
+
+def tailExclude (n : ℕ) : Set ℝ := {z | 1 / ((n : ℝ) + 1) < z}
+
+theorem endpoint_no_finite_support (L : Finset ℕ) :
+    ¬ Set.Ioc (0:ℝ) 1 ⊆ finiteRegion tailExclude L := by
+  sorry
+
+theorem strict_earlier_finite_support (t : ℝ) (ht : t < 0) :
+    ∃ L : Finset ℕ, {z : ℝ | -z < t} ⊆ finiteRegion tailExclude L := by
+  sorry
+
+theorem all_positive_tail_cover : {z : ℝ | 0 < z} = ⋃ n, tailExclude n := by
+  sorry
+
+theorem actual_nonattainment :
+    (∀ z ∈ Set.Ioc (0:ℝ) 1, 0 ≤ z) ∧
+    (∀ ε:ℝ,0<ε → ∃ z∈Set.Ioc (0:ℝ) 1,z<ε) ∧
+    ¬ ∃ z∈Set.Ioc (0:ℝ) 1,z=0 := by
+  sorry
+
+theorem all_winner_certificate_exact {W Z B I : Type*}
+    [TopologicalSpace Z] [TopologicalSpace B]
+    (p : Z → B) (hp : IsProperMap p) (F : Set Z) (O : I → Set Z)
+    (ho : ∀ i, IsOpen (O i)) (hex : Fᶜ = ⋃ i,O i)
+    (V : Set W) (b : W → B) (R : W → W → Prop)
+    (challenge : ∀ w ∈ V,b w ∈ noRival p F ↔ ∀ v ∈ V,R w v) :
+    {w : W | w ∈ V ∧ ∀ v ∈ V,R w v} =
+      {w : W | w ∈ V ∧ ∃ L : Finset I,b w ∈ allElim p (finiteRegion O L)} := by
+  sorry
+
+end NativeCert

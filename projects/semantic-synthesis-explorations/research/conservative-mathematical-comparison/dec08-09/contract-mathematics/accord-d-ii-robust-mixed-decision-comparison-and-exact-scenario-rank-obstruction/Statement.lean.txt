@@ -1,0 +1,311 @@
+import Mathlib
+open Set
+namespace AccordAmbiguity
+variable {E : Type*} [TopologicalSpace E] [AddCommGroup E] [Module ℝ E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+variable {I : Type*} [Fintype I] [Nonempty I]
+def MinOn (U : Set E) (h : E→ℝ) (x : E) := x∈U ∧ ∀ y∈U,h x≤h y
+def AmbiguityFamily (Λ U : Set E) := U.Nonempty ∧ IsCompact U ∧ Convex ℝ U ∧ U⊆Λ
+def BoundAt (H : E→ℝ) (h : I→E→ℝ) (a : I→ℝ) (U : Set E) :=
+  ∃ ℓ : I→E, (∀i,MinOn U (h i) (ℓ i)) ∧ ∃ p∈U,H p≤∑ i,a i*h i (ℓ i)
+def FiniteLawTest (Λ : Set E) (H : E→ℝ) (h : I→E→ℝ) (a : I→ℝ) :=
+  ∀ ℓ : I→E, (∀i,ℓ i∈Λ)→
+    ∃ p∈convexHull ℝ (range ℓ),H p≤∑ i,a i*h i (ℓ i)
+
+theorem finite_law_test_necessary (Λ : Set E) (H : E→ℝ) (h : I→E→ℝ)
+    (a : I→ℝ) (ha : ∀i,0≤a i) (hc : Convex ℝ Λ)
+    (hu : ∀ U, AmbiguityFamily Λ U→BoundAt H h a U) :
+    FiniteLawTest Λ H h a := sorry
+
+omit [Nonempty I] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] in
+theorem finite_law_test_sufficient (Λ : Set E) (H : E→ℝ) (h : I→E→ℝ)
+    (a : I→ℝ) (ht : FiniteLawTest Λ H h a)
+    (hh : ∀i,LowerSemicontinuousOn (h i) Λ) :
+    ∀U, AmbiguityFamily Λ U→BoundAt H h a U := sorry
+theorem finite_law_test_iff (Λ : Set E) (H : E→ℝ) (h : I→E→ℝ)
+    (a : I→ℝ) (ha : ∀i,0≤a i) (hc : Convex ℝ Λ)
+    (hh : ∀i,LowerSemicontinuousOn (h i) Λ) :
+    (∀U, AmbiguityFamily Λ U→BoundAt H h a U)↔FiniteLawTest Λ H h a := sorry
+
+omit [Nonempty I] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] in
+theorem finite_law_counterexample (Λ : Set E) (H : E→ℝ) (h : I→E→ℝ)
+    (a : I→ℝ) (hh : ∀i,LowerSemicontinuousOn (h i) Λ)
+    (U : Set E) (hU : AmbiguityFamily Λ U) (hf : ¬BoundAt H h a U) :
+    ∃ ℓ : I→E,(∀i,ℓ i∈U) ∧
+      (∀p∈convexHull ℝ (range ℓ), (∑ i,a i*h i (ℓ i))<H p) := sorry
+
+omit [Fintype I] [Nonempty I] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] in
+theorem robust_zero_box (Λ : Set E) (H : E→ℝ) (h : I→E→ℝ)
+    (hzero : ∀ℓ : I→E,(∀i,ℓ i∈Λ∧h i (ℓ i)=0)→
+      ∃p∈convexHull ℝ (range ℓ), H p=0) :
+    ∀U⊆Λ, Convex ℝ U→(∀i,∃p∈U,h i p=0)→∃p∈U,H p=0 := sorry
+theorem finite_zero_test_iff (Λ : Set E) (H : E→ℝ) (h : I→E→ℝ)
+    (hc : Convex ℝ Λ) :
+    (∀U, AmbiguityFamily Λ U→(∀i,∃p∈U,h i p=0)→∃p∈U,H p=0) ↔
+    (∀ℓ : I→E,(∀i,ℓ i∈Λ∧h i (ℓ i)=0)→
+      ∃p∈convexHull ℝ (range ℓ), H p=0) := sorry
+
+end AccordAmbiguity
+
+
+namespace AccordAmbiguity
+open Set
+variable {I J : Type*} [Fintype I] [Fintype J]
+def ComplementScore (i : I) (p : I→ℝ) := 1-p i
+
+theorem simplex_coordinate_le_one (p : I→ℝ) (hp : p∈stdSimplex ℝ I) (i : I) : p i≤1 := sorry
+
+omit [Fintype I] in
+theorem hull_coordinate_le_sum (p : J→I→ℝ) (hp : ∀j i,0≤p j i)
+    (x : I→ℝ) (hx : x∈convexHull ℝ (range p)) (i : I) :
+    x i≤∑ j,p j i := sorry
+theorem scenario_count_gap (p : J→I→ℝ) (hp : ∀j,p j∈stdSimplex ℝ I)
+    (ell : I→I→ℝ) (he : ∀i,ell i∈convexHull ℝ (range p)) :
+    (Fintype.card I : ℝ)-(Fintype.card J : ℝ)≤∑ i,ComplementScore i (ell i) := sorry
+theorem fewer_scenarios_suffice_bound (p : J→I→ℝ) (hp : ∀j,p j∈stdSimplex ℝ I)
+    (ell : I→I→ℝ) (he : ∀i,ell i∈convexHull ℝ (range p))
+    (hn : Fintype.card J<Fintype.card I) :
+    (1:ℝ)≤∑ i,ComplementScore i (ell i) := sorry
+
+omit [Fintype J] in
+theorem simplex_vertex_minimum [DecidableEq I] (i : I) :
+    MinOn (stdSimplex ℝ I) (ComplementScore i) (Pi.single i 1) := sorry
+
+omit [Fintype J] in
+theorem full_simplex_failure [Nonempty I] :
+    ¬BoundAt (fun _ : I→ℝ=>1) ComplementScore (fun _=>1) (stdSimplex ℝ I) := sorry
+
+omit [Fintype J] in
+theorem pointwise_complement_coverage (p : I→ℝ) (hp : p∈stdSimplex ℝ I)
+    (hn : 2≤Fintype.card I) : (1:ℝ)≤∑i,ComplementScore i p := sorry
+theorem every_smaller_hull_passes [Nonempty J] (p : J→I→ℝ)
+    (hp : ∀j,p j∈stdSimplex ℝ I) (hn : Fintype.card J<Fintype.card I) :
+    BoundAt (fun _ : I→ℝ=>1) ComplementScore (fun _=>1) (convexHull ℝ (range p)) := sorry
+
+end AccordAmbiguity
+
+
+namespace AccordAmbiguity
+open Set
+variable {I : Type*} [Fintype I] [DecidableEq I]
+def LowerBox (t : ℝ) : Set (I→ℝ) := {x | ∀i,x i≤t}
+def WeightedGain (w x : I→ℝ) : ℝ := ∑i,w i*x i
+
+omit [Fintype I] [DecidableEq I] in
+theorem lower_box_closed (t : ℝ) : IsClosed (LowerBox (I:=I) t) := sorry
+
+omit [Fintype I] [DecidableEq I] in
+theorem lower_box_convex (t : ℝ) : Convex ℝ (LowerBox (I:=I) t) := sorry
+theorem linear_coordinate_sum (f : (I→ℝ)→L[ℝ] ℝ) (x : I→ℝ) :
+    f x = ∑i,x i*f (Pi.single (M:=fun _ : I=>ℝ) i 1) := sorry
+theorem finite_gain_separation (K : Set (I→ℝ)) (t : ℝ)
+    (hK : K.Nonempty) (hc : Convex ℝ K) (hcompact : IsCompact K)
+    (hd : Disjoint K (LowerBox t)) :
+    ∃ w∈stdSimplex ℝ I, ∀x∈K,t<WeightedGain w x := sorry
+theorem finite_gain_zero_saddle_iff (K : Set (I→ℝ)) (t : ℝ)
+    (hK : K.Nonempty) (hc : Convex ℝ K) (hcompact : IsCompact K) :
+    (∃ x∈K,∀i,x i≤t) ↔
+       ¬∃w∈stdSimplex ℝ I,∀x∈K,t<WeightedGain w x := sorry
+
+end AccordAmbiguity
+
+
+namespace AccordAmbiguity
+open Set
+variable {E : Type*} [TopologicalSpace E] [AddCommGroup E] [Module ℝ E]
+variable {D : Type*}
+def CommonUpper (U : Set E) (g : D→E→L[ℝ]ℝ) (t : ℝ) :=
+    ∃p∈U, ∀d,g d p≤t
+
+theorem finite_gain_subfamily (U : Set E) (g : D→E→L[ℝ]ℝ) (t : ℝ)
+    (hk : IsCompact U) (hn : ¬CommonUpper U g t) :
+    ∃S : Finset D,¬∃p∈U,∀d∈S,g d p≤t := sorry
+theorem finite_mixture_uniform_gain (U : Set E) (g : D→E→L[ℝ]ℝ) (t : ℝ)
+    (hne : U.Nonempty) (hk : IsCompact U) (hc : Convex ℝ U)
+    (hn : ¬CommonUpper U g t) :
+    ∃S : Finset D, ∃w : S→ℝ,w∈stdSimplex ℝ S ∧
+      ∀p∈U,t<∑ d : S,w d*g d.val p := sorry
+theorem mixability_actual_threshold_duality
+    (U : Set E) (g : D→E→L[ℝ]ℝ) (t : ℝ)
+    (hne : U.Nonempty) (hk : IsCompact U) (hc : Convex ℝ U)
+    (hmix : ∀S : Finset D,∀w : S→ℝ,w∈stdSimplex ℝ S →
+         ∃d : D,∀p∈U,g d p=∑ e : S,w e*g e.val p) :
+    CommonUpper U g t ↔ ¬∃d,∀p∈U,t<g d p := sorry
+theorem robust_witness_strict_finite (U : Set E) (g : D→E→L[ℝ]ℝ)
+    (hne : U.Nonempty) (hk : IsCompact U) (hc : Convex ℝ U) :
+    (¬∃p∈U,∀d,g d p≤0) →
+      ∃S : Finset D,∃w : S→ℝ,w∈stdSimplex ℝ S ∧
+       ∀p∈U,0<∑ d:S,w d*g d.val p := sorry
+
+end AccordAmbiguity
+
+
+namespace AccordAmbiguity
+open Set
+section Witness
+variable {P D E I : Type*}
+def RobustWitness (U : Set P) (g : D→P→ℝ) (r : ℝ) : Set D :=
+  {d | ∀p∈U,r≤g d p}
+def AdverseWitness (U : Set P) (g : D→P→ℝ) (r : ℝ) : Set P :=
+  {p | p∈U ∧ ∀d,g d p≤r}
+def SaddleAt (U : Set P) (g : D→P→ℝ) (r : ℝ) (d : D) (p : P) :=
+  p∈U ∧ g d p=r ∧ (∀p'∈U,g d p≤g d p') ∧ ∀d',g d' p≤g d p
+
+theorem saddle_product_actual (U : Set P) (g : D→P→ℝ) (r : ℝ) (d : D) (p : P) :
+    SaddleAt U g r d p↔d∈RobustWitness U g r ∧ p∈AdverseWitness U g r := sorry
+theorem robust_witness_transport (U : Set P) (U' : Set E) (g : D→P→ℝ) (g' : I→E→ℝ)
+    (q : P→E) (v : D→I) (hU : q '' U=U')
+    (hg : ∀d p,p∈U→ g' (v d) (q p)=g d p) (r : ℝ) :
+    RobustWitness U g r = v⁻¹' RobustWitness U' g' r := sorry
+theorem adverse_witness_transport (U : Set P) (U' : Set E) (g : D→P→ℝ) (g' : I→E→ℝ)
+    (q : P→E) (v : D→I) (hU : q '' U=U') (hv : Function.Surjective v)
+    (hg : ∀d p,p∈U→ g' (v d) (q p)=g d p) (r : ℝ) :
+    AdverseWitness U g r=U∩q⁻¹' AdverseWitness U' g' r := sorry
+theorem universal_threshold_lift (K U : Set P) (f : I→P→ℝ) :
+    (∀ t : I→ℝ,(∃p∈K,∀i,f i p≤t i)→∃p∈U,∀i,f i p≤t i) ↔
+    (∀x∈K,∃p∈U,∀i,f i p≤f i x) := sorry
+theorem signed_threshold_lift (K U : Set P) (f : I→P→ℝ) :
+    (∀ t t' : I→ℝ,(∃p∈K,∀i,t i≤f i p∧f i p≤t' i)→
+      ∃p∈U,∀i,t i≤f i p∧f i p≤t' i) ↔
+    (∀x∈K,∃p∈U,∀i,f i p=f i x) := sorry
+theorem pooled_adverse_intersection (U : Set P) (g : I→D→P→ℝ) (r : ℝ) :
+    AdverseWitness U (fun p : I×D =>g p.1 p.2) r =
+      {p∈U | ∀i,p∈AdverseWitness U (g i) r} := sorry
+
+end Witness
+
+section WorstValue
+variable {P : Type*}
+theorem paired_gain_bounds (U : Set P) (a b : P→ℝ)
+    (va vb lo hi : ℝ)
+    (ha : ∃p∈U,a p=va) (hb : ∃p∈U,b p=vb)
+    (hA : ∀p∈U,va≤a p) (hB : ∀p∈U,vb≤b p)
+    (hg : ∀p∈U,lo≤b p-a p∧b p-a p≤hi) :
+    lo≤vb-va∧vb-va≤hi := sorry
+theorem lower_paired_value_equality (U : Set P) (a b : P→ℝ) (va vb lo : ℝ)
+    (hb : ∃p∈U,b p=vb)
+    (hA : ∀p∈U,va≤a p) (hB : ∀p∈U,vb≤b p)
+    (hg : ∀p∈U,lo≤b p-a p) :
+    vb-va=lo ↔ ∃p∈U,a p=va∧b p-a p=lo := sorry
+
+end WorstValue
+
+end AccordAmbiguity
+
+
+namespace AccordAmbiguity
+open Set
+section Graph
+variable {X : Type*} [Fintype X]
+def SupportedEdge (mu : X→ℝ) (R : X→X→Prop) (x y : X) := 0 < mu x ∧ R x y
+def NoSwitchImprovement (mu : X→ℝ) (R : X→X→Prop) (f : X→ℝ) :=
+  ∀x y, SupportedEdge mu R x y→mu x*(f y-f x)≤0
+def EdgeNonincrease (mu : X→ℝ) (R : X→X→Prop) (f : X→ℝ) :=
+  ∀x y, SupportedEdge mu R x y→f y≤f x
+def SupportMaximum (mu f : X→ℝ) :=
+  ∀x y,0 < mu x→f y≤f x
+def LawValue (mu f : X→ℝ) := ∑ x,mu x*f x
+def LawMaximum (mu f : X→ℝ) :=
+  ∀nu∈stdSimplex ℝ X, LawValue nu f≤LawValue mu f
+
+omit [Fintype X] in
+theorem singleton_switch_test (mu : X→ℝ) (R : X→X→Prop) (f : X→ℝ) :
+    NoSwitchImprovement mu R f ↔ EdgeNonincrease mu R f := sorry
+theorem law_maximum_support (mu f : X→ℝ) (hmu : mu∈stdSimplex ℝ X) :
+    LawMaximum mu f ↔ SupportMaximum mu f := sorry
+
+omit [Fintype X] in
+theorem path_nonincrease (mu : X→ℝ) (R : X→X→Prop) (f : X→ℝ)
+    (h : EdgeNonincrease mu R f) (x y : X)
+    (hpath : Relation.ReflTransGen (SupportedEdge mu R) x y) : f y≤f x := sorry
+
+omit [Fintype X] in
+theorem graph_support_iff (mu : X→ℝ) (R : X→X→Prop) :
+    (∀f : X→ℝ,EdgeNonincrease mu R f→SupportMaximum mu f)↔
+    ∀x y,0 < mu x→Relation.ReflTransGen (SupportedEdge mu R) x y := sorry
+theorem joint_law_switch_graph_iff (mu : X→ℝ) (R : X→X→Prop)
+    (hmu : mu∈stdSimplex ℝ X) :
+    (∀f : X→ℝ,NoSwitchImprovement mu R f ↔ LawMaximum mu f)↔
+    ∀x y,0 < mu x→Relation.ReflTransGen (SupportedEdge mu R) x y := sorry
+
+end Graph
+end AccordAmbiguity
+
+
+namespace AccordAmbiguity
+open Set
+section Robust
+variable {E : Type*} [TopologicalSpace E] [AddCommGroup E] [Module ℝ E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+variable {I : Type*} [Fintype I] [Nonempty I] {D : Type*}
+
+def SupportExact (Λ : Set E) (H : E→ℝ) (g : D→E→L[ℝ]ℝ) :=
+  ∀p∈Λ,(∀d,g d p≤H p) ∧ ∀t,(∀d,g d p≤t)→H p≤t
+
+theorem finite_law_test_gain_iff (Λ : Set E) (H : E→ℝ)
+    (h : I→E→ℝ) (a : I→ℝ) (g : D→E→L[ℝ]ℝ)
+    (hc : Convex ℝ Λ) (hs : SupportExact Λ H g)
+    (hmix : ∀S : Finset D,∀w : S→ℝ,w∈stdSimplex ℝ S →
+         ∃d : D,∀p∈Λ,g d p=∑ e : S,w e*g e.val p) :
+    FiniteLawTest Λ H h a ↔
+      ∀ell : I→E, (∀i,ell i∈Λ)→ ∀d,∃i,g d (ell i)≤∑ j,a j*h j (ell j) := sorry
+
+end Robust
+
+section SumMinimum
+variable {P I : Type*} [Fintype I]
+theorem weighted_minimum_coherence (U : Set P) (h : I→P→ℝ)
+    (a m : I→ℝ) (p : P) (hp : p∈U)
+    (ha : ∀i,0<a i) (hm : ∀i,∀q∈U,m i≤h i q)
+    (hmin : ∀q∈U,(∑i,a i*h i p)≤∑i,a i*h i q) :
+    ((∑i,a i*h i p)=∑i,a i*m i) ↔ ∃q∈U,∀i,h i q=m i := sorry
+
+end SumMinimum
+end AccordAmbiguity
+
+
+namespace AccordAmbiguity
+open Set
+section Controls
+variable {I : Type*} [Fintype I] [DecidableEq I]
+
+theorem proper_owner_common_law (S : Finset I) (j : I) (hj : j∉S) :
+    ∃p∈stdSimplex ℝ I,∀i∈S,p i=0 := sorry
+
+omit [DecidableEq I] in
+theorem all_owner_no_common_law :
+    ¬∃p∈stdSimplex ℝ I,∀i,p i≤0 := sorry
+
+omit [DecidableEq I] in
+theorem uniform_pool_lower (w : I→ℝ) (hw : w∈stdSimplex ℝ I)
+    (t : ℝ) (h : ∀i,t≤w i) :
+    (Fintype.card I : ℝ)*t≤1 := sorry
+
+omit [DecidableEq I] in
+theorem uniform_pool_achieves [Nonempty I] :
+    ∃w∈stdSimplex ℝ I,∀p∈stdSimplex ℝ I,
+      WeightedGain w p=1/(Fintype.card I : ℝ) := sorry
+
+end Controls
+
+section PrivateSignal
+def Agreement (x y : Bool) : ℝ := if x=y then 1 else 0
+
+theorem private_left_switch_value (f : Bool→Bool) :
+    (∑ a : Bool×Bool,(1/4:ℝ)*Agreement (f a.1) a.2)=1/2 := sorry
+theorem private_right_switch_value (f : Bool→Bool) :
+    (∑ a : Bool×Bool,(1/4:ℝ)*Agreement a.1 (f a.2))=1/2 := sorry
+theorem private_joint_gain_not_global :
+    ¬LawMaximum (fun _ : Bool×Bool=>1/4) (fun a=>Agreement a.1 a.2) := sorry
+theorem shared_conditional_counterexample :
+    (∀u : ℝ,0≤u→u≤1→(u/2+(1-u)/2)=1/2) ∧
+    (∃u : ℝ,0≤u∧u≤1∧u=0)∧
+    (∃u : ℝ,0≤u∧u≤1∧1-u=0) ∧
+    ¬(∃u : ℝ,0≤u∧u≤1∧u=0∧1-u=0) := sorry
+theorem pure_mix_robust_separation :
+    (∃x : Fin 2,(if x=0 then (2:ℝ) else -1)≤0) ∧
+    (∃x : Fin 2,(if x=0 then (-1:ℝ) else 2)≤0) ∧
+    (∀x : Fin 2,0<((if x=0 then (2:ℝ) else -1)+(if x=0 then -1 else 2))/2) := sorry
+
+end PrivateSignal
+end AccordAmbiguity

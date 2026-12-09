@@ -1,0 +1,3 @@
+**General structural result and limits.** From independent native semantics, declared primitive comparison laws and supplied evidence, the manuscript derives admissible semantic relation families and their forced/possible/joint links. It then derives actual target description families from their own grammar, proves a finite native-materialization result under compact semantics and open acceptance, and identifies the exact scope of the stronger derivation. The construction specializes classical Horn, compactness, institutional and abstract-interpretation mathematics; no unrestricted comparison from independent data without a connecting law is claimed.
+
+# TeX manuscript

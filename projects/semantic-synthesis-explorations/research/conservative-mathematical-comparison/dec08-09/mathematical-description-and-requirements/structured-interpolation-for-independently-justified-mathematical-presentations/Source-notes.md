@@ -1,0 +1,3 @@
+A general result on the common mathematical presentation of a proved comparison. Equality of independently described quotient kernels and protected pullback relations yields a common first-order quotient interpretation. One-sided inclusion is different: a quotient comparison may exist while no common-language first-order equivalence relation can mediate it. For finite positive closure rules with bounded empty and singleton closures, uniform structured interpolation holds exactly when arbitrary seeded closure is uniformly bounded. The proof connects classical Craig interpolation and Barwise–Moschovakis boundedness, with a sharp graph-kernel obstruction. All six written results passed independent mathematical review; no Lean verification is claimed.
+
+# TeX manuscript

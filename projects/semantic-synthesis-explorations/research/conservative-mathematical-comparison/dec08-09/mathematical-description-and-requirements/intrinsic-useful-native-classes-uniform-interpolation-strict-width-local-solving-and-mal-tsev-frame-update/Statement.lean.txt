@@ -1,0 +1,330 @@
+import Mathlib
+namespace NativeInterpolation
+open Set
+universe u v w z
+variable {S : Type u} {A : S → Type v} {O : Type w} {arity : O → Nat}
+inductive Term (arity : O → Nat) (k : Nat) : Type w
+  | var : Fin k → Term arity k
+  | app : (o : O) → (Fin (arity o) → Term arity k) → Term arity k
+def Eval (op : (o : O) → (s : S) → (Fin (arity o) → A s) → A s)
+    (s : S) {k : Nat} (e : Fin k → A s) : Term arity k → A s
+  | .var j => e j
+  | .app o t => op o s (fun j => Eval op s e (t j))
+variable (op : (o : O) → (s : S) → (Fin (arity o) → A s) → A s)
+def ProductEval {I : Type z} (sort : I → S) {k : Nat}
+    (g : Fin k → (i : I) → A (sort i)) (t : Term arity k) :
+    (i : I) → A (sort i) := fun i => Eval op (sort i) (fun j => g j i) t
+def Closed {I : Type z} (sort : I → S) (R : Set ((i : I) → A (sort i))) :=
+  ∀ o (g : Fin (arity o) → (i : I) → A (sort i)),
+    (∀ j, g j ∈ R) → (fun i => op o (sort i) (fun j => g j i)) ∈ R
+theorem term_mem {I : Type z} (sort : I → S) {k : Nat}
+    (g : Fin k → (i : I) → A (sort i)) {R : Set ((i : I) → A (sort i))}
+    (hR : Closed op sort R) (hG : ∀ j, g j ∈ R) (t : Term arity k) :
+    ProductEval op sort g t ∈ R := by
+  sorry
+def Generated {I : Type z} (sort : I → S) {k : Nat}
+    (g : Fin k → (i : I) → A (sort i)) : Set ((i : I) → A (sort i)) :=
+  {a | ∃ t : Term arity k, ProductEval op sort g t = a}
+theorem generators_mem {I : Type z} (sort : I → S) {k : Nat}
+    (g : Fin k → (i : I) → A (sort i)) (j : Fin k) :
+    g j ∈ Generated op sort g := by
+  sorry
+theorem generated_closed {I : Type z} (sort : I → S) {k : Nat}
+    (g : Fin k → (i : I) → A (sort i)) : Closed op sort (Generated op sort g) := by
+  sorry
+theorem generated_least {I : Type z} (sort : I → S) {k : Nat}
+    (g : Fin k → (i : I) → A (sort i)) {R : Set ((i : I) → A (sort i))}
+    (hR : Closed op sort R) (hG : ∀ j, g j ∈ R) :
+    Generated op sort g ⊆ R := by
+  sorry
+theorem product_eval_reindex {I J : Type z} (sort : I → S) (f : J → I) {k}
+    (g : Fin k → (i : I) → A (sort i)) (t : Term arity k) :
+    ProductEval op (sort ∘ f) (fun j a => g j (f a)) t =
+      fun a => ProductEval op sort g t (f a) := by
+  sorry
+theorem universal_protocol_iff {I : Type z} (sort : I → S) {k}
+    (g : Fin k → (i : I) → A (sort i)) (h : (i : I) → A (sort i)) :
+    h ∈ Generated op sort g ↔
+      ∀ (J : Type z) (f : J → I) (R : Set ((j : J) → A (sort (f j)))),
+        Closed op (sort ∘ f) R →
+        (∀ l, (fun j => g l (f j)) ∈ R) → (fun j => h (f j)) ∈ R := by
+  sorry
+theorem finite_protocol_suff {I : Type z} (sort : I → S) {k}
+    (g : Fin k → (i : I) → A (sort i)) (h : (i : I) → A (sort i))
+    (localTerm : ∀ (J : Type z) [Finite J] (f : J → I),
+      (fun j => h (f j)) ∈ Generated op (sort ∘ f) (fun l j => g l (f j))) :
+    ∀ (J : Type z) [Finite J] (f : J → I) (R : Set ((j : J) → A (sort (f j)))),
+        Closed op (sort ∘ f) R →
+        (∀ l, (fun j => g l (f j)) ∈ R) → (fun j => h (f j)) ∈ R := by
+  sorry
+theorem finite_protocol_necessary {I : Type z} (sort : I → S) {k}
+    (g : Fin k → (i : I) → A (sort i)) (h : (i : I) → A (sort i))
+    (univ : ∀ (J : Type z) [Finite J] (f : J → I) (R : Set ((j : J) → A (sort (f j)))),
+        Closed op (sort ∘ f) R →
+        (∀ l, (fun j => g l (f j)) ∈ R) → (fun j => h (f j)) ∈ R) :
+    ∀ (J : Type z) [Finite J] (f : J → I),
+      (fun j => h (f j)) ∈ Generated op (sort ∘ f) (fun l j => g l (f j)) := by
+  sorry
+def Determined {I : Type z} (sort : I → S) {k}
+    (known : I → Fin k → Prop) (obs : (i : I) → Fin k → A (sort i))
+    (target : (i : I) → A (sort i)) (t : Term arity k) :=
+  ∀ i (e : Fin k → A (sort i)),
+    (∀ j, known i j → e j = obs i j) → Eval op (sort i) e t = target i
+theorem actual_local_extension_assembly {I J : Type z} (sort : I → S)
+    (f : J → I) {k} (known : I → Fin k → Prop)
+    (obs : (i : I) → Fin k → A (sort i)) (target : (i : I) → A (sort i))
+    (t : Term arity k) (det : Determined op sort known obs target t)
+    (R : Set ((j : J) → A (sort (f j)))) (hR : Closed op (sort ∘ f) R)
+    (exts : Fin k → (j : J) → A (sort (f j))) (hex : ∀ l, exts l ∈ R)
+    (agree : ∀ l j, known (f j) l → exts l j = obs (f j) l) :
+    (fun j => target (f j)) ∈ R := by
+  sorry
+def Scenario {I : Type z} (sort : I → S) {k}
+    (known : I → Fin k → Prop) (obs : (i : I) → Fin k → A (sort i)) :=
+  Σ i : I, {e : Fin k → A (sort i) // ∀ j, known i j → e j = obs i j}
+theorem determined_iff_table {I : Type z} (sort : I → S) {k}
+    (known : I → Fin k → Prop) (obs : (i : I) → Fin k → A (sort i))
+    (target : (i : I) → A (sort i)) :
+    (∃ t : Term arity k, Determined op sort known obs target t) ↔
+    (fun u : Scenario sort known obs => target u.1) ∈
+      Generated op (fun u : Scenario sort known obs => sort u.1)
+        (fun j u => u.2.1 j) := by
+  sorry
+section Transport
+variable {B : S → Type z}
+variable (opB : (o : O) → (s : S) → (Fin (arity o) → B s) → B s)
+variable (q : (s : S) → A s → B s)
+theorem term_natural (comm : ∀ o s (e : Fin (arity o) → A s),
+    q s (op o s e) = opB o s (fun j => q s (e j)))
+    (s : S) {k} (e : Fin k → A s) (t : Term arity k) :
+    q s (Eval op s e t) = Eval opB s (fun j => q s (e j)) t := by
+  sorry
+end Transport
+end NativeInterpolation
+
+
+namespace NativeStrictWidth
+open Set
+universe u v
+variable {I : Type u} [DecidableEq I] {A : I → Type v}
+abbrev Rec (A : I → Type v) := (i : I) → A i
+def Agree (U : Finset I) (a b : Rec A) :=
+  ∀ i ∈ U, a i = b i
+def Good (R : Finset I → Set (Rec A)) (k : ℕ) (U : Finset I) (a : Rec A) :=
+  ∀ V ⊆ U, V.card ≤ k → a ∈ R V
+def Locality (R : Finset I → Set (Rec A)) (k : ℕ) :=
+  ∀ U, U.card ≤ k+1 → ∀ a b : Rec A, a ∈ R U → Agree U a b → b ∈ R U
+def Coherent (R : Finset I → Set (Rec A)) (k : ℕ) :=
+  ∀ U V : Finset I, U.card ≤ k+1 → V.card ≤ k+1 →
+    ∀ a ∈ R U, ∃ b ∈ R V, Agree (U ∩ V) a b
+def NEU (k : ℕ) (nu : (i : I) → (Fin (k+1) → A i) → A i) :=
+  ∀ i (x : A i) (e : Fin (k+1) → A i) (j : Fin (k+1)),
+    (∀ l, l ≠ j → e l = x) → nu i e = x
+def NClosed (R : Finset I → Set (Rec A)) (k : ℕ)
+    (nu : (i : I) → (Fin (k+1) → A i) → A i) :=
+  ∀ U, U.card ≤ k+1 → ∀ f : Fin (k+1) → Rec A,
+    (∀ l, f l ∈ R U) → (fun i => nu i (fun l => f l i)) ∈ R U
+omit [DecidableEq I] in
+theorem good_restrict {R : Finset I → Set (Rec A)} {k : ℕ}
+    {S T : Finset I} {a : Rec A} (h : Good R k T a) (hs : S ⊆ T) :
+    Good R k S a := by
+  sorry
+theorem local_project {R : Finset I → Set (Rec A)} {k : ℕ}
+    (loc : Locality R k) (coh : Coherent R k)
+    {U V : Finset I} (hUV : V ⊆ U) (hc : U.card ≤ k+1) (a : Rec A)
+    (ha : a ∈ R U) : a ∈ R V := by
+  sorry
+theorem good_from_local {R : Finset I → Set (Rec A)} {k : ℕ}
+    (loc : Locality R k) (coh : Coherent R k)
+    {U : Finset I} (hc : U.card ≤ k+1) {a : Rec A} (ha : a ∈ R U) :
+    Good R k U a := by
+  sorry
+theorem strict_width_extend (R : Finset I → Set (Rec A)) (k : ℕ)
+    (nu : (i : I) → (Fin (k+1) → A i) → A i)
+    (loc : Locality R k) (coh : Coherent R k)
+    (hn : NEU k nu) (hcl : NClosed R k nu) (T : Finset I) :
+    ∀ (a : Rec A) (v : I), Good R k T a → v ∉ T →
+        ∃ b : Rec A, Good R k (insert v T) b ∧ Agree T a b := by
+  sorry
+omit [DecidableEq I] in
+theorem agree_trans (S : Finset I) {a b c : Rec A}
+    (h1 : Agree S a b) (h2 : Agree S b c) : Agree S a c := by
+  sorry
+theorem extend_finite_set (R : Finset I → Set (Rec A)) (k : ℕ)
+    (nu : (i : I) → (Fin (k+1) → A i) → A i)
+    (loc : Locality R k) (coh : Coherent R k)
+    (hn : NEU k nu) (hcl : NClosed R k nu)
+    (T : Finset I) (a : Rec A) (ha : Good R k T a) (extra : Finset I) :
+    ∃ b, Good R k (T ∪ extra) b ∧ Agree T a b := by
+  sorry
+def ProjectGood (R : Set (Rec A)) (k : ℕ) (T : Finset I) (a : Rec A) :=
+  ∀ U ⊆ T, U.card ≤ k → ∃ b ∈ R, Agree U a b
+theorem projection_reconstruction (R : Set (Rec A)) (k : ℕ)
+    (nu : (i : I) → (Fin (k+1) → A i) → A i)
+    (hn : NEU k nu)
+    (hcl : ∀ f : Fin (k+1) → Rec A, (∀ j, f j ∈ R) →
+      (fun i => nu i (fun j => f j i)) ∈ R)
+    (T : Finset I) (a : Rec A) (ha : ProjectGood R k T a) :
+    ∃ b ∈ R, Agree T a b := by
+  sorry
+end NativeStrictWidth
+
+
+
+namespace NativeForks
+open Set
+universe u
+inductive Synth {T : Type*} (p : T → T → T → T) (W : Set T) : T → Prop
+  | seed {x} (hx : x ∈ W) : Synth p W x
+  | combine {x y z} (hx : Synth p W x) (hy : Synth p W y) (hz : Synth p W z) :
+      Synth p W (p x y z)
+theorem synth_sound {T : Type*} (p : T → T → T → T) (W R : Set T)
+    (hs : W ⊆ R) (hc : ∀ x ∈ R, ∀ y ∈ R, ∀ z ∈ R, p x y z ∈ R)
+    {x : T} (hx : Synth p W x) : x ∈ R := by
+  sorry
+theorem synth_map {T U : Type*} (p : T → T → T → T) (q : U → U → U → U)
+    (W : Set T) (V : Set U) (f : T → U)
+    (hf : ∀ x y z, f (p x y z) = q (f x) (f y) (f z))
+    (hW : ∀ x ∈ W, f x ∈ V) {x : T} (hx : Synth p W x) :
+    Synth q V (f x) := by
+  sorry
+theorem synth_image_lift {T U : Type*} (p : T → T → T → T) (q : U → U → U → U)
+    (W : Set T) (f : T → U)
+    (hf : ∀ x y z, f (p x y z) = q (f x) (f y) (f z))
+    {u : U} (hu : Synth q (f '' W) u) :
+    ∃ x, Synth p W x ∧ f x = u := by
+  sorry
+variable {n : ℕ} {A : Fin n → Type u}
+abbrev Rec (A : Fin n → Type u) := (i : Fin n) → A i
+def Prefix (k : ℕ) (x y : Rec A) :=
+  ∀ i : Fin n, i.val < k → x i = y i
+def POp (p : (i : Fin n) → A i → A i → A i → A i) (x y z : Rec A) : Rec A :=
+  fun i => p i (x i) (y i) (z i)
+def Maltsev (p : (i : Fin n) → A i → A i → A i → A i) :=
+  (∀ i x y, p i x y y = x) ∧ (∀ i x y, p i x x y = y)
+def Closed (p : (i : Fin n) → A i → A i → A i → A i) (R : Set (Rec A)) :=
+  ∀ x ∈ R, ∀ y ∈ R, ∀ z ∈ R, POp p x y z ∈ R
+def Frame (W R : Set (Rec A)) :=
+  W ⊆ R ∧ W.Nonempty ∧
+  ∀ i : Fin n, ∀ x y : Rec A, x ∈ R → y ∈ R → Prefix i.val x y →
+    ∃ a ∈ W, ∃ b ∈ W, Prefix i.val a b ∧ a i = x i ∧ b i = y i
+theorem prefix_symm {k : ℕ} {x y : Rec A} (h : Prefix k x y) : Prefix k y x := by
+  sorry
+theorem prefix_trans {k : ℕ} {x y z : Rec A}
+    (h1 : Prefix k x y) (h2 : Prefix k y z) : Prefix k x z := by
+  sorry
+theorem prefix_mono {k l : ℕ} {x y : Rec A} (h : Prefix l x y) (hkl : k ≤ l) :
+    Prefix k x y := by
+  sorry
+theorem prefix_full {x y : Rec A} (h : Prefix n x y) : x = y := by
+  sorry
+theorem prefix_step (p : (i : Fin n) → A i → A i → A i → A i)
+    (hp : Maltsev p) (j : Fin n) (x y a b : Rec A)
+    (hxy : Prefix j.val x y) (hab : Prefix j.val a b)
+    (ha : a j = x j) (hb : b j = y j) :
+    Prefix (j.val+1) (POp p x a b) y := by
+  sorry
+theorem frame_prefix_generate (p : (i : Fin n) → A i → A i → A i → A i)
+    (hp : Maltsev p) (W R : Set (Rec A)) (hf : Frame W R) (hc : Closed p R)
+    (y : Rec A) (hy : y ∈ R) (k : ℕ) (hk : k ≤ n) :
+    ∃ x, Synth (POp p) W x ∧ Prefix k x y := by
+  sorry
+theorem frame_exact_generation (p : (i : Fin n) → A i → A i → A i → A i)
+    (hp : Maltsev p) (W R : Set (Rec A)) (hf : Frame W R) (hc : Closed p R)
+    (x : Rec A) : Synth (POp p) W x ↔ x ∈ R := by
+  sorry
+def PairOp (p : (i : Fin n) → A i → A i → A i → A i)
+    (x y z : Rec A × Rec A) : Rec A × Rec A :=
+  (POp p x.1 y.1 z.1,POp p x.2 y.2 z.2)
+def PairRel (R : Set (Rec A)) (l : ℕ) : Set (Rec A × Rec A) :=
+  {z | z.1 ∈ R ∧ z.2 ∈ R ∧ Prefix l z.1 z.2}
+def PairSeed (W : Set (Rec A)) (l : ℕ) : Set (Rec A × Rec A) :=
+  PairRel W l
+theorem pairrel_closed (p : (i : Fin n) → A i → A i → A i → A i)
+    (R : Set (Rec A)) (l : ℕ) (hc : Closed p R) :
+    ∀ x ∈ PairRel R l, ∀ y ∈ PairRel R l, ∀ z ∈ PairRel R l,
+      PairOp p x y z ∈ PairRel R l := by
+  sorry
+theorem pairseed_subset (W R : Set (Rec A)) (l : ℕ) (h : W ⊆ R) :
+    PairSeed W l ⊆ PairRel R l := by
+  sorry
+theorem diagonal_generate (p : (i : Fin n) → A i → A i → A i → A i)
+    (W : Set (Rec A)) (l : ℕ) {x : Rec A} (hx : Synth (POp p) W x) :
+    Synth (PairOp p) (PairSeed W l) (x,x) := by
+  sorry
+theorem pair_first_fixed (p : (i : Fin n) → A i → A i → A i → A i)
+    (hp : Maltsev p) (x a : Rec A) : POp p x a a = x := by
+  sorry
+theorem pair_prefix_generate (p : (i : Fin n) → A i → A i → A i → A i)
+    (hp : Maltsev p) (W R : Set (Rec A)) (hf : Frame W R) (hc : Closed p R)
+    (l : ℕ) (x y : Rec A) (hx : x ∈ R) (hy : y ∈ R) (hxy : Prefix l x y)
+    (k : ℕ) (hk : l+k ≤ n) :
+    ∃ z, Synth (PairOp p) (PairSeed W l) (x,z) ∧ Prefix (l+k) z y := by
+  sorry
+theorem pair_exact_generation (p : (i : Fin n) → A i → A i → A i → A i)
+    (hp : Maltsev p) (W R : Set (Rec A)) (hf : Frame W R) (hc : Closed p R)
+    (l : ℕ) (hl : l ≤ n) (z : Rec A × Rec A) :
+    Synth (PairOp p) (PairSeed W l) z ↔ z ∈ PairRel R l := by
+  sorry
+end NativeForks
+
+
+namespace NativeObjectiveReuse
+open Set
+universe u v w
+variable {A : Type u} {B : Type v} {K : Type w}
+def ClosedN {T : Type*} {l : ℕ} (m : (Fin l → T) → T) (C : Set T) :=
+  ∀ a : Fin l → T, (∀ i, a i ∈ C) → m a ∈ C
+def IdemN {T : Type*} {l : ℕ} (m : (Fin l → T) → T) :=
+  ∀ x, m (fun _ => x) = x
+def PreservesPair {l : ℕ} (m : (Fin l → A) → A) (n : (Fin l → B) → B)
+    (R : A → B → Prop) :=
+  ∀ x : Fin l → A, ∀ y : Fin l → B, (∀ i, R (x i) (y i)) → R (m x) (n y)
+theorem left_slice_closed {l : ℕ} (m : (Fin l → A) → A) (n : (Fin l → B) → B)
+    (hn : IdemN n) (R : A → B → Prop) (hR : PreservesPair m n R) (b : B) :
+    ClosedN m {a | R a b} := by
+  sorry
+theorem right_slice_closed {l : ℕ} (m : (Fin l → A) → A) (n : (Fin l → B) → B)
+    (hm : IdemN m) (R : A → B → Prop) (hR : PreservesPair m n R) (a : A) :
+    ClosedN n {b | R a b} := by
+  sorry
+theorem universal_rival_closed {l : ℕ} (m : (Fin l → A) → A) (n : (Fin l → B) → B)
+    (hn : IdemN n) (R : A → B → Prop) (hR : PreservesPair m n R) (V : Set B) :
+    ClosedN m {a | ∀ b ∈ V, R a b} := by
+  sorry
+theorem native_predicate_pullback {l : ℕ} (m : (Fin l → A) → A) (n : (Fin l → B) → B)
+    (f : A → B) (h : ∀ x, f (m x) = n (fun i => f (x i)))
+    (C : Set B) (hc : ClosedN n C) :
+    ClosedN m (f ⁻¹' C) := by
+  sorry
+theorem all_generated_iff_frame (p : B → B → B → B) (W : Set B)
+    (T : Set B) (hc : ∀ x ∈ T, ∀ y ∈ T, ∀ z ∈ T, p x y z ∈ T) :
+    (∀ x, NativeForks.Synth p W x → x ∈ T) ↔ W ⊆ T := by
+  sorry
+def ClosedTernary {T : Type*} (p : T → T → T → T) (C : Set T) :=
+  ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C, p x y z ∈ C
+theorem joint_right_slice_ternary (p : A → A → A → A) (q : B → B → B → B)
+    (hid : ∀ a, p a a a = a) (R : A → B → Prop)
+    (hR : ∀ a a' a'' b b' b'', R a b → R a' b' → R a'' b'' →
+      R (p a a' a'') (q b b' b'')) (a : A) : ClosedTernary q {b | R a b} := by
+  sorry
+theorem exact_frame_optimizers (p : A → A → A → A) (q : B → B → B → B)
+    (hid : ∀ a, p a a a = a) (R : A → B → Prop)
+    (hR : ∀ a a' a'' b b' b'', R a b → R a' b' → R a'' b'' →
+      R (p a a' a'') (q b b' b'')) (W : Set B) (V : Set A) (a : A) :
+    (a ∈ V ∧ ∀ b, NativeForks.Synth q W b → R a b) ↔
+      a ∈ V ∧ ∀ b ∈ W, R a b := by
+  sorry
+theorem exact_local_universal {C : K → Type*} {D : K → Type*}
+    (aRead : (k : K) → A → C k) (bRead : (k : K) → B → D k)
+    (T : (k : K) → C k → D k → Prop)
+    (R : A → B → Prop) (hR : ∀ a b, R a b ↔ ∀ k, T k (aRead k a) (bRead k b))
+    (V : Set B) (a : A) :
+    (∀ b ∈ V, R a b) ↔ ∀ k t, t ∈ bRead k '' V → T k (aRead k a) t := by
+  sorry
+theorem feasible_intersection_closed {T : Type*} {l : ℕ}
+    (f : (Fin l → T) → T) (C D : Set T)
+    (hc : ClosedN f C) (hd : ClosedN f D) :
+    ClosedN f (C ∩ D) := by
+  sorry
+end NativeObjectiveReuse

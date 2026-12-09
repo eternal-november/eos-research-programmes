@@ -1,0 +1,194 @@
+import Mathlib
+namespace Materialization
+section Tree
+universe u v
+variable {I : Type u} (X : I → Type v) (root : I)
+  (parent : I → I) (depth : I → ℕ)
+  (hp : ∀ i, i ≠ root → depth (parent i) < depth i)
+  (step : ∀ i, i ≠ root → X (parent i) → X i) (r : X root)
+
+include depth hp in
+noncomputable def treeChoice (i : I) : X i := by
+  classical
+  have _ := hp
+  exact if h : i = root then h.symm ▸ r
+    else step i h (treeChoice (parent i))
+termination_by depth i
+decreasing_by exact hp i h
+
+theorem treeChoice_root :
+    treeChoice X root parent depth hp step r root = r := by
+  sorry
+
+theorem treeChoice_step (i : I) (h : i ≠ root) :
+    treeChoice X root parent depth hp step r i =
+      step i h (treeChoice X root parent depth hp step r (parent i)) := by
+  sorry
+
+include depth hp in
+theorem rooted_tree_lift (R : ∀ i, X (parent i) → X i → Prop)
+    (extend : ∀ i, i ≠ root → ∀ x : X (parent i), ∃ y, R i x y) :
+    ∃ w : ∀ i, X i, w root = r ∧ ∀ i, i ≠ root → R i (w (parent i)) (w i) := by
+  sorry
+
+include depth hp in
+theorem rooted_quotient_lift {T S : I → Type*} (q : ∀ i, T i → S i)
+    (s : ∀ i, S i) (M : ∀ i, T (parent i) → T i → Prop)
+    (back : ∀ i, i ≠ root → ∀ x, q (parent i) x = s (parent i) →
+      ∃ y, q i y = s i ∧ M i x y)
+    (rawroot : T root) (hr : q root rawroot = s root) :
+    ∃ w : ∀ i, T i, w root = rawroot ∧
+      (∀ i, q i (w i) = s i) ∧ ∀ i, i ≠ root → M i (w (parent i)) (w i) := by
+  sorry
+
+end Tree
+end Materialization
+
+
+namespace EnrichedMaterialization
+section FiniteCylinder
+variable {X B : Type*} {I : Type*} {P : I → Type*}
+  (p : ∀ i, X → P i) (r : ∀ i, P i → B) (f : X → B)
+
+theorem cylinder_image (i : I) (hp : Function.Surjective (p i))
+    (hf : f = r i ∘ p i) (V : Set (P i)) :
+    f '' ((p i) ⁻¹' V) = r i '' V := by
+  sorry
+
+theorem union_cylinder_image (hp : ∀ i, Function.Surjective (p i))
+    (hf : ∀ i, f = r i ∘ p i) (V : ∀ i, Set (P i)) :
+    f '' (⋃ i, (p i) ⁻¹' V i) = ⋃ i, r i '' V i := by
+  sorry
+
+variable [TopologicalSpace X] [TopologicalSpace B]
+  [∀ i, TopologicalSpace (P i)]
+
+theorem open_of_surjective_cylinder_cover
+    (hp : ∀ i, Function.Surjective (p i))
+    (hf : ∀ i, f = r i ∘ p i) (hr : ∀ i, IsOpenMap (r i))
+    (hcover : ∀ U : Set X, IsOpen U →
+      ∃ V : ∀ i, Set (P i), (∀ i, IsOpen (V i)) ∧
+        U = ⋃ i, (p i) ⁻¹' V i) : IsOpenMap f := by
+  sorry
+
+end FiniteCylinder
+
+section FiberRecords
+variable {X Y : Type*} (q : X → Y)
+def Hit (U : Set X) : Set Y := {y | ∃ x, q x = y ∧ x ∈ U}
+def Upper (U : Set X) : Set Y := {y | ∀ x, q x = y → x ∈ U}
+
+theorem hit_image (U : Set X) : Hit q U = q '' U := by
+  sorry
+
+theorem upper_complement_image (U : Set X) :
+    Upper q U = (q '' Uᶜ)ᶜ := by
+  sorry
+
+variable [TopologicalSpace X] [TopologicalSpace Y]
+theorem lower_fiber_continuity_iff :
+    (∀ U : Set X, IsOpen U → IsOpen (Hit q U)) ↔ IsOpenMap q := by
+  sorry
+
+theorem upper_fiber_continuity_iff :
+    (∀ U : Set X, IsOpen U → IsOpen (Upper q U)) ↔ IsClosedMap q := by
+  sorry
+
+end FiberRecords
+
+section ContinuousGrades
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+  (q : X → Y)
+
+theorem continuous_grade_descent_iff (ho : IsOpenMap q) (hc : Continuous q)
+    (hq : Function.Surjective q) (w : X → Z) (hw : Continuous w) :
+    (∃ d : Y → Z, Continuous d ∧ w = d ∘ q) ↔
+      ∀ x z, q x = q z → w x = w z := by
+  sorry
+
+theorem open_iff_exact_interiors (hc : Continuous q) :
+    IsOpenMap q ↔ ∀ B : Set Y, q ⁻¹' interior B = interior (q ⁻¹' B) := by
+  sorry
+
+theorem open_arbitrary_meet (ho : IsOpenMap q) (hc : Continuous q)
+    {K : Type*} (A : K → Set Y) :
+    q ⁻¹' interior (⋂ k, A k) = interior (⋂ k, q ⁻¹' A k) := by
+  sorry
+
+theorem fat_fibre_obstruction (y : Y) (hy : ¬ IsOpen ({y} : Set Y))
+    (U : Set X) (hU : IsOpen U) (hne : U.Nonempty)
+    (hf : ∀ x ∈ U, q x = y) : ¬ IsOpenMap q := by
+  sorry
+
+end ContinuousGrades
+
+section ExactGradedDescent
+variable {X Y Z R : Type*} [PartialOrder R]
+  (q : X → Y) (dX : X → X → R) (dY : Y → Y → R)
+  (dZ : Z → Z → R) (phi : R → R)
+
+theorem exact_modulus_descent (hq : Function.Surjective q)
+    (lift : ∀ x y, ∃ z, q z = y ∧ dX x z ≤ dY (q x) y)
+    (hphi : Monotone phi) (w : X → Z) (v : Y → Z)
+    (he : w = v ∘ q)
+    (hw : ∀ x z, dZ (w x) (w z) ≤ phi (dX x z)) :
+    ∀ y y', dZ (v y) (v y') ≤ phi (dY y y') := by
+  sorry
+
+theorem exact_graded_quotient (hq : Function.Surjective q)
+    (lift : ∀ x y, ∃ z, q z = y ∧ dX x z ≤ dY (q x) y)
+    (hn : ∀ x z, dY (q x) (q z) ≤ dX x z) (y y' : Y) :
+    ∃ x z, q x = y ∧ q z = y' ∧ dX x z = dY y y' := by
+  sorry
+
+end ExactGradedDescent
+
+section GradedTree
+universe u v
+variable {I : Type u} {T : I → Type v} {S : I → Type*}
+  (root : I) (parent : I → I) (depth : I → ℕ)
+  (hp : ∀ i, i ≠ root → depth (parent i) < depth i)
+  (q : ∀ i, T i → S i) (s : ∀ i, S i) (old : ∀ i, T i)
+  (R : ∀ i, T i → T i → Prop)
+  (M : ∀ i, T (parent i) → T i → Prop)
+
+include depth hp in
+theorem bounded_rooted_materialization (r : T root)
+    (hr : q root r = s root) (hR : R root (old root) r)
+    (back : ∀ i, i ≠ root → ∀ x,
+      q (parent i) x = s (parent i) → R (parent i) (old (parent i)) x →
+      ∃ y, q i y = s i ∧ R i (old i) y ∧ M i x y) :
+    ∃ w : ∀ i, T i, w root = r ∧
+      (∀ i, q i (w i) = s i) ∧
+      (∀ i, R i (old i) (w i)) ∧
+      ∀ i, i ≠ root → M i (w (parent i)) (w i) := by
+  sorry
+
+end GradedTree
+
+section CountableCoordinateTrace
+variable {I : Type*} {T : I → Type*}
+def Determined (J : Set I) (E : Set (∀ i, T i)) : Prop :=
+  ∀ x y, (∀ i ∈ J, x i = y i) → (x ∈ E ↔ y ∈ E)
+
+theorem determined_complement {J : Set I} {E : Set (∀ i, T i)}
+    (h : Determined J E) : Determined J Eᶜ := by
+  sorry
+
+theorem determined_iUnion {K : Type*} (J : K → Set I)
+    (E : K → Set (∀ i, T i)) (h : ∀ k, Determined (J k) (E k)) :
+    Determined (⋃ k, J k) (⋃ k, E k) := by
+  sorry
+
+theorem determined_separator_disjoint (J : Set I) (E D Sol : Set (∀ i, T i))
+    (hE : Determined J E)
+    (extend : ∀ x ∈ D, ∃ z ∈ Sol, ∀ i ∈ J, x i = z i)
+    (disj : Disjoint E Sol) : Disjoint E D := by
+  sorry
+
+theorem trace_difference_disjoint {X : Type*} (A B S : Set X)
+    (h : A ∩ S = B ∩ S) : Disjoint (A \ B) S := by
+  sorry
+
+end CountableCoordinateTrace
+end EnrichedMaterialization

@@ -1,0 +1,3 @@
+An exact static mathematical relaxation theorem for coherent typed witness diagrams. Fixed-diagram convex exactness is equivalent to support realizability and exact same-denominator population lifting. For all finite diagrams on a finite poset, exactness holds precisely for a join tree of maximal ideals with every overlap empty or principal. This distinguishes arbitrary native maps from full joint overlap tables, and relaxation from pointwise-epi witness substitution. Includes all-optimum lift fibres, exact affine objective and recovery grades, marked slices, canonical continuous full-support law with an explicit principal-overlap tree formula, and the benchmark relation. Five written packages independently reviewed and passed.
+
+# TeX manuscript

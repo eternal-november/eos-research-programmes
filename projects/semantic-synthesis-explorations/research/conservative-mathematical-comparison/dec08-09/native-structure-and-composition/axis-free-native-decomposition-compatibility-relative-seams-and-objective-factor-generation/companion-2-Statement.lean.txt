@@ -1,0 +1,400 @@
+import Mathlib
+namespace AxisFree
+open Set
+universe u v w
+variable {X : Type u}
+def Rect (m : X → X → X) : Prop :=
+  (∀ x, m x x = x) ∧ (∀ x y z, m (m x y) z = m x z) ∧
+  (∀ x y z, m x (m y z) = m x z)
+def Interchange (m n : X → X → X) : Prop :=
+  ∀ a b c d, m (n a b) (n c d) = n (m a c) (m b d)
+def Agree (m : X → X → X) (x y : X) : Prop := m x y = y
+theorem agree_equivalence {m : X → X → X} (hm : Rect m) : Equivalence (Agree m) := by sorry
+
+def LeftSide (m : X → X → X) (o : X) := {a : X // a ∈ range (fun x => m x o)}
+def RightSide (m : X → X → X) (o : X) := {b : X // b ∈ range (fun x => m o x)}
+theorem left_agreement_iff {m : X → X → X} (hm : Rect m) (o x y : X) :
+    m x o = m y o ↔ Agree m x y := by sorry
+
+def chart {m : X → X → X} (hm : Rect m) (o : X) :
+    X ≃ LeftSide m o × RightSide m o where
+  toFun x := (⟨m x o,⟨x,rfl⟩⟩,⟨m o x,⟨x,rfl⟩⟩)
+  invFun ab := m ab.1.1 ab.2.1
+  left_inv x := by
+    change m (m x o) (m o x) = x
+    rw [hm.2.1,hm.2.2,hm.1]
+  right_inv := by
+    rintro ⟨⟨a,⟨x,rfl⟩⟩,⟨b,⟨y,rfl⟩⟩⟩
+    apply Prod.ext
+    · apply Subtype.ext
+      simp only
+      rw [hm.2.1,hm.2.1]
+    · apply Subtype.ext
+      simp only
+      rw [hm.2.2,hm.2.2]
+theorem chart_selects {m : X → X → X} (hm : Rect m) (o x y : X) :
+    chart hm o (m x y) = ((chart hm o x).1,(chart hm o y).2) := by sorry
+
+theorem interchange_symm {m n : X → X → X} (h : Interchange m n) :
+    Interchange n m := by sorry
+
+theorem interchange_self {m : X → X → X} (hm : Rect m) : Interchange m m := by sorry
+
+def MeetCut (m n : X → X → X) : X → X → X := fun x y => m (n x y) y
+def JoinCut (m n : X → X → X) : X → X → X := fun x y => m x (n x y)
+def ComplementCut (m : X → X → X) : X → X → X := fun x y => m y x
+theorem centralizer_meet {m n p : X → X → X}
+    (hm : Interchange p m) (hn : Interchange p n) :
+    Interchange p (MeetCut m n) := by sorry
+
+theorem centralizer_join {m n p : X → X → X}
+    (hm : Interchange p m) (hn : Interchange p n) :
+    Interchange p (JoinCut m n) := by sorry
+
+theorem centralizer_complement {m p : X → X → X}
+    (hm : Interchange p m) :
+    Interchange p (ComplementCut m) := by sorry
+
+def Preserves {I : Type*} (m : X → X → X) (R : Set (I → X)) : Prop :=
+  ∀ x ∈ R, ∀ y ∈ R, (fun i => m (x i) (y i)) ∈ R
+theorem preserve_meet {I : Type*} {R : Set (I → X)} {m n : X → X → X}
+    (hm : Preserves m R) (hn : Preserves n R) : Preserves (MeetCut m n) R := by sorry
+
+theorem preserve_join {I : Type*} {R : Set (I → X)} {m n : X → X → X}
+    (hm : Preserves m R) (hn : Preserves n R) : Preserves (JoinCut m n) R := by sorry
+
+theorem preserve_complement {I : Type*} {R : Set (I → X)} {m : X → X → X}
+    (hm : Preserves m R) : Preserves (ComplementCut m) R := by sorry
+
+section Product
+variable {A : Type u} {B : Type v}
+def Mix (x y : A × B) : A × B := (x.1,y.2)
+theorem mix_rect : Rect (Mix : A×B → A×B → A×B) := by sorry
+
+theorem coordinate_first {n : A×B → A×B → A×B}
+    (hn : Interchange Mix n) (a a' : A) (b c b' c' : B) :
+    (n (a,b) (a',c)).1 = (n (a,b') (a',c')).1 := by sorry
+
+theorem coordinate_second {n : A×B → A×B → A×B}
+    (hn : Interchange Mix n) (a c a' c' : A) (b b' : B) :
+    (n (a,b) (c,b')).2 = (n (a',b) (c',b')).2 := by sorry
+
+def partA (n : A×B → A×B → A×B) (b : B) (a a' : A) : A :=
+  (n (a,b) (a',b)).1
+def partB (n : A×B → A×B → A×B) (a : A) (b b' : B) : B :=
+  (n (a,b) (a,b')).2
+theorem n_coordinatewise {n : A×B → A×B → A×B}
+    (hn : Interchange Mix n) (a0 : A) (b0 : B) (x y : A×B) :
+    n x y = (partA n b0 x.1 y.1,partB n a0 x.2 y.2) := by sorry
+
+theorem partA_rect {n : A×B → A×B → A×B}
+    (hn : Interchange Mix n) (hr : Rect n) (b0 : B) :
+    Rect (partA n b0) := by sorry
+
+theorem partB_rect {n : A×B → A×B → A×B}
+    (hn : Interchange Mix n) (hr : Rect n) (a0 : A) :
+    Rect (partB n a0) := by sorry
+
+theorem relation_rectangle {I : Type*} (R : Set (I → A×B))
+    (h : Preserves Mix R) (f : I → A) (g : I → B)
+    (hf : ∃ x ∈ R, (fun i => (x i).1)=f)
+    (hg : ∃ y ∈ R, (fun i => (y i).2)=g) :
+    (fun i => (f i,g i)) ∈ R := by sorry
+
+theorem relative_relation_rectangle {S : Type w} {I : Type*}
+    (a : A → S) (b : B → S) (R : Set (I → A×B))
+    (h : ∀ x ∈ R, ∀ y ∈ R, (∀ i, a (x i).1 = b (y i).2) →
+      (fun i => Mix (x i) (y i)) ∈ R)
+    (f : I → A) (g : I → B)
+    (hf : ∃ x ∈ R, (fun i => (x i).1)=f)
+    (hg : ∃ y ∈ R, (fun i => (y i).2)=g)
+    (hbase : ∀ i, a (f i) = b (g i)) :
+    (fun i => (f i,g i)) ∈ R := by sorry
+
+theorem cost_anchor {G : Type*} [AddCommGroup G] (c : A×B → G)
+    (h : ∀ x y, c x + c y = c (Mix x y) + c (Mix y x))
+    (a a0 : A) (b b0 : B) :
+    c (a,b) = c (a,b0) + (c (a0,b) - c (a0,b0)) := by sorry
+
+end Product
+end AxisFree
+
+namespace RelativeRepair
+open Set
+variable {X : Type*} {I : Type*}
+def FiberClosed (E : X → X → Prop) (m : X → X → X) : Prop :=
+  ∀ x y, E x y → E (m x y) x
+def Safe (M : I → X → X → X) (E : X → X → Prop) : Prop :=
+  ∀ i j a b c d, E a b → E a c → E a d →
+    M i (M j a b) (M j c d) = M j (M i a c) (M i b d)
+def Bad (M : I → X → X → X) (i j : I) (a b c d : X) : Prop :=
+  M i (M j a b) (M j c d) ≠ M j (M i a c) (M i b d)
+theorem safe_bad_iff (M : I → X → X → X) (E : X → X → Prop) :
+    Safe M E ↔ ∀ i j a b c d, Bad M i j a b c d → ¬(E a b ∧ E a c ∧ E a d) := by sorry
+
+theorem downward_safe {M : I → X → X → X} {E F : X → X → Prop}
+    (h : Safe M F) (hle : ∀ x y, E x y → F x y) : Safe M E := by sorry
+
+theorem diagonal_safe (M : I → X → X → X) (hr : ∀ i, AxisFree.Rect (M i)) :
+    Safe M (· = ·) := by sorry
+
+theorem fiber_congruent_closure (E : X → X → Prop) (hE : Equivalence E)
+    {m : X → X → X} (hm : AxisFree.Rect m)
+    (hc : ∀ a b c d, E a c → E b d → E (m a b) (m c d)) :
+    FiberClosed E m := by sorry
+
+abbrev Bits := Bool × Bool × Bool
+def m (x y : Bits) : Bits := (x.1,y.2.1,y.2.2)
+def n (x y : Bits) : Bits :=
+  (y.1,x.2.1,Bool.xor y.2.2 (!y.1 && Bool.xor x.2.1 y.2.1))
+def Aeq (x y : Bits) : Prop := x.1 = y.1
+def Beq (x y : Bits) : Prop := x.2.1 = y.2.1
+def cuts (i : Bool) : Bits → Bits → Bits := if i then m else n
+theorem m_rect : AxisFree.Rect m := by sorry
+
+theorem n_rect : AxisFree.Rect n := by sorry
+
+theorem bits_same_a_congruence (i : Bool) :
+    ∀ a b c d, Aeq a c → Aeq b d → Aeq (cuts i a b) (cuts i c d) := by sorry
+
+theorem bits_same_b_congruence (i : Bool) :
+    ∀ a b c d, Beq a c → Beq b d → Beq (cuts i a b) (cuts i c d) := by sorry
+
+theorem same_a_m_is_projection {x y : Bits} (h : Aeq x y) : m x y = y := by sorry
+
+theorem same_b_n_is_projection {x y : Bits} (h : Beq x y) : n x y = y := by sorry
+
+theorem safe_of_projection {E : X → X → Prop} (hE : Equivalence E)
+    {m n : X → X → X} (hm : AxisFree.Rect m) (hn : AxisFree.Rect n)
+    (hnc : FiberClosed E n)
+    (hp : ∀ x y, E x y → m x y = y) :
+    Safe (fun i : Bool => if i then m else n) E := by sorry
+
+theorem bits_same_a_safe : Safe cuts Aeq := by sorry
+
+theorem bits_same_b_safe : Safe cuts Beq := by sorry
+
+theorem bits_incompatible : ¬ AxisFree.Interchange m n := by sorry
+
+theorem bits_safe_kernels_no_common_coarsening (E : Bits → Bits → Prop)
+    (htrans : Transitive E) (hA : ∀ x y, Aeq x y → E x y)
+    (hB : ∀ x y, Beq x y → E x y) : ¬ Safe cuts E := by sorry
+
+def bitCost (x : Bits) : ℕ := (if x.1 then 1 else 0)+(if x.2.1 then 1 else 0)
+theorem m_cost (x y : Bits) :
+  bitCost x + bitCost y = bitCost (m x y) + bitCost (m y x) := by sorry
+
+theorem n_cost (x y : Bits) :
+  bitCost x + bitCost y = bitCost (n x y) + bitCost (n y x) := by sorry
+
+end RelativeRepair
+
+namespace LinearRepair
+universe u v w
+variable {R : Type u} [Field R] {V : Type v} [AddCommGroup V] [Module R V]
+variable {I : Type w}
+def linmix (P : V →ₗ[R] V) (x y : V) : V := P x + y - P y
+theorem linmix_rect (P : V →ₗ[R] V) (hp : ∀ x, P (P x)=P x) :
+    AxisFree.Rect (linmix P) := by sorry
+
+theorem interchange_difference (P Q : V →ₗ[R] V) (a b c d : V) :
+    linmix P (linmix Q a b) (linmix Q c d) -
+      linmix Q (linmix P a c) (linmix P b d) =
+    P (Q (a-b-c+d)) - Q (P (a-b-c+d)) := by sorry
+
+theorem linear_interchange_iff (P Q : V →ₗ[R] V) :
+    AxisFree.Interchange (linmix P) (linmix Q) ↔ ∀ x, P (Q x)=Q (P x) := by sorry
+
+theorem relative_interchange_iff (P : I → V →ₗ[R] V) (W : Submodule R V) :
+    RelativeRepair.Safe (fun i => linmix (P i)) (fun a b => b-a ∈ W) ↔
+      ∀ i j x, x ∈ W → P i (P j x) = P j (P i x) := by sorry
+
+def Word (P : I → V →ₗ[R] V) : List I → V → V
+| [],x => x
+| i::w,x => P i (Word P w x)
+theorem word_append_single (P : I → V →ₗ[R] V) (w : List I) (k : I) (x : V) :
+    Word P (w++[k]) x = Word P w (P k x) := by sorry
+
+theorem word_add (P : I → V →ₗ[R] V) (w : List I) (x y : V) :
+    Word P w (x+y) = Word P w x + Word P w y := by sorry
+
+theorem word_zero (P : I → V →ₗ[R] V) (w : List I) :
+    Word P w 0 = 0 := by sorry
+
+theorem word_smul (P : I → V →ₗ[R] V) (w : List I) (s : R) (x : V) :
+    Word P w (s • x) = s • Word P w x := by sorry
+
+def Repair (P : I → V →ₗ[R] V) : Submodule R V where
+  carrier := {x | ∀ i j w, P i (P j (Word P w x)) = P j (P i (Word P w x))}
+  zero_mem' := by
+    intro i j w
+    simp [word_zero]
+  add_mem' := by
+    intro x y hx hy i j w
+    simp only [word_add,map_add,hx i j w,hy i j w]
+  smul_mem' := by
+    intro s x hx i j w
+    simp only [word_smul,map_smul,hx i j w]
+theorem repair_invariant (P : I → V →ₗ[R] V) {x : V}
+    (hx : x ∈ Repair P) (k : I) : P k x ∈ Repair P := by sorry
+
+theorem repair_commutes (P : I → V →ₗ[R] V) {x : V} (hx : x ∈ Repair P) (i j : I) :
+    P i (P j x) = P j (P i x) := by sorry
+
+theorem invariant_word (P : I → V →ₗ[R] V) (W : Submodule R V)
+    (hW : ∀ i x, x ∈ W → P i x ∈ W) (w : List I) {x : V} (hx : x ∈ W) :
+    Word P w x ∈ W := by sorry
+
+theorem repair_greatest (P : I → V →ₗ[R] V) (W : Submodule R V)
+    (hW : ∀ i x, x ∈ W → P i x ∈ W)
+    (hc : ∀ i j x, x ∈ W → P i (P j x)=P j (P i x)) :
+    W ≤ Repair P := by sorry
+
+theorem repair_safe (P : I → V →ₗ[R] V) :
+    RelativeRepair.Safe (fun i => linmix (P i)) (fun a b => b-a∈Repair P) := by sorry
+
+end LinearRepair
+
+namespace PerturbationRecognition
+open Set
+variable {A B L : Type*}
+def CrossFunctional (f : A → B → L) : Prop :=
+  ∀ (h : L → ℝ) a a' b b', h (f a b)+h (f a' b')=h (f a b')+h (f a' b)
+theorem all_functions_separate {x y : L} (h : ∀ f : L → ℝ, f x = f y) : x=y := by sorry
+
+theorem four_label_match {a b c d : L}
+    (h : ∀ f : L → ℝ, f a+f d=f b+f c) :
+    (a=b ∧ d=c) ∨ (a=c ∧ d=b) := by sorry
+
+theorem varying_row_forces_column {f : A → B → L} (h : CrossFunctional f)
+    {a : A} {b b' : B} (hne : f a b ≠ f a b') (a' : A) :
+    f a b = f a' b ∧ f a b' = f a' b' := by sorry
+
+theorem cross_dichotomy (f : A → B → L) (h : CrossFunctional f) :
+    (∀ a b b', f a b = f a b') ∨ (∀ b a a', f a b = f a' b) := by sorry
+
+theorem dependent_group_selection {I : Type*} {L : I → Type*}
+    (f : A × B → (i : I) → L i)
+    (h : ∀ i, CrossFunctional (fun a b => f (a,b) i)) :
+    ∃ S : Set I, ∀ (x y : A×B) (i : I),
+      (i∈S → f (AxisFree.Mix x y) i = f x i) ∧
+      (i∉S → f (AxisFree.Mix x y) i = f y i) := by sorry
+
+end PerturbationRecognition
+
+namespace GradeGeneration
+open Set
+variable {X A B M : Type*} [CommMonoid M]
+def Fiber (g : X → M) (m : M) := {x : X // g x = m}
+def PairGrade (a : A → M) (b : B → M) (x : A×B) : M := a x.1 * b x.2
+def fiberEquiv (g : X → M) (a : A → M) (b : B → M)
+    (e : A×B ≃ X) (h : ∀ x, g (e x)=PairGrade a b x) (m : M) :
+    Fiber (PairGrade a b) m ≃ Fiber g m where
+  toFun x := ⟨e x.1,(h x.1).trans x.2⟩
+  invFun y := ⟨e.symm y.1,by rw [← h,e.apply_symm_apply,y.2]⟩
+  left_inv x := by apply Subtype.ext; simp
+  right_inv y := by apply Subtype.ext; simp
+def fiberSigmaEquiv (g : X → M) : (Σ m, Fiber g m) ≃ X where
+  toFun x := x.2.1
+  invFun x := ⟨g x,⟨x,rfl⟩⟩
+  left_inv := by
+    rintro ⟨m,x,hx⟩
+    cases hx
+    rfl
+  right_inv _ := rfl
+def assembleFibers (g : X → M) (a : A → M) (b : B → M)
+    (es : ∀ m, Fiber (PairGrade a b) m ≃ Fiber g m) : A×B ≃ X :=
+  ((fiberSigmaEquiv (PairGrade a b)).symm.trans (Equiv.sigmaCongrRight es)).trans (fiberSigmaEquiv g)
+theorem assembled_grade (g : X → M) (a : A → M) (b : B → M)
+    (es : ∀ m, Fiber (PairGrade a b) m ≃ Fiber g m) (x : A×B) :
+    g (assembleFibers g a b es x) = PairGrade a b x := by sorry
+
+end GradeGeneration
+
+namespace SixCosts
+def m (x y : Fin 6) : Fin 6 := ⟨x.val%2+2*(y.val/2),by omega⟩
+def n (x y : Fin 6) : Fin 6 := ⟨x.val%3+3*(y.val/3),by omega⟩
+theorem m_rect : AxisFree.Rect m := by sorry
+
+theorem n_rect : AxisFree.Rect n := by sorry
+
+theorem m_additive (x y : Fin 6) :
+    x.val+y.val=(m x y).val+(m y x).val := by sorry
+
+theorem n_additive (x y : Fin 6) :
+    x.val+y.val=(n x y).val+(n y x).val := by sorry
+
+theorem incompatible : ¬ AxisFree.Interchange m n := by sorry
+
+theorem actual_injective_cost : Function.Injective (fun x : Fin 6 => x.val) := by sorry
+
+end SixCosts
+
+namespace CompatibleBlocks
+open Set
+variable {T : Type*}
+def Family (U : Set T) (R : T → T → Prop) (A : Set T) : Prop :=
+  A ⊆ U ∧ ∀ x ∈ A, ∀ y ∈ A, R x y
+def Block (U : Set T) (R : T → T → Prop) (A : Set T) : Prop :=
+  Maximal (Family U R) A
+theorem extend_block (U : Set T) (R : T → T → Prop) (A : Set T)
+    (hA : Family U R A) : ∃ B, A ⊆ B ∧ Block U R B := by sorry
+
+theorem center_iff_every_block (U : Set T) (R : T → T → Prop)
+    (href : Reflexive R) (hsym : Symmetric R) (x : T) (hx : x∈U) :
+    (∀ y∈U, R x y) ↔ (∀ B, Block U R B → x∈B) := by sorry
+
+end CompatibleBlocks
+
+namespace BooleanPatching
+variable {B X : Type*} [BooleanAlgebra B]
+structure Action (B : Type*) (X : Type*) [BooleanAlgebra B] where
+  splice : B → X → X → X
+  rect : ∀ b, AxisFree.Rect (splice b)
+  zero : ∀ x y, splice ⊥ x y = y
+  one : ∀ x y, splice ⊤ x y = x
+  meet : ∀ b c x y, splice (b⊓c) x y = splice b (splice c x y) y
+  join : ∀ b c x y, splice (b⊔c) x y = splice b x (splice c x y)
+def Agree (A : Action B X) (b : B) (x y : X) : Prop := A.splice b x y = y
+theorem agree_rect (A : Action B X) (b : B) : Equivalence (Agree A b) := by sorry
+
+theorem agree_down (A : Action B X) {b c : B} (hbc : b≤c) {x y : X}
+    (h : Agree A c x y) : Agree A b x y := by sorry
+
+theorem agree_join (A : Action B X) {b c : B} {x y : X}
+    (hb : Agree A b x y) (hc : Agree A c x y) : Agree A (b⊔c) x y := by sorry
+
+theorem agree_one (A : Action B X) {x y : X} :
+    Agree A ⊤ x y ↔ x=y := by sorry
+
+theorem splice_agrees_selected (A : Action B X) (b : B) (x y : X) :
+    Agree A b (A.splice b x y) x := by sorry
+
+theorem disjoint_splice_agrees_other (A : Action B X) {b c : B}
+    (h : b⊓c=⊥) (x y : X) : Agree A b (A.splice c x y) y := by sorry
+
+def Patch (A : Action B X) : List (B×X) → X → X
+| [],x => x
+| p::ps,x => A.splice p.1 p.2 (Patch A ps x)
+theorem patch_agrees (A : Action B X) (ps : List (B×X))
+    (hps : ps.Pairwise (fun p q => p.1⊓q.1=⊥))
+    (z : X) (p : B×X) (hp : p∈ps) :
+    Agree A p.1 (Patch A ps z) p.2 := by sorry
+
+def JoinParts (ps : List (B×X)) : B := (ps.map Prod.fst).foldr (·⊔·) ⊥
+theorem agree_all_parts (A : Action B X) (ps : List (B×X)) (x y : X)
+    (h : ∀ p∈ps, Agree A p.1 x y) : Agree A (JoinParts ps) x y := by sorry
+
+theorem covered_patch_eq (A : Action B X) (ps : List (B×X))
+    (hps : ps.Pairwise (fun p q => p.1⊓q.1=⊥))
+    (htop : JoinParts ps=⊤) (x z : X)
+    (h : ∀ p∈ps, Agree A p.1 p.2 x) :
+    Patch A ps z=x := by sorry
+
+theorem patch_preserves_relation (A : Action B X) {I : Type*} (R : Set (I→X))
+    (hR : ∀ b, AxisFree.Preserves (A.splice b) R)
+    (ps : List (B×(I→X))) (z : I→X) (hz : z∈R)
+    (h : ∀ p∈ps, p.2∈R) :
+    (fun i => Patch A (ps.map (fun p => (p.1,p.2 i))) (z i)) ∈ R := by sorry
+
+end BooleanPatching

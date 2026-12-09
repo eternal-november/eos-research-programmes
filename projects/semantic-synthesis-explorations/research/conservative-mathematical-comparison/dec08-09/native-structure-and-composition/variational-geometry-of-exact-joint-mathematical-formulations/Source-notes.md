@@ -1,0 +1,3 @@
+An exact compactness and stability theory for competing mathematical formulations relative to declared native comparison data. The main obstruction: even on a two-node join tree, continuously varying pairwise-consistent native constraints can acquire spurious joint witnesses when shared seam values coalesce. Uniform finite neighborhood separation characterizes closure of the exact-presentation locus; a separate all-witness recovery criterion and open-seam theorem give joint stability, and the compact relation-bearing relaxation is explicitly distinguished from exact reconstructibility. Outer optimum attainment and all-optimum stability are treated independently. All five written mathematical packages passed independent review.
+
+# TeX manuscript

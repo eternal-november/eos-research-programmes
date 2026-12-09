@@ -1,0 +1,66 @@
+
+namespace IncrementalNative
+section PositiveRegime
+variable {N : ℕ}
+
+abbrev ARecord (N : ℕ) := Sum (Fin 2) (Fin N)
+
+def aBoundary (a : ARecord N) : Fin 3 :=
+  match a with
+  | Sum.inl v => ⟨v.val,by omega⟩
+  | Sum.inr _ => 2
+
+def APresent (bits : Fin N → Bool) (a : ARecord N) : Prop :=
+  match a with
+  | Sum.inl _ => True
+  | Sum.inr i => bits i = true
+
+def NewCoupled (bits : Fin N → Bool) : Set (ARecord N × Fin 3) :=
+  {p | APresent bits p.1 ∧ aBoundary p.1 = p.2}
+
+def BoundaryCost (p : ARecord N × Fin 3) : ℕ :=
+  if p.2 = 2 then 0 else 1
+
+def newOpt (bits : Fin N → Bool) : Set (ARecord N × Fin 3) :=
+  Winners (NewCoupled bits) (NewCoupled bits) (fun p q => BoundaryCost p ≤ BoundaryCost q)
+
+theorem old_boundary_export_exact (bits : Fin N → Bool) :
+    (2 : Fin 3) ∈ aBoundary '' {a : ARecord N | APresent bits a} ↔
+      ∃ i, bits i = true := by
+  sorry
+
+theorem genuine_coupling_merge (bits : Fin N → Bool) :
+    ((Sum.inl (0:Fin 2), (0:Fin 3)) : ARecord N × Fin 3) ∈ NewCoupled bits ∧
+    ((Sum.inl (1:Fin 2), (1:Fin 3)) : ARecord N × Fin 3) ∈ NewCoupled bits ∧
+    ((Sum.inl (0:Fin 2), (1:Fin 3)) : ARecord N × Fin 3) ∉ NewCoupled bits := by
+  sorry
+
+theorem new_opt_with_optional (bits : Fin N → Bool) (h : ∃ i, bits i=true) :
+    newOpt bits = {p | ∃ i, bits i=true ∧ p=(Sum.inr i, (2:Fin 3))} := by
+  sorry
+
+theorem new_opt_without_optional (bits : Fin N → Bool) (h : ∀ i, bits i=false) :
+    newOpt bits = {p | ∃ j : Fin 2, p=(Sum.inl j,(⟨j.val,by omega⟩ : Fin 3))} := by
+  sorry
+
+noncomputable def CurrentValue (bits : Fin N → Bool) : ℕ := by
+  classical exact if ∃ i, bits i=true then 0 else 1
+
+theorem value_exact_from_export (bits : Fin N → Bool) :
+    CurrentValue bits = 0 ↔ (2 : Fin 3) ∈ aBoundary '' {a : ARecord N | APresent bits a} := by
+  sorry
+
+def SingleBit (i : Fin N) : Fin N → Bool := fun j => if j=i then true else false
+
+theorem cold_all_bits_necessary (Q : Set (Fin N))
+    (h : ∀ bits : Fin N → Bool, (∀ i ∈ Q, bits i=false) →
+      CurrentValue bits = CurrentValue (fun _ : Fin N => false)) :
+    Q = Set.univ := by
+  sorry
+
+theorem actual_current_value (bits : Fin N → Bool) :
+    IsLeast (BoundaryCost '' NewCoupled bits) (CurrentValue bits) := by
+  sorry
+
+end PositiveRegime
+end IncrementalNative

@@ -1,0 +1,291 @@
+import Mathlib
+open Set
+namespace AccordOrder
+universe u v
+variable {X : Type u} {J : Type v}
+def StrictPO (R : X → X → Prop) :=
+  (∀ x, ¬ R x x) ∧ (∀ x y z, R x y → R y z → R x z)
+def Maximal (R : X → X → Prop) (M : Set X) : Set X :=
+  {x | x ∈ M ∧ ∀ y ∈ M, ¬ R x y}
+def Valid (M W L : J → Set X) (A B R : X → X → Prop) :=
+  StrictPO R ∧ (∀ x y, A x y → R x y) ∧ (∀ x y, B x y → ¬ R x y) ∧
+    (∀ j, W j ⊆ Maximal R (M j)) ∧ (∀ j, Disjoint (L j) (Maximal R (M j)))
+def Loser (L : J → Set X) := {z : J × X // z.2 ∈ L z.1}
+def Forbidden (M W : J → Set X) (B : X → X → Prop) (x y : X) :=
+  B x y ∨ x=y ∨ ∃ j, x ∈ W j ∧ y ∈ M j
+def Gen (L : J → Set X) (A : X → X → Prop) (f : Loser L → X) (x y : X) :=
+  A x y ∨ ∃ z : Loser L, x=z.val.2 ∧ y=f z
+def Promotion (M L : J → Set X) (f : Loser L → X) :=
+  ∀ z : Loser L, f z ∈ M z.val.1
+def Avoid (R F : X → X → Prop) := ∀ x y, R x y → ¬ F x y
+
+theorem valid_avoids (M W L : J → Set X) (A B R : X → X → Prop)
+    (h : Valid M W L A B R) : Avoid R (Forbidden M W B) := sorry
+theorem transgen_below {r R : X → X → Prop}
+    (h : ∀ x y, r x y → R x y) (htr : ∀ x y z, R x y → R y z → R x z) :
+    ∀ x y, Relation.TransGen r x y → R x y := sorry
+theorem comparison_from_promotions (M W L : J → Set X) (A B : X → X → Prop)
+    (hW : ∀ j, W j ⊆ M j) (f : Loser L → X)
+    (hp : Promotion M L f)
+    (ha : Avoid (Relation.TransGen (Gen L A f)) (Forbidden M W B)) :
+    Valid M W L A B (Relation.TransGen (Gen L A f)) := sorry
+theorem promotions_from_valid (M W L : J → Set X) (A B R : X → X → Prop)
+    (hL : ∀ j, L j ⊆ M j) (h : Valid M W L A B R) :
+    ∃ f : Loser L → X, Promotion M L f ∧
+      (∀ x y, Gen L A f x y → R x y) ∧
+      Avoid (Relation.TransGen (Gen L A f)) (Forbidden M W B) := sorry
+theorem exact_promotion_criterion (M W L : J → Set X) (A B : X → X → Prop)
+    (hW : ∀ j, W j ⊆ M j) (hL : ∀ j, L j ⊆ M j) :
+    (∃ R, Valid M W L A B R) ↔
+      ∃ f : Loser L → X, Promotion M L f ∧
+        Avoid (Relation.TransGen (Gen L A f)) (Forbidden M W B) := sorry
+theorem full_rows_exact (M W : J → Set X) (A B R : X → X → Prop)
+    (h : Valid M W (fun j => M j \ W j) A B R) :
+    ∀ j, Maximal R (M j) = W j := sorry
+theorem exact_rows_imply_valid (M W : J → Set X) (A B R : X → X → Prop)
+    (hP : StrictPO R) (hA : ∀ x y, A x y → R x y) (hB : ∀ x y, B x y → ¬R x y)
+    (h : ∀ j, Maximal R (M j) = W j) :
+    Valid M W (fun j => M j \ W j) A B R := sorry
+theorem value_grade_from_rows {V : Type*} (M W L : J → Set X)
+    (A B R : X → X → Prop) (q : J → X → V) (D : J → Set V)
+    (h : Valid M W L A B R)
+    (hw : ∀ j, D j ⊆ q j '' W j)
+    (hl : ∀ j x, x ∈ M j → q j x ∉ D j → x ∈ L j) :
+    ∀ j, q j '' Maximal R (M j) = D j := sorry
+theorem value_grade_yields_rows {V : Type*} (M : J → Set X) (q : J → X → V)
+    (D : J → Set V) (A B R : X → X → Prop)
+    (hP : StrictPO R) (ha : ∀ x y,A x y→R x y) (hb : ∀ x y,B x y→¬R x y)
+    (h : ∀ j, q j '' Maximal R (M j) = D j) :
+    ∃ W : J → Set X, Valid M W (fun j => {x | x∈M j ∧ q j x∉D j}) A B R ∧
+      ∀ j, D j ⊆ q j '' W j := sorry
+
+end AccordOrder
+
+
+namespace AccordOrder
+open Set
+variable {X Y I : Type*}
+
+theorem forward_profit_reflects_equilibrium (E : X → Y → Prop)
+    (P : X → I → Prop) (Q : Y → I → Prop)
+    (h : ∀ x y i, E x y → P x i → Q y i)
+    (x : X) (y : Y) (hm : E x y)
+    (hy : ∀ i, ¬ Q y i) : ∀ i, ¬ P x i := sorry
+theorem back_profit_preserves_equilibrium (E : X → Y → Prop)
+    (P : X → I → Prop) (Q : Y → I → Prop)
+    (h : ∀ x y i, E x y → Q y i → P x i)
+    (x : X) (y : Y) (hm : E x y)
+    (hx : ∀ i, ¬ P x i) : ∀ i, ¬ Q y i := sorry
+theorem pair_mask_max_iff (R : X → X → Prop) (hir : ∀ x, ¬R x x) (x y : X) :
+    x∈Maximal R ({x,y}:Set X) ↔ ¬ R x y := sorry
+theorem all_pair_masks_force (R S : X → X → Prop)
+    (hr : ∀ x, ¬R x x) (hs : ∀ x, ¬S x x)
+    (h : ∀ x y, Maximal R ({x,y}:Set X)=Maximal S ({x,y}:Set X)) :
+    ∀ x y, R x y ↔ S x y := sorry
+theorem singletons_maximal (R : X → X → Prop) (hir : ∀ x, ¬R x x) (x : X) :
+    Maximal R ({x}:Set X)={x} := sorry
+theorem path_three_mask_failure (a b c : X) (R I : X → X → Prop)
+    (hP : StrictPO R) (hi : ∀ x, ¬I x x)
+    (hab : I a b) (hbc : I b c) (hn : ¬I a c)
+    (h1 : Maximal R ({a,b}:Set X)=Maximal I ({a,b}:Set X))
+    (h2 : Maximal R ({b,c}:Set X)=Maximal I ({b,c}:Set X)) :
+    Maximal R ({a,c}:Set X)≠Maximal I ({a,c}:Set X) := sorry
+
+def Targets (q : X → Y) (R : X → X → Prop) (x : X) : Set Y :=
+  {b | ∃ y, R x y ∧ q y=b}
+def AvoidTargets (D T : Set Y) := ∀ b ∈ T, b∉D
+def Signature (a : Y) (D E : Set Y) :=
+  (a∈D ∧ a∈E) ∨ (a∉D ∧ a∉E ∧ D=E)
+
+theorem signature_from_pair_masks (a : Y) (D E : Set Y)
+    (hs : AvoidTargets D {a} ↔ AvoidTargets E {a})
+    (hp : ∀ b, AvoidTargets D {a,b} ↔ AvoidTargets E {a,b}) :
+    Signature a D E := sorry
+theorem signature_suffices_all_masks (a : Y) (D E : Set Y) (h : Signature a D E) :
+    ∀ T : Set Y, a∈T → (AvoidTargets D T ↔ AvoidTargets E T) := sorry
+theorem exact_signature_iff (a : Y) (D E : Set Y) :
+    (∀ T : Set Y, a∈T → (AvoidTargets D T ↔ AvoidTargets E T)) ↔ Signature a D E := sorry
+theorem native_mask_target_equivalence (q : X → Y) (R : X → X → Prop) (T : Set Y) (x : X) :
+    x∈Maximal R (q ⁻¹' T) ↔ q x∈T ∧ AvoidTargets (Targets q R x) T := sorry
+theorem all_actual_winners_lift (q : X → Y) (R : X → X → Prop) (P : Y → Y → Prop)
+    (h : ∀ x b, b∈Targets q R x ↔ P (q x) b) (T : Set Y) :
+    Maximal R (q ⁻¹' T) = q ⁻¹' Maximal P T := sorry
+
+end AccordOrder
+
+
+namespace AccordOrder
+open Set
+section Score
+variable {X : Type*}
+noncomputable def CutTerm (U : ℕ → Set X) (x : X) (n : ℕ) : ℝ := by
+  classical
+  exact if x∈U n then (1/2:ℝ)^n else 0
+noncomputable def CutScore (U : ℕ → Set X) (x : X) : ℝ := ∑' n, CutTerm U x n
+theorem cutTerm_summable (U : ℕ → Set X) (x : X) : Summable (CutTerm U x) := sorry
+theorem cut_term_mono (U : ℕ → Set X) (x y : X)
+    (h : ∀ n, x∈U n → y∈U n) : ∀ n, CutTerm U x n ≤ CutTerm U y n := sorry
+theorem upward_cuts_monotone (U : ℕ → Set X) (x y : X)
+    (h : ∀ n, x∈U n → y∈U n) : CutScore U x ≤ CutScore U y := sorry
+theorem upward_cuts_strict (U : ℕ → Set X) (x y : X)
+    (h : ∀ n, x∈U n → y∈U n) (hs : ∃ n, x∉U n ∧ y∈U n) :
+    CutScore U x < CutScore U y := sorry
+theorem countable_strict_comparisons_score (H S : X → X → Prop)
+    (href : ∀ x, H x x) (htr : ∀ x y z, H x y → H y z → H x z)
+    (hS : ∀ x y, S x y → H x y ∧ ¬H y x)
+    (enum : ℕ → X×X) (henum : ∀ x y, S x y → ∃ n, enum n=(x,y)) :
+    ∃ f : X→ℝ, (∀ x y, H x y→f x≤f y) ∧ (∀ x y,S x y→f x<f y) := sorry
+theorem actual_score_exact_rows {J : Type*} (M W : J→Set X) (f : X→ℝ)
+    (hW : ∀j,W j⊆M j)
+    (hwin : ∀ j x, x∈W j → ∀ y∈M j, f y≤f x)
+    (hlose : ∀ j x, x∈M j → x∉W j → ∃ y∈M j,f x<f y) :
+    ∀j, Maximal (fun x y=>f x<f y) (M j)=W j := sorry
+
+end Score
+
+section Principle
+variable {X J : Type*} (M W L : J→Set X) (A B : X→X→Prop)
+def MeetOrder (x y : X) := ∀ R, Valid M W L A B R → R x y
+def JoinOrder (x y : X) := ∃ R, Valid M W L A B R ∧ R x y
+
+theorem meet_safe (hex : ∃R,Valid M W L A B R) :
+    StrictPO (MeetOrder M W L A B) ∧
+    (∀ x y,A x y→MeetOrder M W L A B x y) ∧
+    (∀ x y,B x y→¬MeetOrder M W L A B x y) ∧
+    (∀ j,W j⊆Maximal (MeetOrder M W L A B) (M j)) := sorry
+theorem least_order_iff_meet_valid (_hex : ∃ R,Valid M W L A B R) :
+    (∃ R, Valid M W L A B R ∧ ∀ S, Valid M W L A B S→∀x y,R x y→S x y) ↔
+     Valid M W L A B (MeetOrder M W L A B) := sorry
+theorem meet_valid_iff_promotes (hex : ∃R,Valid M W L A B R) :
+    Valid M W L A B (MeetOrder M W L A B) ↔
+      ∀ j, Disjoint (L j) (Maximal (MeetOrder M W L A B) (M j)) := sorry
+theorem greatest_order_iff_path_avoid (hex : ∃R,Valid M W L A B R) (hW : ∀j,W j⊆M j) :
+    (∃ R, Valid M W L A B R ∧ ∀ S,Valid M W L A B S→∀x y,S x y→R x y) ↔
+     Avoid (Relation.TransGen (JoinOrder M W L A B)) (Forbidden M W B) := sorry
+
+end Principle
+end AccordOrder
+
+
+namespace AccordOrder.Partition
+open Set
+variable {C : Type*}
+def Class (R : C→C→Prop) (x : C) : Set C := {y|R x y}
+def Sufficient (K : Set C→Prop) (R : C→C→Prop) := Equivalence R ∧ ∀x,K (Class R x)
+def PairGraph (K : Set C→Prop) (x y : C) := K ({x,y}:Set C)
+def Components (K : Set C→Prop) := Relation.EqvGen (PairGraph K)
+def PairPart (a b : C) (x y : C) := x=y ∨ (x∈({a,b}:Set C) ∧ y∈({a,b}:Set C))
+
+theorem pair_part_equiv (a b : C) : Equivalence (PairPart a b) := sorry
+theorem compatible_pair_realizes_partition (K : Set C→Prop)
+    (hd : ∀A B:Set C,A⊆B→K B→K A) (hs : ∀x,K ({x}:Set C))
+    (a b : C) (hab : PairGraph K a b) :
+    Sufficient K (PairPart a b) := sorry
+theorem components_equiv (K : Set C→Prop) : Equivalence (Components K) := sorry
+theorem sufficient_refines_components (K : Set C→Prop)
+    (hd : ∀A B:Set C,A⊆B→K B→K A) (R : C→C→Prop)
+    (h : Sufficient K R) :
+    ∀x y,R x y→ Components K x y := sorry
+theorem component_below_equiv (K : Set C→Prop) (R : C→C→Prop) (hR:Equivalence R)
+    (h : ∀x y,PairGraph K x y→R x y) :
+    ∀x y,Components K x y→R x y := sorry
+theorem coarsest_exists_iff_components (K : Set C→Prop)
+    (hd : ∀A B:Set C,A⊆B→K B→K A) (hs : ∀x,K ({x}:Set C)) :
+    (∃ R,Sufficient K R∧∀S,Sufficient K S→∀x y,S x y→R x y) ↔
+      ∀x,K (Class (Components K) x) := sorry
+
+end AccordOrder.Partition
+
+
+namespace AccordOrder.Cycle
+open Set
+variable {n : ℕ}
+def nxt (i : Fin (n+1)) : Fin (n+1) :=
+  if h : i.val+1<n+1 then ⟨i.val+1,h⟩ else 0
+def CutRank (k i : Fin (n+1)) : ℕ :=
+  if i.val≤k.val then n+1+i.val else i.val
+
+theorem cut_rank_increases (k i : Fin (n+1)) (hi : i≠k) :
+    CutRank k i < CutRank k (nxt i) := sorry
+theorem next_distinct (hn : 0<n) (i : Fin (n+1)) : i≠nxt i := sorry
+theorem one_edge_forces_comparison (hn : 0<n) (R : Fin (n+1)→Fin (n+1)→Prop)
+    (h : StrictPO R) (i : Fin (n+1))
+    (he : Maximal R ({i,nxt i}:Set (Fin (n+1)))={nxt i}) :
+    R i (nxt i) := sorry
+theorem full_cycle_no_common_order (hn : 0<n) :
+    ¬ ∃ R : Fin (n+1)→Fin (n+1)→Prop, StrictPO R ∧
+       ∀ i, Maximal R ({i,nxt i}:Set (Fin (n+1)))={nxt i} := sorry
+theorem missing_edge_scalar_compatible (k : Fin (n+1)) :
+    ∃ f : Fin (n+1)→ℝ, ∀ i, i≠k →
+      Maximal (fun a b=>f a<f b) ({i,nxt i}:Set (Fin (n+1)))={nxt i} := sorry
+
+end AccordOrder.Cycle
+
+
+namespace AccordOrder.Cover
+open Set
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {I : Type*} [Fintype I]
+
+def WeightedCover (C : I→Set E) (a : I→ℝ) (N : Set E) : Set E :=
+  {z | ∃ g : I→E, (∀i,g i∈C i) ∧ ∃ n∈N, z=(∑ i,a i • g i)+n}
+
+theorem weighted_cover_bound (C : I→Set E) (a : I→ℝ) (N G : Set E)
+    (Λ : Set (E →L[ℝ] ℝ)) (ha : ∀i,0≤a i)
+    (hn : ∀ f∈Λ,∀n∈N,f n≤0)
+    (h : G⊆WeightedCover C a N) :
+    ∀ f∈Λ,∀ r : I→ℝ, (∀ i,∀x∈C i,f x≤r i) →
+      ∀z∈G,f z≤∑ i,a i*r i := sorry
+theorem weighted_cover_converse (C : I→Set E) (a : I→ℝ) (N G : Set E)
+    (Λ : Set (E →L[ℝ] ℝ))
+    (hc0 : ∀i,0∈C i) (hc : ∀i,IsCompact (C i))
+    (hn0 : 0∈N) (hns : ∀n∈N,∀ t : ℝ,0≤t→t•n∈N)
+    (hbipolar : ∀f : E →L[ℝ] ℝ,f∉Λ→∃n∈N,0<f n)
+    (hv : Convex ℝ (WeightedCover C a N))
+    (hclosed : IsClosed (WeightedCover C a N))
+    (h : ∀ f∈Λ,∀ r : I→ℝ, (∀ i,∀x∈C i,f x≤r i) →
+      ∀z∈G,f z≤∑ i,a i*r i) :
+    G⊆WeightedCover C a N := sorry
+theorem weighted_cover_iff (C : I→Set E) (a : I→ℝ) (N G : Set E)
+    (Λ : Set (E →L[ℝ] ℝ)) (ha : ∀i,0≤a i)
+    (hc0 : ∀i,0∈C i) (hc : ∀i,IsCompact (C i))
+    (hn0 : 0∈N) (hns : ∀n∈N,∀t : ℝ,0≤t→t•n∈N)
+    (hn : ∀ f∈Λ,∀n∈N,f n≤0)
+    (hbipolar : ∀ f : E →L[ℝ] ℝ,f∉Λ→∃n∈N,0<f n)
+    (hv : Convex ℝ (WeightedCover C a N))
+    (hclosed : IsClosed (WeightedCover C a N)) :
+    G⊆WeightedCover C a N ↔
+    ∀ f∈Λ,∀ r : I→ℝ, (∀i,∀x∈C i,f x≤r i)→
+      ∀z∈G,f z≤∑ i,a i*r i := sorry
+theorem parabola_zero_test (a b : ℝ)
+    (h : ∀t : ℝ,0≤t→t≤1→a*t+b*t*t≤0) : a≤0 := sorry
+theorem parabola_local_gain_bound (M t : ℝ) (hm : 0<M) :
+    t-M*t*t≤1/(4*M) := sorry
+theorem parabola_local_gain_attained (M : ℝ) (hm : 1≤M) :
+    ∃t : ℝ,0≤t∧t≤1∧t-M*t*t=1/(4*M) := sorry
+theorem no_uniform_gap_multiplier (A : ℝ) (hA : 0≤A) :
+    ∃M : ℝ,1≤M∧A*(1/(4*M))<1∧
+      (∀t : ℝ,0≤t→t≤1→t-M*t*t≤1/(4*M)) := sorry
+
+omit [Fintype I] in
+theorem local_zero_test_for_cone (C : I→Set E) (K N G : Set E)
+    (Λ : Set (E →L[ℝ] ℝ))
+    (hC : ∀i,C i⊆K) (hN : N⊆K) (h0 : 0∈K)
+    (hscale : ∀x∈K,∀t : ℝ,0≤t→t•x∈K)
+    (hv : Convex ℝ K) (hclosed : IsClosed K)
+    (hbipolar : ∀ f : E →L[ℝ] ℝ,f∉Λ→∃n∈N,0<f n)
+    (hgen : ∀f∈Λ,(∀i,∀x∈C i,f x≤0)→∀x∈K,f x≤0) :
+    G⊆K ↔ ∀ f∈Λ,(∀i,∀x∈C i,f x≤0)→∀z∈G,f z≤0 := sorry
+theorem noisy_native_gain_bound (C : I→Set E) (a : I→ℝ) (N G : Set E)
+    (Λ : Set (E →L[ℝ] ℝ)) (ha : ∀i,0≤a i)
+    (hn : ∀f∈Λ,∀n∈N,f n≤0) (hcover : G⊆WeightedCover C a N)
+    (f : E →L[ℝ] ℝ) (hf : f∈Λ)
+    (w e r : I→ℝ) (hw : ∀i,0<w i)
+    (gain : I→E→ℝ)
+    (happrox : ∀i,∀x∈C i,w i*f x≤gain i x+e i)
+    (hr : ∀i,∀x∈C i,gain i x≤r i) :
+    ∀z∈G,f z≤∑ i,a i*((r i+e i)/w i) := sorry
+theorem duplicate_local_gaps (a b : ℝ) :
+    (∀t : ℝ,0≤t→t≤1→t≤a*t+b*t)↔1≤a+b := sorry
+
+end AccordOrder.Cover

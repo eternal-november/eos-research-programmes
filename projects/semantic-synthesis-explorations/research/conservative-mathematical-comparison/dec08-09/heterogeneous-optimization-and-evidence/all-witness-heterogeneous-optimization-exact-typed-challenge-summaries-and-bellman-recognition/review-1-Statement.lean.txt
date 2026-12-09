@@ -1,0 +1,104 @@
+import Mathlib
+namespace LaxGradeCover
+open Set
+universe u v w
+variable {W : Type u} {V : Type v} {P : Type w}
+def Surv (R : P → P → Prop) (A : Set W) (a : W → P) : Set P :=
+  {p | ∀ x ∈ A, R p (a x)}
+def Opt (R : P → P → Prop) (A : Set W) (a : W → P) : Set W :=
+  {x | x ∈ A ∧ a x ∈ Surv R A a}
+def RivalRow (R : P → P → Prop) (b : V → P) (p : P) : Set V :=
+  {v | R p (b v)}
+def ColumnExact (R : P → P → Prop) (r : W → V) (a : W → P) (b : V → P) : Prop :=
+  ∀ p v, (∀ x, r x = v → R p (a x)) ↔ R p (b v)
+theorem column_exact_iff_all_menus (R : P → P → Prop) (r : W → V)
+    (a : W → P) (b : V → P) :
+    ColumnExact R r a b ↔ ∀ A : Set V, Surv R (r ⁻¹' A) a = Surv R A b := by sorry
+
+def RowExact (R : P → P → Prop) (r : W → V) (a : W → P) (b : V → P) : Prop :=
+  (∀ v, ∃ x, r x = v ∧ RivalRow R b (b v) ⊆ RivalRow R b (a x)) ∧
+  (∀ x, R (a x) (b (r x)) → RivalRow R b (a x) ⊆ RivalRow R b (b (r x)))
+theorem source_opt_iff (R : P → P → Prop) (r : W → V) (a : W → P) (b : V → P)
+    (hc : ColumnExact R r a b) (A : Set V) (x : W) :
+    x ∈ Opt R (r ⁻¹' A) a ↔ r x ∈ A ∧ A ⊆ RivalRow R b (a x) := by sorry
+
+theorem target_opt_iff (R : P → P → Prop) (b : V → P) (A : Set V) (v : V) :
+    v ∈ Opt R A b ↔ v ∈ A ∧ A ⊆ RivalRow R b (b v) := by sorry
+
+theorem row_exact_iff_all_optimizer_images (R : P → P → Prop) (hrefl : Reflexive R)
+    (r : W → V) (a : W → P) (b : V → P) (hc : ColumnExact R r a b) :
+    RowExact R r a b ↔ ∀ A : Set V, r '' Opt R (r ⁻¹' A) a = Opt R A b := by sorry
+
+theorem row_exact_has_surjective (R : P → P → Prop) (r : W → V)
+    (a : W → P) (b : V → P) (h : RowExact R r a b) : Function.Surjective r := by sorry
+
+theorem exact_viable_row (R : P → P → Prop) (hrefl : Reflexive R)
+    (r : W → V) (a : W → P) (b : V → P) (h : RowExact R r a b) :
+    ∀ v, ∃ x, r x = v ∧ RivalRow R b (a x) = RivalRow R b (b v) := by sorry
+
+theorem column_preorder_iff [Preorder P] (r : W → V) (a : W → P) (b : V → P) :
+    ColumnExact (· ≤ ·) r a b ↔
+      ∀ v, IsGLB (a '' {x | r x = v}) (b v) := by sorry
+
+theorem row_preorder_iff [Preorder P] (r : W → V) (a : W → P) (b : V → P)
+    (hc : ColumnExact (· ≤ ·) r a b) :
+    RowExact (· ≤ ·) r a b ↔ ∀ v, ∃ x, r x = v ∧ a x ≤ b v ∧ b v ≤ a x := by sorry
+
+theorem preorder_exact_fiber [Preorder P] (r : W → V) (a : W → P) (b : V → P)
+    (hc : ColumnExact (· ≤ ·) r a b) (A : Set V) (x : W) :
+    x ∈ Opt (· ≤ ·) (r ⁻¹' A) a ↔
+      r x ∈ Opt (· ≤ ·) A b ∧ a x ≤ b (r x) ∧ b (r x) ≤ a x := by sorry
+
+theorem lower_attained_column [Preorder P] (r : W → V) (a : W → P) (b : V → P)
+    (hbound : ∀ x, b (r x) ≤ a x)
+    (hatt : ∀ v, ∃ x, r x = v ∧ a x ≤ b v) :
+    ColumnExact (· ≤ ·) r a b := by sorry
+
+theorem lower_attained_row [Preorder P] (r : W → V) (a : W → P) (b : V → P)
+    (hbound : ∀ x, b (r x) ≤ a x)
+    (hatt : ∀ v, ∃ x, r x = v ∧ a x ≤ b v) :
+    RowExact (· ≤ ·) r a b := by sorry
+
+theorem uniform_unique_iff (R : P → P → Prop) (hrefl : Reflexive R)
+    (r : W → V) (a : W → P) (b : V → P)
+    (hc : ColumnExact R r a b) (hr : RowExact R r a b) :
+    (∀ A v, v ∈ Opt R A b → ∃! x, r x = v ∧ x ∈ Opt R (r ⁻¹' A) a) ↔
+      (∀ v, ∃! x, r x = v ∧ R (a x) (b v)) := by sorry
+
+section Composition
+variable {U : Type*}
+theorem exact_columns_comp (R : P → P → Prop) (r : W → V) (s : V → U)
+    (a : W → P) (b : V → P) (c : U → P)
+    (h1 : ColumnExact R r a b) (h2 : ColumnExact R s b c) :
+    ColumnExact R (s ∘ r) a c := by sorry
+
+theorem exact_rows_comp (R : P → P → Prop) (hrefl : Reflexive R)
+    (r : W → V) (s : V → U) (a : W → P) (b : V → P) (c : U → P)
+    (h1 : ColumnExact R r a b) (h2 : ColumnExact R s b c)
+    (hr1 : RowExact R r a b) (hr2 : RowExact R s b c) :
+    RowExact R (s ∘ r) a c := by sorry
+
+end Composition
+
+namespace Examples
+def mapUnit : Bool → Unit := fun _ => ()
+def gradeSet (b : Bool) : Set Bool := {b}
+def emptyGrade : Unit → Set Bool := fun _ => ∅
+theorem finite_column_without_optimizer :
+    ColumnExact (· ≤ ·) mapUnit gradeSet emptyGrade ∧
+      ¬ RowExact (· ≤ ·) mapUnit gradeSet emptyGrade := by sorry
+
+def RawR (p a : Fin 3) : Prop := p=a ∨ p=2 ∨ (p=0 ∧ a=2)
+def RawMap (x : Fin 3) : Bool := x=1
+def RawTarget (v : Bool) : Fin 3 := if v then 1 else 0
+theorem raw_reflexive : Reflexive RawR := by sorry
+
+theorem raw_column : ColumnExact RawR RawMap id RawTarget := by sorry
+
+theorem raw_has_target_row : ∀ v, ∃ x, RawMap x = v ∧
+    RivalRow RawR RawTarget (RawTarget v) ⊆ RivalRow RawR RawTarget (id x) := by sorry
+
+theorem raw_false_positive : ¬ RowExact RawR RawMap id RawTarget := by sorry
+
+end Examples
+end LaxGradeCover

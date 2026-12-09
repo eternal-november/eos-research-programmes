@@ -1,0 +1,307 @@
+import Mathlib
+namespace NativeSeam
+open Set BigOperators
+universe u v w
+section MultipleTypes
+variable {I : Type u} [Fintype I] {X : I → Type v}
+abbrev Tuple (X : I → Type v) := (i : I) → X i
+def Product (A : (i : I) → Set (X i)) : Set (Tuple X) := {x | ∀ i, x i ∈ A i}
+def Cost (u : (i : I) → X i → ℝ) (x : Tuple X) : ℝ := ∑ i, u i (x i)
+def Minimizer {T : Type*} (F : Set T) (c : T → ℝ) (x : T) : Prop :=
+  x ∈ F ∧ ∀ y ∈ F, c x ≤ c y
+variable {K : Type w}
+def ExactFamily (F : Set (Tuple X)) (c : Tuple X → ℝ)
+    (S : K → Set (Tuple X)) (U : K → Tuple X → ℝ) : Prop :=
+  (∀ k, S k ⊆ F) ∧
+  (∀ k x, x ∈ S k → c x ≤ U k x) ∧
+  (∀ x ∈ F, ∃ k, x ∈ S k ∧ U k x = c x)
+def GlobalLift (A : Set (Tuple X)) (S : K → Set (Tuple X))
+    (U : K → Tuple X → ℝ) (h : Tuple X → ℝ) (k : K) (x : Tuple X) : Prop :=
+  x ∈ A ∧ x ∈ S k ∧ ∀ l y, y ∈ A → y ∈ S l → U k x + h x ≤ U l y + h y
+omit [Fintype I] in
+theorem original_min_tight_global {F A : Set (Tuple X)} {c : Tuple X → ℝ}
+    {S : K → Set (Tuple X)} {U : K → Tuple X → ℝ}
+    (hF : ExactFamily F c S U) (h : Tuple X → ℝ) {k : K} {x : Tuple X}
+    (hx : Minimizer (F ∩ A) (fun z => c z + h z) x)
+    (ht : x ∈ S k ∧ U k x = c x) :
+    GlobalLift A S U h k x := by sorry
+
+omit [Fintype I] in
+theorem global_min_original_tight {F A : Set (Tuple X)} {c : Tuple X → ℝ}
+    {S : K → Set (Tuple X)} {U : K → Tuple X → ℝ}
+    (hF : ExactFamily F c S U) (h : Tuple X → ℝ) {k : K} {x : Tuple X}
+    (hx : GlobalLift A S U h k x) :
+    Minimizer (F ∩ A) (fun z => c z + h z) x ∧ U k x = c x := by sorry
+
+omit [Fintype I] in
+theorem exact_lift_fiber {F A : Set (Tuple X)} {c : Tuple X → ℝ}
+    {S : K → Set (Tuple X)} {U : K → Tuple X → ℝ}
+    (hF : ExactFamily F c S U) (h : Tuple X → ℝ) (k : K) (x : Tuple X) :
+    GlobalLift A S U h k x ↔
+    Minimizer (F ∩ A) (fun z => c z + h z) x ∧ x ∈ S k ∧ U k x = c x := by sorry
+
+omit [Fintype I] in
+theorem projection_all_witnesses {F A : Set (Tuple X)} {c : Tuple X → ℝ}
+    {S : K → Set (Tuple X)} {U : K → Tuple X → ℝ}
+    (hF : ExactFamily F c S U) (h : Tuple X → ℝ) (x : Tuple X) :
+    (∃ k, GlobalLift A S U h k x) ↔ Minimizer (F ∩ A) (fun z => c z + h z) x := by sorry
+
+def UniqueTight (F : Set (Tuple X)) (c : Tuple X → ℝ)
+    (S : K → Set (Tuple X)) (U : K → Tuple X → ℝ) : Prop :=
+  ∀ x ∈ F, ∃! k, x ∈ S k ∧ U k x = c x
+omit [Fintype I] in
+theorem unique_lift_iff {F : Set (Tuple X)} {c : Tuple X → ℝ}
+    {S : K → Set (Tuple X)} {U : K → Tuple X → ℝ} (hF : ExactFamily F c S U) :
+    UniqueTight F c S U ↔ ∀ A (h : Tuple X → ℝ) x,
+      Minimizer (F ∩ A) (fun z => c z + h z) x → ∃! k, GlobalLift A S U h k x := by sorry
+
+omit [Fintype I] in
+theorem update_in_product [DecidableEq I] (A : (i : I) → Set (X i))
+    {x : Tuple X} (hx : x ∈ Product A) (i : I) (z : X i) (hz : z ∈ A i) :
+    Function.update x i z ∈ Product A := by sorry
+
+theorem cost_update [DecidableEq I] (u : (i : I) → X i → ℝ)
+    (x : Tuple X) (i : I) (z : X i) :
+    Cost u (Function.update x i z) + u i (x i) = Cost u x + u i z := by sorry
+
+theorem tight_global_coordinate_opt [DecidableEq I]
+    {F : Set (Tuple X)} {c : Tuple X → ℝ}
+    (A : (i : I) → Set (X i)) (S : K → (i : I) → Set (X i))
+    (u : K → (i : I) → X i → ℝ) (h : (i : I) → X i → ℝ)
+    (hF : ExactFamily F c (fun k => Product (S k)) (fun k => Cost (u k)))
+    {k : K} {x : Tuple X}
+    (hx : Minimizer (F ∩ Product A) (fun z => c z + Cost h z) x)
+    (ht : x ∈ Product (S k) ∧ Cost (u k) x = c x)
+    (i : I) (z : X i) (hzA : z ∈ A i) (hzS : z ∈ S k i) :
+    u k i (x i) + h i (x i) ≤ u k i z + h i z := by sorry
+
+def Balanced (P N : List (Tuple X)) : Prop :=
+  ∀ i, (P.map (fun x => x i)).Perm (N.map (fun x => x i))
+theorem sum_list_cost (u : (i : I) → X i → ℝ) (P : List (Tuple X)) :
+    (P.map (Cost u)).sum = ∑ i, (P.map (fun x => u i (x i))).sum := by sorry
+
+theorem balanced_cost (u : (i : I) → X i → ℝ) (P N : List (Tuple X))
+    (hb : Balanced P N) : (P.map (Cost u)).sum = (N.map (Cost u)).sum := by sorry
+
+theorem weak_trade_nonnegative (u : (i : I) → X i → ℝ) (c : Tuple X → ℝ)
+    (P N : List (Tuple X)) (hb : Balanced P N)
+    (hP : ∀ p ∈ P, c p ≤ Cost u p) (hN : ∀ n ∈ N, Cost u n = c n) :
+    (P.map c).sum ≤ (N.map c).sum := by sorry
+
+theorem strict_trade_positive (u : (i : I) → X i → ℝ) (c : Tuple X → ℝ)
+    (P N : List (Tuple X)) (hb : Balanced P N)
+    (hP : ∀ p ∈ P, c p ≤ Cost u p) (hN : ∀ n ∈ N, Cost u n = c n)
+    (hs : ∃ p ∈ P, c p < Cost u p) :
+    (P.map c).sum < (N.map c).sum := by sorry
+
+end MultipleTypes
+end NativeSeam
+
+namespace Calibration
+open Set BigOperators
+universe u v
+variable {I : Type u} [Fintype I] {X : I → Type v}
+abbrev Tuple (X : I → Type v) := (i : I) → X i
+noncomputable def Differences (x y : Tuple X) : Finset I :=
+  by
+  classical
+  exact Finset.univ.filter (fun i => x i ≠ y i)
+noncomputable def Hamming (x y : Tuple X) : ℕ := (Differences x y).card
+def Mixed (x y z : Tuple X) : Prop := ∀ i, z i = x i ∨ z i = y i
+def Isolated (F : Set (Tuple X)) (x y : Tuple X) : Prop :=
+  x ∈ F ∧ y ∈ F ∧ x ≠ y ∧ ∀ z ∈ F, Mixed x y z → z = x ∨ z = y
+theorem hamming_zero_iff (x y : Tuple X) : Hamming x y = 0 ↔ x = y := by sorry
+
+theorem hamming_le_arity (x y : Tuple X) : Hamming x y ≤ Fintype.card I := by sorry
+
+theorem mixed_hamming_add {x y z : Tuple X} (hm : Mixed x y z) :
+    Hamming x z + Hamming z y = Hamming x y := by sorry
+
+def Trace {T : Type*} (R : T → T → Prop) : ℕ → T → T → Prop
+| 0,x,y => x = y
+| n+1,x,y => ∃ z, R x z ∧ Trace R n z y
+theorem trace_concat {T : Type*} (R : T → T → Prop) {n m : ℕ} {x y z : T}
+    (h1 : Trace R n x y) (h2 : Trace R m y z) : Trace R (n+m) x z := by sorry
+
+theorem isolated_connected (F : Set (Tuple X)) {x y : Tuple X} (hx : x ∈ F) (hy : y ∈ F) :
+    ∃ n ≤ Hamming x y, Trace (Isolated F) n x y := by sorry
+
+theorem trace_error {T : Type*} (R : T → T → Prop)
+    (e : T → ℝ) {ε : ℝ} (hE : ∀ x y, R x y → |e y - e x| ≤ ε)
+    {n : ℕ} {x y : T} (h : Trace R n x y) :
+    |e y - e x| ≤ (n : ℝ) * ε := by sorry
+
+theorem contextual_error_bound (F : Set (Tuple X)) (e : Tuple X → ℝ)
+    {ε : ℝ} (h0 : 0 ≤ ε) (hE : ∀ x y, Isolated F x y → |e y - e x| ≤ ε)
+    {x y : Tuple X} (hx : x ∈ F) (hy : y ∈ F) :
+    |e y - e x| ≤ (Hamming x y : ℝ) * ε := by sorry
+
+theorem context_gauge (F : Set (Tuple X)) (c c' : Tuple X → ℝ)
+    (hE : ∀ x y, Isolated F x y → c' y - c' x = c y - c x)
+    {x y : Tuple X} (hx : x ∈ F) (hy : y ∈ F) :
+    c' y - c y = c' x - c x := by sorry
+
+theorem distinct_switches_reverse {a b a' b' : ℝ} (h : b-a < b'-a') :
+    ∃ t : ℝ, b < a+t ∧ a'+t < b' := by sorry
+
+theorem unary_shift_identifies {a b a' b' : ℝ}
+    (h : ∀ t : ℝ, (a+t ≤ b ↔ a'+t ≤ b')) : b-a = b'-a' := by sorry
+
+end Calibration
+
+namespace SeamRank
+open BigOperators
+abbrev NS (n : ℕ) := {s : Finset (Fin n) // s.Nonempty}
+def Zeta (n : ℕ) : Matrix (NS n) (NS n) ℝ := fun S T => if T.1 ⊆ S.1 then 1 else 0
+def NonDisjoint (n : ℕ) : Matrix (NS n) (NS n) ℝ := fun S T =>
+  if (S.1 ∩ T.1).Nonempty then 1 else 0
+def Sign (n : ℕ) (S : NS n) : ℝ := (-1)^(S.1.card+1)
+theorem zeta_det (n : ℕ) : (Zeta n).det = 1 := by sorry
+
+theorem alternating_nonempty (n : ℕ) (F : Finset (Fin n)) :
+    (∑ U : NS n, if U.1 ⊆ F then Sign n U else 0) = if F.Nonempty then 1 else 0 := by sorry
+
+theorem nondisjoint_factor (n : ℕ) :
+    NonDisjoint n = Zeta n * Matrix.diagonal (Sign n) * (Zeta n).transpose := by sorry
+
+theorem nondisjoint_det_ne_zero (n : ℕ) : (NonDisjoint n).det ≠ 0 := by sorry
+
+theorem nondisjoint_rank (n : ℕ) : (NonDisjoint n).rank = Fintype.card (NS n) := by sorry
+
+theorem ns_card (n : ℕ) : Fintype.card (NS n) = 2^n - 1 := by sorry
+
+def C (n : ℕ) (S T : Finset (Fin n)) : ℝ := if (S ∩ T).Nonempty then 0 else 1
+theorem c_nonneg (n : ℕ) (S T : Finset (Fin n)) : 0 ≤ C n S T := by sorry
+
+theorem c_le_one (n : ℕ) (S T : Finset (Fin n)) : C n S T ≤ 1 := by sorry
+
+theorem singleton_diag (n : ℕ) (i : Fin n) : C n {i} {i} = 0 := by sorry
+
+theorem singleton_cross (n : ℕ) {i j : Fin n} (h : i ≠ j) : C n {i} {j} = 1 := by sorry
+
+theorem empty_left (n : ℕ) (T : Finset (Fin n)) : C n ∅ T = 1 := by sorry
+
+theorem empty_right (n : ℕ) (S : Finset (Fin n)) : C n S ∅ = 1 := by sorry
+
+variable {K : Type*}
+def Dom (n : ℕ) (u v : K → Finset (Fin n) → ℝ) : Prop :=
+  ∀ k S T, C n S T ≤ u k S + v k T
+def Tight (n : ℕ) (u v : K → Finset (Fin n) → ℝ) (k : K)
+    (S T : Finset (Fin n)) : Prop := u k S + v k T = C n S T
+theorem zero_tight_mixing (n : ℕ) {u v : K → Finset (Fin n) → ℝ} (hdom : Dom n u v)
+    {k : K} {S T S' T' : Finset (Fin n)}
+    (h1 : u k S + v k T' = 0) (h2 : u k S' + v k T = 0) :
+    u k S + v k T = 0 := by sorry
+
+theorem empty_term_cannot_zero (n : ℕ) {u v : K → Finset (Fin n) → ℝ} (hdom : Dom n u v)
+    {k : K} (he : Tight n u v k ∅ ∅) (S T : Finset (Fin n)) :
+    u k S + v k T ≠ 0 := by sorry
+
+theorem ordinary_rank_lower (n : ℕ) [Fintype K] {u v : K → Finset (Fin n) → ℝ}
+    (hdom : Dom n u v) (hcover : ∀ S T, ∃ k, Tight n u v k S T) :
+    n+1 ≤ Fintype.card K := by sorry
+
+def UpperU (n : ℕ) (k : Option (Fin n)) (S : Finset (Fin n)) : ℝ :=
+  k.elim 1 (fun i => if i ∈ S then 0 else 1)
+def UpperV (n : ℕ) (k : Option (Fin n)) (T : Finset (Fin n)) : ℝ :=
+  k.elim 0 (fun i => if i ∈ T then 0 else 1)
+theorem ordinary_upper_dom (n : ℕ) : Dom n (UpperU n) (UpperV n) := by sorry
+
+theorem ordinary_upper_cover (n : ℕ) :
+    ∀ S T, ∃ k, Tight n (UpperU n) (UpperV n) k S T := by sorry
+
+def ZeroTerm (n : ℕ) (u v : K → Finset (Fin n) → ℝ) (k : K) : Prop :=
+  ∃ S T : NS n, u k S.1 + v k T.1 = 0
+noncomputable def ZeroA (n : ℕ) (u v : K → Finset (Fin n) → ℝ) :
+    Matrix (NS n) {k : K // ZeroTerm n u v k} ℝ := by
+  classical
+  exact fun S k => if ∃ T : NS n, u k.1 S.1 + v k.1 T.1 = 0 then 1 else 0
+noncomputable def ZeroB (n : ℕ) (u v : K → Finset (Fin n) → ℝ) :
+    Matrix {k : K // ZeroTerm n u v k} (NS n) ℝ := by
+  classical
+  exact fun k T => if ∃ S : NS n, u k.1 S.1 + v k.1 T.1 = 0 then 1 else 0
+theorem zero_indicator_factor (n : ℕ) {u v : K → Finset (Fin n) → ℝ}
+    (hdom : Dom n u v) (S T : NS n) (k : {k : K // ZeroTerm n u v k}) :
+    ZeroA n u v S k * ZeroB n u v k T =
+      if u k.1 S.1 + v k.1 T.1 = 0 then 1 else 0 := by sorry
+
+theorem unique_zero_matrix (n : ℕ) [Fintype K]
+    {u v : K → Finset (Fin n) → ℝ}
+    (hdom : Dom n u v) (hcover : ∀ S T, ∃! k, Tight n u v k S T) :
+    letI := Classical.propDecidable
+    NonDisjoint n = ZeroA n u v * ZeroB n u v := by sorry
+
+theorem unique_rank_lower (n : ℕ) [Fintype K] {u v : K → Finset (Fin n) → ℝ}
+    (hdom : Dom n u v) (hcover : ∀ S T, ∃! k, Tight n u v k S T) :
+    2^n ≤ Fintype.card K := by sorry
+
+def RowU (n : ℕ) (k S : Finset (Fin n)) : ℝ := if k=S then 0 else 2
+def RowV (n : ℕ) (k T : Finset (Fin n)) : ℝ := C n k T
+theorem row_upper_dom (n : ℕ) : Dom n (RowU n) (RowV n) := by sorry
+
+theorem row_upper_unique (n : ℕ) : ∀ S T, ∃! k, Tight n (RowU n) (RowV n) k S T := by sorry
+
+end SeamRank
+
+namespace NativeTradeBounds
+open Set BigOperators
+universe u v
+variable {I : Type u} [Fintype I] {X : I → Type v}
+abbrev Tuple (X : I → Type v) := (i : I) → X i
+theorem anchor_lower [DecidableEq I] (u : (i : I) → X i → ℝ)
+    (c : Tuple X → ℝ) (t : Tuple X) (i : I) (z : X i)
+    (ht : NativeSeam.Cost u t = c t)
+    (hd : c (Function.update t i z) ≤ NativeSeam.Cost u (Function.update t i z)) :
+    u i (t i) + c (Function.update t i z) - c t ≤ u i z := by sorry
+
+theorem anchor_upper [DecidableEq I] (u : (i : I) → X i → ℝ)
+    (c : Tuple X → ℝ) (t : Tuple X) (i : I) (z : X i)
+    (ht : NativeSeam.Cost u t = c t)
+    (hd : c (Function.update t i z) ≤ NativeSeam.Cost u (Function.update t i z)) :
+    u i (t i) ≤ u i z + c t - c (Function.update t i z) := by sorry
+
+theorem weighted_cost_swap {P : Type*} [Fintype P]
+    (u : (i : I) → X i → ℝ) (p : P → Tuple X) (wt : P → ℝ) :
+    (∑ a, wt a * NativeSeam.Cost u (p a)) =
+      ∑ i, ∑ a, wt a * u i (p a i) := by sorry
+
+theorem native_support_inequality {P N : Type*} [Fintype P] [Fintype N]
+    (u : (i : I) → X i → ℝ) (c : Tuple X → ℝ)
+    (p : P → Tuple X) (n : N → Tuple X) (wt : P → ℝ) (ρ : N → ℝ)
+    (η : P → ℝ) (H : I → ℝ)
+    (hwt : ∀ a, 0 ≤ wt a)
+    (hP : ∀ a, c (p a) + η a ≤ NativeSeam.Cost u (p a))
+    (hN : ∀ b, NativeSeam.Cost u (n b) = c (n b))
+    (hH : ∀ i, (∑ a, wt a * u i (p a i)) - (∑ b, ρ b * u i (n b i)) ≤ H i) :
+    (∑ a, wt a * (c (p a) + η a)) - (∑ b, ρ b * c (n b)) ≤ ∑ i, H i := by sorry
+
+theorem coordinate_box_bound (w u B : I → ℝ) (hu : ∀ i, |u i| ≤ B i) :
+    (∑ i, w i * u i) ≤ ∑ i, |w i| * B i := by sorry
+
+end NativeTradeBounds
+
+namespace PathObstruction
+-- Exact inductive weighted walks, separate from any optimization encoding.
+inductive Walk {V : Type*} (E : V → V → ℝ → Prop) : V → V → ℝ → Prop
+| nil (x : V) : Walk E x x 0
+| cons {x y z : V} {a b : ℝ} : E x y a → Walk E y z b → Walk E x z (a+b)
+theorem walk_bound {V : Type*} {E : V → V → ℝ → Prop} (q : V → ℝ)
+    (hq : ∀ x y w, E x y w → w ≤ q y - q x) {x y : V} {w : ℝ}
+    (h : Walk E x y w) : w ≤ q y - q x := by sorry
+
+theorem positive_cycle_impossible {V : Type*} {E : V → V → ℝ → Prop}
+    (q : V → ℝ) (hq : ∀ x y w, E x y w → w ≤ q y - q x)
+    {x : V} {w : ℝ} (hw : Walk E x x w) (hp : 0 < w) : False := by sorry
+
+theorem divergent_paths_impossible (a b : ℝ) (q : ℕ → ℝ)
+    (h1 : ∀ n : ℕ, (n : ℝ) ≤ q n - a)
+    (h2 : ∀ n, q n ≤ b) : False := by sorry
+
+theorem vanishing_reverse_margin (a b : ℝ) (q : ℕ → ℝ)
+    (h1 : a < b) (h2 : ∀ n, b ≤ q n)
+    (h3 : ∀ n, -(1 / ((n+1 : ℕ) : ℝ)) ≤ a - q n) : False := by sorry
+
+theorem uncountable_partial_no_potential (qN : ℕ → ℝ) (qF : (ℕ → ℝ) → ℝ)
+    (h : ∀ (f : ℕ → ℝ) n, f n ≤ qN n - qF f) : False := by sorry
+
+end PathObstruction

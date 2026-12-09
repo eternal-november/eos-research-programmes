@@ -1,0 +1,44 @@
+import Mathlib
+namespace RetractNucleusAudit
+open CategoryTheory
+universe u v
+variable {C : Type u} [Category.{v} C]
+variable [∀ X Y : C, PartialOrder (X ⟶ Y)]
+variable (mc : ∀ {X Y Z : C} {f f' : X ⟶ Y} {g g' : Y ⟶ Z}, f ≤ f' → g ≤ g' → f ≫ g ≤ f' ≫ g')
+variable (O : C → Prop)
+structure PNuc where
+  k : ∀ {X Y : C}, O X → O Y → (X ⟶ Y) → (X ⟶ Y)
+  ext : ∀ {X Y : C} (hx : O X) (hy : O Y) (f : X ⟶ Y), f ≤ k hx hy f
+  mono : ∀ {X Y : C} (hx : O X) (hy : O Y) {f g : X ⟶ Y}, f ≤ g → k hx hy f ≤ k hx hy g
+  idem : ∀ {X Y : C} (hx : O X) (hy : O Y) (f : X ⟶ Y), k hx hy (k hx hy f) = k hx hy f
+  mul : ∀ {X Y Z : C} (hx : O X) (hy : O Y) (hz : O Z) (f : X ⟶ Y) (g : Y ⟶ Z), k hx hy f ≫ k hy hz g ≤ k hx hz (f ≫ g)
+variable (K : PNuc O)
+variable (B : C → C) (hb : ∀ X, O (B X))
+variable (i : ∀ X, X ⟶ B X) (r : ∀ X, B X ⟶ X)
+variable (sp : ∀ X, i X ≫ r X = 𝟙 X)
+def extend {X Y : C} (f : X ⟶ Y) : X ⟶ Y :=
+  i X ≫ K.k (hb X) (hb Y) (r X ≫ f ≫ i Y) ≫ r Y
+
+omit [∀ X Y : C, PartialOrder (X ⟶ Y)] in
+include sp in
+theorem sandwich {X Y : C} (f : X ⟶ Y) :
+    i X ≫ (r X ≫ f ≫ i Y) ≫ r Y = f := by sorry
+
+include mc sp in
+theorem ext_of_extension {X Y : C} (f : X ⟶ Y) :
+    f ≤ extend O K B hb i r f := by sorry
+
+include mc in
+theorem mono_of_extension {X Y : C} {f g : X ⟶ Y} (h : f ≤ g) :
+    extend O K B hb i r f ≤ extend O K B hb i r g := by sorry
+
+include mc in
+theorem shuttle {X Y Z U : C} (hx : O X) (hy : O Y) (hz : O Z) (hu : O U)
+    (f : X ⟶ Y) (g : Y ⟶ Z) (h : Z ⟶ U) :
+    f ≫ K.k hy hz g ≫ h ≤ K.k hx hu (f ≫ g ≫ h) := by sorry
+
+include mc sp in
+theorem raw_restrict {X Y : C} (hx : O X) (hy : O Y) (f : X ⟶ Y) :
+    extend O K B hb i r f = K.k hx hy f := by sorry
+
+end RetractNucleusAudit

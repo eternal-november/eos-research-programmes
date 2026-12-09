@@ -1,0 +1,240 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,geometry,hyperref}
+\geometry{margin=1in}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{theorem}[proposition]{Theorem}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\im}{\operatorname{im}}
+\title{Beyond exactness: construction cost and reusable mathematical work in tensor-product linear problems}
+\date{December 2026}
+\begin{document}\maketitle
+
+\begin{abstract}
+A derived exact native description is useful only if its construction, checking and later mathematical use are favorable at the protected witness grade. We test this on arbitrary finite products of typed vector spaces, independently supplied dense rational linear maps and an entire family of mathematical least-squares problems. A pivot-restriction conflict theorem derives the finest exact product partition of a complete coefficient table in \(O(rM)\) field operations and entry lookups for \(r\) axes and \(M\) entries, without separately testing exponentially many bipartitions. Its scope includes signed and zero entries. Exact native factorization, kernel parametrization and orthogonal projection preserve every original minimizer, rather than one selected solution. A precise input-access obstruction, factor construction and storage costs, sequential and batched application counts, and the rank-sensitive direct baseline delimit the actual utility. A separately specified positive-definite metric can force coarser synchronous factors; this supplies an exact additional grading obstruction. The strongest established Kronecker and variable-disjoint factorization mathematics is explicitly credited. The positive result is a cost-audited route from actual raw mathematical data to effective reusable structured mathematics; there is no claimed improvement over the best established specialized method, general bit-complexity guarantee or unrestricted recognition of unknown types.
+\end{abstract}
+
+\section{Audit interface and why this is a utility benchmark}
+
+Fix a positive integer \(r\ge2\) and typed product coordinates for the rational vector spaces \(X=Y=\bigotimes_{i=1}^r\mathbb Q^{n_i}\), with \(n_i\ge2\). The factors and their bases are part of the original mathematical interface. Put \(N=\prod_i n_i\). An arbitrary complete \(N\times N\) rational matrix \(A:X\to Y\) is independently supplied, not its decomposition. For every independently specified \(y\in Y\), the original optimization problem is
+\[
+       \min_{x\in X}\|Ax-y\|_2^2 .
+ \tag{1}
+\]
+Its protected output grade is the actual minimum and the entire affine set of original vectors attaining it. We work over rational coordinates; the same formulas over the reals give the actual real optimizer set if that is independently requested. No numerical precision or approximate-rank judgment is substituted for these exact mathematical claims.
+
+Two representations of that answer are compared only at equal grades: an explicit particular solution and a faithful parametrization of its full affine fibre, with an actual map to the original vectors and unique free parameters. Listing a basis as full dense columns, listing every optimizer (generally infinite), or retaining distinct externally supplied proof objects is a different grade. The mathematical construction of one particular minimizer does not by itself discharge the whole affine-fibre obligation.
+
+The previous benchmark of competing linear realizations \cite{wheel} showed that several equally exact mathematical descriptions can have different structural costs and convexification meanings. It did not show that one outperformed the strongest native mathematical baseline. The present test instead charges the cost of deriving and certifying a structure, compares repeat use at a fixed original witness grade, and distinguishes a generic materialized formula from the best available structured native mathematics. Exactness alone is not the utility criterion.
+
+\section{Derive the finest native product partition from the raw table}
+
+We first isolate a finite-algebraic recognition result. Let \(D_1,\ldots,D_r\) be finite nonempty sets, with \(M=\prod_i|D_i|\), and \(F:\prod_i D_i\to K\) a complete nonzero array over any field \(K\). Choose a nonzero pivot \(\alpha\) and normalize \(f=F/F(\alpha)\). For a subset \(B\subseteq[r]\) and tuple \(x\), write \(x^B\) for \(x\) on \(B\) and \(\alpha\) on its complement.
+
+A partition \(\mathcal P\) of the supplied coordinate axes is valid if the array is a product of functions of disjoint blocks. This is not claiming that all vectors in a product of native vector spaces are decomposable pure tensors. It concerns only the displayed array. Exactly:
+\[
+     \mathcal P\text{ is valid}\quad\Longleftrightarrow\quad
+     f(x)=\prod_{B\in\mathcal P}f(x^B)
+               \quad\text{for every }x .
+ \tag{2}
+\]
+Indeed in a product representation each block factor is nonzero at its pivot, so each normalized pivot restriction gives precisely its normalized factor. Conversely (2) supplies the factors themselves. Absorb \(F(\alpha)\) into one factor. It is important that no division by another possibly zero array entry is required.
+
+\begin{theorem}[Finest exact factors by forced multiplicative conflicts]\label{t:partition}
+There is a canonical finest valid partition, and the valid partitions are exactly its coarsenings. It is derived from the actual array by the following finite mathematical construction.
+
+Start with the singleton partition \(\mathcal Q\). Consider the actual tuples \(x\) in nondecreasing order of
+\[
+       |\{i:x_i\ne\alpha_i\}|.
+\]
+If (2) holds for the current \(\mathcal Q\) and this tuple, retain \(\mathcal Q\). If it fails, merge all its blocks containing a nonpivot coordinate of \(x\). The final partition is the finest valid partition. The derived factors are its actual pivot restrictions.
+
+The construction, including verifying the array identity and identifying the factors, uses \(O(rM)\) field operations, equality tests and indexed array reads in a unit-cost explicit-table model, not an exponential enumeration of candidate partitions. At most \(r-1\) nontrivial merge events occur. The statement concerns complete supplied arrays, not incompletely observed values or a compressed array given only by a formal expression.
+\end{theorem}
+\begin{proof}
+Maintain two invariants. First, every valid partition coarsens \(\mathcal Q\). Second, (2) holds for \(\mathcal Q\) at every already considered tuple. The considered prefix is downward closed under replacing any coordinates by their pivot values, since a proper change of this kind reduces the number of nonpivot coordinates.
+
+For every such downward-closed prefix, any coarsening of a partition satisfying (2) on the prefix still satisfies (2) there. Indeed each restriction of a previous tuple to a new block is itself in the prefix. Expand its value by the previous block factors, and multiply the expansions; each former block appears exactly once and other pivot factors equal one. Thus coarsening cannot reintroduce a previous conflict.
+
+Suppose the current tuple \(x\) fails (2). There must be at least two active blocks of \(\mathcal Q\), since with at most one active block the equation is tautological. Let \(\mathcal P\) be any globally valid partition. It coarsens \(\mathcal Q\) by the first invariant. Assume its blocks separate the active blocks into more than one part. Restrict \(x\) to each of these parts. Each nontrivial such restriction has strictly fewer nonpivot coordinates than \(x\), so the second invariant applies to it. Using \(\mathcal P\)'s global validity followed by these previously accepted expansions yields
+\[
+       f(x)=\prod_{D\in\mathcal P}f(x^D)
+            =\prod_{B\in\mathcal Q}f(x^B),
+\]
+contrary to failure. Therefore every valid partition puts all active blocks in a single block. Merging them preserves the first invariant and makes the current tuple's identity tautological. The prefix argument proves the second invariant for the new partition. This proves both invariants by induction. Termination gives one globally valid partition refined only by partitions excluded by the forced merges; it refines every globally valid partition, hence is their unique finest one. Validity of every coarsening follows from grouping the derived factors.
+
+For the work count, the initial pivot search and normalization have at most linear input cost. Ignore any cardinality-one axes when enumerating supports, then retain them as singleton factors: they never have nonpivot coordinates and cannot belong to a forced merge (indeed a trivial constant axis can always be split off). Generate tuples ordered by their set sizes of nonpivot positions, enumerating all choices of nonpivot values for each support of the remaining axes; there are exactly \(M\) tuples altogether. Each retained support has at least one tuple, so enumerating supports does not add a larger exponential cost. At a tuple, one pass through its \(r\) coordinates identifies active blocks and the corresponding restriction indices in the supplied array; product checking and any necessary merge of block labels cost \(O(r)\) further operations. There are at most \(r-1\) strict partition coarsenings. In the standard indexed array representation the offsets for each restricted tuple are computed by summing its coordinate contributions, taking constant work per coordinate when accumulating by block. Thus the stated bound does not conceal a separate rank computation for every candidate split. The process has a single principal traversal of tuple indices, with secondary indexed reads of pivot restrictions; it is not a claim of a single streaming pass with sublinear memory on an arbitrary sequential input medium.
+\end{proof}
+
+This is an actual conflict-based instance of the earlier generative chart/partition mathematics \cite{recognition}. Unlike a purely existence-based characterization of product separability, its obstruction witnesses force particular mergers and give the reconstruction and its checking cost. A short final certificate consists of the factors and the partition; checking their equality to the entire supplied array still entails the requisite original entry reads. If the protected grade instead demands an externally distinct proof object for each entry identity, that inventory is not compressed merely by having a short mathematical formula.
+
+There are strong established direct comparators. Nonzero rank-one flattening is exactly the usual bipartite tensor-product test. For a fixed bipartition it is checked by a pivot row/column identity; in matrix notation this is Van Loan--Pitsianis rearrangement, the exact case of their nearest-Kronecker-product theorem \cite{VLP}. An independent characterization of the finest partition follows from classical multivariate polynomial factorization: associate to \(F\) the multihomogeneous coefficient polynomial
+\[
+       P_F=\sum_x F(x)\prod_{i=1}^r z_{i,x_i}.
+ \tag{3}
+\]
+It is homogeneous of degree one in every variable group \((z_{i,a})_{a\in D_i}\). In a polynomial factorization each factor is multihomogeneous (minimal and maximal degree add in each grading of the polynomial domain), so each group occurs in exactly one nonconstant factor. Unique factorization therefore gives the same variable-disjoint partition. Shpilka--Volkovich \cite{SV}, Theorem 1.1, Section 3, Algorithm 1 and Lemmas 3.1--3.2 already study efficient variable-disjoint polynomial factorization in substantially more general polynomial representations. In fact their recursive pivot mechanism directly adapts to the present explicit-table grade with the same asymptotic bound. Fix one axis to its nonzero-pivot index and recursively decompose the restricted table. Every true finest block not containing the removed axis remains an indecomposable block of the restriction, while the one containing it may split into several blocks (including possibly constant singleton axes). Test each resulting block against its complement in the original table using the bipartite pivot identity (2); the blocks passing are retained, and those failing are reunited with the removed axis. The same independence argument proves this recursive adaptation correct: no proper piece of the original indecomposable block can split from the full table. At a recursion level with \(j\) axes and \(M_j\) entries, each bipartite product identity is checked in \(O(M_j)\) work by enumerating the two grouped index sets and their pairs; there are at most \(j\) such identities. After omitting singleton axes the table sizes shrink by at least a factor two at each restriction, so \(\sum_j O(jM_j)=O(rM)\). This is an explicit equally strong direct construction benchmark. The equivalence of the algebraic characterizations and uniqueness of finest factors are not claimed new, and neither is an asymptotically better dense-table recognition bound. The support-ordered forced-merge proof instead gives a distinct elementary way to derive the same finest decomposition by actual conflict witnesses, with a single principal traversal. A bounded literature comparison did not identify this exact ordered-pivot rule; no claim of literature-wide novelty or superiority to the published recursive mechanism or other direct methods is made.
+
+\section{Structured matrix recognition has a necessary construction cost}
+
+Apply Theorem \ref{t:partition} to the entries of \(A\), grouping the input and output indices of each typed axis together:
+\[
+ F\big((u_1,v_1),\ldots,(u_r,v_r)\big)=A_{(u_1,\ldots,u_r),(v_1,\ldots,v_r)} .
+\]
+Here \(D_i=[n_i]^2\) and \(M=N^2\). An array product is exactly a Kronecker product after the specified coordinate regrouping. For a block \(B\) let \(b_B=\prod_{i\in B}n_i\). The unique finest partition thus derives a factorization
+\[
+      A=\bigotimes_{B\in\mathcal P}A_B,\qquad
+      A_B\in\mathbb Q^{b_B\times b_B},
+ \tag{4}
+\]
+where a regrouping of coordinate labels, and not a change of mathematical carrier, is understood. Factors are unique up to redistribution of a nonzero scalar when their partition is fixed; (2) fixes one normalization by its pivot. The all-zero map is a degenerate case: every partition admits a zero product factorization, the optimizer set of (1) is all of \(X\), and no distinguished nonzero factorization can be read from it.
+
+\begin{proposition}[Dense-input lower bound]\label{p:lower}
+Over \(\mathbb Q\), determining exactly whether an explicitly supplied \(N\times N\) invertible matrix has any nontrivial Kronecker partition over the given typed axes requires examining all \(N^2\) original entries on some input, for deterministic exact methods in the indexed-entry input model. The same holds when just testing the fully split partition.
+\end{proposition}
+\begin{proof}
+Use \(A=I_N=\bigotimes_i I_{n_i}\). Alter any one entry: an off-diagonal zero becomes one, or a diagonal one becomes two. The altered matrix remains invertible (respectively a single off-diagonal elementary perturbation of identity, or an invertible diagonal matrix).
+
+Across any nontrivial bipartition of the grouped axes, the realigned identity tensor is an outer product \(u v^{\mathsf T}\), where \(u,v\) are vectorized identities on the two block spaces. Each has at least two nonzero coordinates because each block dimension is at least two. The change of one entry adds a nonzero rank-one matrix supported at one location, \(\delta e_a e_b^{\mathsf T}\). Its column factor and row factor are respectively linearly independent from \(u\) and \(v\); the sum has rank two. Thus the altered matrix has no nontrivial product split. If any exact recognition procedure left even one original entry unread on \(I_N\), the two supplied input arrays would agree on all examined entries and yet have different correct judgments, a contradiction.
+\end{proof}
+
+The lower bound does not apply when factorization is independently certified in the given representation. It also is not a lower bound for arbitrary implicit encodings, approximate mathematical recovery, or all linear algebra computations. It shows that on the stated explicit-data interface an exact semantic certificate has an unavoidable input-size cost. Theorem \ref{t:partition} gives \(O(rN^2)\) construction work, at most a factor \(O(\log N)\) above this entry-count bound when the factor axes have cardinality at least two. For a predeclared partition, direct factor checking is linear in the full table size by evaluating the product across prefixes. There is no reason to pay even the discovery overhead when the required mathematical decomposition is already independently supplied.
+
+\section{Exact optimization, not merely an operator factorization}
+
+A factorization of the linear operator alone does not assert native optimization usefulness: we must use the independently declared objective and retain its complete witness grade. For the norm in (1) the necessary compatibility is the tensor product of the actual factor inner products. The following established linear algebra gives an exact useful case.
+
+\begin{proposition}[All-minimizer factorization and faithful affine parameters]\label{p:witness}
+For a nonzero product (4), write \(A_B^\dagger\) for each actual Moore--Penrose inverse, \(K_B=\ker A_B\), \(I_B=\im A_B\). Then
+\[
+        A^\dagger=\bigotimes_B A_B^\dagger,\qquad
+        \im A=\bigotimes_B I_B,\qquad
+        \rk A=\prod_B\rk A_B,
+ \tag{5}
+\]
+and for each actual \(y\),
+\[
+ \begin{split}
+      x_0&=A^\dagger y,\qquad
+      \Pi=\bigotimes_B(A_BA_B^\dagger),\\
+      \min \|Ax-y\|_2^2&=\|(I-\Pi)y\|_2^2,\qquad
+      \Opt(y)=x_0+\ker A .
+ \end{split}                                                    \tag{6}
+\]
+There is a faithful bijective affine parametrization of this entire optimum fibre by exactly \(N-\prod_B\rk A_B\) free scalar coordinates, using a product of actual factor bases. Its inverse restricts the coordinates of the original vector in those bases. No original minimizing vectors are lost even when there are singular factor maps.
+\end{proposition}
+\begin{proof}
+Choose the actual orthogonal decompositions of the factor domains \(K_B^\perp\oplus K_B\), and image/output decompositions \(I_B\oplus I_B^\perp\). Their tensor products decompose the original spaces as orthogonal direct sums indexed by the two choices at each factor. On the all-\(K_B^\perp\) block, \(A\) is the tensor product of the isomorphisms \(A_B:K_B^\perp\cong I_B\); on every other block it vanishes. The image is precisely the all-\(I_B\) block. Consequently its orthogonal projector is the product of the factor projectors; the inverse on that image and zero on its orthogonal complement is the product Moore--Penrose inverse. This proves (5). Orthogonal projection minimizes the residual and the preimage of the projected vector is exactly (6).
+
+Choose a factor basis consisting of a basis of \(K_B^\perp\) and one of \(K_B\). Their tensor products are a genuine basis on the original domain, including all non-pure vectors. The free parameters are the coefficients of basis tensors in which at least one factor belongs to \(K_B\); they give a basis of the kernel with exactly the indicated dimension. Fixing all other coefficients to those of \(x_0\) yields the promised mutually inverse affine maps.
+
+All subspaces and bases here admit rational descriptions for rational matrices. In particular a rank factorization \(A_B=UV\), with \(U\) full column rank and \(V\) full row rank, gives
+\[
+         A_B^\dagger
+          =V^{\mathsf T}(VV^{\mathsf T})^{-1}
+            (U^{\mathsf T}U)^{-1}U^{\mathsf T}
+\]
+in rational arithmetic (the zero local map is treated separately). This also proves that the original optimum is attained at rational \(x_0\); free rational coordinates parametrize rational minimizers, free real coordinates all real minimizers.
+\end{proof}
+
+These are classical mathematical facts. Ben-Israel--Greville \cite{BG}, Chapter 2, Section 1, Exercises 2--3, explicitly give the actual linear-system correspondence and the Kronecker Moore--Penrose identity, crediting Greville for the latter. Fausett--Fulton \cite{FF} develop structured least squares through factor QR decompositions and indicate the singular version by SVD. Thus the direct domain-native comparator already supports exactly the important mathematical exploitation of the recognized structure. Our grade here is not simply an optimum numerical value or a chosen minimum-norm solution: the kernel basis construction forces the complete original set equality.
+
+The earlier native-usefulness criterion \cite{useful} requires that available native mathematics actually produces reusable solution evidence. Here that obligation is supplied by independent exact linear algebra, not asserted merely because a factorization exists. The protected factorwise proofs of orthogonal decomposition and invertibility on the image combine to prove the global optimizer identity (6) uniformly for every \(y\). At the original vector grade, the witness transformation is an actual affine isomorphism, not the general pointwise-epimorphism comparison of \cite{B}; arbitrary additional proof payloads are not reconstructed. The fact that the optimizer parametrization uses the product bases does not force the optimum vector itself to be a pure tensor. An arbitrary right hand side is allowed throughout.
+
+\section{Charged mathematical work and strong direct controls}
+
+Fix an arithmetic cost model: count exact field arithmetic, comparisons and indexed scalar accesses, and stored scalar entries. Ignore rational numerator/denominator bit growth, cache behavior, numerical conditioning and other implementation costs; no speed measurements or bit complexity theorem are claimed. The source matrix was explicitly supplied. After exact recognition its original input remains as an independent artifact, but the reusable derived operator description may be stored separately.
+
+For a partition with block dimensions \(b_1,\ldots,b_s\), \(N=\prod_jb_j\), recognize and verify (4) using \(O(rN^2)\) work from Theorem \ref{t:partition}. Construct the \(s\) factor pseudoinverses, image projectors and factor bases by ordinary exact linear algebra, with \(O(\sum_j b_j^3)\) arithmetic and \(O(\sum_j b_j^2)\) stored scalars (constant number of matrices per factor). That price is independent of the subsequent supplied right hand sides. If a decomposition is already independently given and verified, the recognition charge is absent. If the finest partition is trivial there is no factor-use gain; recognition is overhead.
+
+\paragraph{Single right hand side.}
+An explicitly materialized dense \(N\times N\) matrix-vector product uses \(N^2\) multiplications and \(N(N-1)\) additions under the ordinary full dot-product routine. For a factor matrix \(b_j\times b_j\), apply it along its native coordinate of a full \(N\)-entry tensor. There are \(N/b_j\) independent vector slices. Applying each ordinary dense factor once requires exactly
+\[
+    N\sum_j b_j\ \text{multiplications},\qquad
+    N\sum_j(b_j-1)\ \text{additions}.                       \tag{7}
+\]
+This count is for the stated dense slice routine, with no special zero or identity shortcuts. It does not count a measured execution or an arithmetic-circuit lower bound for that matrix. It is a classical tensor-product multiplication calculation, present in the direct structured literature (Pereyra--Scherer \cite{PS}; Tadonki--Philippe \cite{TP} give the product-times-sum count explicitly).
+
+Computing both \(x_0\) and the residual projector of (6) uses a bounded number of such products and vector operations. Retaining the factor kernel bases plus the particular \(x_0\) gives an exact fibre description; reconstructing a specified optimizing vector from the complete parameter record uses another bounded number of factorwise basis transformations. If the requested grade requires the explicit \(N\)-vector, at least \(N\) output coordinates must be written. If it requires a dense matrix of every kernel basis column, this may force up to \(N(N-\rk A)\) output entries regardless of the compact parametrization. Comparing a short factor descriptor to a fully expanded dense basis would be unfair unless the output interface expressly permits the former.
+
+For \(m\) successive right hand sides, one construction-plus-use upper bound is
+\[
+   O\left(rN^2+\sum_j b_j^3+mN\sum_j b_j\right).
+                                                               \tag{8}
+\]
+Storage of the reusable factor matrices is \(O(\sum_j b_j^2)\) plus the original supplied input if independently retained, and the per-result storage requested. For fully split equal factor dimensions \(n\) this gives \(O(rNn)\) arithmetic per ordinary modewise application rather than \(N^2\); \(s=r,\ N=n^r\). With \(n\) fixed and increasing \(r\) it is \(O(N\log N)\) per application, whereas recognition of a newly supplied dense map still has size \(N^2\) at minimum.
+
+For a concrete scale in the declared operation-count model, three factors of dimension \(16\) give \(N=4096\). One full dense matrix has \(16{,}777{,}216\) entries and ordinary application multiplications. The factor matrices have \(768\) entries, and one corresponding dense slice application uses \(196{,}608\) multiplications, a factor \(85\frac13\) difference in this particular arithmetic count. This is not an 85-fold end-to-end speed-up: before recognition the dense matrix must be examined, preprocessing other factor matrices is charged, and one original \(4096\)-coordinate vector must still be returned if requested.
+
+The canonical finest partition minimizes these particular dimension-based product-representation grades within the library of valid product partitions. Refining a block of size \(ab\) into \(a,b\ge2\) replaces \(ab\) by \(a+b\le ab\) in (7), and strictly decreases the squared and cubed dimension sums. Since all valid partitions coarsen the finest one, those monotone storage and full-dense factor-work proxies are minimized there. This statement compares the specified routines, not all possible algorithms, rank-specific choices or implementation resources. The optimum design-time work may favor using a coarser known decomposition if the cost of deriving the finest is not amortized.
+
+\paragraph{Strong generic native algebra is not a straw baseline.}
+Direct exact least-squares algebra uses rank factorization, orthogonal projection and a kernel basis without imposing a Kronecker split. Ordinary dense preprocessing is \(O(N^3)\) arithmetic, but fast matrix algebra and low-rank structure can reduce its work. If \(A\) has rank \(R=\prod_j\rk A_j\), an independently computed rank factorization of \(A^\dagger\) into an \(N\times R\) and an \(R\times N\) matrix stores only \(2NR\) entries and applies them in \(2NR\) ordinary multiplications. This is a stronger direct comparison than insisting on dense \(N^2\) applications; for small rank it may be preferable to (7). It also yields the same \emph{bijective free-parameter grade} as the factored method, not merely a selected vector or a noninjective parametrization. Write \(A^\dagger=UV\) with \(U\) full-column-rank \(N\times R\), so \(\im U=(\ker A)^\perp\) and \(\ker A=\ker U^{\mathsf T}\). Choose \(R\) pivot coordinates in \(U^{\mathsf T}\) and eliminate their invertible coefficient block once, at \(O(NR^2)\) ordinary arithmetic cost and \(O(NR)\) storage. The remaining \(N-R\) coordinates of \(x-x_0\) are independent free scalars, with every pivot coordinate a uniquely determined linear combination. This gives mutually inverse affine maps to the whole original optimum fibre and reconstruction in \(O(NR)\) ordinary arithmetic. These charges accompany the direct low-rank application comparison, rather than crediting a weaker output grade to it.
+
+The structured method can analogously use actual local ranks \(R_j=\rk A_j\). Split each \(A_j^\dagger\) into two rank-\(R_j\) factors. Contract the corresponding modes to their smaller ranks and then expand back to the original dimensions. Before contraction along \(j\), the current tensor has at most \(N\) entries; contraction costs at most \(NR_j\) multiplications. During reverse expansion the output has at most \(N\) entries and again each output entry sums \(R_j\) products. Thus a useful bound is \(2N\sum_j R_j\), with the actual sizes possibly substantially smaller. In particular the dense modewise count in (7) is not a universal advantage over direct low-rank methods. If all ranks equal one, sequential contraction and expansion give \(O(N)\) work since the remaining dimension products geometrically shrink or grow (all original dimensions at least two), matching the order of the direct rank-one description.
+
+Batched right hand sides must also be compared fairly. For a square matrix multiplication exponent \(\omega\) with the corresponding arithmetic upper bound, materialized dense multiplication by a batch of \(m\) columns may use block multiplication \(O(\lceil m/N\rceil N^\omega)\), or a sharper rectangular algorithm, rather than necessarily \(mN^2\). The product representation likewise permits each factor to act on a rectangular array of \(mN/b_j\) slice columns at once, with the corresponding square-block bound \(O(\lceil mN/b_j^2\rceil b_j^\omega)\) per factor, or the ordinary count if smaller. These are valid routine comparisons, not lower bounds against the best possible dense or structured algorithm. Constants and special candidate matrix properties matter.
+
+An honest work comparison for one declared reusable task family therefore has the form
+\[
+             C_{\rm recognition}+C_{\rm factored\;prep}
+                       +m\,C_{\rm factored\;use}
+             \quad\hbox{versus}\quad
+             C_{\rm direct\;prep}+m\,C_{\rm direct\;use}.
+ \tag{9}
+\]
+For specified comparable measured cost units, gain requires the latter to exceed the former. When \(C_{\rm direct\;use}>C_{\rm factored\;use}\), this expresses exactly the amortization threshold on \(m\); when the inequality is reversed, this purported reuse advantage vanishes. Fast arithmetic, low rank, the requested result grade and whether the factor certificate was already available must be included in these terms. No universal break-even is asserted.
+
+\section{An independently specified objective metric can change the useful partition}
+
+To test whether native linear structure transports through a change of the mathematical optimization requirement, independently supply a rational positive-definite symmetric \(N\times N\) matrix \(W\) and replace (1) by
+\[
+                      \min_x (Ax-y)^{\mathsf T}W(Ax-y).
+ \tag{10}
+\]
+The original tensor axes are unchanged. Exact product decomposition of the operator alone does not generally decompose the objective.
+
+\begin{proposition}[Finest simultaneous product grade]\label{p:grade}
+Let \(\mathcal P_A,\mathcal P_W\) be the finest exact partitions of the two nonzero complete arrays on the common grouped axes. The finest partition on which \emph{both} the operator and objective metric have product structure is the join \(\mathcal P_A\vee\mathcal P_W\), their least common coarsening. On this partition the metric factors can be chosen symmetric positive definite, and the projection, inverse-on-image and all-minimizer argument of Proposition \ref{p:witness} holds with the factor inner products given by those factors. It gives the same exact rational affine fibre grade for (10), with the corresponding block dimensions in the previous work count.
+
+This conclusion characterizes simultaneous products of the supplied tensors over the declared axes, not every possible useful optimizer representation of the weighted problem.
+\end{proposition}
+\begin{proof}
+By Theorem \ref{t:partition}, valid partitions of either array are exactly the coarsenings of its finest one. The common valid partitions are therefore precisely the coarsenings of their join. This proves the assertion about the product description itself.
+
+Suppose the symmetric positive-definite \(W\) is a tensor product on that partition. Since corresponding diagonal entries multiply to strictly positive entries of \(W\), each factor has no zero diagonal entry. Symmetry of \(W\), and uniqueness up to scalars of nonzero pure tensor factors on a fixed partition, imply \(W_j^{\mathsf T}=\epsilon_j W_j\) with \(\epsilon_j^2=1\). The nonzero diagonal forces \(\epsilon_j=1\). For nonzero pure vectors \(v=\bigotimes_jv_j\), the value \(v^{\mathsf T}Wv=\prod_j(v_j^{\mathsf T}W_jv_j)\) is positive. Fix all but one nonzero vector, showing the remaining factor's quadratic form has one strictly nonzero sign on all its nonzero vectors. Thus every factor is definite; their signs multiply to positive and can be moved to make all factors positive definite without changing \(W\). This can be done over the rationals for rational factors.
+
+Use the original Euclidean domain and the factor codomain inner products defined by those matrices. The product image and kernel decomposition of Proposition \ref{p:witness} is orthogonal in the respective metrics. The inverse on the image from the orthogonal complement of the kernel, zero on the weighted orthogonal complement of the image, is again a tensor product of the factor maps. The unique projected image vector gives all minimizing preimages as before. Factor weighted projections and inverses of the necessary Gram matrices are rational, giving the same native affine-fibre conclusion and blockwise arithmetic bounds.
+\end{proof}
+
+The additional mathematical grade can completely remove the original finest split. For example in dimension \(2\otimes2\), let \(A=\operatorname{diag}(1,0)\otimes I_2\), \(y=e_3\), and \(W=I_4+\eta(E_{13}+E_{31})\) for rational \(0<\eta<1\). The matrix \(W\) is positive definite. In \(2\times2\) blocks its diagonal blocks are \(I_2\) while its off-diagonal block is \(\eta\operatorname{diag}(1,0)\), so it cannot be a single product of two \(2\times2\) matrices (the diagonal block forces the second factor to be proportional to \(I_2\)). At the unweighted grade the projected image vector is zero; at the weighted grade the projection of \(e_3\) onto \(\operatorname{span}(e_1,e_2)\) is \(\eta e_1\), as follows by minimizing \(a^2+b^2+1-2\eta a\). Thus the old unweighted factor solution does not even preserve the required optimum set. This is a direct instance of a failed objective-transport premise, not a lower bound against any specialized method for this non-product weight.
+
+The result gives a specific mathematical condition for prepending a recognition step at the correct required grade: recognize the operator and metric jointly, rather than selecting the largest apparent operator factorization and presuming every later comparison survives it. The joint partition may be trivial. The broader success or failure of a different representation family (including sums of tensor products, additional structure in the objective, or different supplied axes) is an independent question. Product recognition is not a classification of all native alternatives.
+
+\section{Disposition of the utility test}
+
+Three different claims can now be separated.
+
+First, the recognition phase genuinely computes a finest factor partition and its actual native maps from complete typed data, with a proved construction budget. The forced conflicts are an exact instance of earlier generative decomposition ideas. The input labels already have tensor-product meaning; no general recovery of unknown axes, field semantics, arbitrary mathematical structures or optimal procedures follows.
+
+Second, the recognized useful native algebra gives actual mathematical work reduction relative to ordinary explicitly materialized full-dimension arithmetic, while preserving all original affine optimizer witnesses. This is a substantive positive utility test, not just value exactness. The exact entry-inspection lower bound, factor construction and output-grade costs say why the benefit may depend on reuse and on the original representation. The weighted case shows that the wrong optimization grade can invalidate the proposed cheap structure, even with a correct operator decomposition.
+
+Third, the \emph{strongest direct known mathematics} already recognizes and exploits exact Kronecker products: the rearrangement method, variable-disjoint polynomial factorization, classical modewise multiplication, and factor least squares or pseudoinverses. No evidence shows that the present general recognition-to-witness framework beats those direct mathematical techniques for this family. It produces the same essential mathematics in a form that separates the necessary input pins, the exact recognition certificate, complete optimizer identity, resource grades and their transport. The one-pass dense conflict proof is a useful constructive implementation of the general recognition idea, with a strong but representation-specific bound. A bounded comparison cannot decide its priority or relative performance against all native factorization methods. There is no asymptotic end-to-end gain asserted for every mathematical problem.
+
+This is a deliberate non-straw baseline rather than a claim of new tensor algebra. The benchmark supports studying utility by a declared mathematical input interface, objective/witness grade and construction-plus-use cost, not by treating every exact reformulation as progress and not by assuming that a successful common mathematical semantics intrinsically delivers faster computation.
+
+\paragraph{Verification status.}
+Five written proof packages: forced-merge recognition, necessary dense-input inspection, all-minimizer affine correspondence, operation/representation grades and simultaneous metric partition. The cost identities and scope obstructions are proved or derived explicitly. Author-side bounded checks: all \(255\) nonzero binary tables with three binary axes and all \(65{,}535\) with four binary axes passed the ordered-pivot merge construction and independent valid-cut comparison, with \(188{,}682\) total merge events and no discrepancy. Independently checked validity/coarsening for \(984{,}300\) table/partition pairs, including zeros. Exact rational Penrose identities checked for all \(6{,}561\) pairs of \(2\times2\) integer matrices with entries in \(\{-1,0,1\}\) and \(500\) deterministic sampled triples; zero mismatches, including singular and zero factors. These finite cases test the algebra and recognition, not claimed timings or substitutes for the proofs. Independent written review: PASS for all five proof packages. The reviewer independently checked all \(6{,}560\) nonzero signed/zero tables in \(\{-1,0,1\}^{2\times2\times2}\), and \(1{,}000\) deterministic samples of signed/zero arrays with axis shapes \(2\times3\times2\) and \(3\times2\times2\times2\). The independent tests used actual rank-one pivot minor identities for each candidate block rather than the forced-merge procedure: \(42{,}800\) table/partition comparisons and \(14{,}596\) forced merges, with no discrepancies. The review confirmed Shpilka--Volkovich's variable-disjoint polynomial decomposition as a stronger comparator at the more general input-representation grade and identified the direct explicit-table adaptation of its Algorithm 1, already yielding the same \(O(rM)\) bound. Its bounded comparison found no exact match to the support-ordered merge rule, which remains a distinct conflict-based proof without a claim of priority or asymptotic improvement. The enumeration cost's trivial-axis qualification and the equally bijective direct low-rank witness comparison have been made explicit. No Lean formalization.
+
+\begin{thebibliography}{10}
+\bibitem{VLP} C. F. Van Loan and N. P. Pitsianis, Approximation with Kronecker products, Cornell Theory Center Technical Report 92-109 (1992; published 1993). \url{https://hdl.handle.net/1813/5484}.
+\bibitem{SV} A. Shpilka and I. Volkovich, On the relation between polynomial identity testing and finding variable disjoint factors, ICALP 2010, 408--419, Theorem 1.1, Section 3, Algorithm 1 and Lemmas 3.1--3.2. \url{https://www.cs.tau.ac.il/~shpilka/publications/ShpilkaVolkovich10.pdf#page=8}.
+\bibitem{PS} V. Pereyra and G. Scherer, Efficient computer manipulation of tensor products with applications to multidimensional approximation, \emph{Math. Comp.} 27(123) (1973), 595--605.
+\bibitem{TP} C. Tadonki and B. Philippe, Parallel multiplication of a vector by a Kronecker product of matrices (Part II), explicit ordinary operation count for square factors. \url{https://www.cri.ensmp.fr/~tadonki/PaperForWeb/ParallelKronecker.pdf}.
+\bibitem{BG} A. Ben-Israel and T. N. E. Greville, \emph{Generalized Inverses: Theory and Applications}, Chapter 2, Section 1, Exercises 2--3, p. 54. \url{https://webhomes.maths.ed.ac.uk/~v1ranick/papers/bengrev.pdf#page=70}.
+\bibitem{FF} D. W. Fausett and C. T. Fulton, Large least squares problems involving Kronecker products, \emph{SIAM J. Matrix Anal. Appl.} 15(1) (1994), 219--227. \url{https://doi.org/10.1137/S0895479891222106}.
+\bibitem{wheel} \emph{Mathematical benchmark of competing exact linear realizations}. \emph{Internal manuscript reference}.
+\bibitem{recognition} \emph{Generative typed decomposition from original mathematical data}. \emph{Internal manuscript reference}.
+\bibitem{useful} \emph{Recognizing reusable native mathematical solution procedures}. \emph{Internal manuscript reference}.
+\bibitem{B} \emph{Substitution of mathematical problems with structured optimum witnesses}. \emph{Internal manuscript reference}.
+\end{thebibliography}
+\end{document}

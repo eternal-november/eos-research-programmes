@@ -1,0 +1,3 @@
+**General mathematical structure of input requirements.** This manuscript classifies intrinsic pointwise adequacy spectra versus globally constrained mathematical methods, with exact block-recombination, finite-character, principality, compact-realization and collective-obstruction results. The augmented-output and native factorization comparisons identify which additional requirements come from mathematical method and presentation rather than the abstract task itself. The theorem package is extensional and conditional on declared mathematical semantics; it does not assume a universal native representation.
+
+# TeX manuscript

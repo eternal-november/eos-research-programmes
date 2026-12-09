@@ -1,0 +1,528 @@
+import Mathlib
+open CategoryTheory
+universe u v w
+namespace Change
+structure ScopeSys (C : Type u) [Category.{v} C] (I : Type w) [Preorder I] where
+  obj : I → C
+  inc : ∀ {i j : I}, i ≤ j → (obj i ⟶ obj j)
+  inc_id : ∀ i, inc (le_refl i) = 𝟙 (obj i)
+  inc_comp : ∀ {i j k : I} (h : i ≤ j) (k' : j ≤ k),
+    inc h ≫ inc k' = inc (le_trans h k')
+
+structure Cert {C : Type u} [Category.{v} C]
+    {I J : Type w} [Preorder I] [Preorder J]
+    (D : ScopeSys C I) (E : ScopeSys C J) where
+  scope : I → J
+  mono : Monotone scope
+  map : ∀ i, D.obj i ⟶ E.obj (scope i)
+  natural : ∀ {i j : I} (h : i ≤ j),
+    map i ≫ E.inc (mono h) = D.inc h ≫ map j
+
+variable {C : Type u} [Category.{v} C]
+variable {I J K L : Type w} [Preorder I] [Preorder J] [Preorder K] [Preorder L]
+variable {D : ScopeSys C I} {E : ScopeSys C J} {H : ScopeSys C K} {P : ScopeSys C L}
+
+def Cert.id (D : ScopeSys C I) : Cert D D where
+  scope := fun i => i
+  mono := fun _ _ h => h
+  map := fun _ => 𝟙 _
+  natural := by intro i j h; simp
+
+def Cert.comp (f : Cert D E) (g : Cert E H) : Cert D H where
+  scope := g.scope ∘ f.scope
+  mono := g.mono.comp f.mono
+  map := fun i => f.map i ≫ g.map (f.scope i)
+  natural := by
+    intro i j h
+    change (f.map i ≫ g.map (f.scope i)) ≫ H.inc (g.mono (f.mono h)) =
+      D.inc h ≫ (f.map j ≫ g.map (f.scope j))
+    rw [Category.assoc, g.natural (f.mono h), ← Category.assoc, f.natural h, Category.assoc]
+
+theorem cert_ext (f g : Cert D E) (hs : f.scope = g.scope)
+    (hm : ∀ i, HEq (f.map i) (g.map i)) : f = g := by
+  sorry
+
+theorem id_comp (f : Cert D E) : (Cert.id D).comp f = f := by
+  sorry
+
+theorem comp_id (f : Cert D E) : f.comp (Cert.id E) = f := by
+  sorry
+
+theorem comp_assoc (f : Cert D E) (g : Cert E H) (h : Cert H P) :
+    (f.comp g).comp h = f.comp (g.comp h) := by
+  sorry
+
+def Enlarges (f g : Cert D E) : Prop :=
+  ∃ h : ∀ i, f.scope i ≤ g.scope i, ∀ i, f.map i ≫ E.inc (h i) = g.map i
+
+theorem enlarges_refl (f : Cert D E) : Enlarges f f := by
+  sorry
+
+theorem enlarges_trans {f g h : Cert D E}
+    (hfg : Enlarges f g) (hgh : Enlarges g h) : Enlarges f h := by
+  sorry
+
+theorem enlarges_comp_right {f f' : Cert D E} (hf : Enlarges f f') (g : Cert E H) :
+    Enlarges (f.comp g) (f'.comp g) := by
+  sorry
+
+theorem enlarges_comp_left (f : Cert D E) {g g' : Cert E H} (hg : Enlarges g g') :
+    Enlarges (f.comp g) (f.comp g') := by
+  sorry
+
+theorem enlarges_comp {f f' : Cert D E} {g g' : Cert E H}
+    (hf : Enlarges f f') (hg : Enlarges g g') : Enlarges (f.comp g) (f'.comp g') := by
+  sorry
+
+structure Global (D : ScopeSys C I) where
+  obj : C
+  leg : ∀ i, D.obj i ⟶ obj
+  compatible : ∀ {i j} (h : i ≤ j), D.inc h ≫ leg j = leg i
+  desc : ∀ {A : C} (m : ∀ i, D.obj i ⟶ A),
+    (∀ {i j} (h : i ≤ j), D.inc h ≫ m j = m i) → (obj ⟶ A)
+  fac : ∀ {A : C} (m : ∀ i, D.obj i ⟶ A)
+    (h : ∀ {i j} (l : i ≤ j), D.inc l ≫ m j = m i) (i : I),
+    leg i ≫ desc m h = m i
+  unique : ∀ {A : C} {f g : obj ⟶ A}, (∀ i, leg i ≫ f = leg i ≫ g) → f = g
+
+def realize (d : Global D) (e : Global E) (f : Cert D E) : d.obj ⟶ e.obj :=
+  d.desc (fun i => f.map i ≫ e.leg (f.scope i)) (by
+    intro i j h
+    rw [← Category.assoc, ← f.natural h, Category.assoc, e.compatible])
+
+theorem realize_fac (d : Global D) (e : Global E) (f : Cert D E) (i : I) :
+    d.leg i ≫ realize d e f = f.map i ≫ e.leg (f.scope i) := by
+  sorry
+
+theorem realize_id (d : Global D) : realize d d (Cert.id D) = 𝟙 d.obj := by
+  sorry
+
+theorem realize_comp (d : Global D) (e : Global E) (h : Global H)
+    (f : Cert D E) (g : Cert E H) :
+    realize d h (f.comp g) = realize d e f ≫ realize e h g := by
+  sorry
+
+theorem enlarged_realization (d : Global D) (e : Global E) {f g : Cert D E}
+    (h : Enlarges f g) : realize d e f = realize d e g := by
+  sorry
+
+end Change
+
+namespace Change
+open CategoryTheory
+variable {C : Type u} [Category.{v} C]
+
+structure Diagram (C : Type u) [Category.{v} C] where
+  V : Type w
+  E : Type w
+  chart : V → C
+  seam : E → C
+  left : E → V
+  right : E → V
+  s : ∀ e, seam e ⟶ chart (left e)
+  t : ∀ e, seam e ⟶ chart (right e)
+
+structure Region (d : Diagram.{u,v,w} C) where
+  V : Set d.V
+  E : Set d.E
+  left_mem : ∀ e ∈ E, d.left e ∈ V
+  right_mem : ∀ e ∈ E, d.right e ∈ V
+
+def Region.Fits {d : Diagram.{u,v,w} C} (R S : Region d) : Prop :=
+  R.V ⊆ S.V ∧ R.E ⊆ S.E
+
+def Region.union {d : Diagram.{u,v,w} C} (R S : Region d) : Region d where
+  V := R.V ∪ S.V
+  E := R.E ∪ S.E
+  left_mem := by
+    intro e h
+    rcases h with h|h
+    · exact Or.inl (R.left_mem e h)
+    · exact Or.inr (S.left_mem e h)
+  right_mem := by
+    intro e h
+    rcases h with h|h
+    · exact Or.inl (R.right_mem e h)
+    · exact Or.inr (S.right_mem e h)
+
+def Region.inter {d : Diagram.{u,v,w} C} (R S : Region d) : Region d where
+  V := R.V ∩ S.V
+  E := R.E ∩ S.E
+  left_mem := fun e h => ⟨R.left_mem e h.1, S.left_mem e h.2⟩
+  right_mem := fun e h => ⟨R.right_mem e h.1, S.right_mem e h.2⟩
+
+def Region.all (d : Diagram.{u,v,w} C) : Region d where
+  V := Set.univ
+  E := Set.univ
+  left_mem := fun _ _ => Set.mem_univ _
+  right_mem := fun _ _ => Set.mem_univ _
+
+structure Records {d : Diagram.{u,v,w} C} (R : Region d) (T : C) where
+  leg : ∀ i : R.V, d.chart i.1 ⟶ T
+  compatible : ∀ e : R.E,
+    d.s e.1 ≫ leg ⟨d.left e.1, R.left_mem e.1 e.2⟩ =
+    d.t e.1 ≫ leg ⟨d.right e.1, R.right_mem e.1 e.2⟩
+
+theorem record_ext {d : Diagram.{u,v,w} C} {R : Region d} {T : C}
+    (a b : Records R T) (h : ∀ i, a.leg i = b.leg i) : a = b := by
+  sorry
+
+def Records.restrict {d : Diagram.{u,v,w} C} {R S : Region d} {T : C}
+    (a : Records S T) (h : R.Fits S) : Records R T where
+  leg := fun i => a.leg ⟨i.1, h.1 i.2⟩
+  compatible := fun e => a.compatible ⟨e.1, h.2 e.2⟩
+
+def Records.post {d : Diagram.{u,v,w} C} {R : Region d} {T U : C}
+    (a : Records R T) (f : T ⟶ U) : Records R U where
+  leg := fun i => a.leg i ≫ f
+  compatible := by
+    intro e
+    simp only [← Category.assoc, a.compatible e]
+
+structure Assembly {d : Diagram.{u,v,w} C} (R : Region d) where
+  obj : C
+  cone : Records R obj
+  desc : ∀ {T : C}, Records R T → (obj ⟶ T)
+  fac : ∀ {T : C} (a : Records R T) (i : R.V), cone.leg i ≫ desc a = a.leg i
+  unique : ∀ {T : C} {f g : obj ⟶ T}, (∀ i, cone.leg i ≫ f = cone.leg i ≫ g) → f = g
+
+def Assembly.inc {d : Diagram.{u,v,w} C} {R S : Region d}
+    (a : Assembly R) (b : Assembly S) (h : R.Fits S) : a.obj ⟶ b.obj :=
+  a.desc (b.cone.restrict h)
+
+theorem inc_fac {d : Diagram.{u,v,w} C} {R S : Region d}
+    (a : Assembly R) (b : Assembly S) (h : R.Fits S) (i : R.V) :
+    a.cone.leg i ≫ a.inc b h = b.cone.leg ⟨i.1, h.1 i.2⟩ := by
+  sorry
+
+theorem assembly_records {d : Diagram.{u,v,w} C} {R : Region d}
+    (a : Assembly R) (T : C) : Nonempty ((a.obj ⟶ T) ≃ Records R T) := by
+  sorry
+
+def Region.inl {d : Diagram.{u,v,w} C} (R S : Region d) : R.Fits (R.union S) :=
+  ⟨fun _ h => Or.inl h, fun _ h => Or.inl h⟩
+
+def Region.inr {d : Diagram.{u,v,w} C} (R S : Region d) : S.Fits (R.union S) :=
+  ⟨fun _ h => Or.inr h, fun _ h => Or.inr h⟩
+
+def Region.il {d : Diagram.{u,v,w} C} (R S : Region d) : (R.inter S).Fits R :=
+  ⟨fun _ h => h.1, fun _ h => h.1⟩
+
+def Region.ir {d : Diagram.{u,v,w} C} (R S : Region d) : (R.inter S).Fits S :=
+  ⟨fun _ h => h.2, fun _ h => h.2⟩
+
+noncomputable def unionLeg {d : Diagram.{u,v,w} C} {R S : Region d} {T : C}
+    (a : Records R T) (b : Records S T) (i : (R.union S).V) :
+    d.chart i.1 ⟶ T := by
+  classical
+  exact if h : i.1 ∈ R.V then a.leg ⟨i.1, h⟩ else
+    b.leg ⟨i.1, i.2.resolve_left h⟩
+
+theorem unionLeg_l {d : Diagram.{u,v,w} C} {R S : Region d} {T : C}
+    (a : Records R T) (b : Records S T) (i : (R.union S).V) (h : i.1 ∈ R.V) :
+    unionLeg a b i = a.leg ⟨i.1,h⟩ := by
+  sorry
+
+theorem unionLeg_r {d : Diagram.{u,v,w} C} {R S : Region d} {T : C}
+    (a : Records R T) (b : Records S T)
+    (h : a.restrict (R.il S) = b.restrict (R.ir S))
+    (i : (R.union S).V) (hr : i.1 ∈ S.V) :
+    unionLeg a b i = b.leg ⟨i.1,hr⟩ := by
+  sorry
+
+noncomputable def unionRecord {d : Diagram.{u,v,w} C} {R S : Region d} {T : C}
+    (a : Records R T) (b : Records S T)
+    (h : a.restrict (R.il S) = b.restrict (R.ir S)) : Records (R.union S) T where
+  leg := unionLeg a b
+  compatible := by
+    intro e
+    rcases e.2 with el|er
+    · rw [unionLeg_l _ _ _ (R.left_mem e.1 el), unionLeg_l _ _ _ (R.right_mem e.1 el)]
+      exact a.compatible ⟨e.1,el⟩
+    · rw [unionLeg_r _ _ h _ (S.left_mem e.1 er), unionLeg_r _ _ h _ (S.right_mem e.1 er)]
+      exact b.compatible ⟨e.1,er⟩
+
+theorem unionRecord_l {d : Diagram.{u,v,w} C} {R S : Region d} {T : C}
+    (a : Records R T) (b : Records S T)
+    (h : a.restrict (R.il S) = b.restrict (R.ir S)) :
+    (unionRecord a b h).restrict (R.inl S) = a := by
+  sorry
+
+theorem unionRecord_r {d : Diagram.{u,v,w} C} {R S : Region d} {T : C}
+    (a : Records R T) (b : Records S T)
+    (h : a.restrict (R.il S) = b.restrict (R.ir S)) :
+    (unionRecord a b h).restrict (R.inr S) = b := by
+  sorry
+
+theorem unionRecord_unique {d : Diagram.{u,v,w} C} {R S : Region d} {T : C}
+    (a b : Records (R.union S) T)
+    (hl : a.restrict (R.inl S) = b.restrict (R.inl S))
+    (hr : a.restrict (R.inr S) = b.restrict (R.inr S)) : a = b := by
+  sorry
+
+theorem union_gluing {d : Diagram.{u,v,w} C} {R S : Region d} {T : C}
+    (a : Records R T) (b : Records S T) :
+    (∃! r : Records (R.union S) T, r.restrict (R.inl S) = a ∧ r.restrict (R.inr S) = b) ↔
+    a.restrict (R.il S) = b.restrict (R.ir S) := by
+  sorry
+
+end Change
+
+namespace Change
+open CategoryTheory
+variable {C : Type u} [Category.{v} C]
+variable {J : Type w} [SemilatticeSup J]
+variable {E : ScopeSys C J} {d : Diagram.{u,v,w} C}
+
+structure LocalCert (d : Diagram.{u,v,w} C) (E : ScopeSys C J) where
+  node : d.V → J
+  edge : d.E → J
+  uMap : ∀ i, d.chart i ⟶ E.obj (node i)
+  ls : ∀ e, node (d.left e) ≤ edge e
+  rs : ∀ e, node (d.right e) ≤ edge e
+  eq : ∀ e,
+    (d.s e ≫ uMap (d.left e)) ≫ E.inc (ls e) =
+    (d.t e ≫ uMap (d.right e)) ≫ E.inc (rs e)
+
+theorem LocalCert.edgeAt (F : LocalCert d E) (e : d.E) (k : J) (h : F.edge e ≤ k) :
+    (d.s e ≫ F.uMap (d.left e)) ≫ E.inc (le_trans (F.ls e) h) =
+    (d.t e ≫ F.uMap (d.right e)) ≫ E.inc (le_trans (F.rs e) h) := by
+  sorry
+
+def LocalCert.record (F : LocalCert d E) (R : Region d) (j : J)
+    (hN : ∀ i ∈ R.V, F.node i ≤ j) (hE : ∀ e ∈ R.E, F.edge e ≤ j) :
+    Records R (E.obj j) where
+  leg := fun i => F.uMap i.1 ≫ E.inc (hN i.1 i.2)
+  compatible := by
+    intro e
+    simp only [← Category.assoc]
+    exact F.edgeAt e.1 j (hE e.1 e.2)
+
+def LocalCert.localMap (F : LocalCert d E) {R : Region d} (A : Assembly R) (j : J)
+    (hN : ∀ i ∈ R.V, F.node i ≤ j) (hE : ∀ e ∈ R.E, F.edge e ≤ j) :
+    A.obj ⟶ E.obj j := A.desc (F.record R j hN hE)
+
+theorem LocalCert.mapFac (F : LocalCert d E) {R : Region d} (A : Assembly R) (j : J)
+    (hN : ∀ i ∈ R.V, F.node i ≤ j) (hE : ∀ e ∈ R.E, F.edge e ≤ j) (i : R.V) :
+    A.cone.leg i ≫ F.localMap A j hN hE = F.uMap i.1 ≫ E.inc (hN i.1 i.2) := by
+  sorry
+
+theorem LocalCert.mapNatural (F : LocalCert d E) {R S : Region d}
+    (A : Assembly R) (B : Assembly S) (r : R.Fits S) {j k : J} (h : j ≤ k)
+    (hN : ∀ i ∈ R.V, F.node i ≤ j) (hE : ∀ e ∈ R.E, F.edge e ≤ j)
+    (hN' : ∀ i ∈ S.V, F.node i ≤ k) (hE' : ∀ e ∈ S.E, F.edge e ≤ k) :
+    F.localMap A j hN hE ≫ E.inc h = A.inc B r ≫ F.localMap B k hN' hE' := by
+  sorry
+
+def LocalEnlarge (F G : LocalCert d E) : Prop :=
+  (∀ e, F.edge e ≤ G.edge e) ∧
+  ∃ h : ∀ i, F.node i ≤ G.node i, ∀ i, F.uMap i ≫ E.inc (h i) = G.uMap i
+
+theorem LocalCert.commonEnlarge (F G : LocalCert d E)
+    (h : ∀ i, ∃ k : J, ∃ a : F.node i ≤ k, ∃ b : G.node i ≤ k,
+      F.uMap i ≫ E.inc a = G.uMap i ≫ E.inc b) :
+    ∃ H : LocalCert d E, LocalEnlarge F H ∧ LocalEnlarge G H := by
+  sorry
+
+theorem LocalCert.commonEnlarge_iff (F G : LocalCert d E) :
+    (∃ H : LocalCert d E, LocalEnlarge F H ∧ LocalEnlarge G H) ↔
+    (∀ i, ∃ k : J, ∃ a : F.node i ≤ k, ∃ b : G.node i ≤ k,
+      F.uMap i ≫ E.inc a = G.uMap i ≫ E.inc b) := by
+  sorry
+
+theorem LocalCert.ofRelativeFactor (g : Global E) (A : Assembly (Region.all d))
+    (f : A.obj ⟶ g.obj)
+    (factor : ∀ i : d.V, ∃ k : J, ∃ m : d.chart i ⟶ E.obj k,
+      m ≫ g.leg k = A.cone.leg ⟨i, Set.mem_univ _⟩ ≫ f)
+    (eqLocal : ∀ (e : d.E) (j k : J)
+      (a : d.seam e ⟶ E.obj j) (b : d.seam e ⟶ E.obj k),
+      a ≫ g.leg j = b ≫ g.leg k →
+      ∃ t : J, ∃ hj : j ≤ t, ∃ hk : k ≤ t, a ≫ E.inc hj = b ≫ E.inc hk) :
+    ∃ F : LocalCert d E, ∀ i : d.V,
+      F.uMap i ≫ g.leg (F.node i) = A.cone.leg ⟨i, Set.mem_univ _⟩ ≫ f := by
+  sorry
+
+end Change
+
+namespace Change
+open CategoryTheory
+variable {C : Type u} [Category.{v} C]
+
+theorem alias_unique_ext {d : Diagram.{u,v,w} C} {R S : Region d}
+    (A : Assembly R) (r : R.Fits S) {T : C} (c : Records S T) :
+    ∃! f : A.obj ⟶ T, ∀ i, A.cone.leg i ≫ f = c.leg ⟨i.1,r.1 i.2⟩ := by
+  sorry
+
+theorem inherited_iff {d : Diagram.{u,v,w} C} {R : Region d}
+    (A : Assembly R) {X Y T : C} (f : A.obj ⟶ X) (g : A.obj ⟶ Y)
+    (l : X ⟶ T) (r : Y ⟶ T) :
+    f ≫ l = g ≫ r ↔ ∀ p, (A.cone.leg p ≫ f) ≫ l = (A.cone.leg p ≫ g) ≫ r := by
+  sorry
+
+structure FlatAliasRecords {d : Diagram.{u,v,w} C} {R : Region d} (A : Assembly R)
+    {X Y : C} (f : A.obj ⟶ X) (g : A.obj ⟶ Y) (T : C)
+    (U V : R.V → C) (u : ∀ i, d.chart i.1 ⟶ U i) (v' : ∀ i, d.chart i.1 ⟶ V i)
+    (a : ∀ i, U i ⟶ X) (b : ∀ i, V i ⟶ Y) where
+  l : X ⟶ T
+  r : Y ⟶ T
+  aliasL : ∀ i, U i ⟶ T
+  aliasR : ∀ i, V i ⟶ T
+  anchorL : ∀ i, aliasL i = a i ≫ l
+  anchorR : ∀ i, aliasR i = b i ≫ r
+  seam : ∀ i, u i ≫ aliasL i = v' i ≫ aliasR i
+
+theorem flat_alias_equiv {d : Diagram.{u,v,w} C} {R : Region d} (A : Assembly R)
+    {X Y T : C} (f : A.obj ⟶ X) (g : A.obj ⟶ Y)
+    (U V : R.V → C) (u : ∀ i, d.chart i.1 ⟶ U i) (v' : ∀ i, d.chart i.1 ⟶ V i)
+    (a : ∀ i, U i ⟶ X) (b : ∀ i, V i ⟶ Y)
+    (ha : ∀ i, u i ≫ a i = A.cone.leg i ≫ f)
+    (hb : ∀ i, v' i ≫ b i = A.cone.leg i ≫ g) :
+    Nonempty (FlatAliasRecords A f g T U V u v' a b ≃
+      {p : (X ⟶ T) × (Y ⟶ T) // f ≫ p.1 = g ≫ p.2}) := by
+  sorry
+
+theorem local_interchange_seam {d : Diagram.{u,v,w} C} {R : Region d}
+    (A : Assembly R) {B T : C} (m : B ⟶ A.obj) (l r : A.obj ⟶ T)
+    (leftRight : ∀ i, A.cone.leg i ≫ l = A.cone.leg i ≫ r)
+    (oldLeft oldRight : B ⟶ T)
+    (hL : m ≫ l = oldLeft) (hR : m ≫ r = oldRight) :
+    oldLeft = oldRight := by
+  sorry
+
+structure SpanAssembly {X Y Z : C} (f : Z ⟶ X) (g : Z ⟶ Y) where
+  obj : C
+  i : X ⟶ obj
+  j : Y ⟶ obj
+  matchLeg : f ≫ i = g ≫ j
+  desc : ∀ {T : C} (l : X ⟶ T) (r : Y ⟶ T), f ≫ l = g ≫ r → (obj ⟶ T)
+  facL : ∀ {T} (l : X ⟶ T) (r : Y ⟶ T) (h : f ≫ l = g ≫ r), i ≫ desc l r h = l
+  facR : ∀ {T} (l : X ⟶ T) (r : Y ⟶ T) (h : f ≫ l = g ≫ r), j ≫ desc l r h = r
+  unique : ∀ {T} {l r : obj ⟶ T}, i ≫ l = i ≫ r → j ≫ l = j ≫ r → l = r
+
+theorem pushout_actual_records {X Y Z T : C} {f : Z ⟶ X} {g : Z ⟶ Y}
+    (A : SpanAssembly f g) :
+    Nonempty ((A.obj ⟶ T) ≃ {p : (X ⟶ T) × (Y ⟶ T) // f ≫ p.1 = g ≫ p.2}) := by
+  sorry
+
+def pushMap {X Y Z X' Y' Z' : C} {f : Z ⟶ X} {g : Z ⟶ Y}
+    {f' : Z' ⟶ X'} {g' : Z' ⟶ Y'}
+    (A : SpanAssembly f g) (B : SpanAssembly f' g')
+    (a : X ⟶ X') (b : Y ⟶ Y') (c : Z ⟶ Z')
+    (hL : f ≫ a = c ≫ f') (hR : g ≫ b = c ≫ g') : A.obj ⟶ B.obj :=
+  A.desc (a ≫ B.i) (b ≫ B.j) (by rw [← Category.assoc, hL, Category.assoc, B.matchLeg,
+    ← Category.assoc, ← hR, Category.assoc])
+
+theorem pushMap_l {X Y Z X' Y' Z' : C} {f : Z ⟶ X} {g : Z ⟶ Y}
+    {f' : Z' ⟶ X'} {g' : Z' ⟶ Y'} (A : SpanAssembly f g) (B : SpanAssembly f' g')
+    (a : X ⟶ X') (b : Y ⟶ Y') (c : Z ⟶ Z')
+    (hL : f ≫ a = c ≫ f') (hR : g ≫ b = c ≫ g') :
+    A.i ≫ pushMap A B a b c hL hR = a ≫ B.i := by
+  sorry
+
+theorem pushMap_r {X Y Z X' Y' Z' : C} {f : Z ⟶ X} {g : Z ⟶ Y}
+    {f' : Z' ⟶ X'} {g' : Z' ⟶ Y'} (A : SpanAssembly f g) (B : SpanAssembly f' g')
+    (a : X ⟶ X') (b : Y ⟶ Y') (c : Z ⟶ Z')
+    (hL : f ≫ a = c ≫ f') (hR : g ≫ b = c ≫ g') :
+    A.j ≫ pushMap A B a b c hL hR = b ≫ B.j := by
+  sorry
+
+theorem pushout_interchange {X Y Z X' Y' Z' X'' Y'' Z'' : C}
+    {f : Z ⟶ X} {g : Z ⟶ Y} {f' : Z' ⟶ X'} {g' : Z' ⟶ Y'}
+    {f'' : Z'' ⟶ X''} {g'' : Z'' ⟶ Y''}
+    (A : SpanAssembly f g) (B : SpanAssembly f' g') (P : SpanAssembly f'' g'')
+    (a : X ⟶ X') (b : Y ⟶ Y') (c : Z ⟶ Z')
+    (a' : X' ⟶ X'') (b' : Y' ⟶ Y'') (c' : Z' ⟶ Z'')
+    (hl : f ≫ a = c ≫ f') (hr : g ≫ b = c ≫ g')
+    (hl' : f' ≫ a' = c' ≫ f'') (hr' : g' ≫ b' = c' ≫ g'')
+    (hL : f ≫ (a ≫ a') = (c ≫ c') ≫ f'')
+    (hR : g ≫ (b ≫ b') = (c ≫ c') ≫ g'') :
+    pushMap A B a b c hl hr ≫ pushMap B P a' b' c' hl' hr' =
+      pushMap A P (a ≫ a') (b ≫ b') (c ≫ c') hL hR := by
+  sorry
+
+end Change
+
+namespace Change
+open CategoryTheory
+variable {C : Type u} [Category.{v} C]
+
+theorem split_mono_record_test {A B : C} (f : A ⟶ B) :
+    (∀ T : C, Function.Surjective (fun g : B ⟶ T => f ≫ g)) ↔
+      ∃ r : B ⟶ A, f ≫ r = 𝟙 A := by
+  sorry
+
+theorem iso_record_test {A B : C} (f : A ⟶ B) :
+    (∀ T : C, Function.Bijective (fun g : B ⟶ T => f ≫ g)) ↔
+      ∃ r : B ⟶ A, f ≫ r = 𝟙 A ∧ r ≫ f = 𝟙 B := by
+  sorry
+
+theorem split_comp {A B D : C} (f : A ⟶ B) (g : B ⟶ D) (u' : B ⟶ A) (v' : D ⟶ B)
+    (hf : f ≫ u' = 𝟙 A) (hg : g ≫ v' = 𝟙 B) :
+    (f ≫ g) ≫ (v' ≫ u') = 𝟙 A := by
+  sorry
+
+theorem local_fold_surjective : ∀ b : Bool, ∃ f : Unit → Bool, f () = b := by
+  sorry
+
+theorem global_fold_not_surjective :
+    ¬ Function.Surjective (fun (f : Unit → Bool) (_b : Bool) => f ()) := by
+  sorry
+
+def suppImage {A B : Type*} [DecidableEq B] (f : A → Finset B) (S : Finset A) : Finset B :=
+  S.biUnion f
+
+theorem suppImage_mem {A B : Type*} [DecidableEq B] (f : A → Finset B) (S : Finset A) (b : B) :
+    b ∈ suppImage f S ↔ ∃ a ∈ S, b ∈ f a := by
+  sorry
+
+theorem suppImage_comp {A B D : Type*} [DecidableEq B] [DecidableEq D]
+    (f : A → Finset B) (g : B → Finset D) (S : Finset A) :
+    suppImage g (suppImage f S) = suppImage (fun a => suppImage g (f a)) S := by
+  sorry
+
+theorem suppImage_union {A B : Type*} [DecidableEq A] [DecidableEq B]
+    (f : A → Finset B) (S T : Finset A) :
+    suppImage f (S ∪ T) = suppImage f S ∪ suppImage f T := by
+  sorry
+
+theorem suppImage_monotone {A B : Type*} [DecidableEq B] (f : A → Finset B) :
+    Monotone (suppImage f) := by
+  sorry
+
+theorem suppImage_not_inter : ∃ (f : Bool → Finset Unit) (S T : Finset Bool),
+    suppImage f (S ∩ T) ≠ suppImage f S ∩ suppImage f T := by
+  sorry
+
+theorem no_finite_id_factor (S : Finset ℕ) :
+    ¬ ∃ (f : ℕ → S), ∀ n, (f n).1 = n := by
+  sorry
+
+def PartialIdentify (S : Finset ℕ) (x y : ℕ × Bool) : Prop :=
+  x.1 = y.1 ∧ (x.2 = y.2 ∨ x.1 ∈ S)
+
+theorem partialIdentify_equivalence (S : Finset ℕ) : Equivalence (PartialIdentify S) := by
+  sorry
+
+theorem global_equalization_each (n : ℕ) :
+    ∃ S : Finset ℕ, PartialIdentify S (n,false) (n,true) := by
+  sorry
+
+theorem no_finite_joint_equalization (S : Finset ℕ) :
+    ¬ ∀ n : ℕ, PartialIdentify S (n,false) (n,true) := by
+  sorry
+
+def BestIn {A : Type*} (R : A → A → Prop) (S : Set A) (x : A) : Prop :=
+  x ∈ S ∧ ∀ y ∈ S, R x y
+
+theorem best_preimage {A B : Type*} (q : A → B) (hs : Function.Surjective q)
+    (R : B → B → Prop) (S : Set B) (x : A) :
+    BestIn (fun a b => R (q a) (q b)) (q ⁻¹' S) x ↔ BestIn R S (q x) := by
+  sorry
+
+theorem best_image {A B : Type*} (q : A → B) (hs : Function.Surjective q)
+    (R : B → B → Prop) (S : Set B) :
+    q '' {x | BestIn (fun a b => R (q a) (q b)) (q ⁻¹' S) x} =
+      {y | BestIn R S y} := by
+  sorry
+
+end Change

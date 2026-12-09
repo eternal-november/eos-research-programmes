@@ -1,0 +1,3 @@
+Research directions for optimizing over mathematical problems, feasible mathematical structures, objective orders, solution correspondences and mathematical maps, including genuinely varying types. This is distinct from higher-order differentiation or another first-order decomposition theorem. The note compares primary literature on bilevel and set optimization, inverse optimization and realization, variational convergence, categorical optimization and dependent selection, as well as the Garden problem-theory agenda and existing native optimization results. It identifies four broad theorem directions and an organizing target, without claiming a general theorem or established novelty.
+
+# TeX research note

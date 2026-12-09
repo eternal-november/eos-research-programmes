@@ -1,0 +1,344 @@
+import Mathlib
+set_option maxHeartbeats 0
+
+namespace NativeRealization
+
+section QuotientGrade
+variable {W X Y : Type*} (s : Setoid W) (i : X → W)
+variable (f : W → Y) (hf : ∀ a b, s.r a b → f a = f b)
+
+def readout : Quotient s → Y :=
+  Quotient.lift f hf
+
+theorem readout_mk (w : W) : readout s f hf (Quotient.mk s w) = f w := by sorry
+
+theorem readout_surj_iff : Function.Surjective (readout s f hf) ↔ Function.Surjective f := by sorry
+
+theorem readout_inj_iff : Function.Injective (readout s f hf) ↔ ∀ a b, f a = f b → s.r a b := by sorry
+
+theorem readout_bij_iff :
+    Function.Bijective (readout s f hf) ↔
+    (∀ y, ∃ w, f w = y) ∧ (∀ a b, f a = f b → s.r a b) := by sorry
+
+include hf in
+theorem no_mixed_identification {a b : W} (h : f a ≠ f b) :
+    Quotient.mk s a ≠ Quotient.mk s b := by sorry
+
+def anchor : X → Quotient s := fun x => Quotient.mk s (i x)
+
+theorem anchor_surj_iff : Function.Surjective (anchor s i) ↔ ∀ w, ∃ x, s.r (i x) w := by sorry
+
+theorem anchor_inj_iff : Function.Injective (anchor s i) ↔
+    ∀ x y, s.r (i x) (i y) → x = y := by sorry
+
+theorem anchor_bij_iff_unique : Function.Bijective (anchor s i) ↔
+    ∀ w, ∃! x, s.r (i x) w := by sorry
+
+theorem normal_forms_anchor_bij
+    (N : W → X) (hN : ∀ a b, s.r a b → N a = N b)
+    (hi : ∀ x, N (i x) = x) (hn : ∀ w, s.r (i (N w)) w) :
+    Function.Bijective (anchor s i) := by sorry
+
+theorem normal_form_unique
+    (N N' : W → X) (hN : ∀ a b, s.r a b → N a = N b)
+    (hi : ∀ x, N (i x) = x) (hn : ∀ w, s.r (i (N' w)) w) : N = N' := by sorry
+
+theorem anchor_component_inj {t : Setoid X}
+    (h : ∀ a b, t.r a b → s.r (i a) (i b)) :
+    Function.Injective (Quotient.lift (fun x => Quotient.mk s (i x))
+      (fun a b hab => Quotient.sound (h a b hab)) : Quotient t → Quotient s) ↔
+    ∀ a b, s.r (i a) (i b) → t.r a b := by sorry
+
+end QuotientGrade
+
+section ClosureGrade
+variable {A : Type*}
+def Bad (D : A → A → Prop) (S : Set A) : Prop :=
+  ∃ a ∈ S, ∃ b ∈ S, D a b
+
+def Safe (D : A → A → Prop) (C : Set A → Set A) (S : Set A) : Prop :=
+  ¬ Bad D (C S)
+
+theorem bad_mono {D : A → A → Prop} {S T : Set A} (h : S ⊆ T) :
+    Bad D S → Bad D T := by sorry
+
+theorem safe_antitone {D : A → A → Prop} {C : Set A → Set A} (hm : Monotone C)
+    {S T : Set A} (h : S ⊆ T) : Safe D C T → Safe D C S := by sorry
+
+theorem unsafe_extension {D : A → A → Prop} {C : Set A → Set A} (hm : Monotone C)
+    {S T : Set A} (h : S ⊆ T) : ¬ Safe D C S → ¬ Safe D C T := by sorry
+
+theorem finite_bad {D : A → A → Prop} {C : Set A → Set A} (hm : Monotone C)
+    (hc : ∀ S a, a ∈ C S → ∃ F : Set A, F.Finite ∧ F ⊆ S ∧ a ∈ C F)
+    {S : Set A} (h : Bad D (C S)) : ∃ F : Set A, F.Finite ∧ F ⊆ S ∧ Bad D (C F) := by sorry
+
+theorem finite_bad_iff {D : A → A → Prop} {C : Set A → Set A} (hm : Monotone C)
+    (hc : ∀ S a, a ∈ C S → ∃ F : Set A, F.Finite ∧ F ⊆ S ∧ a ∈ C F)
+    (S : Set A) :
+    Bad D (C S) ↔ ∃ F : Set A, F.Finite ∧ F ⊆ S ∧ Bad D (C F) := by sorry
+
+theorem finite_safe_iff {D : A → A → Prop} {C : Set A → Set A} (hm : Monotone C)
+    (hc : ∀ S a, a ∈ C S → ∃ F : Set A, F.Finite ∧ F ⊆ S ∧ a ∈ C F)
+    (S : Set A) : Safe D C S ↔ ∀ F : Set A, F.Finite → F ⊆ S → Safe D C F := by sorry
+
+def Good (D : A → A → Prop) (C : Set A → Set A) : Set A :=
+  {a | Safe D C {a}}
+
+theorem safe_subset_good {D : A → A → Prop} {C : Set A → Set A} (hm : Monotone C)
+    {S : Set A} (h : Safe D C S) : S ⊆ Good D C := by sorry
+
+theorem greatest_safe_iff {D : A → A → Prop} {C : Set A → Set A} (hm : Monotone C) :
+    (∃ S : Set A, Safe D C S ∧ ∀ T : Set A, Safe D C T → T ⊆ S) ↔
+    Safe D C (Good D C) := by sorry
+
+theorem supported_base_unique {C I K : Set A} (hIC : I ⊆ C) (hCK : C ⊆ K)
+    (hKI : K ⊆ I) : K = I ∧ C = I := by sorry
+
+end ClosureGrade
+section RefinementGrade
+variable {Y R L : Type*} (s : Setoid R) (f : R → Y) (l : R → L)
+
+def RefinedLift (y : Y) (k : L) := {r : R // f r = y ∧ l r = k}
+
+def RefinedCoarseConnected (y : Y) (k : L) : Prop :=
+  Nonempty (RefinedLift f l y k) ∧
+    ∀ a b : RefinedLift f l y k, s.r a.val b.val
+
+theorem refined_witness_iff (y : Y) (k : L) :
+    Nonempty (RefinedLift f l y k) ↔ ∃ r, f r = y ∧ l r = k := by sorry
+
+theorem refined_empty_of_no_mark {y : Y} {k : L}
+    (h : ∀ r, f r = y → l r ≠ k) :
+    ¬ Nonempty (RefinedLift f l y k) := by sorry
+
+theorem refined_forget_nonempty {L' : Type*} (g : L → L') (y : Y) (k : L) :
+    Nonempty (RefinedLift f l y k) → Nonempty (RefinedLift f (g ∘ l) y (g k)) := by sorry
+
+theorem coarse_related_lifts_same_mark {y : Y} {k : L} (h : RefinedCoarseConnected s f l y k)
+    (a b : R) (ha : f a = y) (hb : f b = y) (la : l a = k) (lb : l b = k) :
+    s.r a b := by sorry
+
+theorem mark_can_separate_lifts :
+    ∃ (f : Bool → Unit) (l : Bool → Bool), Function.Surjective f ∧
+      Nonempty (RefinedLift f l () true) ∧ ¬ Nonempty (RefinedLift f (fun _ => false) () true) := by sorry
+
+def CoarseExact (f : R → Y) : Prop := ∀ y, ∃ r, f r = y
+
+def FineExact (f : R → Y) (l : R → L) (allowed : Y → L → Prop) : Prop :=
+  ∀ y k, allowed y k → ∃ r, f r = y ∧ l r = k
+
+theorem fine_requires_extra_lift (f : R → Y) (l : R → L) (allowed : Y → L → Prop)
+    (y : Y) (k : L) (ha : allowed y k) (h : ∀ r, f r = y → l r ≠ k) :
+    ¬ FineExact f l allowed := by sorry
+
+theorem coarse_not_fine_example :
+    ∃ (f : Bool → Bool) (l : Bool → Bool),
+      CoarseExact f ∧ ¬ FineExact f l (fun _ _ => True) := by sorry
+
+end RefinementGrade
+
+section GraphGrade
+variable {V : Type*} (G : V → V → Prop)
+
+def ProperPartition (p : Setoid V) : Prop := ∀ x y, G x y → ¬ p.r x y
+
+def ProperLabel {L : Type*} (l : V → L) : Prop := ∀ x y, G x y → l x ≠ l y
+
+theorem label_partition {L : Type*} (l : V → L) :
+    ProperPartition G (Setoid.ker l) ↔ ProperLabel G l := by sorry
+
+def Nonedge (x y : V) : Prop := ¬ G x y
+
+def pairMerge (a b : V) : Setoid V where
+  r x y := x = y ∨ (x = a ∨ x = b) ∧ (y = a ∨ y = b)
+  iseqv := {
+    refl := fun x => Or.inl rfl
+    symm := by
+      intro x y h
+      rcases h with h | h
+      · exact Or.inl h.symm
+      · exact Or.inr ⟨h.2,h.1⟩
+    trans := by
+      intro x y z h k
+      rcases h with h | h
+      · subst y
+        exact k
+      rcases k with k | k
+      · subst z
+        exact Or.inr h
+      exact Or.inr ⟨h.1,k.2⟩ }
+
+theorem pairMerge_rel (a b : V) : (pairMerge a b).r a b := by sorry
+
+theorem pairMerge_proper (hi : ∀ x, ¬ G x x) (hs : ∀ x y, G x y → G y x)
+    (a b : V) (hn : ¬ G a b) : ProperPartition G (pairMerge a b) := by sorry
+
+def GreatestProper (p : Setoid V) : Prop :=
+  ProperPartition G p ∧ ∀ q : Setoid V, ProperPartition G q → ∀ x y, q.r x y → p.r x y
+
+theorem greatest_rel_iff_nonedge (hi : ∀ x, ¬ G x x) (hs : ∀ x y, G x y → G y x)
+    {p : Setoid V} (hp : GreatestProper G p) (x y : V) :
+    p.r x y ↔ ¬ G x y := by sorry
+
+theorem greatest_implies_nonedge_trans (hi : ∀ x, ¬ G x x) (hs : ∀ x y, G x y → G y x)
+    {p : Setoid V} (hp : GreatestProper G p) (a b c : V) :
+    ¬ G a b → ¬ G b c → ¬ G a c := by sorry
+
+theorem nonedge_trans_greatest (hi : ∀ x, ¬ G x x) (hs : ∀ x y, G x y → G y x)
+    (ht : ∀ a b c, ¬ G a b → ¬ G b c → ¬ G a c) :
+    ∃ p : Setoid V, GreatestProper G p := by sorry
+
+theorem greatest_proper_iff (hi : ∀ x, ¬ G x x) (hs : ∀ x y, G x y → G y x) :
+    (∃ p : Setoid V, GreatestProper G p) ↔
+    ∀ a b c, ¬ G a b → ¬ G b c → ¬ G a c := by sorry
+
+theorem nonprincipal_of_three (hi : ∀ x, ¬ G x x) (hs : ∀ x y, G x y → G y x)
+    (a b c : V) (hab : ¬ G a b) (hbc : ¬ G b c) (hac : G a c) :
+    ¬ ∃ p : Setoid V, GreatestProper G p := by sorry
+
+theorem clique_labels_injective {L : Type*} (l : V → L)
+    (hp : ProperLabel G l) (hc : ∀ x y, x ≠ y → G x y) :
+    Function.Injective l := by sorry
+
+theorem clique_label_lower_bound [Fintype V] {L : Type*} [Fintype L] (l : V → L)
+    (hp : ProperLabel G l) (hc : ∀ x y, x ≠ y → G x y) :
+    Fintype.card V ≤ Fintype.card L := by sorry
+
+theorem identity_proper (hi : ∀ x, ¬ G x x) : ProperLabel G (id : V → V) := by sorry
+
+def EdgeDefect {L : Type*} (l : V → L) := ∃ x y, G x y ∧ l x = l y
+
+theorem edge_defect_iff_improper {L : Type*} (l : V → L) :
+    EdgeDefect G l ↔ ¬ ProperLabel G l := by sorry
+
+theorem label_postcompose_preserves {L L' : Type*} (l : V → L) (g : L → L')
+    (hg : Function.Injective g) :
+    ProperLabel G (g ∘ l) ↔ ProperLabel G l := by sorry
+
+end GraphGrade
+
+section MixedLift
+variable {A B X : Type*} [One A] [One B]
+variable (pull : A → X → X) (push : B → X → X)
+variable (H : A → B → X → X → Prop)
+
+def PureLaws : Prop :=
+  (∀ a x y, H a 1 x y ↔ x = pull a y) ∧
+  (∀ b x y, H 1 b x y ↔ y = push b x)
+
+def MixedFactor : Prop :=
+  ∀ a b x y, H a b x y → ∃ z, H 1 b x z ∧ H a 1 z y
+
+def PureCompose : Prop :=
+  (∀ a b x y z, H a 1 x y → H 1 b y z → H a b x z) ∧
+  (∀ a b x y z, H 1 b x y → H a 1 y z → H a b x z)
+
+theorem pure_left_derived (hp : PureLaws pull push H) (a : A) (x : X) :
+    H a 1 (pull a x) x := by sorry
+
+theorem pure_right_derived (hp : PureLaws pull push H) (b : B) (x : X) :
+    H 1 b x (push b x) := by sorry
+
+theorem interchange_from_factor (hp : PureLaws pull push H) (hf : MixedFactor H)
+    (hc : PureCompose H) (a : A) (b : B) (x : X) :
+    push b (pull a x) = pull a (push b x) := by sorry
+
+theorem mixed_arrow_iff (hp : PureLaws pull push H) (hf : MixedFactor H)
+    (hc : PureCompose H) (a : A) (b : B) (x y : X) :
+    H a b x y ↔ push b x = pull a y := by sorry
+
+theorem incompatible_interchange (hp : PureLaws pull push H)
+    (hc : PureCompose H) (a : A) (b : B) (x : X)
+    (hn : push b (pull a x) ≠ pull a (push b x)) : ¬ MixedFactor H := by sorry
+
+end MixedLift
+
+section GeneratedLaw
+variable {A : Type*}
+inductive Generated (P : A → A → A → Prop) (I S : Set A) : A → Prop
+  | base {a} : a ∈ I → Generated P I S a
+  | added {a} : a ∈ S → Generated P I S a
+  | comp {a b c} : Generated P I S a → Generated P I S b → P a b c → Generated P I S c
+
+def GenClosure (P : A → A → A → Prop) (I : Set A) (S : Set A) : Set A :=
+  {a | Generated P I S a}
+
+theorem gen_mono (P : A → A → A → Prop) (I : Set A) :
+    Monotone (GenClosure P I) := by sorry
+
+theorem gen_finite (P : A → A → A → Prop) (I S : Set A) (a : A)
+    (ha : a ∈ GenClosure P I S) :
+    ∃ F : Set A, F.Finite ∧ F ⊆ S ∧ a ∈ GenClosure P I F := by sorry
+
+theorem gen_least (P : A → A → A → Prop) (I S T : Set A)
+    (hi : I ⊆ T) (hs : S ⊆ T) (hc : ∀ a b c, a ∈ T → b ∈ T → P a b c → c ∈ T) :
+    GenClosure P I S ⊆ T := by sorry
+
+theorem gen_idempotent (P : A → A → A → Prop) (I S : Set A) :
+    GenClosure P I (GenClosure P I S) = GenClosure P I S := by sorry
+
+theorem generated_bad_iff_finite (P : A → A → A → Prop) (I : Set A)
+    (R : A → A → Prop) (S : Set A) :
+    Bad R (GenClosure P I S) ↔
+    ∃ F : Set A, F.Finite ∧ F ⊆ S ∧ Bad R (GenClosure P I F) := by sorry
+
+end GeneratedLaw
+
+section RestrictedZigzag
+variable {W : Type*}
+inductive Zig (R : W → W → Prop) : W → W → Prop
+  | refl (x) : Zig R x x
+  | step {x y} : R x y → Zig R x y
+  | symm {x y} : Zig R x y → Zig R y x
+  | trans {x y z} : Zig R x y → Zig R y z → Zig R x z
+
+theorem zig_mono (R T : W → W → Prop) (h : ∀ a b, R a b → T a b) :
+    ∀ a b, Zig R a b → Zig T a b := by sorry
+
+theorem zig_respects {R : W → W → Prop} {Y : Type*} (f : W → Y)
+    (hf : ∀ a b, R a b → f a = f b) :
+    ∀ a b, Zig R a b → f a = f b := by sorry
+
+theorem zig_restricted_forget (R : W → W → Prop) (p : W → Prop)
+    (a b : Subtype p) (h : Zig (fun x y : Subtype p => R x.val y.val) a b) :
+    Zig R a.val b.val := by sorry
+
+def BridgeRel (x y : Fin 3) : Prop := (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 2)
+def EndMarks := {x : Fin 3 // x ≠ 1}
+
+theorem coarse_bridge_connected : Zig BridgeRel 0 2 := by sorry
+
+theorem restricted_bridge_no_edge (a b : EndMarks) : ¬ BridgeRel a.val b.val := by sorry
+
+theorem restricted_bridge_disconnected :
+    ¬ Zig (fun a b : EndMarks => BridgeRel a.val b.val)
+      ⟨0, by decide⟩ ⟨2, by decide⟩ := by sorry
+
+end RestrictedZigzag
+
+section ActualIdentity
+variable {U V X F : Type*} [One U] [One V]
+variable (s t : F → X) (p : F → U) (q : F → V) (comp : F → F → F)
+variable (pull : U → X → F) (push : V → X → F)
+
+def UniquePureArrows : Prop :=
+  (∀ f, q f = 1 → f = pull (p f) (t f)) ∧
+  (∀ f, p f = 1 → f = push (q f) (s f))
+
+def ActualFactor : Prop :=
+  ∀ f, ∃ g h, p g = 1 ∧ q h = 1 ∧ q g = q f ∧ p h = p f ∧
+    s g = s f ∧ t h = t f ∧ t g = s h ∧ f = comp g h
+
+theorem actual_arrow_normal_form
+    (hu : UniquePureArrows s t p q pull push)
+    (hf : ActualFactor s t p q comp) (f : F) :
+    f = comp (push (q f) (s f)) (pull (p f) (t f)) := by sorry
+
+theorem original_arrow_identity
+    (hu : UniquePureArrows s t p q pull push)
+    (hf : ActualFactor s t p q comp) {f g : F}
+    (hs : s f = s g) (ht : t f = t g) (hp : p f = p g) (hq : q f = q g) :
+    f = g := by sorry
+
+end ActualIdentity
+end NativeRealization

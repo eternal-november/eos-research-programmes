@@ -1,0 +1,460 @@
+import Mathlib
+open Set Filter Topology MeasureTheory
+set_option linter.unusedSectionVars false
+namespace AccordMeasured
+
+section Choice
+variable {Ω V : Type*} [MeasurableSpace V]
+
+def Legal (K : Ω → Set V) (m : MeasurableSpace Ω) (f : Ω → V) : Prop :=
+  @Measurable Ω V m inferInstance f ∧ ∀ ω, f ω ∈ K ω
+
+def Diff (f b : Ω → V) : Set Ω := {ω | f ω ≠ b ω}
+
+noncomputable def Splice (B : Set Ω) (f b : Ω → V) : Ω → V :=
+  by classical exact fun ω => if ω ∈ B then f ω else b ω
+
+theorem diff_splice (B : Set Ω) (f b : Ω → V) :
+    Diff (Splice B f b) b = B ∩ Diff f b := by
+  sorry
+
+theorem splice_legal {K : Ω → Set V} {m : MeasurableSpace Ω} {f b : Ω → V}
+    {B : Set Ω} (hB : @MeasurableSet Ω m B) (hf : Legal K m f)
+    (hb : Legal K m b) : Legal K m (Splice B f b) := by
+  sorry
+
+theorem diff_countable_probes (P : ℕ → Set V) (sep : ∀ x y : V, x ≠ y →
+    ∃ n, (x ∈ P n ∧ y ∉ P n) ∨ (y ∈ P n ∧ x ∉ P n))
+    (f b : Ω → V) :
+    Diff f b = ⋃ n, ((f ⁻¹' P n) \ (b ⁻¹' P n)) ∪ ((b ⁻¹' P n) \ (f ⁻¹' P n)) := by
+  sorry
+
+theorem measurable_diff {m : MeasurableSpace Ω} (P : ℕ → Set V)
+    (hP : ∀ n, MeasurableSet (P n))
+    (sep : ∀ x y : V, x ≠ y →
+      ∃ n, (x ∈ P n ∧ y ∉ P n) ∨ (y ∈ P n ∧ x ∉ P n))
+    {f b : Ω → V} (hf : @Measurable Ω V m inferInstance f)
+    (hb : @Measurable Ω V m inferInstance b) : @MeasurableSet Ω m (Diff f b) := by
+  sorry
+
+theorem preimage_trace_decomp (f b : Ω → V) (S : Set V) :
+    f ⁻¹' S = ((f ⁻¹' S) ∩ Diff f b) ∪ ((b ⁻¹' S) \ Diff f b) := by
+  sorry
+
+theorem legal_trace_iff (K : Ω → Set V) (G H : MeasurableSpace Ω)
+    (P : ℕ → Set V) (hP : ∀ n, MeasurableSet (P n))
+    (sep : ∀ x y : V, x ≠ y →
+      ∃ n, (x ∈ P n ∧ y ∉ P n) ∨ (y ∈ P n ∧ x ∉ P n))
+    (b : Ω → V) (hb : Legal K G b) :
+    (∀ f, Legal K G f → Legal K H f) ↔
+      (@Measurable Ω V H inferInstance b ∧
+        ∀ B, @MeasurableSet Ω G B → ∀ f, Legal K G f →
+          @MeasurableSet Ω H (B ∩ Diff f b)) := by
+  sorry
+
+theorem diff_subset_union (f g b : Ω → V) :
+    Diff f g ⊆ Diff f b ∪ Diff g b := by
+  sorry
+
+theorem flexibility_baseline_independent (K : Ω → Set V) (G : MeasurableSpace Ω)
+    (b c : Ω → V) (hb : Legal K G b) (hc : Legal K G c) :
+    (⋃ (f : {f : Ω → V // Legal K G f}), Diff f.1 b) =
+      ⋃ (f : {f : Ω → V // Legal K G f}), Diff f.1 c := by
+  sorry
+
+theorem trace_countable_iff (K : Ω → Set V) (G H : MeasurableSpace Ω)
+    (b : Ω → V) (f : ℕ → Ω → V) (hf : ∀ n, Legal K G (f n))
+    (F : Set Ω) (hF : F = ⋃ n, Diff (f n) b)
+    (hc : ∀ g, Legal K G g → Diff g b ⊆ F)
+    (hD : ∀ g, Legal K G g → @MeasurableSet Ω G (Diff g b)) :
+    (∀ B, @MeasurableSet Ω G B → ∀ g, Legal K G g →
+      @MeasurableSet Ω H (B ∩ Diff g b)) ↔
+    (∀ B, @MeasurableSet Ω G B → @MeasurableSet Ω H (B ∩ F)) := by
+  sorry
+
+theorem min_trace_field (K : Ω → Set V) (G : MeasurableSpace Ω)
+    (b : Ω → V) (hb : Legal K G b)
+    (P : ℕ → Set V) (hP : ∀ n, MeasurableSet (P n))
+    (sep : ∀ x y : V, x ≠ y →
+      ∃ n, (x ∈ P n ∧ y ∉ P n) ∨ (y ∈ P n ∧ x ∉ P n))
+    (H : MeasurableSpace Ω) :
+    (∀ f, Legal K G f → Legal K H f) ↔
+    MeasurableSpace.generateFrom
+      ({S | ∃ T : Set V, MeasurableSet T ∧ S = b ⁻¹' T} ∪
+        {S | ∃ B, @MeasurableSet Ω G B ∧ ∃ f, Legal K G f ∧ S = B ∩ Diff f b})
+      ≤ H := by
+  sorry
+
+theorem all_legal_same_if_baseline (K : Ω → Set V) (G : MeasurableSpace Ω)
+    (b : Ω → V) (hb : Legal K G b)
+    (h : ∀ f, Legal K G f → Diff f b = ∅) :
+    {f | Legal K G f} = {b} := by
+  sorry
+
+end Choice
+end AccordMeasured
+
+
+
+namespace AccordMeasured
+
+section NullGrade
+variable {Ω V : Type*} [MeasurableSpace V]
+
+structure NullIdeal (Ω : Type*) where
+  bad : Set Ω → Prop
+  empty : bad ∅
+  mono : ∀ {A B}, A ⊆ B → bad B → bad A
+  union : ∀ A B, bad A → bad B → bad (A ∪ B)
+  countableUnion : ∀ S : Set (Set Ω), S.Countable →
+    (∀ A ∈ S, bad A) → bad (⋃₀ S)
+
+def QLegal (N : NullIdeal Ω) (K : Ω → Set V) (m : MeasurableSpace Ω)
+    (f : Ω → V) : Prop :=
+  @Measurable Ω V m inferInstance f ∧ N.bad {ω | f ω ∉ K ω}
+
+theorem qsplice_legal (N : NullIdeal Ω) {K : Ω → Set V}
+    {m : MeasurableSpace Ω} {f b : Ω → V} {B : Set Ω}
+    (hB : @MeasurableSet Ω m B) (hf : QLegal N K m f)
+    (hb : QLegal N K m b) : QLegal N K m (Splice B f b) := by
+  sorry
+
+theorem qlegal_trace_iff (N : NullIdeal Ω) (K : Ω → Set V)
+    (G H : MeasurableSpace Ω) (P : ℕ → Set V)
+    (hP : ∀ n, MeasurableSet (P n))
+    (sep : ∀ x y : V, x ≠ y →
+      ∃ n, (x ∈ P n ∧ y ∉ P n) ∨ (y ∈ P n ∧ x ∉ P n))
+    (b : Ω → V) (hb : QLegal N K G b) :
+    (∀ f, QLegal N K G f → QLegal N K H f) ↔
+      (@Measurable Ω V H inferInstance b ∧
+        ∀ B, @MeasurableSet Ω G B → ∀ f, QLegal N K G f →
+          @MeasurableSet Ω H (B ∩ Diff f b)) := by
+  sorry
+
+theorem qtrace_countable_iff (N : NullIdeal Ω) (K : Ω → Set V)
+    (G H : MeasurableSpace Ω) (b : Ω → V)
+    (f : ℕ → Ω → V) (hf : ∀ n, QLegal N K G (f n))
+    (F : Set Ω) (hF : F = ⋃ n, Diff (f n) b)
+    (hc : ∀ g, QLegal N K G g → N.bad (Diff g b \ F))
+    (hD : ∀ g, QLegal N K G g → @MeasurableSet Ω G (Diff g b))
+    (completeH : ∀ A, N.bad A → @MeasurableSet Ω H A) :
+    (∀ B, @MeasurableSet Ω G B → ∀ g, QLegal N K G g →
+      @MeasurableSet Ω H (B ∩ Diff g b)) ↔
+    (∀ B, @MeasurableSet Ω G B → @MeasurableSet Ω H (B ∩ F)) := by
+  sorry
+
+theorem all_qlegal_same_ae (N : NullIdeal Ω) (K : Ω → Set V)
+    (G : MeasurableSpace Ω) (b : Ω → V)
+    (h : ∀ f, QLegal N K G f → N.bad (Diff f b)) :
+    ∀ f g, QLegal N K G f → QLegal N K G g → N.bad (Diff f g) := by
+  sorry
+
+def Ccc (N : NullIdeal Ω) (G : MeasurableSpace Ω) : Prop :=
+  ∀ S : Set (Set Ω), (∀ A ∈ S, @MeasurableSet Ω G A ∧ ¬ N.bad A) →
+    S.Pairwise (fun A B => N.bad (A ∩ B)) → S.Countable
+
+def CountEnvelope (N : NullIdeal Ω) (G : MeasurableSpace Ω) : Prop :=
+  ∀ S : Set (Set Ω), (∀ A ∈ S, @MeasurableSet Ω G A) →
+    ∃ T ⊆ S, T.Countable ∧ ∀ A ∈ S, N.bad (A \ ⋃₀ T)
+
+theorem envelope_implies_ccc (N : NullIdeal Ω) (G : MeasurableSpace Ω)
+    (h : CountEnvelope N G) : Ccc N G := by
+  sorry
+
+theorem ccc_implies_envelope (N : NullIdeal Ω) (G : MeasurableSpace Ω)
+    (h : Ccc N G) : CountEnvelope N G := by
+  sorry
+
+theorem ccc_iff_countEnvelope (N : NullIdeal Ω) (G : MeasurableSpace Ω) :
+    Ccc N G ↔ CountEnvelope N G := by
+  sorry
+
+end NullGrade
+end AccordMeasured
+
+
+
+namespace AccordMeasured
+
+section CompactInverse
+variable {V Y : Type*} [MetricSpace V] [MetricSpace Y]
+
+def ActualHit (K C : Set V) (T : V → Y) (y : Y) : Prop :=
+  ∃ x ∈ K, x ∈ C ∧ T x = y
+
+def DenseIn (s : ℕ → V) (K : Set V) : Prop :=
+  (∀ n, s n ∈ K) ∧ ∀ x ∈ K, ∀ ε > 0, ∃ n, dist (s n) x < ε
+
+theorem compact_inverse_hit_iff (K C : Set V) (T : V → Y) (y : Y)
+    (s : ℕ → V) (hK : IsCompact K) (hC : IsClosed C) (hc : C.Nonempty)
+    (hT : Continuous T) (hs : DenseIn s K) :
+    ActualHit K C T y ↔
+      ∀ k : ℕ, ∃ n, Metric.infDist (s n) C < 1 / ((k:ℝ)+1) ∧
+        dist (T (s n)) y < 1 / ((k:ℝ)+1) := by
+  sorry
+
+theorem compact_range_iff (K : Set V) (T : V → Y) (y : Y)
+    (s : ℕ → V) (hK : IsCompact K) (hT : Continuous T)
+    (hs : DenseIn s K) :
+    y ∈ T '' K ↔ ∀ k : ℕ, ∃ n, dist (T (s n)) y < 1 / ((k:ℝ)+1) := by
+  sorry
+
+theorem compact_intersection_actual (K : ℕ → Set V)
+    (hK : ∀ n, IsCompact (K n)) (hn : ∀ n, (K n).Nonempty)
+    (hmono : Antitone K) : (⋂ n, K n).Nonempty := by
+  sorry
+
+theorem nested_closed_ball_hit_iff (K : ℕ → Set V) (C : Set V)
+    (hK : ∀ n, IsCompact (K n)) (hmono : Antitone K) (hC : IsClosed C) :
+    ((⋂ n, K n) ∩ C).Nonempty ↔ ∀ n, (K n ∩ C).Nonempty := by
+  sorry
+
+end CompactInverse
+
+section MeasuredInverse
+variable {Ω V Y : Type*} [MeasurableSpace Ω] [MetricSpace V] [MetricSpace Y]
+  [MeasurableSpace V] [MeasurableSpace Y] [OpensMeasurableSpace V]
+  [OpensMeasurableSpace Y] [SecondCountableTopology Y]
+
+theorem measurable_actual_fibre_hit (K : Ω → Set V) (T : Ω → V → Y)
+    (s : ℕ → Ω → V) (y : Ω → Y) (C : Set V)
+    (hK : ∀ ω, IsCompact (K ω)) (hC : IsClosed C) (hc : C.Nonempty)
+    (hT : ∀ ω, Continuous (T ω)) (hs : ∀ ω, DenseIn (fun n => s n ω) (K ω))
+    (h1 : ∀ n, Measurable (s n)) (h2 : ∀ n, Measurable (fun ω => T ω (s n ω)))
+    (hy : Measurable y) :
+    MeasurableSet {ω | ActualHit (K ω) C (T ω) (y ω)} := by
+  sorry
+
+theorem measurable_actual_range (K : Ω → Set V) (T : Ω → V → Y)
+    (s : ℕ → Ω → V) (y : Ω → Y)
+    (hK : ∀ ω, IsCompact (K ω)) (hT : ∀ ω, Continuous (T ω))
+    (hs : ∀ ω, DenseIn (fun n => s n ω) (K ω))
+    (h2 : ∀ n, Measurable (fun ω => T ω (s n ω))) (hy : Measurable y) :
+    MeasurableSet {ω | y ω ∈ T ω '' K ω} := by
+  sorry
+
+theorem measurable_open_fibre_hit (K : Ω → Set V) (T : Ω → V → Y)
+    (s : ℕ → Ω → V) (y : Ω → Y)
+    (U : Set V) (C : ℕ → Set V) (hU : U = ⋃ l, C l)
+    (hC : ∀ l, IsClosed (C l)) (hc : ∀ l, (C l).Nonempty)
+    (hK : ∀ ω, IsCompact (K ω)) (hT : ∀ ω, Continuous (T ω))
+    (hs : ∀ ω, DenseIn (fun n => s n ω) (K ω))
+    (h1 : ∀ n, Measurable (s n)) (h2 : ∀ n, Measurable (fun ω => T ω (s n ω)))
+    (hy : Measurable y) :
+    MeasurableSet {ω | ActualHit (K ω) U (T ω) (y ω)} := by
+  sorry
+
+end MeasuredInverse
+end AccordMeasured
+
+
+
+namespace AccordMeasured
+
+section HilbertDual
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+open scoped RealInnerProductSpace
+
+noncomputable def support (D : Set E) (z : E) : ℝ := sSup ((fun d => inner ℝ z d) '' D)
+
+theorem support_bdd (D : Set E) (z : E) {M : ℝ} (hM : ∀ d ∈ D, ‖d‖ ≤ M) :
+    BddAbove ((fun d => inner ℝ z d) '' D) := by
+  sorry
+
+theorem support_lower (D : Set E) (z d : E) (hd : d ∈ D) {M : ℝ}
+    (hM : ∀ d ∈ D, ‖d‖ ≤ M) : inner ℝ z d ≤ support D z := by
+  sorry
+
+theorem support_upper (D : Set E) (z : E) (hn : D.Nonempty) {r : ℝ}
+    (hr : ∀ d ∈ D, inner ℝ z d ≤ r) : support D z ≤ r := by
+  sorry
+
+theorem support_zero (D : Set E) (hn : D.Nonempty) {M : ℝ}
+    (hM : ∀ d ∈ D, ‖d‖ ≤ M) : support D 0 = 0 := by
+  sorry
+
+theorem convex_nearest_projection (D : Set E) (hn : D.Nonempty)
+    (hc : IsComplete D) (hconv : Convex ℝ D) :
+    ∃ d0 ∈ D, (∀ d ∈ D, ‖d0‖ ≤ ‖d‖) ∧ (∀ d ∈ D, inner ℝ d0 d ≥ ‖d0‖^2) := by
+  sorry
+
+theorem support_lower_distance (D : Set E) (d0 : E) (hd0 : d0 ∈ D)
+    {M : ℝ} (hM : ∀ d ∈ D, ‖d‖ ≤ M) (z : E) (hz : ‖z‖ ≤ 1) :
+    -‖d0‖ ≤ support D z := by
+  sorry
+
+theorem normalized_negative_witness (D : Set E) (d0 : E) (hd0 : d0 ∈ D)
+    (h0 : d0 ≠ 0) (hsep : ∀ d ∈ D, inner ℝ d0 d ≥ ‖d0‖^2) {M : ℝ}
+    (hM : ∀ d ∈ D, ‖d‖ ≤ M) :
+    ∃ z : E, ‖z‖ = 1 ∧ support D z = -‖d0‖ := by
+  sorry
+
+theorem hilbert_support_exact (D : Set E) (hn : D.Nonempty)
+    (hc : IsComplete D) (hconv : Convex ℝ D) {M : ℝ}
+    (hM : ∀ d ∈ D, ‖d‖ ≤ M) :
+    ∃ d0 ∈ D, (∀ d ∈ D, ‖d0‖ ≤ ‖d‖) ∧
+    IsGreatest {t : ℝ | ∃ z : E, ‖z‖ ≤ 1 ∧ t = - support D z} ‖d0‖ := by
+  sorry
+
+theorem hilbert_feasible_iff (D : Set E) (hn : D.Nonempty)
+    (hc : IsComplete D) (hconv : Convex ℝ D) {M : ℝ}
+    (hM : ∀ d ∈ D, ‖d‖ ≤ M) :
+    (0:E) ∈ D ↔ ∀ z : E, 0 ≤ support D z := by
+  sorry
+
+theorem support_of_image_eq (K : Set E) (p : E → E) (z : E)
+    (h : ∀ x ∈ K, inner ℝ z (p x) = inner ℝ z x) :
+    support (p '' K) z = support K z := by
+  sorry
+
+theorem image_zero_iff_actual (K H : Set E) (p : E → E)
+    (hp : ∀ x, p x = 0 ↔ x ∈ H) :
+    (0:E) ∈ p '' K ↔ (K ∩ H).Nonempty := by
+  sorry
+
+end HilbertDual
+end AccordMeasured
+
+
+
+namespace AccordMeasured
+
+section OrthogonalDual
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+open scoped RealInnerProductSpace
+
+theorem orthogonal_projection_kernel (H : Submodule ℝ E) [H.HasOrthogonalProjection]
+    (x : E) : Hᗮ.starProjection x = 0 ↔ x ∈ H := by
+  sorry
+
+theorem orthogonal_projection_grade (H : Submodule ℝ E) [H.HasOrthogonalProjection]
+    (x z : E) (hz : z ∈ Hᗮ) :
+    inner ℝ z (Hᗮ.starProjection x) = inner ℝ z x := by
+  sorry
+
+theorem orthogonal_distance_exact (H : Submodule ℝ E) [H.HasOrthogonalProjection]
+    (x : E) :
+    (∀ y ∈ H, ‖Hᗮ.starProjection x‖ ≤ ‖x-y‖) ∧
+      ∃ y ∈ H, ‖Hᗮ.starProjection x‖ = ‖x-y‖ := by
+  sorry
+
+theorem support_projection_eq (K : Set E) (H : Submodule ℝ E) [H.HasOrthogonalProjection]
+    (z : E) (hz : z ∈ Hᗮ) : support (Hᗮ.starProjection '' K) z = support K z := by
+  sorry
+
+theorem separate_info_dual_exact (K : Set E) (H : Submodule ℝ E) [H.HasOrthogonalProjection]
+    (hn : K.Nonempty) (hconv : Convex ℝ K)
+    (hc : IsComplete (Hᗮ.starProjection '' K)) {M : ℝ}
+    (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    ∃ x0 ∈ K, ∃ y0 ∈ H,
+      (∀ x ∈ K, ∀ y ∈ H, ‖x0-y0‖ ≤ ‖x-y‖) ∧
+      IsGreatest {t : ℝ | ∃ z ∈ Hᗮ, ‖z‖ ≤ 1 ∧ t = - support K z} ‖x0-y0‖ := by
+  sorry
+
+theorem separate_info_feasible_iff (K : Set E) (H : Submodule ℝ E) [H.HasOrthogonalProjection]
+    (hn : K.Nonempty) (hconv : Convex ℝ K)
+    (hc : IsComplete (Hᗮ.starProjection '' K)) {M : ℝ}
+    (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    (K ∩ (H : Set E)).Nonempty ↔ ∀ z ∈ Hᗮ, 0 ≤ support K z := by
+  sorry
+
+end OrthogonalDual
+end AccordMeasured
+
+
+
+namespace AccordMeasured
+
+section AffineTrace
+
+def affineReward (m M p s : ℝ) : ℝ := p*(s-m)+(1-p)*(M-s)
+
+theorem affine_expected_upper {m M p s : ℝ}
+    (hmin : m ≤ s) (hmax : s ≤ M) :
+    affineReward m M p s ≤ (M-m)*max p (1-p) := by
+  sorry
+
+theorem affine_expected_attained (m M p : ℝ) :
+    ∃ s ∈ ({m,M} : Set ℝ), affineReward m M p s = (M-m)*max p (1-p) := by
+  sorry
+
+theorem affine_expected_gap (m M p : ℝ) :
+    (M-m) - (M-m)*max p (1-p) = (M-m)*min p (1-p) := by
+  sorry
+
+theorem affine_gap_nonneg {m M p : ℝ} (hm : m ≤ M) (hp : 0 ≤ p) (hp' : p ≤ 1) :
+    0 ≤ (M-m)*min p (1-p) := by
+  sorry
+
+theorem affine_gap_zero_iff {m M p : ℝ} :
+    (M-m)*min p (1-p) = 0 ↔ M = m ∨ p = 0 ∨ p = 1 := by
+  sorry
+
+theorem affine_gap_integral_zero_iff {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) (m M p : Ω → ℝ)
+    (hm : ∀ᵐ ω ∂μ, m ω ≤ M ω)
+    (hp : ∀ᵐ ω ∂μ, 0 ≤ p ω) (hp' : ∀ᵐ ω ∂μ, p ω ≤ 1)
+    (hi : Integrable (fun ω => (M ω-m ω)*min (p ω) (1-p ω)) μ) :
+    (∫ ω, (M ω-m ω)*min (p ω) (1-p ω) ∂μ) = 0 ↔
+      ∀ᵐ ω ∂μ, M ω = m ω ∨ p ω = 0 ∨ p ω = 1 := by
+  sorry
+
+theorem affine_actual_extremum {V : Type*} (K : Set V) (ℓ : V → ℝ)
+    (u v : V) (hu : u ∈ K) (hv : v ∈ K)
+    (hmin : ∀ x ∈ K, ℓ u ≤ ℓ x) (hmax : ∀ x ∈ K, ℓ x ≤ ℓ v)
+    (p : ℝ) :
+    IsGreatest ((fun x => affineReward (ℓ u) (ℓ v) p (ℓ x)) '' K)
+      ((ℓ v-ℓ u)*max p (1-p)) := by
+  sorry
+
+theorem three_slot_no_constant (x y z : ℝ)
+    (h₀ : x+y+z ≤ 1) (h₁ : 2 ≤ x+y+z) : False := by
+  sorry
+
+theorem three_slot_squared_lower
+    (x₀ y₀ z₀ x₁ y₁ z₁ a b c : ℝ)
+    (h₀ : x₀+y₀+z₀ ≤ 1) (h₁ : 2 ≤ x₁+y₁+z₁) :
+    (1:ℝ)/12 ≤ ((x₀-a)^2+(y₀-b)^2+(z₀-c)^2+
+      (x₁-a)^2+(y₁-b)^2+(z₁-c)^2)/2 := by
+  sorry
+
+theorem three_slot_squared_attained :
+    ((1:ℝ)/3+(1:ℝ)/3+(1:ℝ)/3 ≤ 1) ∧
+    (2 ≤ (2:ℝ)/3+(2:ℝ)/3+(2:ℝ)/3) ∧
+    (3*((1:ℝ)/3-1/2)^2+3*((2:ℝ)/3-1/2)^2)/2 = 1/12 := by
+  sorry
+
+def joint0 : Set (ℝ × ℝ × ℝ) :=
+  {p | p.1 ∈ Set.Icc 0 1 ∧ p.2.1 ∈ Set.Icc 0 1 ∧ p.2.2 ∈ Set.Icc 0 1 ∧
+    p.1+p.2.1+p.2.2 ≤ 1}
+
+def joint1 : Set (ℝ × ℝ × ℝ) :=
+  {p | p.1 ∈ Set.Icc 0 1 ∧ p.2.1 ∈ Set.Icc 0 1 ∧ p.2.2 ∈ Set.Icc 0 1 ∧
+    2 ≤ p.1+p.2.1+p.2.2}
+
+theorem joint_no_common : joint0 ∩ joint1 = ∅ := by
+  sorry
+
+theorem joint_same_marginal1 : (fun p : ℝ × ℝ × ℝ => p.1) '' joint0 =
+    Set.Icc 0 1 ∧ (fun p : ℝ × ℝ × ℝ => p.1) '' joint1 = Set.Icc 0 1 := by
+  sorry
+
+theorem joint_same_marginal2 : (fun p : ℝ × ℝ × ℝ => p.2.1) '' joint0 =
+    Set.Icc 0 1 ∧ (fun p : ℝ × ℝ × ℝ => p.2.1) '' joint1 = Set.Icc 0 1 := by
+  sorry
+
+theorem joint_same_marginal3 : (fun p : ℝ × ℝ × ℝ => p.2.2) '' joint0 =
+    Set.Icc 0 1 ∧ (fun p : ℝ × ℝ × ℝ => p.2.2) '' joint1 = Set.Icc 0 1 := by
+  sorry
+
+def binaryDiag : Set (ℝ × ℝ) := {(0,0),(1,1)}
+
+def binaryAnti : Set (ℝ × ℝ) := {(0,1),(1,0)}
+
+theorem binary_joint_nonconvex :
+    binaryDiag ∩ binaryAnti = ∅ ∧
+    ((1/2:ℝ),(1/2:ℝ)) ∈ convexHull ℝ binaryDiag ∩ convexHull ℝ binaryAnti := by
+  sorry
+
+end AffineTrace
+end AccordMeasured

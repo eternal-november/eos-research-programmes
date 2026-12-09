@@ -1,0 +1,73 @@
+import Mathlib
+open Set
+namespace AccordChoiceAudit
+variable {Ω : Type*}
+def LegalBinary (m : MeasurableSpace Ω) (D₀ D₁ : Set Ω) : Set (Set Ω) :=
+  {B | @MeasurableSet Ω m B ∧ B⊆D₁ ∧ Bᶜ⊆D₀}
+def Trace (m : MeasurableSpace Ω) (F : Set Ω) : Set (Set Ω) :=
+  {U | ∃B : Set Ω,@MeasurableSet Ω m B ∧ U=B∩F}
+
+theorem legal_binary_shape (D₀ D₁ B : Set Ω)
+    (hc : D₀∪D₁=univ) :
+    (B⊆D₁∧ Bᶜ⊆D₀) ↔
+      ∃U : Set Ω, U⊆D₀∩D₁ ∧ B=D₀ᶜ∪U := sorry
+theorem binary_trace_representation (m : MeasurableSpace Ω)
+    (D₀ D₁ B : Set Ω) (hc : D₀∪D₁=univ)
+    (h₀ : @MeasurableSet Ω m D₀) (h₁ : @MeasurableSet Ω m D₁) :
+    B∈LegalBinary m D₀ D₁ ↔
+      ∃U∈Trace m (D₀∩D₁), B=D₀ᶜ∪U := sorry
+theorem binary_trace_extensional (m m' : MeasurableSpace Ω)
+    (D₀ D₁ : Set Ω) (hc : D₀∪D₁=univ)
+    (h₀ : @MeasurableSet Ω m D₀) (h₁ : @MeasurableSet Ω m D₁)
+    (h₀' : @MeasurableSet Ω m' D₀) (h₁' : @MeasurableSet Ω m' D₁) :
+    LegalBinary m D₀ D₁=LegalBinary m' D₀ D₁ ↔
+    Trace m (D₀∩D₁)=Trace m' (D₀∩D₁) := sorry
+
+end AccordChoiceAudit
+
+namespace AccordChoiceAudit
+open Set
+variable {Ω I : Type*}
+def ChoiceRules (m : MeasurableSpace Ω) (D : I→Set Ω) : Set (Ω→I) :=
+  {f | (∀a, @MeasurableSet Ω m (f⁻¹' {a})) ∧ ∀x,x∈D (f x)}
+
+theorem trace_measurable_subset (m m' : MeasurableSpace Ω) (F U : Set Ω)
+    (hf : @MeasurableSet Ω m' F)
+    (hu : @MeasurableSet Ω m U) (hs : U⊆F)
+    (ht : Trace m F⊆Trace m' F) : @MeasurableSet Ω m' U := sorry
+theorem legal_rule_trace_transfer (m m' : MeasurableSpace Ω) [Countable I]
+    (D : I→Set Ω) (hD : ∀a,@MeasurableSet Ω m' (D a))
+    (b : Ω→I) (hb : b∈ChoiceRules m D) (hb' : b∈ChoiceRules m' D)
+    (ht : ∀a c, a≠c→Trace m (D a∩D c)⊆Trace m' (D a∩D c)) :
+    ChoiceRules m D⊆ChoiceRules m' D := sorry
+theorem choice_rule_switch (m : MeasurableSpace Ω) (D : I→Set Ω)
+    (b : Ω→I) (hb : b∈ChoiceRules m D)
+    (a c : I) (O U : Set Ω)
+    (hO : @MeasurableSet Ω m O) (hU : @MeasurableSet Ω m U)
+    (hsub : U⊆O) (hdom : O⊆D a∩D c) :
+    ∃f∈ChoiceRules m D, (∀x∈U,f x=a) ∧
+      (∀x∈O\U,f x=c) ∧ (∀x∉O,f x=b x) := sorry
+theorem legal_rule_trace_necessity (m m' : MeasurableSpace Ω)
+    (D : I→Set Ω) (hD : ∀a,@MeasurableSet Ω m (D a))
+    (b : Ω→I) (hb : b∈ChoiceRules m D)
+    (h : ChoiceRules m D⊆ChoiceRules m' D) :
+    ∀a c, a≠c→Trace m (D a∩D c)⊆Trace m' (D a∩D c) := sorry
+theorem legal_rule_trace_iff (m m' : MeasurableSpace Ω) [Countable I]
+    (D : I→Set Ω) (hD : ∀a,@MeasurableSet Ω m (D a))
+    (hD' : ∀a,@MeasurableSet Ω m' (D a))
+    (b : Ω→I) (hb : b∈ChoiceRules m D) (hb' : b∈ChoiceRules m' D) :
+    ChoiceRules m D=ChoiceRules m' D ↔
+    ∀a c,a≠c→Trace m (D a∩D c)=Trace m' (D a∩D c) := sorry
+theorem common_legal_baseline (m m' : MeasurableSpace Ω) [Countable I]
+    (D : I→Set Ω) (hD : ∀a,@MeasurableSet Ω m (D a))
+    (hD' : ∀a,@MeasurableSet Ω m' (D a))
+    (hc : ∀x,∃a,x∈D a) :
+    ∃b : Ω→I,b∈ChoiceRules m D ∧ b∈ChoiceRules m' D := sorry
+theorem legal_countable_choice_trace_iff (m m' : MeasurableSpace Ω) [Countable I]
+    (D : I→Set Ω) (hD : ∀a,@MeasurableSet Ω m (D a))
+    (hD' : ∀a,@MeasurableSet Ω m' (D a))
+    (hc : ∀x,∃a,x∈D a) :
+    ChoiceRules m D=ChoiceRules m' D ↔
+    ∀a c,a≠c→Trace m (D a∩D c)=Trace m' (D a∩D c) := sorry
+
+end AccordChoiceAudit

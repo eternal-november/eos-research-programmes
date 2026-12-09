@@ -1,0 +1,85 @@
+import Mathlib
+namespace RefineSpec
+def May {B C : Type*} (p : C → B) (P : C → Prop) (b : B) : Prop := ∃ c, p c = b ∧ P c
+def Must {B C : Type*} (p : C → B) (P : C → Prop) (b : B) : Prop := ∀ c, p c = b → P c
+def FiberCover {B B' C C' : Type*} (p : C → B) (p' : C' → B') (r : C' → C) (e : B' → B) : Prop :=
+  ∀ b' c, p c = e b' → ∃ c', p' c' = b' ∧ r c' = c
+def HasWitness {C W : Type*} (q : W → C) (c : C) : Prop := ∃ w, q w = c
+theorem may_monotone {B C : Type*} (p : C → B) (P Q : C → Prop) (h : ∀ c, P c → Q c) (b : B) : May p P b → May p Q b := by
+  sorry
+
+theorem must_monotone {B C : Type*} (p : C → B) (P Q : C → Prop) (h : ∀ c, P c → Q c) (b : B) : Must p P b → Must p Q b := by
+  sorry
+
+theorem no_may_iff_must_not {B C : Type*} (p : C → B) (P : C → Prop) (b : B) : ¬ May p P b ↔ Must p (fun c => ¬ P c) b := by
+  sorry
+
+theorem must_iff_no_negative {B C : Type*} (p : C → B) (P : C → Prop) (b : B) : Must p P b ↔ ¬ May p (fun c => ¬ P c) b := by
+  sorry
+
+theorem vacuous_both_iff_empty {B C : Type*} (p : C → B) (P : C → Prop) (b : B) : (Must p P b ∧ Must p (fun c => ¬ P c) b) ↔ ¬ ∃ c, p c = b := by
+  sorry
+
+theorem mixed_iff_neither_forced {B C : Type*} (p : C → B) (P : C → Prop) (b : B) : (May p P b ∧ May p (fun c => ¬ P c) b) ↔ (¬ Must p P b ∧ ¬ Must p (fun c => ¬ P c) b) := by
+  sorry
+
+theorem may_change_one_sided {B B' C C' : Type*} (p : C → B) (p' : C' → B') (r : C' → C) (e : B' → B) (square : ∀ c', p (r c') = e (p' c')) (P : C → Prop) (b' : B') : May p' (P ∘ r) b' → May p P (e b') := by
+  sorry
+
+theorem must_change_one_sided {B B' C C' : Type*} (p : C → B) (p' : C' → B') (r : C' → C) (e : B' → B) (square : ∀ c', p (r c') = e (p' c')) (P : C → Prop) (b' : B') : Must p P (e b') → Must p' (P ∘ r) b' := by
+  sorry
+
+theorem may_exact_iff_fiber_coverage {B B' C C' : Type*} (p : C → B) (p' : C' → B') (r : C' → C) (e : B' → B) (sq : ∀ c', p (r c') = e (p' c')) : (∀ (P : C → Prop) b', May p' (P ∘ r) b' ↔ May p P (e b')) ↔ FiberCover p p' r e := by
+  sorry
+
+theorem must_exact_iff_fiber_coverage {B B' C C' : Type*} (p : C → B) (p' : C' → B') (r : C' → C) (e : B' → B) (sq : ∀ c', p (r c') = e (p' c')) : (∀ (P : C → Prop) b', Must p' (P ∘ r) b' ↔ Must p P (e b')) ↔ FiberCover p p' r e := by
+  sorry
+
+theorem coverage_composes {B B' B'' C C' C'' : Type*} (p : C → B) (p' : C' → B') (p'' : C'' → B'') (r : C' → C) (s : C'' → C') (e : B' → B) (f : B'' → B') (h : FiberCover p p' r e) (k : FiberCover p' p'' s f) : FiberCover p p'' (r ∘ s) (e ∘ f) := by
+  sorry
+
+theorem may_or {B C : Type*} (p : C → B) (P Q : C → Prop) (b : B) : May p (fun c => P c ∨ Q c) b ↔ May p P b ∨ May p Q b := by
+  sorry
+
+theorem must_and {B C : Type*} (p : C → B) (P Q : C → Prop) (b : B) : Must p (fun c => P c ∧ Q c) b ↔ Must p P b ∧ Must p Q b := by
+  sorry
+
+theorem may_and_not_from_marginals : May (fun _ : Bool => ()) (fun b => b = true) () ∧ May (fun _ : Bool => ()) (fun b => b = false) () ∧ ¬ May (fun _ : Bool => ()) (fun b => b = true ∧ b = false) () := by
+  sorry
+
+theorem witness_status_forward {C C' W W' : Type*} (q : W → C) (q' : W' → C') (r : C' → C) (s : W' → W) (sq : ∀ w', q (s w') = r (q' w')) (c' : C') : HasWitness q' c' → HasWitness q (r c') := by
+  sorry
+
+theorem witness_grade_exact_iff {C C' W W' : Type*} (q : W → C) (q' : W' → C') (r : C' → C) (s : W' → W) (sq : ∀ w', q (s w') = r (q' w')) : (∀ (P : W → Prop) c', May q' (P ∘ s) c' ↔ May q P (r c')) ↔ FiberCover q q' s r := by
+  sorry
+
+theorem uniform_implies_pointwise {C W : Type*} (R : C → W → Prop) : (∃ w, ∀ c, R c w) → (∀ c, ∃ w, R c w) := by
+  sorry
+
+theorem uniform_strict : (∀ c : Bool, ∃ w : Bool, c = w) ∧ ¬ (∃ w : Bool, ∀ c : Bool, c = w) := by
+  sorry
+
+theorem determinacy_independent_of_availability : (∀ _b : Unit, ∀ i j : Bool, (fun x => x) i = (fun x => x) j) = False ∧ (∀ _i : Bool, ∃ w : Unit, w = ()) := by
+  sorry
+
+theorem no_equivariant_choice_on_two : ¬ ∃ w : Bool, (!w) = w := by
+  sorry
+
+theorem filter_change_preserves_determined {I G : Type*} (v : I → G) (P Q : I → Prop) (h : ∀ i, Q i → P i) (d : ∀ i j, P i → P j → v i = v j) : ∀ i j, Q i → Q j → v i = v j := by
+  sorry
+
+theorem determinacy_factor_iff {B I G : Type*} (p : I → B) (v : I → G) (surj : Function.Surjective p) : (∀ i j, p i = p j → v i = v j) ↔ ∃ f : B → G, ∀ i, f (p i) = v i := by
+  sorry
+
+theorem determinacy_factor_unique {B I G : Type*} (p : I → B) (v : I → G) (surj : Function.Surjective p) (f g : B → G) (hf : ∀ i, f (p i) = v i) (hg : ∀ i, g (p i) = v i) : f = g := by
+  sorry
+
+theorem evidence_indexed_uniformity {B C W : Type*} (p : C → B) (R : C → W → Prop) : (∃ f : B → W, ∀ c, R c (f (p c))) ↔ (∀ b, ∃ w, ∀ c, p c = b → R c w) := by
+  sorry
+
+theorem pointwise_feasible_not_uniform_by_information : (∀ c : Bool, ∃ w : Bool, c = w) ∧ ¬ (∃ f : Unit → Bool, ∀ c : Bool, c = f ()) := by
+  sorry
+
+theorem every_query_exact_iff_observable_hit {B B' C C' : Type*} (p : C → B) (p' : C' → B') (r : C' → C) (e : B' → B) (sq : ∀ c', p (r c') = e (p' c')) (U : Set (C → Prop)) : (∀ P ∈ U, ∀ b', May p' (P ∘ r) b' ↔ May p P (e b')) ↔ (∀ P ∈ U, ∀ b', (∃ c, p c = e b' ∧ P c) → ∃ c', p' c' = b' ∧ P (r c')) := by
+  sorry
+end RefineSpec

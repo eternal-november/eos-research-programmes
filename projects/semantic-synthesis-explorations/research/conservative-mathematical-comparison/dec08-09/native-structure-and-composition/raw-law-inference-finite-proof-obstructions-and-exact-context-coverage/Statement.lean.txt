@@ -1,0 +1,124 @@
+import Mathlib
+
+namespace LawInference
+
+universe u
+variable {α : Type u}
+
+/-- Closure already includes the certified universal background laws. -/
+structure Problem (α : Type u) where
+  cl : Set α → Set α
+  extensive : ∀ S, S ⊆ cl S
+  monotone : ∀ {S T}, S ⊆ T → cl S ⊆ cl T
+  idempotent : ∀ S, cl (cl S) = cl S
+  bad : Set α → Prop
+  bad_mono : ∀ {S T}, S ⊆ T → bad S → bad T
+  bad_cl : ∀ S, bad (cl S) ↔ bad S
+
+namespace Problem
+variable (P : Problem α)
+
+def Admissible (T : Set α) : Prop := P.cl T = T ∧ ¬ P.bad T
+def Base : Set α := P.cl ∅
+def Possible : Set α := {e | ¬ P.bad ({e} : Set α)}
+def Greatest (T : Set α) : Prop :=
+  P.Admissible T ∧ ∀ U, P.Admissible U → U ⊆ T
+def Unique : Prop := P.Admissible P.Base ∧ ∀ T, P.Admissible T → T = P.Base
+def FiniteCharacter : Prop :=
+  ∀ S, P.bad S → ∃ F : Finset α, (↑F : Set α) ⊆ S ∧ P.bad (↑F : Set α)
+
+theorem base_closed : P.cl P.Base = P.Base := by
+  sorry
+
+theorem base_le {T : Set α} (hT : P.Admissible T) : P.Base ⊆ T := by
+  sorry
+
+theorem base_admissible_iff : P.Admissible P.Base ↔ ¬ P.bad ∅ := by
+  sorry
+
+theorem closure_admissible_iff (S : Set α) :
+    P.Admissible (P.cl S) ↔ ¬ P.bad S := by
+  sorry
+
+theorem admissible_subset_possible {T : Set α} (hT : P.Admissible T) :
+    T ⊆ P.Possible := by
+  sorry
+
+theorem possible_iff_exists (e : α) :
+    e ∈ P.Possible ↔ ∃ T, P.Admissible T ∧ e ∈ T := by
+  sorry
+
+theorem existence_iff : (∃ T, P.Admissible T) ↔ ¬ P.bad ∅ := by
+  sorry
+
+theorem unique_iff :
+    P.Unique ↔ ¬ P.bad ∅ ∧ P.Possible = P.Base := by
+  sorry
+
+theorem greatest_eq_possible {G : Set α} (hG : P.Greatest G) :
+    G = P.Possible := by
+  sorry
+
+theorem greatest_iff :
+    (∃ G, P.Greatest G) ↔ ¬ P.bad P.Possible := by
+  sorry
+
+theorem nongreatest_finite_obstruction (hf : P.FiniteCharacter)
+    (hn : ¬ ∃ G, P.Greatest G) :
+    ∃ F : Finset α, (↑F : Set α) ⊆ P.Possible ∧ P.bad (↑F : Set α) := by
+  sorry
+
+theorem obstruction_members_individually_realizable {F : Finset α}
+    (hF : (↑F : Set α) ⊆ P.Possible) :
+    ∀ e ∈ F, ∃ T, P.Admissible T ∧ e ∈ T := by
+  sorry
+
+theorem finite_bad_iff (hf : P.FiniteCharacter) (S : Set α) :
+    P.bad S ↔ ∃ F : Finset α, (↑F : Set α) ⊆ S ∧ P.bad (↑F : Set α) := by
+  sorry
+
+/-- One extra candidate law gives an actual competing closed law theory
+unless a finite observation inconsistency rules it out. -/
+theorem one_law_extension {T : Set α} (e : α)
+    (hgood : ¬ P.bad (T ∪ {e})) :
+    P.Admissible (P.cl (T ∪ {e})) ∧ T ⊆ P.cl (T ∪ {e}) ∧
+      e ∈ P.cl (T ∪ {e}) := by
+  sorry
+
+def Agrees (_P : Problem α) (O T U : Set α) : Prop := ∀ e ∈ O, e ∈ T ↔ e ∈ U
+def Identified (O T : Set α) : Prop :=
+  ∀ U, P.Admissible U → P.Agrees O T U → U = T
+def PositiveBase (O T : Set α) : Set α := P.cl (O ∩ T)
+def ExtensionDetected (O T : Set α) : Prop :=
+  ∀ e, e ∉ T → P.bad (T ∪ {e}) ∨
+    ∃ n, n ∈ O ∧ n ∉ T ∧ n ∈ P.cl (T ∪ {e})
+
+theorem positive_base_le {O T : Set α} (hT : P.Admissible T) :
+    P.PositiveBase O T ⊆ T := by
+  sorry
+
+theorem positive_base_admissible {O T : Set α} (hT : P.Admissible T) :
+    P.Admissible (P.PositiveBase O T) := by
+  sorry
+
+theorem positive_base_agrees {O T : Set α} (hT : P.Admissible T) :
+    P.Agrees O T (P.PositiveBase O T) := by
+  sorry
+
+theorem identification_implies_generation {O T : Set α}
+    (hT : P.Admissible T) (hi : P.Identified O T) :
+    P.PositiveBase O T = T := by
+  sorry
+
+theorem identification_implies_detection {O T : Set α}
+    (hi : P.Identified O T) :
+    P.ExtensionDetected O T := by
+  sorry
+
+theorem coverage_iff {O T : Set α} (hT : P.Admissible T) :
+    P.Identified O T ↔
+      P.PositiveBase O T = T ∧ P.ExtensionDetected O T := by
+  sorry
+
+end Problem
+end LawInference

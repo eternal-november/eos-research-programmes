@@ -1,0 +1,271 @@
+import Mathlib
+open Set Filter
+namespace TangentRepair
+variable {X Y : Type*} [MetricSpace X] [CompleteSpace X]
+  [NormedAddCommGroup Y]
+def RightLift (F : Set (X × Y)) (k : ℝ) : Prop :=
+  ∀ x y, (x,y) ∈ F → ∀ v, ∃ x', (x',v) ∈ F ∧ dist x' x ≤ k * ‖v-y‖
+
+theorem geometric_repair_limit (x : ℕ → X) (k q r : ℝ)
+    (hk : 0 ≤ k) (hq : 0 ≤ q) (hq1 : q < 1) (hr : 0 ≤ r)
+    (hstep : ∀ n, dist (x (n+1)) (x n) ≤ k*r*q^n) :
+    ∃ z, Tendsto x atTop (nhds z) ∧ dist z (x 0) ≤ k*r/(1-q) := sorry
+
+theorem residual_iteration_bound (r : ℕ → ℝ) (q : ℝ) (hq : 0 ≤ q)
+    (h : ∀ n, r (n+1) ≤ q*r n) : ∀ n, r n ≤ q^n*r 0 := sorry
+
+theorem global_scalar_edit_repair (F : Set (X × Y)) (hc : IsClosed F)
+    (g : X → Y) (k l : ℝ) (hk : 0 ≤ k) (hl : 0 ≤ l) (hkl : l*k < 1)
+    (hr : RightLift F k) (hg : Continuous g)
+    (hlip : ∀ x x', ‖g x'-g x‖ ≤ l*dist x' x)
+    (x0 : X) (y0 v : Y) (h0 : (x0,y0) ∈ F) :
+      ∃ x, (x,v-g x) ∈ F ∧ dist x x0 ≤ k*‖v-g x0-y0‖/(1-l*k) := sorry
+
+end TangentRepair
+
+namespace TangentRepair.Block
+open Matrix
+variable {m n : Type*} [Fintype m] [Fintype n]
+def Positive (K : Matrix m n ℝ) := ∀ i j, 0 ≤ K i j
+omit [Fintype m] in
+theorem mulVec_order (K : Matrix m n ℝ) (hK : Positive K)
+    (u v : n → ℝ) (h : ∀ j, u j ≤ v j) : ∀ i, (K *ᵥ u) i ≤ (K *ᵥ v) i := sorry
+
+omit [Fintype m] in
+theorem abs_action (K : Matrix m n ℝ) (hK : Positive K) (v : n → ℝ) :
+    ∀ i, |(K *ᵥ v) i| ≤ (K *ᵥ fun j => |v j|) i := sorry
+
+omit [Fintype n] in
+theorem positive_composition (K : Matrix m n ℝ) (L : Matrix n m ℝ)
+    (hK : Positive K) (hL : Positive L) : Positive (L*K) := sorry
+
+theorem composed_residual_step (K : Matrix m n ℝ) (L : Matrix n m ℝ)
+    (hL : Positive L) (u : n → ℝ) (d : m → ℝ) (u' : n → ℝ)
+    (h : ∀ i, d i ≤ (K *ᵥ u) i) (h' : ∀ j, u' j ≤ (L *ᵥ d) j) :
+    ∀ j, u' j ≤ ((L*K) *ᵥ u) j := sorry
+
+variable [DecidableEq n]
+theorem block_residual_history (A : Matrix n n ℝ) (hA : Positive A)
+    (u : ℕ → n → ℝ) (h : ∀ t j, u (t+1) j ≤ (A *ᵥ u t) j) :
+    ∀ t j, u t j ≤ (A^t *ᵥ u 0) j := sorry
+
+omit [Fintype m] in
+theorem block_spend_history (K : Matrix m n ℝ) (hK : Positive K)
+    (A : Matrix n n ℝ) (hA : Positive A) (u : ℕ → n → ℝ)
+    (d : ℕ → m → ℝ)
+    (h : ∀ t j, u (t+1) j ≤ (A *ᵥ u t) j)
+    (hd : ∀ t i, d t i ≤ (K *ᵥ u t) i) (t : ℕ) (i : m) :
+    ∑ j ∈ Finset.range t, d j i ≤
+      ∑ j ∈ Finset.range t, (K *ᵥ (A^j *ᵥ u 0)) i := sorry
+
+def LinearGraph (K : Matrix m n ℝ) : Set ((m → ℝ) × (n → ℝ)) :=
+  {p | p.1 = K *ᵥ p.2}
+
+omit [Fintype m] [DecidableEq n] in
+theorem sharp_graph_lift (K : Matrix m n ℝ) (hK : Positive K)
+    (x : m → ℝ) (y w : n → ℝ) (h : (x,y) ∈ LinearGraph K) :
+    ∃ x', (x',w) ∈ LinearGraph K ∧ ∀ i, |x' i-x i| ≤ (K *ᵥ fun j => |w j-y j|) i := sorry
+
+def LinearEdit (K : Matrix m n ℝ) (L : Matrix n m ℝ) (b : n → ℝ) : Set ((m → ℝ) × (n → ℝ)) :=
+  {p | p.1 = K *ᵥ p.2 ∧ p.2 - L *ᵥ p.1 = b}
+
+theorem linear_edit_exact (K : Matrix m n ℝ) (L : Matrix n m ℝ)
+    (b y : n → ℝ) (x : m → ℝ) :
+    (x,y) ∈ LinearEdit K L b ↔ x = K *ᵥ y ∧ (1-L*K) *ᵥ y = b := sorry
+
+theorem linear_edit_obstruction (K : Matrix m n ℝ) (L : Matrix n m ℝ)
+    (b : n → ℝ) (hb : ∀ y, (1-L*K) *ᵥ y ≠ b) :
+    LinearEdit K L b = ∅ := sorry
+
+theorem linear_edit_unique (K : Matrix m n ℝ) (L : Matrix n m ℝ)
+    (b : n → ℝ) (Q : Matrix n n ℝ)
+    (hQ : Q*(1-L*K)=1) (hQ' : (1-L*K)*Q=1) :
+    LinearEdit K L b = {(K *ᵥ (Q *ᵥ b),Q *ᵥ b)} := sorry
+
+theorem sequential_matrix_factor (K : Matrix m n ℝ) (B L : Matrix n m ℝ)
+    (N : Matrix n n ℝ) (hN : N*(1-B*K)=1) :
+    (1-L*(K*N))*(1-B*K)=1-(B+L)*K := sorry
+
+theorem sequential_inverse (K : Matrix m n ℝ) (B L : Matrix n m ℝ)
+    (Q N : Matrix n n ℝ) (hN : N*(1-B*K)=1) (hQ : Q*(1-L*(K*N))=1) :
+    (N*Q)*(1-(B+L)*K)=1 := sorry
+
+end TangentRepair.Block
+
+namespace TangentRepair
+open Set Filter
+variable {X Y W : Type*} [MetricSpace X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [CompleteSpace Y] [MetricSpace W] [CompleteSpace W]
+
+def EditLift (E : Set (X × Y × W)) (l h : ℝ) : Prop :=
+  ∀ x b w, (x,b,w) ∈ E → ∀ x', ∃ b' w', (x',b',w') ∈ E ∧
+    ‖b'-b‖ ≤ l*dist x' x ∧ dist w' w ≤ h*dist x' x
+
+def Actual (F : Set (X × Y)) (E : Set (X × Y × W)) : Set (X × Y × Y × W) :=
+  {p | (p.1,p.2.1) ∈ F ∧ (p.1,p.2.2.1,p.2.2.2) ∈ E}
+
+theorem global_relational_edit_repair (F : Set (X × Y)) (hF : IsClosed F)
+    (E : Set (X × Y × W)) (hE : IsClosed E)
+    (k l h : ℝ) (hk : 0 ≤ k) (hl : 0 ≤ l) (hh : 0 ≤ h) (hq1 : l*k < 1)
+    (hr : RightLift F k) (he : EditLift E l h)
+    (x0 : X) (y0 b0 v : Y) (w0 : W) (h0 : (x0,y0,b0,w0) ∈ Actual F E) :
+    ∃ x y b w, (x,y,b,w) ∈ Actual F E ∧ y+b=v ∧
+      dist x x0 ≤ k*‖v-b0-y0‖/(1-l*k) ∧
+      dist y y0 ≤ ‖v-b0-y0‖/(1-l*k) ∧
+      dist b b0 ≤ l*k*‖v-b0-y0‖/(1-l*k) ∧
+      dist w w0 ≤ h*k*‖v-b0-y0‖/(1-l*k) := sorry
+
+end TangentRepair
+
+namespace TangentRepair.Linear
+open Set
+variable {K U V W T : Type*} [Field K] [AddCommGroup U] [Module K U]
+  [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+  [AddCommGroup T] [Module K T]
+
+theorem factor_through_iff (A : U →ₗ[K] V) (B : U →ₗ[K] W) :
+    A.ker ≤ B.ker ↔ ∃ J : V →ₗ[K] W, J.comp A = B := sorry
+
+theorem forward_transport_iff (A : U →ₗ[K] V) (A' : T →ₗ[K] W) (G : U →ₗ[K] T) :
+    (∀ x, A x = 0 → A' (G x)=0) ↔ ∃ J : V →ₗ[K] W, A'.comp G = J.comp A := sorry
+
+theorem response_image_sound (A : U →ₗ[K] V) (A' : T →ₗ[K] W)
+    (G : U →ₗ[K] T) (J : V →ₗ[K] W) (h : A'.comp G = J.comp A) :
+    G '' {x | A x = 0} ⊆ {z | A' z = 0} := sorry
+
+theorem witness_injective_iff (A : U →ₗ[K] V) (G : U →ₗ[K] T) :
+    Set.InjOn G {x | A x=0} ↔ ∀ x, A x=0 → G x=0 → x=0 := sorry
+
+theorem observable_transport_iff (A : U →ₗ[K] V) (G : U →ₗ[K] T)
+    (Q' : T →ₗ[K] W) (Q : U →ₗ[K] W) :
+    (∀ x, A x=0 → Q' (G x)=Q x) ↔
+      ∃ J : V →ₗ[K] W, Q'.comp G - Q = J.comp A := sorry
+
+theorem fiber_coset (A : U →ₗ[K] V) (b : V) (x0 : U) (h0 : A x0=b) :
+    {x | A x=b} = {x | A (x-x0)=0} := sorry
+
+theorem fiber_observable_unique (A : U →ₗ[K] V) (C : U →ₗ[K] W)
+    (b : V) (x0 : U) (h0 : A x0=b) :
+    (∀ x, A x=b → C x=C x0) ↔ A.ker ≤ C.ker := sorry
+
+theorem selected_residual_identity (A : U ≃ₗ[K] V)
+    (x' xhat : U) (b : V) (h : A x'+b=0) :
+      x'-xhat = A.symm (-(A xhat+b)) := sorry
+
+theorem selected_reuse_iff (A : U ≃ₗ[K] V)
+    (x' xhat : U) (b : V) (h : A x'+b=0) :
+    x'=xhat ↔ A xhat+b=0 := sorry
+
+theorem observable_residual_identity (A : U ≃ₗ[K] V)
+    (C : U →ₗ[K] W) (x' xhat : U) (b : V) (D Jhat : W) (h : A x'+b=0) :
+    (C x'+D)-Jhat = (C xhat+D-Jhat)+C (A.symm (-(A xhat+b))) := sorry
+
+variable [FiniteDimensional K T]
+theorem full_linear_coverage_iff (A : U →ₗ[K] V) (A' : T →ₗ[K] W)
+    (G : U →ₗ[K] T) (h : ∀ x, A x=0 → A' (G x)=0) :
+    Submodule.map G A.ker = A'.ker ↔
+       Module.finrank K (Submodule.map G A.ker) = Module.finrank K A'.ker := sorry
+
+end TangentRepair.Linear
+
+namespace TangentRepair.Grades
+open Set
+variable {X Y : Type*}
+def Covers (C : X → Y → Prop) := (∀ x, ∃ y, C x y) ∧ (∀ y, ∃ x, C x y)
+def IsMinimum (c : X → ℝ) (x : X) := ∀ z, c x ≤ c z
+
+theorem near_minimum_both (C : X → Y → Prop) (hC : Covers C)
+    (c : X → ℝ) (d : Y → ℝ) (δ : ℝ)
+    (herr : ∀ x y, C x y → |c x-d y| ≤ δ)
+    (x : X) (y : Y) (hxy : C x y) (hx : IsMinimum c x) :
+    ∀ y', d y ≤ d y'+2*δ := sorry
+
+theorem two_sided_minimum_value (C : X → Y → Prop) (hC : Covers C)
+    (c : X → ℝ) (d : Y → ℝ) (δ : ℝ)
+    (herr : ∀ x y, C x y → |c x-d y| ≤ δ)
+    (x : X) (y : Y) (hx : IsMinimum c x) (hy : IsMinimum d y) :
+    |c x-d y| ≤ δ := sorry
+
+theorem strict_gap_transports_new_minima (C : X → Y → Prop) (hC : Covers C)
+    (c : X → ℝ) (d : Y → ℝ) (δ γ : ℝ)
+    (herr : ∀ x y, C x y → |c x-d y| ≤ δ)
+    (x0 : X) (_hx0 : IsMinimum c x0)
+    (hgap : ∀ x, ¬ IsMinimum c x → c x0+γ ≤ c x)
+    (hγ : 2*δ < γ) (x : X) (y : Y) (hxy : C x y) (hy : IsMinimum d y) :
+    IsMinimum c x := sorry
+
+def Survivor (L : X → X → Prop) (x : X) := ∀ b, L x b
+theorem exact_rival_transport (C : X → Y → Prop) (hC : Covers C)
+    (L : X → X → Prop) (L' : Y → Y → Prop)
+    (h : ∀ x y b c, C x y → C b c → (L x b ↔ L' y c))
+    (x : X) (y : Y) (hxy : C x y) : Survivor L x ↔ Survivor L' y := sorry
+
+theorem tied_value_does_not_retain_witness :
+    ∃ (c d : Bool → ℝ), (∀ b, |c b-d b| ≤ 1) ∧
+      IsMinimum c true ∧ IsMinimum c false ∧ IsMinimum d false ∧ ¬ IsMinimum d true := sorry
+
+theorem two_step_error (E0 E1 E2 a0 a1 e0 e1 : ℝ)
+    (ha1 : 0 ≤ a1) (h0 : E1 ≤ a0*E0+e0) (h1 : E2 ≤ a1*E1+e1) :
+    E2 ≤ a1*a0*E0+a1*e0+e1 := sorry
+
+theorem scalar_robust_sharp (k l r : ℝ) (hk : 0 < k) (_hl : 0 ≤ l)
+    (hkl : l*k < 1) (_hr : 0 ≤ r) :
+    ∃! x : ℝ, x=k*(l*x+r) := sorry
+
+theorem scalar_threshold_failure (k l : ℝ) (hk : 0 < k) (hkl : 1 ≤ l*k)
+    (r : ℝ) (hr : r ≠ 0) :
+    ∃ a : ℝ, 0 ≤ a ∧ a ≤ l ∧ ¬ ∃ x : ℝ, x=k*(a*x+r) := sorry
+
+theorem sequential_old_tests_insufficient :
+    (1/2:ℝ)*1<1 ∧ (1/2:ℝ)*1<1 ∧
+      ¬ ∃ x : ℝ, x=(1/2)*x+(1/2)*x+1 := sorry
+
+theorem discontinuous_relational_edit_failure (ε : ℝ) (hε : 0 < ε) :
+    (∀ x : ℝ, ∃ b : ℝ, (0 ≤ x ∧ b=ε) ∨ (x ≤ 0 ∧ b= -ε)) ∧
+      ¬ ∃ (x b : ℝ), ((0 ≤ x ∧ b=ε) ∨ (x ≤ 0 ∧ b= -ε)) ∧ x+b=0 := sorry
+
+end TangentRepair.Grades
+
+namespace TangentRepair.Affine
+open Matrix
+variable {n p r : Type*} [Fintype n] [Fintype p] [Fintype r]
+omit [Fintype p] in
+theorem response_residual_factor (A : Matrix n n ℝ) (B X : Matrix n p ℝ)
+    (U : Matrix n r ℝ) (V : Matrix r n ℝ) (K : Matrix r r ℝ) (W : Matrix r p ℝ)
+    (h : A*X+B=0) :
+    (A+U*K*V)*X+(B+U*W) = U*(K*V*X+W) := sorry
+
+omit [Fintype p] in
+theorem response_rank_update_sound [DecidableEq r]
+    (A : Matrix n n ℝ) (B X : Matrix n p ℝ)
+    (U Z : Matrix n r ℝ) (C H : Matrix r r ℝ) (M : Matrix r p ℝ)
+    (h : A*X+B=U*M) (hz : A*Z=U*C) (hc : C*H=1) :
+    A*(X-Z*H*M)+B=0 := sorry
+
+theorem lowrank_core_identity [DecidableEq r]
+    (A : Matrix n n ℝ) (U Z : Matrix n r ℝ) (V : Matrix r n ℝ) (K : Matrix r r ℝ)
+    (hz : A*Z = U) :
+    (A+U*K*V)*Z = U*(1+K*V*Z) := sorry
+
+omit [Fintype p] in
+theorem zero_residual_reuses [DecidableEq n] (A : Matrix n n ℝ) (B X X' : Matrix n p ℝ)
+    (Q : Matrix n n ℝ) (hQ : Q*A=1) (h : A*X+B=0) (h' : A*X'+B=0) : X=X' := sorry
+
+end TangentRepair.Affine
+
+namespace TangentRepair
+open Set Filter
+variable {X Y : Type*} [MetricSpace X] [CompleteSpace X] [NormedAddCommGroup Y]
+
+theorem local_scalar_edit_repair (F : Set (X × Y)) (hF : IsClosed F)
+    (g : X → Y) (hg : Continuous g) (k l R β : ℝ)
+    (hk : 0 ≤ k) (hl : 0 ≤ l) (hq : l*k < 1) (a x0 : X) (y0 v : Y)
+    (h0 : (x0,y0) ∈ F)
+    (hr : ∀ x y b, (x,y) ∈ F → dist x a + k*‖b-y‖ < R → ‖b‖ < β →
+      ∃ x', (x',b) ∈ F ∧ dist x' x ≤ k*‖b-y‖)
+    (hlip : ∀ x x', dist x a < R → dist x' a < R → ‖g x'-g x‖ ≤ l*dist x' x)
+    (htrust : dist x0 a + k*‖v-g x0-y0‖/(1-l*k) < R)
+    (hout : ‖v-g x0‖ + l*(k*‖v-g x0-y0‖/(1-l*k)) < β) :
+    ∃ x, (x,v-g x) ∈ F ∧ dist x x0 ≤ k*‖v-g x0-y0‖/(1-l*k) := sorry
+
+end TangentRepair

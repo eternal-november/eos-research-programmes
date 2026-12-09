@@ -1,0 +1,303 @@
+import Mathlib
+open Set
+
+namespace AdmissibleSpace
+section ActualProbes
+variable {E X : Type*} [TopologicalSpace X]
+variable (P:E→Set X) (A:Set X)
+
+def marks (x:X) : Set E := {e|x∈P e}
+
+def containsFinite (F:Finset E) : Set X := ⋂ e∈F,P e
+
+omit [TopologicalSpace X] in
+theorem containsFinite_iff (F:Finset E) (x:X) :
+    x∈containsFinite P F ↔ (↑F:Set E)⊆marks P x := sorry
+theorem containsFinite_open (h:∀e,IsOpen (P e)) (F:Finset E) :
+    IsOpen (containsFinite P F) := sorry
+theorem containsFinite_closed (h:∀e,IsClosed (P e)) (F:Finset E) :
+    IsClosed (containsFinite P F) := sorry
+
+def Extendible (S:Set E) : Prop := ∃x∈A,S⊆marks P x
+
+def FinitelyExtendible (S:Set E) : Prop :=
+  ∀ F:Finset E,(↑F:Set E)⊆S→Extendible P A (↑F)
+
+theorem finite_positive_exact (hc:IsCompact A) (hp:∀e,IsClosed (P e)) (S:Set E) :
+    FinitelyExtendible P A S ↔ Extendible P A S := sorry
+
+def maximalRecords : Set X :=
+  {x|x∈A ∧ ∀y∈A, marks P x⊆marks P y→marks P y⊆marks P x}
+
+def Blocker (e:E) (F:Finset E) : Prop :=
+  ¬∃x∈A, e∈marks P x ∧ (↑F:Set E)⊆marks P x
+
+theorem maximal_blocker_iff (hc:IsCompact A) (hp:∀e,IsClosed (P e)) (x:X) :
+    x∈maximalRecords P A ↔
+      x∈A ∧ ∀e∉marks P x,∃F:Finset E,(↑F:Set E)⊆marks P x∧Blocker P A e F := sorry
+
+omit [TopologicalSpace X] in
+theorem maximal_supported_iff (x:X) (hx:x∈A) :
+    x∈maximalRecords P A ↔
+      ∀e∉marks P x,¬Extendible P A (insert e (marks P x)) := sorry
+
+end ActualProbes
+end AdmissibleSpace
+namespace AdmissibleSpace
+open Set
+section UniformBlocker
+variable {E X : Type*} [TopologicalSpace X]
+variable (P:E→Set X) (A:Set X)
+
+def UniformBlocker : Prop :=
+  ∀ e:E, ∃ B:Finset (Finset E),
+    (∀ F∈B,Blocker P A e F) ∧
+    (∀x∈maximalRecords P A,e∈marks P x∨
+      ∃F∈B,(↑F:Set E)⊆marks P x)
+
+theorem compact_maxima_have_uniform_blockers
+    (hc:IsCompact A) (hp:∀e,IsClopen (P e))
+    (hm:IsCompact (maximalRecords P A)) : UniformBlocker P A := sorry
+theorem uniform_blockers_make_maxima_compact
+    (hc:IsCompact A) (hp:∀e,IsClopen (P e))
+    (h:UniformBlocker P A) : IsCompact (maximalRecords P A) := sorry
+theorem maximal_compactness_iff_uniform
+    (hc:IsCompact A) (hp:∀e,IsClopen (P e)) :
+    IsCompact (maximalRecords P A)↔UniformBlocker P A := sorry
+theorem maximal_closed_iff_uniform [T2Space X]
+    (hc:IsCompact A) (hp:∀e,IsClopen (P e)) :
+    IsClosed (maximalRecords P A)↔UniformBlocker P A := sorry
+
+end UniformBlocker
+end AdmissibleSpace
+namespace AdmissibleSpace
+open Set
+section MaxExistence
+variable {E X : Type*}
+
+theorem finite_in_chain_union (C:Set (Set E)) (hc:IsChain (·⊆·) C) (hn:C.Nonempty)
+    (F:Finset E) (hF:(↑F:Set E)⊆⋃₀ C) :
+    ∃s∈C,(↑F:Set E)⊆s := sorry
+
+variable [TopologicalSpace X] (P:E→Set X) (A:Set X)
+
+theorem compatible_faces_max_extend
+    (hc:IsCompact A) (hp:∀e,IsClosed (P e)) (S:Set E) (hs:Extendible P A S) :
+    ∃x∈maximalRecords P A,S⊆marks P x := sorry
+theorem actual_choice_max_extend
+    (hc:IsCompact A) (hp:∀e,IsClosed (P e)) (x:X) (hx:x∈A) :
+    ∃y∈maximalRecords P A,marks P x⊆marks P y := sorry
+
+def mayMarks : Set E := ⋃x∈A,marks P x
+
+def greatestRecord : Set X := {x|x∈A∧∀y∈A,marks P y⊆marks P x}
+
+theorem greatest_iff_possible_joint (hc:IsCompact A) (hp:∀e,IsClosed (P e)) :
+    (greatestRecord P A).Nonempty↔FinitelyExtendible P A (mayMarks P A) := sorry
+theorem absent_greatest_finite_obstruction
+    (hc:IsCompact A) (hp:∀e,IsClosed (P e)) :
+    ¬(greatestRecord P A).Nonempty↔
+      ∃F:Finset E,(↑F:Set E)⊆mayMarks P A∧¬Extendible P A (↑F) := sorry
+
+def scopedMaximal (S:Set E):Set X :=
+  {x|x∈A∧∀y∈A,(marks P x∩S)⊆(marks P y∩S)→
+        (marks P y∩S)⊆(marks P x∩S)}
+
+theorem every_projected_maximum_lifts
+    (hc:IsCompact A) (hp:∀e,IsClosed (P e)) (S:Set E) (x:X)
+    (hx:x∈scopedMaximal P A S) :
+    ∃y∈maximalRecords P A,marks P y∩S=marks P x∩S := sorry
+theorem scoped_maximal_iff_local_blockers
+    (hc:IsCompact A) (hp:∀e,IsClosed (P e)) (S:Set E) (x:X) :
+    x∈scopedMaximal P A S↔
+    x∈A∧∀e∈S,e∉marks P x→∃F:Finset E,(↑F:Set E)⊆marks P x∩S∧Blocker P A e F := sorry
+
+end MaxExistence
+end AdmissibleSpace
+namespace AdmissibleSpace
+open Set Filter
+open scoped Topology
+section BooleanProjections
+universe u
+variable {I W : Type u} [TopologicalSpace W]
+
+def JointProbe (F:I→Set W) : Set ((I→Bool)×W) :=
+  {z|∀i,z.1 i=true→z.2∈F i}
+
+theorem jointProbe_closed (F:I→Set W) (hF:∀i,IsClosed (F i)) :
+    IsClosed (JointProbe F) := sorry
+
+def finiteBits [DecidableEq I] (s:Finset I) : I→Bool := fun i=>decide (i∈s)
+
+theorem finiteBits_tendsto [DecidableEq I] :
+    Tendsto (finiteBits (I:=I)) atTop (𝓝 (fun _=>true)) := sorry
+
+omit [TopologicalSpace W] in
+theorem all_finite_bits_project (F:I→Set W)
+    (hfin:∀u:Finset I,(⋂i∈u,F i).Nonempty)
+    [DecidableEq I] (s:Finset I) : finiteBits s∈Prod.fst '' JointProbe F := sorry
+
+omit [TopologicalSpace W] in
+theorem all_true_not_project (F:I→Set W) (hglob:⋂i,F i=∅) :
+    (fun _=>true)∉Prod.fst '' JointProbe F := sorry
+
+omit [TopologicalSpace W] in
+theorem fip_projection_not_closed (F:I→Set W)
+    (hfin:∀u:Finset I,(⋂i∈u,F i).Nonempty) (hglob:⋂i,F i=∅) :
+    ¬IsClosed (Prod.fst '' JointProbe F) := sorry
+theorem boolean_projection_compactness_iff :
+    CompactSpace W ↔
+    ∀ (I:Type u) (C:Set ((I→Bool)×W)),IsClosed C→IsClosed (Prod.fst '' C) := sorry
+
+end BooleanProjections
+end AdmissibleSpace
+namespace AdmissibleSpace
+open Set
+section SignedEvidence
+variable {E X : Type*} [TopologicalSpace X]
+variable (P:E→Set X) (A:Set X)
+
+theorem finite_signed_exact (hc:IsCompact A) (hp:∀e,IsClopen (P e)) (S:Set E) :
+    (∀F:Finset E,∃x∈A,∀e∈F,(e∈marks P x↔e∈S)) ↔
+    ∃x∈A,marks P x=S := sorry
+
+def PositiveCert (B:Set X) (F:Finset E) : Prop :=
+  ∀y∈A,(↑F:Set E)⊆marks P y→y∈B
+
+theorem upward_truth_has_positive_support
+    (B:Set X) (hc:IsCompact A) (hb:IsOpen B) (hp:∀e,IsClosed (P e))
+    (hup:∀x∈A,∀y∈A,marks P x⊆marks P y→x∈B→y∈B)
+    (x:X) (hx:x∈A∩B) :
+    ∃F:Finset E,(↑F:Set E)⊆marks P x∧PositiveCert P A B F := sorry
+theorem clopen_upward_uniform_positive_support
+    (B:Set X) (hc:IsCompact A) (hb:IsClopen B) (hp:∀e,IsClopen (P e))
+    (hup:∀x∈A,∀y∈A,marks P x⊆marks P y→x∈B→y∈B) :
+    ∃G:Finset (Finset E),(∀F∈G,PositiveCert P A B F)∧
+      ∀x∈A,(x∈B↔∃F∈G,(↑F:Set E)⊆marks P x) := sorry
+
+def DiffPair (B:Set X) : Set (X×X) :=
+  (B×ˢ Bᶜ) ∪ (Bᶜ×ˢ B)
+
+omit [TopologicalSpace X] in
+theorem diffPair_iff (B:Set X) (x y:X) :
+    (x,y)∈DiffPair B↔¬(x∈B↔y∈B) := sorry
+theorem diffPair_open (B:Set X) (h:IsClopen B) : IsOpen (DiffPair B) := sorry
+theorem diffPair_closed (B:Set X) (h:IsClopen B) : IsClosed (DiffPair B) := sorry
+theorem finite_readout_support
+    (B:Set X) (hc:IsCompact A) (hb:IsClopen B) (hp:∀e,IsClopen (P e))
+    (hgrade:∀x∈A,∀y∈A,(∀e,x∈P e↔y∈P e)→(x∈B↔y∈B)) :
+    ∃F:Finset E,∀x∈A,∀y∈A,(∀e∈F,x∈P e↔y∈P e)→(x∈B↔y∈B) := sorry
+
+end SignedEvidence
+end AdmissibleSpace
+namespace AdmissibleSpace
+open Set Filter
+open scoped Topology
+section FiniteCompletion
+variable {I J : Type*}
+
+def agreesOn (F:Finset I) (x y:I→Bool) : Prop :=
+  ∀i∈F,x i=y i
+
+theorem closure_exact_finite_patterns (A:Set (I→Bool)) (x:I→Bool) :
+    x∈closure A↔∀F:Finset I,∃y∈A,agreesOn F x y := sorry
+theorem actual_closed_iff_finite_pattern_complete (A:Set (I→Bool)) :
+    IsClosed A ↔ ∀x:I→Bool,(∀F:Finset I,∃y∈A,agreesOn F x y)→x∈A := sorry
+theorem finite_observation_supported_extension
+    (A:Set (I→Bool)) (B:Set (J→Bool)) (f:A→(J→Bool)) (hf:∀x:A,f x∈B)
+    (S:J→Finset I)
+    (hs:∀j:J,∀x y:A,agreesOn (S j) x.val y.val→f x j=f y j) :
+    ∃g: ↥(closure A) → (J→Bool),
+      (∀x:closure A,g x∈closure B) ∧
+      (∀x:A,g ⟨x.val,subset_closure x.property⟩=f x)∧
+      (∀j:J,∀ (x y : ↥(closure A)), agreesOn (S j) x.val y.val → g x j = g y j) := sorry
+theorem finite_supported_extension_unique
+    (A:Set (I→Bool)) (g h:↥(closure A) → (J→Bool)) (S T:J→Finset I)
+    (hg:∀j:J,∀ (x y : ↥(closure A)), agreesOn (S j) x.val y.val → g x j = g y j)
+    (hh:∀j:J,∀ (x y : ↥(closure A)), agreesOn (T j) x.val y.val → h x j = h y j)
+    (he:∀x:A,g ⟨x.val,subset_closure x.property⟩=h ⟨x.val,subset_closure x.property⟩) :
+    g=h := sorry
+
+end FiniteCompletion
+end AdmissibleSpace
+namespace AdmissibleSpace
+open Set Filter
+open scoped Topology
+section SharpExamples
+
+def oneHot (n:ℕ) : ℕ→Bool := fun i=>decide (i=n)
+
+def oneChoice : Set (ℕ→Bool) := {x|∀i j,x i=true→x j=true→i=j}
+
+def choiceProbe (n:ℕ):Set (ℕ→Bool) := {x|x n=true}
+
+theorem oneChoice_closed : IsClosed oneChoice := sorry
+theorem oneHot_is_maximal (n:ℕ) :
+    oneHot n∈maximalRecords choiceProbe oneChoice := sorry
+theorem zero_not_maximal : (fun _=>false:ℕ→Bool)∉maximalRecords choiceProbe oneChoice := sorry
+theorem oneHot_tendsto_zero : Tendsto oneHot atTop (𝓝 (fun _=>false)) := sorry
+theorem actual_max_layer_not_closed :
+    ¬IsClosed (maximalRecords choiceProbe oneChoice) := sorry
+theorem each_finite_exclusion_has_maximum (F:Finset ℕ) :
+    ∃x∈maximalRecords choiceProbe oneChoice,∀n∈F,x n=false := sorry
+theorem no_maximum_satisfies_all_exclusions :
+    ¬∃x∈maximalRecords choiceProbe oneChoice,∀n,x n=false := sorry
+theorem no_invariant_pair_of_three :
+    ¬∃F:Finset (Fin 3),F.card=2∧∀i:Fin 3,i∈F↔i+1∈F := sorry
+
+end SharpExamples
+
+section Cofinality
+variable {X Y E F : Type*} (p:X→Set E) (q:Y→Set F)
+theorem greatest_transport_iff_cofinal (t:X→Y) (x:X)
+    (hg:∀z:X,p z⊆p x)
+    (hm:∀a b:X,p a⊆p b→q (t a)⊆q (t b)) :
+    (∀y:Y,q y⊆q (t x))↔∀y:Y,∃z:X,q y⊆q (t z) := sorry
+
+end Cofinality
+
+end AdmissibleSpace
+namespace AdmissibleSpace
+open Set Filter
+open scoped Topology
+section ClosedJoint
+variable {X Y Z I : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+
+theorem joint_closed_constraints_exact [CompactSpace X] (C:I→Set X)
+    (hc:∀i,IsClosed (C i)) :
+    (⋂i,C i).Nonempty↔∀F:Finset I,(⋂i∈F,C i).Nonempty := sorry
+
+def relCompose (R:Set (X×Y)) (S:Set (Y×Z)) : Set (X×Z) :=
+  {z|∃y,(z.1,y)∈R∧(y,z.2)∈S}
+
+theorem compact_middle_relCompose_closed [CompactSpace Y]
+    (R:Set (X×Y)) (S:Set (Y×Z)) (hR:IsClosed R) (hS:IsClosed S) :
+    IsClosed (relCompose R S) := sorry
+theorem relational_middle_witness_closed (R:Set (X×Y)) (S:Set (Y×Z))
+    (hR:IsClosed R) (hS:IsClosed S) (x:X) (z:Z) :
+    IsClosed {y:Y|(x,y)∈R∧(y,z)∈S} := sorry
+
+end ClosedJoint
+
+section WinnerClosed
+variable {Ω U V : Type*} [TopologicalSpace Ω] [TopologicalSpace U] [TopologicalSpace V]
+
+def loserSet (L:Ω→Set V) (O:Set ((Ω×U)×V)) : Set (Ω×U) :=
+  {p|∃y∈L p.1,(p,y)∈O}
+
+theorem lower_hit_open_loser (L:Ω→Set V)
+    (hhit:∀W:Set V,IsOpen W→IsOpen {w:Ω|∃y∈L w,y∈W})
+    (O:Set ((Ω×U)×V)) (ho:IsOpen O) :
+    IsOpen (loserSet (U:=U) L O) := sorry
+
+def winnerGraph (F:Set (Ω×U)) (L:Ω→Set V) (R:Set ((Ω×U)×V)) : Set (Ω×U) :=
+  {p|p∈F∧∀y∈L p.1,(p,y)∈R}
+
+theorem lower_hit_winner_graph_closed
+    (F:Set (Ω×U)) (L:Ω→Set V) (R:Set ((Ω×U)×V))
+    (hF:IsClosed F) (hR:IsClosed R)
+    (hhit:∀W:Set V,IsOpen W→IsOpen {w:Ω|∃y∈L w,y∈W}) :
+    IsClosed (winnerGraph F L R) := sorry
+
+end WinnerClosed
+end AdmissibleSpace

@@ -1,0 +1,158 @@
+import Mathlib
+open scoped BigOperators NNReal
+namespace SeededCoupling
+section Arrays
+variable {X Y Z U : Type*} [Fintype X] [Fintype Y] [Fintype Z]
+  [Fintype U] [Group U] [DecidableEq X]
+
+def Joint {M : Type*} [Fintype M] (a:X→M→ℝ≥0) (b:M→Z→ℝ≥0)
+    (c:X→Z→ℝ≥0) (L:X→M→Z→ℝ≥0) : Prop :=
+  (∀ x m, ∑ z,L x m z=a x m) ∧
+  (∀ m z, ∑ x,L x m z=b m z) ∧
+  (∀ x z, ∑ m,L x m z=c x z)
+
+def Compose {M : Type*} [Fintype M] (a:X→M→ℝ≥0) (b:M→Z→ℝ≥0) : Set (X→Z→ℝ≥0) :=
+  {c | ∃L,Joint a b c L}
+
+noncomputable def uniform : ℝ≥0 := (Fintype.card U : ℝ≥0)⁻¹
+
+theorem uniform_sum : (∑ _ : U, uniform (U:=U)) = 1 := by sorry
+
+def delta (a x:X) : ℝ≥0 := if x=a then 1 else 0
+
+theorem delta_sum (a:X) : (∑ x,delta a x)=1 := by sorry
+
+theorem delta_weighted_sum (a:X) (f:X→ℝ≥0) :
+    (∑ x,delta a x*f x)=f a := by sorry
+
+variable (F:Y→U→X) (m:Y→ℝ≥0) (b:Y→Z→ℝ≥0)
+
+noncomputable def conditional (y:Y) (x:X) : ℝ≥0 :=
+  uniform (U:=U) * ∑ u,delta (F y u) x
+
+noncomputable def baseLeft (x:X) (y:Y) : ℝ≥0 := m y * conditional F y x
+def baseRight (y:Y) (z:Z) : ℝ≥0 := m y*b y z
+
+noncomputable def graphLeft (t:U) (x:X) (v:Y×U) : ℝ≥0 :=
+  m v.1 * uniform (U:=U) * delta (F v.1 (v.2*t)) x
+noncomputable def seededRight (v:Y×U) (z:Z) : ℝ≥0 :=
+  uniform (U:=U) * baseRight m b v.1 z
+noncomputable def independentLeft (x:X) (v:Y×U) : ℝ≥0 :=
+  uniform (U:=U)*baseLeft F m x v.1
+
+noncomputable def markovComposite (x:X) (z:Z) : ℝ≥0 :=
+  ∑ y,baseLeft F m x y*b y z
+
+omit [Fintype X] [Fintype Y] in
+theorem shifted_seed_sum (y:Y) (x:X) (t:U) :
+    (∑ u,delta (F y (u*t)) x) = ∑ u,delta (F y u) x := by sorry
+
+omit [Fintype X] [Fintype Y] in
+theorem shifted_parameter_sum (y:Y) (x:X) (u:U) :
+    (∑ t,delta (F y (u*t)) x) = ∑ t,delta (F y t) x := by sorry
+
+omit [Fintype X] [Fintype Y] in
+theorem graph_average (x:X) (v:Y×U) :
+    (∑ t,uniform (U:=U)*graphLeft F m t x v)=independentLeft F m x v := by sorry
+
+omit [Fintype X] [Fintype Y] in
+theorem graph_forget_seed (t:U) (x:X) (y:Y) :
+    (∑ u,graphLeft F m t x (y,u))=baseLeft F m x y := by sorry
+
+omit [Fintype Y] [Fintype Z] in
+theorem right_forget_seed (y:Y) (z:Z) :
+    (∑ u:U,seededRight (U:=U) m b (y,u) z)=baseRight m b y z := by sorry
+
+omit [Fintype X] [Fintype Y] in
+theorem independent_forget_seed (x:X) (y:Y) :
+    (∑ u:U,independentLeft F m x (y,u))=baseLeft F m x y := by sorry
+
+omit [Fintype Y] in
+theorem conditional_normalized (y:Y) : (∑ x, conditional F y x)=1 := by sorry
+
+omit [Fintype Y] in
+theorem graph_middle (t:U) (v:Y×U) :
+    (∑ x,graphLeft F m t x v)=m v.1*uniform (U:=U) := by sorry
+
+omit [Fintype Y] in
+theorem independent_middle (v:Y×U) :
+    (∑ x,independentLeft F m x v)=m v.1*uniform (U:=U) := by sorry
+
+omit [Fintype X] in
+theorem graph_same_source (t:U) (x:X) :
+    (∑ v:Y×U,graphLeft F m t x v)=∑ y,baseLeft F m x y := by sorry
+
+omit [Fintype X] in
+theorem independent_same_source (x:X) :
+    (∑ v:Y×U,independentLeft F m x v)=∑ y,baseLeft F m x y := by sorry
+
+omit [Fintype Y] [Group U] in
+theorem right_same_middle (hb:∀ y:Y,∑ z,b y z=1) (v:Y×U) :
+    (∑ z,seededRight (U:=U) m b v z)=m v.1*uniform (U:=U) := by sorry
+
+omit [Fintype Z] in
+theorem right_same_target (z:Z) :
+    (∑ v:Y×U,seededRight (U:=U) m b v z)=∑ y,baseRight m b y z := by sorry
+
+noncomputable def graphJoint (t:U) (x:X) (v:Y×U) (z:Z) : ℝ≥0 :=
+  delta (F v.1 (v.2*t)) x * seededRight (U:=U) m b v z
+
+omit [Fintype X] [Fintype Y] in
+theorem graphJoint_left (hb:∀ y:Y,∑ z,b y z=1)
+    (t:U) (x:X) (v:Y×U) :
+    (∑ z,graphJoint F m b t x v z)=graphLeft F m t x v := by sorry
+
+omit [Fintype Y] [Fintype Z] in
+theorem graphJoint_right (t:U) (v:Y×U) (z:Z) :
+    (∑ x,graphJoint F m b t x v z)=seededRight (U:=U) m b v z := by sorry
+
+omit [Fintype X] [Fintype Z] in
+theorem graphJoint_outer (t:U) (x:X) (z:Z) :
+    (∑ v:Y×U,graphJoint F m b t x v z)=markovComposite F m b x z := by sorry
+
+theorem graphJoint_unique (t:U) (c:X→Z→ℝ≥0)
+    (L:X→Y×U→Z→ℝ≥0)
+    (h:Joint (graphLeft F m t) (seededRight (U:=U) m b) c L) :
+    L=graphJoint F m b t := by sorry
+
+theorem graph_comp_singleton (hb:∀ y:Y,∑ z,b y z=1) (t:U) :
+    Compose (graphLeft F m t) (seededRight (U:=U) m b) =
+      {markovComposite F m b} := by sorry
+
+noncomputable def forgetJoint (L:X→Y×U→Z→ℝ≥0) (x:X)(y:Y)(z:Z) : ℝ≥0 :=
+  ∑ u,L x (y,u) z
+
+theorem forgetJoint_valid (c:X→Z→ℝ≥0) (L:X→Y×U→Z→ℝ≥0)
+    (h:Joint (independentLeft F m) (seededRight (U:=U) m b) c L) :
+    Joint (baseLeft F m) (baseRight m b) c (forgetJoint L) := by sorry
+
+noncomputable def seedJoint (L:X→Y→Z→ℝ≥0) (x:X)(v:Y×U)(z:Z) : ℝ≥0 :=
+  uniform (U:=U)*L x v.1 z
+
+theorem seedJoint_valid (c:X→Z→ℝ≥0) (L:X→Y→Z→ℝ≥0)
+    (h:Joint (baseLeft F m) (baseRight m b) c L) :
+    Joint (independentLeft F m) (seededRight (U:=U) m b) c (seedJoint (U:=U) L) := by sorry
+
+theorem seeded_comp_exact :
+    Compose (independentLeft F m) (seededRight (U:=U) m b) =
+      Compose (baseLeft F m) (baseRight m b) := by sorry
+
+def SetCompose {M : Type*} [Fintype M] (A:Set (X→M→ℝ≥0)) (B:Set (M→Z→ℝ≥0)) :
+    Set (X→Z→ℝ≥0) := {c|∃ a∈A,∃ b∈B,c∈Compose a b}
+
+theorem graph_family_comp (hb:∀ y:Y,∑ z,b y z=1) :
+    SetCompose (Set.range (graphLeft F m)) {seededRight (U:=U) m b} =
+      {markovComposite F m b} := by sorry
+
+theorem finite_mixture_nucleus_collapse (hb:∀ y:Y,∑ z,b y z=1)
+    (ja:Set (X→Y×U→ℝ≥0)→Set (X→Y×U→ℝ≥0))
+    (jb:Set ((Y×U)→Z→ℝ≥0)→Set ((Y×U)→Z→ℝ≥0))
+    (jc:Set (X→Z→ℝ≥0)→Set (X→Z→ℝ≥0))
+    (havg:∀ (k:U→X→Y×U→ℝ≥0) (A:Set (X→Y×U→ℝ≥0)),
+      (∀ t,k t∈A)→(fun x v=>∑ t, uniform (U:=U)*k t x v)∈ja A)
+    (hB:∀ d,d∈jb {d})
+    (hmul:∀ A B,SetCompose (ja A) (jb B)⊆jc (SetCompose A B)) :
+    Compose (baseLeft F m) (baseRight m b) ⊆ jc {markovComposite F m b} := by sorry
+
+end Arrays
+end SeededCoupling

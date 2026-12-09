@@ -1,0 +1,3 @@
+Four independently reviewed written theorem packages distinguish the exact common consequences of independently interpreted mathematical theories from simultaneous compatibility and faithful realization of native evidence. Full first-order logic gives an exact joint-consequence law under independent signatures; classifying-topos images give a geometric common theory. The latter can conceal total failure of compatible joint realization even in toposes with enough points. Exact reconstruction of stipulated categorical evidence is a different comonadic descent condition. Classical antecedents are identified explicitly.
+
+# TeX manuscript

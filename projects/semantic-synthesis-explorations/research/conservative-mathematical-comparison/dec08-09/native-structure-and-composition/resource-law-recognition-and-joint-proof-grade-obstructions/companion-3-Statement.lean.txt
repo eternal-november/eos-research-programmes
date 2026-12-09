@@ -1,0 +1,78 @@
+import Mathlib
+open Set MeasureTheory
+open scoped ENNReal
+namespace ObservableCopy
+variable {X : Type*} [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ]
+
+def BinaryEvent (A : Set X) : Prop := μ A=0 ∨ μ A=1
+
+theorem probability_bound (A : Set X) : μ A≤1 := by sorry
+
+theorem binary_compl (A : Set X) (hm:MeasurableSet A)
+    (h:BinaryEvent μ A) : BinaryEvent μ Aᶜ := by sorry
+
+theorem binary_iUnion (A : ℕ→Set X) (h:∀ n,BinaryEvent μ (A n)) :
+    BinaryEvent μ (⋃ n,A n) := by sorry
+
+def binarySigma : MeasurableSpace X where
+  MeasurableSet' A := MeasurableSet A ∧ BinaryEvent μ A
+  measurableSet_empty := ⟨MeasurableSet.empty,Or.inl (measure_empty)⟩
+  measurableSet_compl A h := ⟨h.1.compl,binary_compl μ A h.1 h.2⟩
+  measurableSet_iUnion A h := ⟨MeasurableSet.iUnion (fun n => (h n).1),
+    binary_iUnion μ A (fun n => (h n).2)⟩
+
+theorem binary_generated (F : Set (Set X))
+    (h:∀ A∈F,MeasurableSet A ∧ BinaryEvent μ A)
+    (A:Set X) (hm:@MeasurableSet X (MeasurableSpace.generateFrom F) A) :
+    MeasurableSet A ∧ BinaryEvent μ A := by sorry
+
+theorem binary_inter_product (A B:Set X) (hm:MeasurableSet A)
+    (h:BinaryEvent μ A) : μ (A∩B)=μ A*μ B := by sorry
+
+noncomputable def chosenSide (A:Set X) : Set X := by
+  classical
+  exact if μ A=1 then A else Aᶜ
+
+omit [IsProbabilityMeasure μ] in
+theorem chosenSide_measurable (A:Set X) (h:MeasurableSet A) :
+    MeasurableSet (chosenSide μ A) := by sorry
+
+theorem chosenSide_full (A:Set X) (hm:MeasurableSet A) (h:BinaryEvent μ A) :
+    μ (chosenSide μ A)=1 := by sorry
+
+omit [IsProbabilityMeasure μ] in
+theorem chosenSide_agrees (A:Set X) (a b:X)
+    (ha:a∈chosenSide μ A) (hb:b∈chosenSide μ A) :
+    (a∈A ↔ b∈A) := by sorry
+
+theorem conull_iInter (A:ℕ→Set X) (hm:∀ n,MeasurableSet (A n))
+    (h:∀ n,μ (A n)=1) : μ (⋂ n,A n)=1 := by sorry
+
+theorem countable_probe_class (A:ℕ→Set X) (hm:∀ n,MeasurableSet (A n))
+    (h:∀ n,BinaryEvent μ (A n)) :
+    ∃ x:X, ∃ C:Set X, MeasurableSet C ∧ μ C=1 ∧ C={y|∀ n,y∈A n ↔ x∈A n} := by sorry
+
+theorem countable_separation_forces_atom (A:ℕ→Set X) (hm:∀ n,MeasurableSet (A n))
+    (h:∀ n,BinaryEvent μ (A n))
+    (sep:∀ x y:X,(∀ n,x∈A n ↔ y∈A n)→x=y) :
+    ∃ x:X, μ {x}=1 := by sorry
+
+omit [IsProbabilityMeasure μ] in
+theorem singleton_probes_binary [NoAtoms μ] (x:X) : BinaryEvent μ {x} := by sorry
+
+theorem atomless_countable_separating_not_all_binary [NoAtoms μ] (A:ℕ→Set X)
+    (hm:∀ n,MeasurableSet (A n))
+    (sep:∀ x y:X,(∀ n,x∈A n ↔ y∈A n)→x=y) :
+    ∃ n,¬ BinaryEvent μ (A n) := by sorry
+
+section Couplings
+variable {Y : Type*} [MeasurableSpace Y] (ν:Measure Y)
+    (γ:Measure (X×Y)) [IsProbabilityMeasure γ]
+omit [IsProbabilityMeasure μ] in
+theorem binary_marginal_joint_rectangle (hleft:Measure.map Prod.fst γ=μ)
+    (hright:Measure.map Prod.snd γ=ν) (A:Set X) (B:Set Y)
+    (hA:MeasurableSet A) (hB:MeasurableSet B) (hb:BinaryEvent μ A) :
+    γ (A×ˢB)=μ A*ν B := by sorry
+
+end Couplings
+end ObservableCopy

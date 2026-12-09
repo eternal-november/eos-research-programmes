@@ -1,0 +1,250 @@
+import Mathlib
+open Set
+namespace TangentB
+def LocalCQ {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    (A : X →+ Y) (K : AddSubmonoid Y) : Prop :=
+  ∀ r : Y, ∃ v k, k ∈ K ∧ A v - k = r
+section PiBlocks
+variable {I : Type*} {X Y : I → Type*} {Z : Type*}
+  [∀ i, AddCommGroup (X i)] [∀ i, AddCommGroup (Y i)] [AddCommGroup Z]
+def LocalTan (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i))
+    (v : ∀ i, X i) : Prop :=
+  ∀ i, A i (v i) ∈ K i
+def SeamCQ (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i))
+    (W : (∀ i, X i) →+ Z) (L : AddSubmonoid Z) : Prop :=
+  ∀ r : Z, ∃ v k, LocalTan A K v ∧ k ∈ L ∧ W v - k = r
+def JointCQ (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i))
+    (W : (∀ i, X i) →+ Z) (L : AddSubmonoid Z) : Prop :=
+  ∀ (r : ∀ i, Y i) (s : Z), ∃ (v : ∀ i, X i) (k : ∀ i, Y i) (l : Z),
+    (∀ i, k i ∈ K i ∧ A i (v i) - k i = r i) ∧ l ∈ L ∧ W v - l = s
+
+theorem localTan_zero (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i)) :
+    LocalTan A K 0 := by
+  sorry
+
+theorem localTan_add (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i))
+    {v w : ∀ i, X i} (hv : LocalTan A K v) (hw : LocalTan A K w) :
+    LocalTan A K (v + w) := by
+  sorry
+
+theorem joint_implies_local (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i))
+    (W : (∀ i, X i) →+ Z) (L : AddSubmonoid Z) (h : JointCQ A K W L) :
+    ∀ i, LocalCQ (A i) (K i) := by
+  sorry
+
+theorem joint_implies_seam (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i))
+    (W : (∀ i, X i) →+ Z) (L : AddSubmonoid Z) (h : JointCQ A K W L) :
+    SeamCQ A K W L := by
+  sorry
+
+theorem retain_local_residual (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i))
+    (r : ∀ i, Y i) (v w : ∀ i, X i) (k : ∀ i, Y i)
+    (hv : ∀ i, k i ∈ K i ∧ A i (v i) - k i = r i)
+    (hw : LocalTan A K w) :
+    ∀ i, k i + A i (w i) ∈ K i ∧
+      A i ((v+w) i) - (k i + A i (w i)) = r i := by
+  sorry
+
+theorem local_seam_implies_joint (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i))
+    (W : (∀ i, X i) →+ Z) (L : AddSubmonoid Z)
+    (hA : ∀ i, LocalCQ (A i) (K i)) (hW : SeamCQ A K W L) :
+    JointCQ A K W L := by
+  sorry
+
+theorem joint_iff_local_seam (A : ∀ i, X i →+ Y i) (K : ∀ i, AddSubmonoid (Y i))
+    (W : (∀ i, X i) →+ Z) (L : AddSubmonoid Z) :
+    JointCQ A K W L ↔ (∀ i, LocalCQ (A i) (K i)) ∧ SeamCQ A K W L := by
+  sorry
+
+end PiBlocks
+
+section Normed
+variable {X Y Z : Type*} [NormedAddCommGroup X] [NormedAddCommGroup Y]
+  [NormedAddCommGroup Z]
+def CorrectionBound (A : X →+ Y) (K : AddSubmonoid Y) (k : ℝ) : Prop :=
+  ∀ r : Y, ∃ v q, q ∈ K ∧ A v-q=r ∧ ‖v‖≤k*‖r‖
+def SeamBound (A : X →+ Y) (K : AddSubmonoid Y)
+    (W : X →+ Z) (L : AddSubmonoid Z) (k : ℝ) : Prop :=
+  ∀ r : Z, ∃ v l, A v∈K ∧ l∈L ∧ W v-l=r ∧ ‖v‖≤k*‖r‖
+
+theorem quantitative_joint (A : X →+ Y) (K : AddSubmonoid Y) (W : X →+ Z)
+    (L : AddSubmonoid Z) {kL kW M : ℝ}
+    (hkW : 0≤kW) (hM : 0≤M) (hA : CorrectionBound A K kL)
+    (hW : SeamBound A K W L kW) (hOp : ∀ x, ‖W x‖≤M*‖x‖)
+    (r : Y) (s : Z) :
+    ∃ (v : X) (q : Y) (l : Z),
+       q∈K ∧ A v-q=r ∧ l∈L ∧ W v-l=s ∧
+       ‖v‖≤(1+kW*M)*kL*‖r‖+kW*‖s‖ := by
+  sorry
+
+theorem corrected_chord (A : X →+ Y) (K : AddSubmonoid Y) {k : ℝ}
+    (hA : CorrectionBound A K k) (h : X) (z : Y) (hz : z∈K) :
+    ∃ u : X, A u ∈ K ∧ ‖u-h‖≤k*‖A h-z‖ := by
+  sorry
+
+theorem fixed_parameter_direction_adjust (A : X →+ Y) (B : Z →+ Y)
+    (K : AddSubmonoid Y) {κ : ℝ} (hA : CorrectionBound A K κ)
+    (h h' : Z) (v : X) (hv : B h'+A v∈K) :
+    ∃ w : X, B h+A (v+w) ∈ K ∧ ‖w‖≤κ*‖B (h-h')‖ := by
+  sorry
+
+end Normed
+end TangentB
+
+namespace TangentB
+section Geometric
+variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+def Adjacent (S : Set X) (a v : X) : Prop :=
+  ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∀ t : ℝ, 0<t → t<δ →
+    ∃ x∈S, ‖x-(a+t • v)‖ ≤ ε*t
+def Contingent (S : Set X) (a v : X) : Prop :=
+  ∀ ε : ℝ, 0 < ε → ∃ t : ℝ, 0<t ∧ t<ε ∧
+    ∃ x∈S, ‖x-(a+t • v)‖ ≤ ε*t
+
+omit [NormedSpace ℝ X] in
+theorem norm_three_point (x y z : X) : ‖x-z‖≤‖x-y‖+‖y-z‖ := by
+  sorry
+
+theorem adjacent_contingent {S : Set X} {a v : X}
+    (h : Adjacent S a v) : Contingent S a v := by
+  sorry
+
+theorem adjacent_closure {S : Set X} {a : X} {D : Set X}
+    (hD : ∀ v∈D, Adjacent S a v) {v : X} (hv : v∈closure D) :
+    Adjacent S a v := by
+  sorry
+
+theorem adjacent_repair (C S : Set X) (a v : X) (g : X → ℝ) (K : ℝ)
+    (hK : 0≤K) (hrepair : ∀ x∈C, ∃ y∈S, ‖y-x‖≤K*g x)
+    (hproposal : ∀ ε : ℝ, 0<ε → ∃ δ : ℝ, 0<δ ∧ ∀ t : ℝ, 0<t → t<δ →
+      ∃ x∈C, ‖x-(a+t • v)‖≤ε*t ∧ g x≤ε*t) :
+    Adjacent S a v := by
+  sorry
+
+theorem fixed_context_repair (C S : ℝ → Set X) (a : X) (v : X) (g : ℝ → X → ℝ)
+    (K : ℝ) (hK : 0≤K)
+    (hrepair : ∀ t x, x∈C t → ∃ y∈S t, ‖y-x‖≤K*g t x)
+    (hproposal : ∀ ε : ℝ, 0<ε → ∃ δ : ℝ, 0<δ ∧ ∀ t : ℝ, 0<t → t<δ →
+      ∃ x∈C t, ‖x-(a+t • v)‖≤ε*t ∧ g t x≤ε*t) :
+    ∀ ε : ℝ, 0<ε → ∃ δ : ℝ, 0<δ ∧ ∀ t : ℝ, 0<t → t<δ →
+      ∃ y∈S t, ‖y-(a+t • v)‖≤ε*t := by
+  sorry
+
+omit [NormedAddCommGroup X] [NormedSpace ℝ X] in
+theorem actual_visible_closure (Z : Set X) (P : X → Y) (z : Y)
+    (D : Set Y)
+    (hinner : ∀ d∈D, Adjacent (P '' Z) z d)
+    (houter : ∀ M>0, ∀ ε>0, ∃ δ>0, ∀ t, 0<t → t<δ →
+      ∀ y∈P '' Z, ‖y-z‖≤M*t → ∃ d∈D, ‖d-(1/t) • (y-z)‖≤ε) :
+    {v | Adjacent (P '' Z) z v}={v | Contingent (P '' Z) z v} ∧
+    {v | Contingent (P '' Z) z v}=closure D := by
+  sorry
+
+end Geometric
+
+section Moving
+variable {X Y : Type*} [NormedAddCommGroup X] [NormedAddCommGroup Y]
+
+theorem moving_anchor_repair (A : X →+ Y) (h u : X) (b : Y)
+    (γ M ω e : ℝ) (hγ : 0≤γ) (hM : 0≤M)
+    (hclose : ‖u-h‖≤e*‖h‖)
+    (hTaylor : ‖A h-b‖≤ω*‖h‖)
+    (hOp : ∀ x, ‖A x‖≤M*‖x‖)
+    (hHorizontal : ‖u‖≤γ*(‖A u‖+‖u-h‖)) :
+    ‖h‖≤γ*‖b‖+(e*(1+γ*(M+1))+γ*ω)*‖h‖ := by
+  sorry
+
+theorem moving_anchor_absorb {r residual γ ε : ℝ} (he : ε<1)
+    (h : r≤γ*residual+ε*r) :
+    r≤γ*residual/(1-ε) := by
+  sorry
+
+theorem normal_margin_perturbation (base new : X →+ Y)
+    (μ μ0 : X) (κ M εN εD : ℝ) (hκ : 0<κ)
+    (hN : 1-εN≤‖μ0‖) (hbase : ‖base μ0‖≥‖μ0‖/κ)
+    (hOp : ∀ x, ‖base x‖≤M*‖x‖) (hM : 0≤M)
+    (hnear : ‖μ-μ0‖≤εN) (hder : ‖new μ-base μ‖≤εD) :
+    (1-εN)/κ-M*εN-εD≤‖new μ‖ := by
+  sorry
+
+end Moving
+end TangentB
+
+namespace TangentB
+section Dual
+variable {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+theorem abnormal_excludes (A : X →+ Y) (K : AddSubmonoid Y)
+    (T : Set X) (ell : Y →+ ℝ) (hT : ∀ v∈T, ell (A v)≤0)
+    (hK : ∀ q∈K, 0≤ell q) (r : Y) (hr : 0<ell r) :
+    ¬ ∃ v q, v∈T ∧ q∈K ∧ A v-q=r := by
+  sorry
+
+end Dual
+
+section Euclidean
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+theorem nearest_chord_normal (h w : X) (t : ℝ) (ht : 0<t)
+    (hn : ‖h‖≤‖h-t • w‖) :
+    inner ℝ h w ≤ t*‖w‖^2/2 := by
+  sorry
+
+theorem horizontal_polar_trivial (v : X) (h : inner ℝ v v ≤ 0) : v=0 := by
+  sorry
+
+end Euclidean
+
+section Worked
+def MoveFeasible : Set (ℝ×ℝ) := {x | 0≤x.2 ∧ x.2≤1 ∧ x.1≤x.2^2}
+def MoveRead (x : ℝ×ℝ) : ℝ×ℝ := (x.1,x.2*x.1)
+def FixedAnchorImage : Set (ℝ×ℝ) :=
+  {d | ∃ u : ℝ, 0≤u ∧ u≤1 ∧ d.2=u*d.1 ∧ (u=0 → d.1≤0)}
+
+theorem closure_missing_anchor : ((1,0) : ℝ×ℝ)∉FixedAnchorImage := by
+  sorry
+
+theorem closure_limit_anchored : ((1,0) : ℝ×ℝ)∈closure FixedAnchorImage := by
+  sorry
+
+theorem closure_limit_actual_adjacent :
+    Adjacent (MoveRead '' MoveFeasible) ((0,0) : ℝ×ℝ) (1,0) := by
+  sorry
+
+theorem closure_fixture_strict :
+    ((1,0):ℝ×ℝ) ∈ closure FixedAnchorImage ∧
+    Adjacent (MoveRead '' MoveFeasible) ((0,0):ℝ×ℝ) (1,0) ∧
+    ((1,0):ℝ×ℝ)∉FixedAnchorImage := by
+  sorry
+
+theorem opposed_nonlinearity {t x c : ℝ} (hc : c<1)
+    (h1 : t^2≤x) (h2 : x≤c*t^2) : t=0 ∧ x=0 := by
+  sorry
+
+theorem aligned_nonlinearity (t : ℝ) : t^2≤t^2 ∧ t^2≤2*t^2 := by
+  sorry
+
+theorem seam_blocked_at_zero : ¬∃ x1 x2 : ℝ, 0≤x1 ∧ x2≤0 ∧ x1-x2=(-1:ℝ) := by
+  sorry
+
+theorem seam_correctable_nonzero (b : ℝ) (hb : b≠0) (rt rx : ℝ) :
+    ∃ t1 t2 x1 x2 : ℝ, 0≤x1 ∧ x2≤b*t2 ∧ t1-t2=rt ∧ x1-x2=rx := by
+  sorry
+
+theorem fold_no_linear_bound (K t u : ℝ) (hK : 0≤K) (ht : 0<t)
+    (hu : u^2=t) (hsmall : t<1/(K+1)^2) : K*t< |u| := by
+  sorry
+
+theorem quadratic_gap_not_sharp (K : ℝ) (hK : 0≤K) :
+    ∀ ε>0, ∃ u : ℝ, 0<u ∧ u<ε ∧ K*u^2< |u| := by
+  sorry
+
+def Dominates (x y : ℝ×ℝ) : Prop := x.1≤y.1 ∧ x.2≤y.2 ∧ x≠y
+theorem two_pareto_paths {t : ℝ} (ht : 0<t) :
+    ¬ Dominates (t,0) (0,t^2) ∧ ¬ Dominates (0,t^2) (t,0) := by
+  sorry
+
+theorem pareto_directions_dominate : Dominates (0,0) (1,0) := by
+  sorry
+
+end Worked
+end TangentB
