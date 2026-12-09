@@ -18,4 +18,6 @@ Research manuscripts and reproducible developments.
 
 - [Compositional mathematical optimization](projects/compositional-optimization/): mathematical formation, joint optimization, proof-bearing representation, and exact compatibility.
 
+- [Language Workbench Explorations](projects/language-workbench-explorations/): formal mathematical languages, problem formation, elaboration and evidence.
+
 AI agents: read [AGENTS.md](AGENTS.md) before making changes.
