@@ -1,0 +1,405 @@
+import Mathlib
+open Set Filter
+namespace ScaleSeam
+
+section Basic
+variable {S K : Type*} {X : S → Type*} [MetricSpace K]
+
+def RecordLimit (l : Filter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s → K) : Set K :=
+  {a | ∀ ε : ℝ, 0<ε → ∀ᶠ s in l, ∃ x∈D s, dist (c s x) a < ε}
+
+def Qualified (D : ∀ s, Set (X s)) (r : ∀ s, X s → ℝ) (s : S) : Set (X s) :=
+  {x∈D s | r s x=0}
+
+def DefectApprox (l : Filter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (r : ∀ s, X s→ℝ) (ρ : K→ℝ) : Prop :=
+  ∀ ε : ℝ, 0<ε → ∀ᶠ s in l, ∀ x∈D s, dist (r s x) (ρ (c s x))<ε
+
+def Repair (l : Filter S) (D Z : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (r : ∀ s, X s→ℝ) : Prop :=
+  ∀ ε : ℝ, 0<ε → ∃ δ : ℝ, 0<δ ∧ ∀ᶠ s in l,
+    ∀ x∈D s, r s x<δ → ∃ y∈Z s, dist (c s y) (c s x)<ε
+
+theorem RecordLimit_filter (l l' : Filter S) (h : l'≤l)
+    (D : ∀ s, Set (X s)) (c : ∀ s, X s→K) :
+    RecordLimit l D c ⊆ RecordLimit l' D c := by
+  sorry
+
+theorem RecordLimit_dom (l : Filter S) (D E : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (h : ∀ᶠ s in l, D s⊆E s) :
+    RecordLimit l D c ⊆ RecordLimit l E c := by
+  sorry
+
+theorem RecordLimit_closed (l : Filter S) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) : IsClosed (RecordLimit l D c) := by
+  sorry
+
+theorem repair_filter (l l' : Filter S) (h : l'≤l)
+    (D Z : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (r : ∀ s, X s→ℝ) (hr : Repair l D Z c r) : Repair l' D Z c r := by
+  sorry
+
+theorem qualified_limit_upper (l : Filter S) [l.NeBot] (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (ρ : K→ℝ)
+    (hc : Continuous ρ) (ha : DefectApprox l D c r ρ) :
+    RecordLimit l (Qualified D r) c ⊆ {a∈RecordLimit l D c | ρ a=0} := by
+  sorry
+
+theorem qualified_limit_lower (l : Filter S) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (ρ : K→ℝ)
+    (hc : Continuous ρ) (ha : DefectApprox l D c r ρ)
+    (hr : Repair l D (Qualified D r) c r) :
+    {a∈RecordLimit l D c | ρ a=0} ⊆ RecordLimit l (Qualified D r) c := by
+  sorry
+
+theorem qualified_limit_exact (l : Filter S) [l.NeBot] (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (ρ : K→ℝ)
+    (hc : Continuous ρ) (ha : DefectApprox l D c r ρ)
+    (hr : Repair l D (Qualified D r) c r) :
+    RecordLimit l (Qualified D r) c = {a∈RecordLimit l D c | ρ a=0} := by
+  sorry
+
+end Basic
+
+section Product
+variable {S I : Type*} [Fintype I] {X : I → S → Type*} {K : I → Type*}
+  [∀ i, MetricSpace (K i)]
+
+def ProductDomain (D : ∀ i s, Set (X i s)) (s : S) : Set (∀ i, X i s) :=
+  {x | ∀ i, x i∈D i s}
+
+def ProductRecord (c : ∀ i s, X i s→K i) (s : S) (x : ∀ i, X i s) : ∀ i, K i :=
+  fun i => c i s (x i)
+
+theorem shared_schedule_product (l : Filter S) (D : ∀ i s, Set (X i s))
+    (c : ∀ i s, X i s→K i) (a : ∀ i, K i) :
+    a∈RecordLimit l (ProductDomain D) (ProductRecord c) ↔
+    ∀ i, a i∈RecordLimit l (D i) (c i) := by
+  sorry
+
+theorem joint_local_seam (l : Filter S) [l.NeBot] (D : ∀ i s, Set (X i s))
+    (c : ∀ i s, X i s→K i) (r : ∀ s, (∀ i, X i s)→ℝ) (ρ : (∀ i, K i)→ℝ)
+    (hc : Continuous ρ)
+    (ha : DefectApprox l (ProductDomain D) (ProductRecord c) r ρ)
+    (hr : Repair l (ProductDomain D) (Qualified (ProductDomain D) r) (ProductRecord c) r) :
+    RecordLimit l (Qualified (ProductDomain D) r) (ProductRecord c) =
+      {a | (∀ i, a i∈RecordLimit l (D i) (c i)) ∧ ρ a=0} := by
+  sorry
+
+end Product
+
+end ScaleSeam
+
+namespace ScaleSeam
+section PairGerm
+variable {S W K : Type*} [MetricSpace K]
+
+theorem pair_germ_exists (l : Filter S) (σ : W→S) (q : W→K) (B : Set W) (a : K)
+    (h : ∀ ε : ℝ, 0<ε → ∀ A∈l, ∃ w∈B, σ w∈A ∧ dist (q w) a<ε) :
+    ∃ U : Ultrafilter W, Tendsto σ (U : Filter W) l ∧
+      Tendsto q (U : Filter W) (nhds a) ∧ B∈(U : Filter W) := by
+  sorry
+
+theorem every_ultra_eventual (l : Filter S) (p : S→Prop)
+    (h : ∀ U : Ultrafilter S, (U:Filter S)≤l → ∀ᶠ s in (U:Filter S), p s) :
+    ∀ᶠ s in l, p s := by
+  sorry
+
+theorem every_ultra_eventual_iff (l : Filter S) (p : S→Prop) :
+    (∀ᶠ s in l,p s) ↔ ∀ U : Ultrafilter S, (U:Filter S)≤l →
+      ∀ᶠ s in (U:Filter S),p s := by
+  sorry
+
+end PairGerm
+
+section Compact
+variable {S K : Type*} {X : S→Type*} [MetricSpace K]
+
+def ActualPairs (D : ∀ s, Set (X s)) : Set (Sigma X) :=
+  {x | x.2∈D x.1}
+
+def Outer (l : Filter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s→K) : Set K :=
+  {a | ∀ ε : ℝ, 0<ε → ∀ A∈l, ∃ s∈A, ∃ x∈D s, dist (c s x) a<ε}
+
+theorem pair_record_limit (V : Ultrafilter (Sigma X)) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (a : K) (hD : ActualPairs D∈(V:Filter (Sigma X)))
+    (hc : Tendsto (fun x : Sigma X => c x.1 x.2) (V:Filter (Sigma X)) (nhds a)) :
+    a∈RecordLimit (V.map Sigma.fst : Filter S) D c := by
+  sorry
+
+theorem outer_iff_ultra (l : Filter S) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (a : K) :
+    a∈Outer l D c ↔ ∃ U : Ultrafilter S, (U:Filter S)≤l ∧
+      a∈RecordLimit (U:Filter S) D c := by
+  sorry
+
+theorem inner_iff_all_ultra (l : Filter S) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (a : K) :
+    a∈RecordLimit l D c ↔ ∀ U : Ultrafilter S, (U:Filter S)≤l →
+      a∈RecordLimit (U:Filter S) D c := by
+  sorry
+
+theorem not_repair_pairs (l : Filter S) (D Z : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (hn : ¬Repair l D Z c r) :
+    ∃ ε : ℝ, 0<ε ∧ ∀ δ : ℝ, 0<δ → ∀ A∈l,
+      ∃ s∈A, ∃ x∈D s, r s x<δ ∧ ∀ y∈Z s, ε≤dist (c s y) (c s x) := by
+  sorry
+
+variable [CompactSpace K]
+theorem uniform_repair_necessary (l : Filter S) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (ρ : K→ℝ)
+    (hρ : Continuous ρ) (ha : DefectApprox l D c r ρ)
+    (hr : ∀ s x, 0≤r s x)
+    (he : ∀ U : Ultrafilter S, (U:Filter S)≤l →
+      {a∈RecordLimit (U:Filter S) D c | ρ a=0} ⊆
+        RecordLimit (U:Filter S) (Qualified D r) c) :
+    Repair l D (Qualified D r) c r := by
+  sorry
+
+theorem uniform_repair_iff_all_germs (l : Filter S) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (ρ : K→ℝ)
+    (hρ : Continuous ρ) (ha : DefectApprox l D c r ρ)
+    (hr : ∀ s x, 0≤r s x) :
+    Repair l D (Qualified D r) c r ↔
+    ∀ U : Ultrafilter S, (U:Filter S)≤l →
+      RecordLimit (U:Filter S) (Qualified D r) c =
+        {a∈RecordLimit (U:Filter S) D c | ρ a=0} := by
+  sorry
+
+end Compact
+end ScaleSeam
+
+namespace ScaleSeam
+section Readout
+variable {S K Y : Type*} {X : S→Type*} [MetricSpace K] [MetricSpace Y]
+
+def ReadApprox (l : Filter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (P : K→Y) (p : ∀ s, X s→Y) : Prop :=
+  ∀ ε : ℝ, 0<ε → ∀ᶠ s in l, ∀ x∈D s, dist (p s x) (P (c s x))<ε
+
+theorem readout_forward (l : Filter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (P : K→Y) (p : ∀ s, X s→Y) (hP : Continuous P) (h : ReadApprox l D c P p) :
+    P '' RecordLimit l D c ⊆ RecordLimit l D p := by
+  sorry
+
+theorem pair_readout_tendsto (l : Filter S) (V : Ultrafilter (Sigma X))
+    (D : ∀ s, Set (X s)) (c : ∀ s, X s→K) (P : K→Y) (p : ∀ s, X s→Y)
+    (hP : Continuous P) (h : ReadApprox l D c P p)
+    (hscale : Tendsto Sigma.fst (V:Filter (Sigma X)) l)
+    (hD : ActualPairs D ∈ (V:Filter (Sigma X))) (a : K)
+    (hrec : Tendsto (fun x : Sigma X => c x.1 x.2) (V:Filter (Sigma X)) (nhds a)) :
+    Tendsto (fun x : Sigma X => p x.1 x.2) (V:Filter (Sigma X)) (nhds (P a)) := by
+  sorry
+
+variable [CompactSpace K]
+theorem readout_reverse (U : Ultrafilter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (P : K→Y) (p : ∀ s, X s→Y) (hP : Continuous P) (h : ReadApprox (U:Filter S) D c P p) :
+    RecordLimit (U:Filter S) D p ⊆ P '' RecordLimit (U:Filter S) D c := by
+  sorry
+
+theorem readout_exact (U : Ultrafilter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (P : K→Y) (p : ∀ s, X s→Y) (hP : Continuous P) (h : ReadApprox (U:Filter S) D c P p) :
+    RecordLimit (U:Filter S) D p = P '' RecordLimit (U:Filter S) D c := by
+  sorry
+
+theorem joint_readout_exact (U : Ultrafilter S) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (ρ : K→ℝ)
+    (P : K→Y) (p : ∀ s, X s→Y) (hr : Continuous ρ)
+    (ha : DefectApprox (U:Filter S) D c r ρ)
+    (hrep : Repair (U:Filter S) D (Qualified D r) c r)
+    (hP : Continuous P) (hp : ReadApprox (U:Filter S) (Qualified D r) c P p) :
+    RecordLimit (U:Filter S) (Qualified D r) p =
+      P '' {a∈RecordLimit (U:Filter S) D c | ρ a=0} := by
+  sorry
+
+end Readout
+
+section Gap
+variable {S K : Type*} {X : S→Type*} [MetricSpace K]
+
+def NearGap (l : Filter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (g : ∀ s, X s→ℝ) : Set K :=
+  {a | ∀ ε : ℝ, 0<ε → ∀ᶠ s in l,
+    ∃ x∈D s, dist (c s x) a<ε ∧ g s x<ε}
+
+theorem near_gap_lower (l : Filter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (g : ∀ s, X s→ℝ) (ρ : K→ℝ) (hρ : Continuous ρ)
+    (ha : DefectApprox l D c g ρ) :
+    {a∈RecordLimit l D c | ρ a=0} ⊆ NearGap l D c g := by
+  sorry
+
+theorem near_gap_upper (l : Filter S) [l.NeBot] (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (g : ∀ s, X s→ℝ) (ρ : K→ℝ)
+    (hg : ∀ s x, 0≤g s x) (hρ : Continuous ρ) (ha : DefectApprox l D c g ρ) :
+    NearGap l D c g ⊆ {a∈RecordLimit l D c | ρ a=0} := by
+  sorry
+
+theorem near_gap_exact (l : Filter S) [l.NeBot] (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (g : ∀ s, X s→ℝ) (ρ : K→ℝ)
+    (hg : ∀ s x, 0≤g s x) (hρ : Continuous ρ) (ha : DefectApprox l D c g ρ) :
+    NearGap l D c g = {a∈RecordLimit l D c | ρ a=0} := by
+  sorry
+
+theorem exact_gap_witnesses (l : Filter S) [l.NeBot] (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (g : ∀ s, X s→ℝ) (ρ : K→ℝ)
+    (hg : ∀ s x, 0≤g s x) (hρ : Continuous ρ) (ha : DefectApprox l D c g ρ)
+    (hr : Repair l D (Qualified D g) c g) :
+    NearGap l D c g = RecordLimit l (Qualified D g) c := by
+  sorry
+
+end Gap
+end ScaleSeam
+
+namespace ScaleSeam
+section Certificates
+variable {S K : Type*} {X : S→Type*} [MetricSpace K]
+
+theorem repair_from_scaled_bound (l : Filter S) (D Z : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (M : ℝ) (hM : 0≤M)
+    (h : ∀ᶠ s in l, ∀ x∈D s, ∃ y∈Z s, dist (c s y) (c s x)≤M*r s x) :
+    Repair l D Z c r := by
+  sorry
+
+theorem repair_from_germ_repairs (l : Filter S) (D Z : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (hr : ∀ s x, 0≤r s x)
+    (h : ∀ U : Ultrafilter S, (U:Filter S)≤l → Repair (U:Filter S) D Z c r) :
+    Repair l D Z c r := by
+  sorry
+
+theorem repair_iff_germ_repairs (l : Filter S) (D Z : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (r : ∀ s, X s→ℝ) (hr : ∀ s x, 0≤r s x) :
+    Repair l D Z c r ↔
+    ∀ U : Ultrafilter S, (U:Filter S)≤l → Repair (U:Filter S) D Z c r := by
+  sorry
+
+variable [CompactSpace K]
+theorem varying_gap_profiles_iff (l : Filter S) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (g : ∀ s, X s→ℝ) (ρ : Ultrafilter S→K→ℝ)
+    (hg : ∀ s x, 0≤g s x)
+    (hc : ∀ U : Ultrafilter S, (U:Filter S)≤l → Continuous (ρ U))
+    (ha : ∀ U : Ultrafilter S, (U:Filter S)≤l → DefectApprox (U:Filter S) D c g (ρ U)) :
+    Repair l D (Qualified D g) c g ↔
+      ∀ U : Ultrafilter S, (U:Filter S)≤l →
+      NearGap (U:Filter S) D c g = RecordLimit (U:Filter S) (Qualified D g) c := by
+  sorry
+
+end Certificates
+
+section Scalar
+variable {S K : Type*} {X : S→Type*} [MetricSpace K]
+omit [MetricSpace K] in
+theorem scalar_gap_approx (l : Filter S) (D : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (P : K→ℝ) (p : ∀ s, X s→ℝ) (m : S→ℝ) (v : ℝ)
+    (ha : ReadApprox l D c P p) (hm : Tendsto m l (nhds v)) :
+    DefectApprox l D c (fun s x => p s x-m s) (fun a=>P a-v) := by
+  sorry
+
+theorem scalar_lower_from_actual_germ (U : Ultrafilter S) (D : ∀ s, Set (X s))
+    (c : ∀ s, X s→K) (P : K→ℝ) (p : ∀ s, X s→ℝ)
+    (m : S→ℝ) (v : ℝ) (hm : Tendsto m (U:Filter S) (nhds v))
+    (hP : Continuous P) (ha : ReadApprox (U:Filter S) D c P p)
+    (hl : ∀ᶠ s in (U:Filter S), ∀ x∈D s,m s≤p s x)
+    (a : K) (h : a∈RecordLimit (U:Filter S) D c) : v≤P a := by
+  sorry
+
+variable [CompactSpace K]
+theorem scalar_limit_min_has_actual_profile (U : Ultrafilter S)
+    (D : ∀ s, Set (X s)) (c : ∀ s, X s→K) (P : K→ℝ) (p : ∀ s, X s→ℝ)
+    (m : S→ℝ) (v : ℝ) (hm : Tendsto m (U:Filter S) (nhds v))
+    (hP : Continuous P) (ha : ReadApprox (U:Filter S) D c P p)
+    (hnear : ∀ ε : ℝ, 0<ε → ∀ᶠ s in (U:Filter S),
+      ∃ x∈D s, dist (p s x) (m s)<ε) :
+    ∃ a∈RecordLimit (U:Filter S) D c, P a=v := by
+  sorry
+
+theorem scalar_limit_exact (U : Ultrafilter S)
+    (D : ∀ s, Set (X s)) (c : ∀ s, X s→K) (P : K→ℝ) (p : ∀ s, X s→ℝ)
+    (m : S→ℝ) (v : ℝ) (hm : Tendsto m (U:Filter S) (nhds v))
+    (hP : Continuous P) (ha : ReadApprox (U:Filter S) D c P p)
+    (hl : ∀ᶠ s in (U:Filter S),∀ x∈D s,m s≤p s x)
+    (hnear : ∀ ε : ℝ, 0<ε → ∀ᶠ s in (U:Filter S),∃ x∈D s,dist (p s x) (m s)<ε) :
+    (∀ a∈RecordLimit (U:Filter S) D c,v≤P a) ∧
+    ∃ a∈RecordLimit (U:Filter S) D c,P a=v := by
+  sorry
+
+end Scalar
+end ScaleSeam
+
+namespace ScaleSeam
+section Pareto
+variable {S K Y : Type*} {X : S→Type*}
+  [MetricSpace K] [MetricSpace Y] [PartialOrder Y]
+
+def MinWitness (D : ∀ s, Set (X s)) (p : ∀ s, X s→Y) (s : S) : Set (X s) :=
+  {x∈D s | ∀ z∈D s, p s z≤p s x → p s z=p s x}
+
+def StrongMin (A : Set Y) : Set Y :=
+  {y∈A | ∀ z∈A, z≤y → z=y}
+
+theorem pareto_limit_no_open_rival (l : Filter S) [l.NeBot]
+    (D : ∀ s, Set (X s)) (p : ∀ s, X s→Y) (y z : Y)
+    (hy : y∈RecordLimit l (MinWitness D p) p)
+    (hz : z∈RecordLimit l D p)
+    (δ : ℝ) (hδ : 0<δ)
+    (hbetter : ∀ a b, dist a z<δ → dist b y<δ → a≤b ∧ a≠b) :
+    False := by
+  sorry
+
+variable [CompactSpace K] [OrderClosedTopology Y]
+theorem pareto_strong_limit_recovers (U : Ultrafilter S)
+    (D : ∀ s, Set (X s)) (c : ∀ s, X s→K)
+    (P : K→Y) (p : ∀ s, X s→Y) (hP : Continuous P)
+    (ha : ReadApprox (U:Filter S) D c P p)
+    (hdom : ∀ᶠ s in (U:Filter S), ∀ x∈D s,
+        ∃ z∈MinWitness D p s, p s z≤p s x)
+    (y : Y) (hy : y∈StrongMin (RecordLimit (U:Filter S) D p)) :
+    y∈RecordLimit (U:Filter S) (MinWitness D p) p := by
+  sorry
+
+end Pareto
+
+section Worked
+def LocalUnit (_ : Bool) : Set Unit := univ
+def First (s : Bool) (_ : Unit) : ℝ := if s then 0 else 1
+def Second (s : Bool) (_ : Unit) : ℝ := if s then 1 else 0
+def Matched (s : Bool) : Set Unit := {x | First s x=Second s x}
+
+theorem local_outer_first_zero :
+    (0:ℝ)∈Outer (⊤:Filter Bool) LocalUnit First := by
+  sorry
+
+theorem local_outer_second_zero :
+    (0:ℝ)∈Outer (⊤:Filter Bool) LocalUnit Second := by
+  sorry
+
+theorem no_matched_schedule (s : Bool) : Matched s=∅ := by
+  sorry
+
+theorem no_joint_outer (a : ℝ) :
+    a∉Outer (⊤:Filter Bool) Matched First := by
+  sorry
+
+theorem no_persistent_profile (a : ℝ) :
+    a∉RecordLimit (⊤:Filter Bool) LocalUnit First := by
+  sorry
+
+theorem constant_visible_all_schedules :
+    (0:ℝ)∈RecordLimit (⊤:Filter Bool) LocalUnit (fun _ _=>0) := by
+  sorry
+
+theorem sharp_scale_boundary (a b : ℝ) (ha : 0<a) (hb : 0<b) :
+    (1/b)*(b*a)=a ∧ a/a=1 ∧ ∀ x : ℝ,b*x=0 → x/a=0 := by
+  sorry
+
+theorem rising_switch (n : ℕ) (t : ℝ) (ht : 0<t) :
+    0<t^(n+1) ∧ -(t^(n+1))<0 := by
+  sorry
+
+def Rival (x y : ℝ×ℝ) : Prop := x.1≤y.1 ∧ x.2≤y.2 ∧ x≠y
+
+theorem higher_order_pareto_switch (n : ℕ) (t : ℝ) (ht : 0<t) :
+    ¬ Rival (0,t^(n+1)) (t,0) ∧ Rival (0,-t^(n+1)) (t,0) := by
+  sorry
+
+end Worked
+end ScaleSeam

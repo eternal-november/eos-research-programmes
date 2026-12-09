@@ -1,0 +1,298 @@
+
+namespace AccordMeasured
+
+section FibreConnector
+open scoped RealInnerProductSpace
+variable {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+
+def ActualFibre (K : Set E) (q : E → Y) (y : Y) : Set E :=
+  {x | x ∈ K ∧ q x = y}
+
+theorem fibre_backlift_iff (K : Set E) (H : Submodule ℝ E)
+    (q : E → Y) (y : Y) :
+    y ∈ q '' (K ∩ (H : Set E)) ↔ (ActualFibre K q y ∩ (H : Set E)).Nonempty := by
+  constructor
+  · rintro ⟨x,⟨hx,hH⟩,hxy⟩
+    exact ⟨x,⟨hx,hxy⟩,hH⟩
+  · rintro ⟨x,⟨hx,hxy⟩,hH⟩
+    exact ⟨x,⟨hx,hH⟩,hxy⟩
+
+theorem joint_fibre_exact_backlift (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (q : E → Y) (y : Y)
+    (hconv : Convex ℝ (ActualFibre K q y))
+    (hc : IsComplete (Hᗮ.starProjection '' ActualFibre K q y))
+    {M : ℝ} (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    y ∈ q '' (K ∩ (H : Set E)) ↔
+    (ActualFibre K q y).Nonempty ∧
+      ∀ z ∈ Hᗮ, 0 ≤ support (ActualFibre K q y) z := by
+  rw [fibre_backlift_iff]
+  constructor
+  · intro h
+    have hn : (ActualFibre K q y).Nonempty := h.mono Set.inter_subset_left
+    exact ⟨hn,(separate_info_feasible_iff _ H hn hconv hc (fun x hx => hM x hx.1)).mp h⟩
+  · rintro ⟨hn,hs⟩
+    exact (separate_info_feasible_iff _ H hn hconv hc (fun x hx => hM x hx.1)).mpr hs
+
+theorem entire_target_backlift_iff (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (q : E → Y) (T : Set Y)
+    (hconv : ∀ y ∈ T, Convex ℝ (ActualFibre K q y))
+    (hc : ∀ y ∈ T, IsComplete (Hᗮ.starProjection '' ActualFibre K q y))
+    {M : ℝ} (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    T ⊆ q '' (K ∩ (H : Set E)) ↔
+    ∀ y ∈ T, (ActualFibre K q y).Nonempty ∧
+      ∀ z ∈ Hᗮ, 0 ≤ support (ActualFibre K q y) z := by
+  constructor <;> intro h y hy
+  · exact (joint_fibre_exact_backlift K H q y (hconv y hy) (hc y hy) hM).mp (h hy)
+  · exact (joint_fibre_exact_backlift K H q y (hconv y hy) (hc y hy) hM).mpr (h y hy)
+
+theorem exact_score_interval {C : Set E} (p u v : E)
+    (hconv : Convex ℝ C) (hu : u ∈ C) (hv : v ∈ C)
+    (hmin : ∀ x ∈ C, inner ℝ p u ≤ inner ℝ p x)
+    (hmax : ∀ x ∈ C, inner ℝ p x ≤ inner ℝ p v) :
+    (fun x => inner ℝ p x) '' C = Set.Icc (inner ℝ p u) (inner ℝ p v) := by
+  ext r
+  constructor
+  · rintro ⟨x,hx,rfl⟩
+    exact ⟨hmin x hx,hmax x hx⟩
+  · intro hr
+    by_cases he : inner ℝ p v = inner ℝ p u
+    · exact ⟨u,hu,by linarith [hr.1,hr.2]⟩
+    · let a := inner ℝ p u
+      let b := inner ℝ p v
+      have hab : a < b := lt_of_le_of_ne (hmin v hv) (Ne.symm he)
+      let t := (r-a)/(b-a)
+      have ht : 0 ≤ t := div_nonneg (sub_nonneg.mpr hr.1) (sub_nonneg.mpr hab.le)
+      have ht' : t ≤ 1 := by
+        apply (div_le_iff₀ (sub_pos.mpr hab)).mpr
+        linarith [hr.2]
+      have hmem : (1-t) • u + t • v ∈ C :=
+        hconv hu hv (sub_nonneg.mpr ht') ht (by ring)
+      refine ⟨_,hmem,?_⟩
+      change inner ℝ p ((1-t) • u + t • v) = r
+      rw [inner_add_right,real_inner_smul_right,real_inner_smul_right]
+      change (1-t)*a+t*b = r
+      have htEq : t*(b-a) = r-a := div_mul_cancel₀ _ (sub_ne_zero.mpr (Ne.symm hab.ne))
+      nlinarith
+
+theorem orthogonal_inner_symm (H : Submodule ℝ E) [H.HasOrthogonalProjection]
+    (w x : E) : inner ℝ w (Hᗮ.starProjection x) =
+      inner ℝ (Hᗮ.starProjection w) x := by
+  have hw := Submodule.sub_starProjection_mem_orthogonal (K := Hᗮ) w
+  rw [Submodule.orthogonal_orthogonal] at hw
+  have hz := Submodule.starProjection_apply_mem Hᗮ x
+  have h := Submodule.inner_right_of_mem_orthogonal hw hz
+  rw [inner_sub_left] at h
+  rw [← orthogonal_projection_grade H x (Hᗮ.starProjection w)
+    (Submodule.starProjection_apply_mem Hᗮ w)]
+  exact sub_eq_zero.mp h
+
+noncomputable def NativeScoreImage (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p : E) : Set (E × ℝ) :=
+  (fun x => (Hᗮ.starProjection x, inner ℝ p x)) '' K
+
+theorem score_image_convex (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p : E) (hK : Convex ℝ K) :
+    Convex ℝ (NativeScoreImage K H p) := by
+  let L := Hᗮ.starProjection.prod ((InnerProductSpace.toDual ℝ E) p)
+  exact hK.linear_image L.toLinearMap
+
+theorem score_dual_below_probe (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p x : E)
+    (hx : x ∈ K) (hH : x ∈ H) (z : E) (hz : z ∈ Hᗮ)
+    {M : ℝ} (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    inner ℝ p x ≤ support K (p+z) := by
+  have h := support_lower K (p+z) x hx hM
+  have hzero := Submodule.inner_right_of_mem_orthogonal hH hz
+  rw [real_inner_comm] at hzero
+  rw [inner_add_left,hzero,add_zero] at h
+  exact h
+
+theorem score_dual_strict_upper_certificate (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p : E) (v t : ℝ)
+    (hK : Convex ℝ K) (hc : IsClosed (NativeScoreImage K H p))
+    (hopt : ∃ x ∈ K, x ∈ H ∧ inner ℝ p x = v)
+    (hmax : ∀ x ∈ K, x ∈ H → inner ℝ p x ≤ v) (ht : v < t) :
+    ∃ z ∈ Hᗮ, support K (p+z) < t := by
+  obtain ⟨x0,hx0,hH0,hv⟩ := hopt
+  have hp0 : ((0:E),t) ∉ NativeScoreImage K H p := by
+    rintro ⟨x,hx,he⟩
+    have hfst : Hᗮ.starProjection x = 0 := congrArg Prod.fst he
+    have hsnd : inner ℝ p x = t := congrArg Prod.snd he
+    exact (not_lt_of_ge (hmax x hx ((orthogonal_projection_kernel H x).mp hfst))) (hsnd ▸ ht)
+  obtain ⟨f,c,hf,hct⟩ := geometric_hahn_banach_closed_point (score_image_convex K H p hK) hc hp0
+  let g : E →L[ℝ] ℝ := f.comp (ContinuousLinearMap.inl ℝ E ℝ)
+  let w : E := (InnerProductSpace.toDual ℝ E).symm g
+  let α : ℝ := f (0,1)
+  have hg : ∀ d : E, inner ℝ w d = f (d,0) := by
+    intro d
+    rw [InnerProductSpace.toDual_symm_apply]
+    simp [g,ContinuousLinearMap.inl_apply]
+  have hre : ∀ d : E, ∀ r : ℝ, f (d,r) = inner ℝ w d + α*r := by
+    intro d r
+    have he : (d,r) = (d,0) + r • ((0:E),(1:ℝ)) := by simp
+    conv_lhs => rw [he, map_add,map_smul]
+    rw [hg]
+    change f (d,0)+r*α = f (d,0)+α*r
+    ring
+  have hc1 := hf (Hᗮ.starProjection x0, inner ℝ p x0) ⟨x0,hx0,rfl⟩
+  rw [(orthogonal_projection_kernel H x0).mpr hH0,hv,hre] at hc1
+  rw [hre] at hct
+  simp only [inner_zero_right,zero_add] at hc1 hct
+  have ha : 0 < α := by nlinarith
+  let z := α⁻¹ • (Hᗮ.starProjection w)
+  have hz : z ∈ Hᗮ := Hᗮ.smul_mem _ (Submodule.starProjection_apply_mem Hᗮ w)
+  have hn : K.Nonempty := ⟨x0,hx0⟩
+  refine ⟨z,hz,lt_of_le_of_lt (support_upper K (p+z) hn ?_) ((div_lt_iff₀ ha).mpr (by linarith : c < t*α))⟩
+  intro x hx
+  have hi := hf (Hᗮ.starProjection x,inner ℝ p x) ⟨x,hx,rfl⟩
+  rw [hre,orthogonal_inner_symm H] at hi
+  apply (le_div_iff₀ ha).mpr
+  rw [inner_add_left]
+  change (inner ℝ p x + inner ℝ (α⁻¹ • Hᗮ.starProjection w) x) * α ≤ c
+  rw [real_inner_smul_left]
+  have hEq : (inner ℝ p x + α⁻¹ * inner ℝ (Hᗮ.starProjection w) x) * α =
+      inner ℝ (Hᗮ.starProjection w) x + α*inner ℝ p x := by
+    field_simp
+    ring
+  rw [hEq]
+  exact hi.le
+
+theorem score_dual_inf_exact (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p : E) (v : ℝ)
+    (hK : Convex ℝ K) (hc : IsClosed (NativeScoreImage K H p))
+    (hopt : ∃ x ∈ K, x ∈ H ∧ inner ℝ p x = v)
+    (hmax : ∀ x ∈ K, x ∈ H → inner ℝ p x ≤ v)
+    {M : ℝ} (hM : ∀ x ∈ K, ‖x‖ ≤ M) :
+    IsGLB {r : ℝ | ∃ z ∈ Hᗮ, r = support K (p+z)} v := by
+  constructor
+  · rintro r ⟨z,hz,rfl⟩
+    obtain ⟨x,hx,hH,hv⟩ := hopt
+    rw [← hv]
+    exact score_dual_below_probe K H p x hx hH z hz hM
+  · intro t ht
+    by_contra hn
+    have hv : v < t := lt_of_not_ge hn
+    obtain ⟨z,hz,hzv⟩ := score_dual_strict_upper_certificate K H p v t hK hc hopt hmax hv
+    exact (not_lt_of_ge (ht ⟨z,hz,rfl⟩)) hzv
+
+theorem dual_sequence_gap_exact (K : Set E) (H : Submodule ℝ E)
+    [H.HasOrthogonalProjection] (p x : E) (hH : x ∈ H)
+    (z : ℕ → E) (hz : ∀ n, z n ∈ Hᗮ)
+    (v : ℝ) (ht : Tendsto (fun n => support K (p+z n)) atTop (𝓝 v)) :
+    Tendsto (fun n => support K (p+z n) - inner ℝ (p+z n) x) atTop (𝓝 0) ↔
+      inner ℝ p x = v := by
+  have he : ∀ n, inner ℝ (p+z n) x = inner ℝ p x := by
+    intro n
+    have h0 := Submodule.inner_right_of_mem_orthogonal hH (hz n)
+    rw [real_inner_comm] at h0
+    rw [inner_add_left,h0,add_zero]
+  simp_rw [he]
+  have hh := ht.sub (tendsto_const_nhds (x := inner ℝ p x))
+  constructor
+  · intro h
+    have h0 := tendsto_nhds_unique hh h
+    linarith
+  · intro h
+    rw [h,sub_self] at hh
+    rw [h]
+    exact hh
+
+end FibreConnector
+end AccordMeasured
+
+
+
+namespace AccordMeasured
+
+section DualNonattainment
+
+def ParaMenu : Set (ℝ × ℝ) := {p | p.1^2 ≤ p.2 ∧ p.2 ≤ 1}
+
+noncomputable def ParaSupport (b : ℝ) : ℝ :=
+  sSup ((fun p : ℝ × ℝ => p.1+b*p.2) '' ParaMenu)
+
+theorem para_actual_witness (b : ℝ) :
+    ∃ p ∈ ParaMenu, 0 < p.1+b*p.2 := by
+  let u : ℝ := 1/(2*(|b|+1))
+  have hpos : 0 < u := by dsimp [u]; positivity
+  have hden : 0 < 2*(|b|+1) := by positivity
+  have hu : u ≤ 1/2 := by
+    dsimp [u]
+    apply (div_le_iff₀ hden).mpr
+    nlinarith [abs_nonneg b]
+  have hmul : 2*(|b|+1)*u = 1 := by
+    dsimp [u]
+    field_simp
+  refine ⟨(u,u^2), ⟨le_rfl,?_⟩,?_⟩
+  · change u^2 ≤ 1
+    nlinarith [mul_nonneg hpos.le (sub_nonneg.mpr hu)]
+  · change 0 < u+b*u^2
+    have hl : -|b| ≤ b := neg_abs_le b
+    have h1 : 0 ≤ (b+|b|)*u^2 := mul_nonneg (by linarith) (sq_nonneg _)
+    have h2 : 0 ≤ |b| *u := mul_nonneg (abs_nonneg _) hpos.le
+    have h3 : 0 < 1-|b| *u := by nlinarith [hpos]
+    nlinarith [mul_pos h3 hpos]
+
+theorem para_bdd (b : ℝ) : BddAbove ((fun p : ℝ × ℝ => p.1+b*p.2) '' ParaMenu) := by
+  refine ⟨1+|b|,?_⟩
+  rintro _ ⟨⟨u,v⟩,hp,rfl⟩
+  change u^2 ≤ v ∧ v ≤ 1 at hp
+  have hu : u ≤ 1 := by
+    by_contra hn
+    have hl : 1 < u := lt_of_not_ge hn
+    nlinarith
+  have hv : 0 ≤ v := (sq_nonneg u).trans hp.1
+  have hb : b*v ≤ |b| *v := mul_le_mul_of_nonneg_right (le_abs_self b) hv
+  have hab : |b| *v ≤ |b| := by simpa using mul_le_mul_of_nonneg_left hp.2 (abs_nonneg b)
+  change u+b*v ≤ 1+|b|
+  linarith
+
+theorem para_support_strict (b : ℝ) : 0 < ParaSupport b := by
+  obtain ⟨p,hp,hval⟩ := para_actual_witness b
+  exact hval.trans_le (le_csSup (para_bdd b) ⟨p,hp,rfl⟩)
+
+theorem para_support_approaches (ε : ℝ) (hε : 0 < ε) :
+    ∃ b : ℝ, ParaSupport b ≤ ε := by
+  let b := -1/(4*ε)
+  have hn : ((fun p : ℝ × ℝ => p.1+b*p.2) '' ParaMenu).Nonempty :=
+    ⟨0,(0,0),by norm_num [ParaMenu],by simp⟩
+  refine ⟨b,csSup_le hn ?_⟩
+  rintro _ ⟨⟨u,v⟩,hp,rfl⟩
+  change u^2 ≤ v ∧ v ≤ 1 at hp
+  have hb : b ≤ 0 := by dsimp [b]; exact div_nonpos_of_nonpos_of_nonneg (by norm_num) (by positivity)
+  have ht : b*v ≤ b*u^2 := mul_le_mul_of_nonpos_left hp.1 hb
+  change u+b*v ≤ ε
+  apply (add_le_add_right ht u).trans
+  dsimp [b]
+  have h4 : 0 < 4*ε := by positivity
+  apply (le_of_mul_le_mul_right ?_ h4)
+  have hden : (u + -1/(4*ε)*u^2)*(4*ε) = 4*ε*u-u^2 := by field_simp; ring
+  rw [hden]
+  nlinarith [sq_nonneg (u-2*ε)]
+
+theorem para_no_finite_attainment :
+    IsGLB (Set.range ParaSupport) 0 ∧ ¬ ∃ b, ParaSupport b = 0 := by
+  constructor
+  · constructor
+    · rintro _ ⟨b,rfl⟩
+      exact (para_support_strict b).le
+    · intro t ht
+      by_contra h
+      have ht' : 0 < t := lt_of_not_ge h
+      obtain ⟨b,hb⟩ := para_support_approaches (t/2) (by positivity)
+      have hbt := ht ⟨b,rfl⟩
+      linarith
+  · rintro ⟨b,hb⟩
+    have h := para_support_strict b
+    rw [hb] at h
+    exact (lt_irrefl 0 h)
+
+theorem para_actual_feasible_score_zero (u0 v0 u1 v1 : ℝ)
+    (h0 : (u0,v0) ∈ ParaMenu) (h1 : u1=0 ∧ v1=0)
+    (htrivial : v0=v1) : u0=0 := by
+  have h0' : u0^2 ≤ v0 := h0.1
+  rw [htrivial,h1.2] at h0'
+  nlinarith
+
+end DualNonattainment
+end AccordMeasured
