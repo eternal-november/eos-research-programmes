@@ -1,0 +1,3 @@
+A mathematical expression can have a much smaller equivalent description without having a comparably small proof of that equivalence, or without preserving its original evidence. This manuscript gives exact criteria for the joint size profile, including which partial budget judgments determine its full finite frontier, and proves a grammar-independent lower bound on the cost of retaining evidence under sharing. It calibrates these results against established succinctness, proof complexity, finite-basis and tree-sharing mathematics. All eight written results passed independent mathematical review.
+
+# TeX manuscript
