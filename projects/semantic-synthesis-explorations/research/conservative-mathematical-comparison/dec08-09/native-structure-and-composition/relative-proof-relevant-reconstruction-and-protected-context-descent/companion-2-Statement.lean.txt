@@ -1,0 +1,439 @@
+import Mathlib
+open CategoryTheory
+namespace RelativeWitness
+
+section Relations
+variable {X Y : Type*} (R : X → X → Prop) (S : Y → Y → Prop) (p : X → Y)
+
+theorem path_map (hmap : ∀ x x', R x x' → S (p x) (p x'))
+    {x x' : X} (h : Relation.EqvGen R x x') :
+    Relation.EqvGen S (p x) (p x') := by sorry
+
+theorem edge_classes_lift (hlift : ∀ x y, S (p x) y → ∃ z, p z = y ∧ R x z)
+    (hconn : ∀ x z, p x = p z → Relation.EqvGen R x z)
+    {x z : X} (h : S (p x) (p z)) :
+    Relation.EqvGen R x z := by sorry
+
+theorem path_reflect (hsurj : Function.Surjective p)
+    (hlift : ∀ x y, S (p x) y → ∃ z, p z = y ∧ R x z)
+    (hconn : ∀ x z, p x = p z → Relation.EqvGen R x z)
+    {x z : X} (h : Relation.EqvGen S (p x) (p z)) :
+    Relation.EqvGen R x z := by sorry
+
+theorem exact_paths (hmap : ∀ x x', R x x' → S (p x) (p x'))
+    (hsurj : Function.Surjective p)
+    (hlift : ∀ x y, S (p x) y → ∃ z, p z = y ∧ R x z)
+    (hconn : ∀ x z, p x = p z → Relation.EqvGen R x z)
+    (x z : X) :
+    Relation.EqvGen R x z ↔ Relation.EqvGen S (p x) (p z) := by sorry
+
+def pathSetoid {A : Type*} (R : A → A → Prop) : Setoid A where
+  r := Relation.EqvGen R
+  iseqv := ⟨Relation.EqvGen.refl, fun h => Relation.EqvGen.symm _ _ h,
+    fun h k => Relation.EqvGen.trans _ _ _ h k⟩
+
+def classMap (hmap : ∀ x x', R x x' → S (p x) (p x')) :
+    Quotient (pathSetoid R) → Quotient (pathSetoid S) :=
+  Quotient.map p (fun {_ _} h => path_map R S p hmap h)
+
+theorem classMap_surjective (hmap : ∀ x x', R x x' → S (p x) (p x'))
+    (hsurj : Function.Surjective p) : Function.Surjective (classMap R S p hmap) := by sorry
+
+theorem classMap_injective (hmap : ∀ x x', R x x' → S (p x) (p x'))
+    (hsurj : Function.Surjective p)
+    (hlift : ∀ x y, S (p x) y → ∃ z, p z = y ∧ R x z)
+    (hconn : ∀ x z, p x = p z → Relation.EqvGen R x z) :
+    Function.Injective (classMap R S p hmap) := by sorry
+
+theorem classMap_bijective (hmap : ∀ x x', R x x' → S (p x) (p x'))
+    (hsurj : Function.Surjective p)
+    (hlift : ∀ x y, S (p x) y → ∃ z, p z = y ∧ R x z)
+    (hconn : ∀ x z, p x = p z → Relation.EqvGen R x z) :
+    Function.Bijective (classMap R S p hmap) := by sorry
+
+theorem path_constant {A : Type*} (g : X → A)
+    (h : ∀ x y, R x y → g x = g y)
+    {x y : X} (hr : Relation.EqvGen R x y) : g x = g y := by sorry
+
+theorem mark_descends_iff {A : Type*} (g : X → A) :
+    (∃ k : Quotient (pathSetoid R) → A, ∀ x, k (Quotient.mk _ x) = g x) ↔
+      ∀ x y, R x y → g x = g y := by sorry
+
+theorem restricted_path {A : Type*} (g : X → A) (h : ∀ x y, R x y → g x = g y)
+    {a : A} {x y : {x : X // g x = a}}
+    (hr : Relation.EqvGen R x.val y.val) :
+    Relation.EqvGen (fun x y : {x : X // g x = a} => R x.val y.val) x y := by sorry
+
+end Relations
+
+section Categories
+variable {C D E : Type*} [Category C] [Category D] [Category E]
+
+structure Fact (q : C ⥤ D) {a b : D} (f : a ⟶ b) where
+  mid : C
+  left : a ⟶ q.obj mid
+  right : q.obj mid ⟶ b
+  factor : left ≫ right = f
+
+def FactStep {q : C ⥤ D} {a b : D} {f : a ⟶ b} (u v : Fact q f) : Prop :=
+  ∃ h : u.mid ⟶ v.mid, u.left ≫ q.map h = v.left ∧ q.map h ≫ v.right = u.right
+
+theorem factStep_refl {q : C ⥤ D} {a b : D} {f : a ⟶ b} (u : Fact q f) :
+    FactStep u u := by sorry
+
+theorem factStep_trans {q : C ⥤ D} {a b : D} {f : a ⟶ b} {u v w : Fact q f}
+    (h : FactStep u v) (k : FactStep v w) : FactStep u w := by sorry
+
+theorem retract_factors_all {q : C ⥤ D}
+    (h : ∀ a : D, Nonempty (Fact q (𝟙 a))) {a b : D} (f : a ⟶ b) :
+    Nonempty (Fact q f) := by sorry
+
+theorem full_retract_star {q : C ⥤ D} [q.Full] {a b : D} (f : a ⟶ b)
+    (u : Fact q (𝟙 a)) :
+    ∃ v : Fact q f, ∀ w : Fact q f, FactStep v w := by sorry
+
+theorem full_retract_connected {q : C ⥤ D} [q.Full]
+    (h : ∀ a : D, Nonempty (Fact q (𝟙 a))) {a b : D} (f : a ⟶ b)
+    (v w : Fact q f) : Relation.EqvGen FactStep v w := by sorry
+
+structure Split (p : E ⥤ D) {a b : E} (f : a ⟶ b)
+    {d : D} (l : p.obj a ⟶ d) (r : d ⟶ p.obj b) where
+  mid : E
+  align : p.obj mid = d
+  left : a ⟶ mid
+  right : mid ⟶ b
+  factor : left ≫ right = f
+  left_eq : p.map left ≫ eqToHom align = l
+  right_eq : eqToHom align.symm ≫ p.map right = r
+
+theorem Split.base_comp {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    {d : D} {l : p.obj a ⟶ d} {r : d ⟶ p.obj b}
+    (x : Split p f l r) : l ≫ r = p.map f := by sorry
+
+theorem Split.right_transport {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    {d : D} {l : p.obj a ⟶ d} {r : d ⟶ p.obj b}
+    (x : Split p f l r) : eqToHom x.align ≫ r = p.map x.right := by sorry
+
+theorem Split.left_transport {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    {d : D} {l : p.obj a ⟶ d} {r : d ⟶ p.obj b}
+    (x : Split p f l r) : l ≫ eqToHom x.align.symm = p.map x.left := by sorry
+
+def SplitStep {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    {d : D} {l : p.obj a ⟶ d} {r : d ⟶ p.obj b}
+    (x y : Split p f l r) : Prop :=
+  ∃ h : x.mid ⟶ y.mid, x.left ≫ h = y.left ∧ h ≫ y.right = x.right ∧
+    p.map h ≫ eqToHom y.align = eqToHom x.align
+
+def MarkedFact (q : C ⥤ D) (p : E ⥤ D) {a b : E} (f : a ⟶ b) :=
+  Σ u : Fact q (p.map f), Split p f u.left u.right
+
+def markedProj {q : C ⥤ D} {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    (x : MarkedFact q p f) : Fact q (p.map f) := x.1
+
+def MarkedStep {q : C ⥤ D} {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    (x y : MarkedFact q p f) : Prop :=
+  ∃ (h : x.1.mid ⟶ y.1.mid) (g : x.2.mid ⟶ y.2.mid),
+    x.1.left ≫ q.map h = y.1.left ∧ q.map h ≫ y.1.right = x.1.right ∧
+    x.2.left ≫ g = y.2.left ∧ g ≫ y.2.right = x.2.right ∧
+    p.map g ≫ eqToHom y.2.align = eqToHom x.2.align ≫ q.map h
+
+def HasSplits (p : E ⥤ D) : Prop :=
+  ∀ {a b : E} (f : a ⟶ b) {d : D} (l : p.obj a ⟶ d) (r : d ⟶ p.obj b),
+    l ≫ r = p.map f → Nonempty (Split p f l r)
+
+def ConnectedSplits (p : E ⥤ D) : Prop :=
+  ∀ {a b : E} (f : a ⟶ b) {d : D} (l : p.obj a ⟶ d) (r : d ⟶ p.obj b)
+    (x y : Split p f l r), Relation.EqvGen SplitStep x y
+
+theorem marked_map {q : C ⥤ D} {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    (x y : MarkedFact q p f) (h : MarkedStep x y) :
+    FactStep (markedProj x) (markedProj y) := by sorry
+
+theorem marked_surj {q : C ⥤ D} {p : E ⥤ D} (hp : HasSplits p)
+    {a b : E} (f : a ⟶ b) :
+    Function.Surjective (markedProj (q := q) (p := p) (f := f)) := by sorry
+
+theorem residual_split {q : C ⥤ D} {p : E ⥤ D} (hp : HasSplits p)
+    {a b : E} {f : a ⟶ b} (x : MarkedFact q p f)
+    (v : Fact q (p.map f)) (h : FactStep x.1 v) :
+    ∃ y : MarkedFact q p f, markedProj y = v ∧ MarkedStep x y := by sorry
+
+theorem vertical_step {q : C ⥤ D} {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    (u : Fact q (p.map f)) (x y : Split p f u.left u.right)
+    (h : SplitStep x y) : MarkedStep (⟨u,x⟩ : MarkedFact q p f) ⟨u,y⟩ := by sorry
+
+theorem marked_vertical_path {q : C ⥤ D} {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    (u : Fact q (p.map f)) {x y : Split p f u.left u.right}
+    (h : Relation.EqvGen SplitStep x y) :
+    Relation.EqvGen MarkedStep (⟨u,x⟩ : MarkedFact q p f) ⟨u,y⟩ := by sorry
+
+theorem marked_fiber_connected {q : C ⥤ D} {p : E ⥤ D} (hp : ConnectedSplits p)
+    {a b : E} {f : a ⟶ b} (x y : MarkedFact q p f)
+    (h : markedProj x = markedProj y) : Relation.EqvGen MarkedStep x y := by sorry
+
+theorem marked_exact_paths {q : C ⥤ D} {p : E ⥤ D}
+    (hs : HasSplits p) (hc : ConnectedSplits p)
+    {a b : E} {f : a ⟶ b} (x y : MarkedFact q p f) :
+    Relation.EqvGen MarkedStep x y ↔
+    Relation.EqvGen FactStep (markedProj x) (markedProj y) := by sorry
+
+theorem marked_class_bijective {q : C ⥤ D} {p : E ⥤ D}
+    (hs : HasSplits p) (hc : ConnectedSplits p)
+    {a b : E} (f : a ⟶ b) :
+    Function.Bijective (classMap MarkedStep FactStep
+      (markedProj (q := q) (p := p) (f := f)) marked_map) := by sorry
+
+def singleBasis (d : D) : Discrete PUnit.{1} ⥤ D :=
+  (Functor.const (Discrete PUnit.{1})).obj d
+
+theorem singleBasis_steps_equal {a b d : D} {f : a ⟶ b}
+    (x y : Fact (singleBasis d) f) (h : FactStep x y) : x = y := by sorry
+
+theorem singleBasis_paths_equal {a b d : D} {f : a ⟶ b}
+    {x y : Fact (singleBasis d) f} (h : Relation.EqvGen FactStep x y) : x = y := by sorry
+
+theorem singleBasis_surj_implies_splits {p : E ⥤ D}
+    (h : ∀ (a b : E) (f : a ⟶ b) (d : D),
+      Function.Surjective (markedProj (q := singleBasis d) (p := p) (f := f))) :
+    HasSplits p := by sorry
+
+def markedFiberExtract {q : C ⥤ D} {p : E ⥤ D} {a b : E} {f : a ⟶ b}
+    (u : Fact q (p.map f))
+    (x : {x : MarkedFact q p f // markedProj x = u}) : Split p f u.left u.right :=
+  Eq.ndrec (motive := fun v : Fact q (p.map f) => Split p f v.left v.right) x.val.2 x.property
+
+theorem singleBasis_extract_step {p : E ⥤ D} {a b : E} {f : a ⟶ b} {d : D}
+    (u : Fact (singleBasis d) (p.map f))
+    (x y : {x : MarkedFact (singleBasis d) p f // markedProj x = u})
+    (h : MarkedStep x.val y.val) :
+    SplitStep (markedFiberExtract u x) (markedFiberExtract u y) := by sorry
+
+theorem singleBasis_inj_implies_connected_splits {p : E ⥤ D}
+    (h : ∀ (a b : E) (f : a ⟶ b) (d : D),
+      Function.Injective (classMap MarkedStep FactStep
+        (markedProj (q := singleBasis d) (p := p) (f := f)) marked_map)) :
+    ConnectedSplits p := by sorry
+
+theorem singleBasis_class_surj_implies_object_surj {p : E ⥤ D} {a b : E}
+    (f : a ⟶ b) (d : D)
+    (h : Function.Surjective (classMap MarkedStep FactStep
+      (markedProj (q := singleBasis d) (p := p) (f := f)) marked_map)) :
+    Function.Surjective (markedProj (q := singleBasis d) (p := p) (f := f)) := by sorry
+
+theorem singleBasis_object_test {p : E ⥤ D} :
+    HasSplits p ↔ ∀ (a b : E) (f : a ⟶ b) (d : D),
+      Function.Surjective (markedProj (q := singleBasis d) (p := p) (f := f)) := by sorry
+
+theorem singleBasis_class_test {p : E ⥤ D} :
+    HasSplits p ∧ ConnectedSplits p ↔ ∀ (a b : E) (f : a ⟶ b) (d : D),
+      Function.Bijective (classMap MarkedStep FactStep
+        (markedProj (q := singleBasis d) (p := p) (f := f)) marked_map) := by sorry
+
+end Categories
+
+
+section Coends
+universe uC vC uD vD uU uV
+variable {C : Type uC} {D : Type uD} [Category.{vC} C] [Category.{vD} D]
+
+structure Cov (D : Type uD) [Category.{vD} D] where
+  obj : D → Type uU
+  act : ∀ {a b : D}, (a ⟶ b) → obj a → obj b
+  act_id : ∀ (a : D) (x : obj a), act (𝟙 a) x = x
+  act_comp : ∀ {a b c : D} (f : a ⟶ b) (g : b ⟶ c) (x : obj a),
+    act (f ≫ g) x = act g (act f x)
+
+structure Contra (D : Type uD) [Category.{vD} D] where
+  obj : D → Type uV
+  act : ∀ {a b : D}, (a ⟶ b) → obj b → obj a
+  act_id : ∀ (a : D) (x : obj a), act (𝟙 a) x = x
+  act_comp : ∀ {a b c : D} (f : a ⟶ b) (g : b ⟶ c) (x : obj c),
+    act (f ≫ g) x = act f (act g x)
+
+def restrictCov (q : C ⥤ D) (U : Cov.{uD,vD,uU} D) :
+    Cov.{uC,vC,uU} C where
+  obj c := U.obj (q.obj c)
+  act f := U.act (q.map f)
+  act_id c x := by rw [q.map_id,U.act_id]
+  act_comp f g x := by rw [q.map_comp,U.act_comp]
+
+def restrictContra (q : C ⥤ D) (V : Contra.{uD,vD,uV} D) :
+    Contra.{uC,vC,uV} C where
+  obj c := V.obj (q.obj c)
+  act f := V.act (q.map f)
+  act_id c x := by rw [q.map_id,V.act_id]
+  act_comp f g x := by rw [q.map_comp,V.act_comp]
+
+def Pair (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D) :=
+  Σ d : D, U.obj d × V.obj d
+
+def PairStep {U : Cov.{uD,vD,uU} D} {V : Contra.{uD,vD,uV} D}
+    (x y : Pair U V) : Prop :=
+  ∃ (a b : D) (f : a ⟶ b) (u : U.obj a) (v : V.obj b),
+    x = ⟨a,u,V.act f v⟩ ∧ y = ⟨b,U.act f u,v⟩
+
+def pairMap (q : C ⥤ D) (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D) :
+    Pair (restrictCov q U) (restrictContra q V) → Pair U V :=
+  fun x => ⟨q.obj x.1,x.2⟩
+
+theorem pairMap_step (q : C ⥤ D) (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D)
+    (x y : Pair (restrictCov q U) (restrictContra q V)) (h : PairStep x y) :
+    PairStep (pairMap q U V x) (pairMap q U V y) := by sorry
+
+def coendMap (q : C ⥤ D) (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D) :
+    Quotient (pathSetoid (@PairStep C _ (restrictCov q U) (restrictContra q V))) →
+    Quotient (pathSetoid (@PairStep D _ U V)) :=
+  classMap PairStep PairStep (pairMap q U V) (pairMap_step q U V)
+
+def pairThrough {q : C ⥤ D} {U : Cov.{uD,vD,uU} D} {V : Contra.{uD,vD,uV} D}
+    {a b : D} {f : a ⟶ b} (t : Fact q f) (u : U.obj a) (v : V.obj b) :
+    Pair (restrictCov q U) (restrictContra q V) :=
+  ⟨t.mid,U.act t.left u,V.act t.right v⟩
+
+theorem pairThrough_step {q : C ⥤ D} {U : Cov.{uD,vD,uU} D} {V : Contra.{uD,vD,uV} D}
+    {a b : D} {f : a ⟶ b} (u : U.obj a) (v : V.obj b)
+    (x y : Fact q f) (h : FactStep x y) :
+    PairStep (pairThrough (U := U) (V := V) x u v) (pairThrough y u v) := by sorry
+
+theorem pairThrough_path {q : C ⥤ D} {U : Cov.{uD,vD,uU} D} {V : Contra.{uD,vD,uV} D}
+    {a b : D} {f : a ⟶ b} (u : U.obj a) (v : V.obj b)
+    {x y : Fact q f} (h : Relation.EqvGen FactStep x y) :
+    Relation.EqvGen PairStep (pairThrough (U := U) (V := V) x u v) (pairThrough y u v) := by sorry
+
+def postFactor {q : C ⥤ D} {a b : D} (f : a ⟶ b) (t : Fact q (𝟙 a)) :
+    Fact q f :=
+  ⟨t.mid,t.left,t.right ≫ f,by rw [← Category.assoc,t.factor,Category.id_comp]⟩
+
+def preFactor {q : C ⥤ D} {a b : D} (f : a ⟶ b) (t : Fact q (𝟙 b)) :
+    Fact q f :=
+  ⟨t.mid,f ≫ t.left,t.right,by rw [Category.assoc,t.factor,Category.comp_id]⟩
+
+theorem pairThrough_post {q : C ⥤ D} {U : Cov.{uD,vD,uU} D} {V : Contra.{uD,vD,uV} D}
+    {a b : D} (f : a ⟶ b) (u : U.obj a) (v : V.obj b) (t : Fact q (𝟙 a)) :
+    pairThrough (U := U) (V := V) t u (V.act f v) = pairThrough (postFactor f t) u v := by sorry
+
+theorem pairThrough_pre {q : C ⥤ D} {U : Cov.{uD,vD,uU} D} {V : Contra.{uD,vD,uV} D}
+    {a b : D} (f : a ⟶ b) (u : U.obj a) (v : V.obj b) (t : Fact q (𝟙 b)) :
+    pairThrough (U := U) (V := V) t (U.act f u) v = pairThrough (preFactor f t) u v := by sorry
+
+theorem through_id_path {q : C ⥤ D} {U : Cov.{uD,vD,uU} D} {V : Contra.{uD,vD,uV} D}
+    {a : D} (u : U.obj a) (v : V.obj a) (t : Fact q (𝟙 a)) :
+    PairStep (⟨a,u,v⟩ : Pair U V) (pairMap q U V (pairThrough t u v)) := by sorry
+
+def MutualCoverage (q : C ⥤ D) : Prop :=
+  ∀ d : D, ∃ c : C, Nonempty (d ⟶ q.obj c) ∧ Nonempty (q.obj c ⟶ d)
+
+def RetractionCoverage (q : C ⥤ D) : Prop := ∀ d : D, Nonempty (Fact q (𝟙 d))
+
+def ConnectedFacts (q : C ⥤ D) : Prop :=
+  ∀ {a b : D} (f : a ⟶ b) (x y : Fact q f), Relation.EqvGen FactStep x y
+
+theorem retraction_mutual {q : C ⥤ D} (h : RetractionCoverage q) : MutualCoverage q := by sorry
+
+theorem mutual_support {q : C ⥤ D} (h : MutualCoverage q)
+    (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D) :
+    Nonempty (Pair (restrictCov q U) (restrictContra q V)) ↔ Nonempty (Pair U V) := by sorry
+
+def homCov (a : D) : Cov.{uD,vD,vD} D where
+  obj b := a ⟶ b
+  act f u := u ≫ f
+  act_id _ _ := Category.comp_id _
+  act_comp _ _ _ := (Category.assoc _ _ _).symm
+
+def homContra (b : D) : Contra.{uD,vD,vD} D where
+  obj a := a ⟶ b
+  act f v := f ≫ v
+  act_id _ _ := Category.id_comp _
+  act_comp _ _ _ := Category.assoc _ _ _
+
+theorem support_test_implies_mutual {q : C ⥤ D}
+    (h : ∀ d : D, Nonempty (Pair (restrictCov q (homCov d)) (restrictContra q (homContra d)))) :
+    MutualCoverage q := by sorry
+
+theorem retract_coend_surj {q : C ⥤ D} (h : RetractionCoverage q)
+    (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D) :
+    Function.Surjective (coendMap q U V) := by sorry
+
+noncomputable def retractionRep {q : C ⥤ D} (h : RetractionCoverage q)
+    (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D) :
+    Pair U V → Pair (restrictCov q U) (restrictContra q V) :=
+  fun x => pairThrough (Classical.choice (h x.1)) x.2.1 x.2.2
+
+theorem retractionRep_step {q : C ⥤ D} (h : RetractionCoverage q) (hc : ConnectedFacts q)
+    (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D)
+    {x y : Pair U V} (hs : PairStep x y) :
+    Relation.EqvGen PairStep (retractionRep h U V x) (retractionRep h U V y) := by sorry
+
+theorem retractionRep_path {q : C ⥤ D} (h : RetractionCoverage q) (hc : ConnectedFacts q)
+    (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D)
+    {x y : Pair U V} (hs : Relation.EqvGen PairStep x y) :
+    Relation.EqvGen PairStep (retractionRep h U V x) (retractionRep h U V y) := by sorry
+
+theorem retractionRep_raw {q : C ⥤ D} (h : RetractionCoverage q) (hc : ConnectedFacts q)
+    (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D)
+    (x : Pair (restrictCov q U) (restrictContra q V)) :
+    Relation.EqvGen PairStep (retractionRep h U V (pairMap q U V x)) x := by sorry
+
+theorem connected_coend_inj {q : C ⥤ D} (h : RetractionCoverage q) (hc : ConnectedFacts q)
+    (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D) :
+    Function.Injective (coendMap q U V) := by sorry
+
+theorem connected_coend_bij {q : C ⥤ D} (h : RetractionCoverage q) (hc : ConnectedFacts q)
+    (U : Cov.{uD,vD,uU} D) (V : Contra.{uD,vD,uV} D) :
+    Function.Bijective (coendMap q U V) := by sorry
+
+def compositeMark {a b : D} (x : Pair (homCov a) (homContra b)) : a ⟶ b :=
+  x.2.1 ≫ x.2.2
+
+theorem compositeMark_step {a b : D} {x y : Pair (homCov a) (homContra b)}
+    (h : PairStep x y) : compositeMark x = compositeMark y := by sorry
+
+theorem coend_surj_test_retract {q : C ⥤ D}
+    (h : ∀ d : D, Function.Surjective (coendMap q (homCov d) (homContra d))) :
+    RetractionCoverage q := by sorry
+
+def rawCompositeMark (q : C ⥤ D) {a b : D}
+    (x : Pair (restrictCov q (homCov a)) (restrictContra q (homContra b))) : a ⟶ b :=
+  x.2.1 ≫ x.2.2
+
+theorem rawCompositeMark_step {q : C ⥤ D} {a b : D}
+    {x y : Pair (restrictCov q (homCov a)) (restrictContra q (homContra b))}
+    (h : PairStep x y) : rawCompositeMark q x = rawCompositeMark q y := by sorry
+
+def factRawPair {q : C ⥤ D} {a b : D} {f : a ⟶ b} (x : Fact q f) :
+    Pair (restrictCov q (homCov a)) (restrictContra q (homContra b)) :=
+  ⟨x.mid,x.left,x.right⟩
+
+def factRawFiber {q : C ⥤ D} {a b : D} {f : a ⟶ b} (x : Fact q f) :
+    {x : Pair (restrictCov q (homCov a)) (restrictContra q (homContra b)) //
+      rawCompositeMark q x = f} :=
+  ⟨factRawPair x,x.factor⟩
+
+def rawFiberFact {q : C ⥤ D} {a b : D} {f : a ⟶ b}
+    (x : {x : Pair (restrictCov q (homCov a)) (restrictContra q (homContra b)) //
+      rawCompositeMark q x = f}) : Fact q f :=
+  ⟨x.val.1,x.val.2.1,x.val.2.2,x.property⟩
+
+theorem rawFiberFact_roundtrip {q : C ⥤ D} {a b : D} {f : a ⟶ b}
+    (x : Fact q f) : rawFiberFact (factRawFiber x) = x := by sorry
+
+theorem rawFiberFact_step {q : C ⥤ D} {a b : D} {f : a ⟶ b}
+    (x y : {x : Pair (restrictCov q (homCov a)) (restrictContra q (homContra b)) //
+      rawCompositeMark q x = f}) (h : PairStep x.val y.val) :
+    FactStep (rawFiberFact x) (rawFiberFact y) := by sorry
+
+theorem native_fact_canonical_step {q : C ⥤ D} {a b : D} {f : a ⟶ b}
+    (x : Fact q f) :
+    PairStep (⟨a,𝟙 a,f⟩ : Pair (homCov a) (homContra b))
+      (pairMap q (homCov a) (homContra b) (factRawPair x)) := by sorry
+
+theorem coend_inj_test_connected {q : C ⥤ D}
+    (h : ∀ a b : D, Function.Injective (coendMap q (homCov a) (homContra b))) :
+    ConnectedFacts q := by sorry
+
+theorem representable_bijective_test {q : C ⥤ D}
+    (h : ∀ a b : D, Function.Bijective (coendMap q (homCov a) (homContra b))) :
+    RetractionCoverage q ∧ ConnectedFacts q := by sorry
+
+end Coends
+end RelativeWitness

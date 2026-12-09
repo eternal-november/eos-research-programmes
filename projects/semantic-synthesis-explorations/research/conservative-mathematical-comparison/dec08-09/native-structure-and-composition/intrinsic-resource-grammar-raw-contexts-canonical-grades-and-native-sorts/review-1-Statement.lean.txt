@@ -1,0 +1,86 @@
+import Mathlib
+namespace MultioutputAudit
+
+inductive Circuit : ℕ → ℕ → Type where
+  | id (n : ℕ) : Circuit n n
+  | unary : Circuit 1 1
+  | swap : Circuit 2 2
+  | xor : Circuit 2 1
+  | comp {a b c : ℕ} : Circuit a b → Circuit b c → Circuit a c
+  | tensor {a b c d : ℕ} : Circuit a b → Circuit c d → Circuit (a+c) (b+d)
+
+def usesXor {a b : ℕ} : Circuit a b → Bool
+  | .id _ => false
+  | .unary => false
+  | .swap => false
+  | .xor => true
+  | .comp f g => usesXor f || usesXor g
+  | .tensor f g => usesXor f || usesXor g
+
+theorem width_monotone {a b : ℕ} (c : Circuit a b) : b ≤ a := by sorry
+
+theorem width_preserving_never_merges {a b : ℕ} (c : Circuit a b) (h : a = b) :
+    usesXor c = false := by sorry
+
+def controlled (a b : Bool) : Bool × Bool := (a,xor a b)
+
+def Indep (f : Bool → Bool → Bool) : Prop :=
+  (∃ g : Bool → Bool, ∀ a b, f a b = g a) ∨
+  (∃ g : Bool → Bool, ∀ a b, f a b = g b)
+
+theorem xor_depends_both : ¬ Indep (fun a b => xor a b) := by sorry
+
+theorem controlled_joint : ¬ Indep (fun a b => (controlled a b).2) := by sorry
+
+theorem controlled_involution (a b : Bool) :
+    controlled (controlled a b).1 (controlled a b).2 = (a,b) := by sorry
+
+
+section Torsion
+theorem free_map_annihilated {I : Type*} (f : ℤ →+ (I → ℤ))
+    (h : ∀ x : ℤ, f (x+x) = 0) : f = 0 := by sorry
+
+theorem torsion_scalar_map_annihilated {A : Type*} [AddGroup A] (f : A →+ ℤ)
+    (h : ∀ x : A, x+x+x+x=0) : f = 0 := by sorry
+
+theorem cyclic4_double_zero :
+    (Finset.univ.filter (fun x : ZMod 4 => x+x=0)).card = 2 := by sorry
+
+theorem klein4_double_zero :
+    (Finset.univ.filter (fun x : ZMod 2 × ZMod 2 => x+x=0)).card = 4 := by sorry
+
+theorem same_cardinal_different_double :
+    Fintype.card (ZMod 4) = Fintype.card (ZMod 2 × ZMod 2) ∧
+      (Finset.univ.filter (fun x : ZMod 4 => x+x=0)).card ≠
+      (Finset.univ.filter (fun x : ZMod 2 × ZMod 2 => x+x=0)).card := by sorry
+end Torsion
+
+section PartialObservations
+variable {A : Type*} (R : A → A → Prop)
+def Forward (P : Set A) : Set A := { x | ∃ y ∈ P, R y x }
+def Safe (N : Set A) : Set A := { x | ∀ y, R x y → y ∉ N }
+def Closed (L : Set A) : Prop := ∀ x y, x ∈ L → R x y → y ∈ L
+
+theorem forward_includes (hr : Reflexive R) (P : Set A) : P ⊆ Forward R P := by sorry
+
+theorem forward_closes (ht : Transitive R) (P : Set A) : Closed R (Forward R P) := by sorry
+
+theorem forward_least (P L : Set A) (hp : P ⊆ L) (hl : Closed R L) :
+    Forward R P ⊆ L := by sorry
+
+theorem safe_closes (ht : Transitive R) (N : Set A) : Closed R (Safe R N) := by sorry
+
+theorem safe_avoids (hr : Reflexive R) (N : Set A) :
+    Disjoint (Safe R N) N := by sorry
+
+theorem safe_greatest (N L : Set A) (hl : Closed R L) (hd : Disjoint L N) :
+    L ⊆ Safe R N := by sorry
+
+theorem partial_interpolates (hr : Reflexive R) (ht : Transitive R) (P N : Set A) :
+    (∃ L : Set A, P ⊆ L ∧ Closed R L ∧ Disjoint L N) ↔ Disjoint (Forward R P) N := by sorry
+
+theorem partial_interval (hr : Reflexive R) (P N L : Set A) (hl : Closed R L) :
+    (P ⊆ L ∧ Disjoint L N) ↔
+      (Forward R P ⊆ L ∧ L ⊆ Safe R N) := by sorry
+end PartialObservations
+end MultioutputAudit

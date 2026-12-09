@@ -1,0 +1,368 @@
+import Mathlib
+open CategoryTheory
+universe u v w
+namespace Admissibility
+variable {C : Type u} [Category.{v} C]
+
+def solverCore (K : C → Prop) {X : C} (S : Sieve X) : Sieve X :=
+  Sieve.generate (fun {Y} f => K Y ∧ S.arrows f)
+
+theorem core_mem_iff {K : C → Prop} {X Y : C} (S : Sieve X) (a : Y ⟶ X) :
+    (solverCore K S).arrows a ↔
+    ∃ Z : C, ∃ b : Y ⟶ Z, ∃ c : Z ⟶ X,
+      (K Z ∧ S.arrows c) ∧ b ≫ c = a := by
+  sorry
+
+theorem core_le (K : C → Prop) {X : C} (S : Sieve X) : solverCore K S ≤ S := by
+  sorry
+
+theorem chart_core_iff {K : C → Prop} {X Y : C} (S : Sieve X) (a : Y ⟶ X)
+    (h : K Y) : (solverCore K S).arrows a ↔ S.arrows a := by
+  sorry
+
+theorem core_mono (K : C → Prop) {X : C} : Monotone (solverCore K (X:=X)) := by
+  sorry
+
+theorem core_congr_of_chart {K : C → Prop} {X : C} (S T : Sieve X)
+    (h : ∀ {Y : C} (a : Y ⟶ X), K Y → (S.arrows a ↔ T.arrows a)) :
+    solverCore K S = solverCore K T := by
+  sorry
+
+theorem core_idempotent (K : C → Prop) {X : C} (S : Sieve X) :
+    solverCore K (solverCore K S) = solverCore K S := by
+  sorry
+
+theorem core_greatest (K : C → Prop) {X : C} (S T : Sieve X)
+    (hT : solverCore K T = T) : T ≤ solverCore K S ↔ T ≤ S := by
+  sorry
+
+def Dense (J : GrothendieckTopology C) (K : C → Prop) : Prop :=
+  ∀ X, solverCore K (⊤ : Sieve X) ∈ J X
+
+theorem core_covers (J : GrothendieckTopology C) (K : C → Prop)
+    (dense : Dense J K) {X : C} {S : Sieve X} (hS : S ∈ J X) :
+    solverCore K S ∈ J X := by
+  sorry
+
+def reindex (K : C → Prop) {X Y : C} (f : Y ⟶ X) (S : Sieve X) : Sieve Y :=
+  solverCore K (S.pullback f)
+
+theorem reindex_covers (J : GrothendieckTopology C) (K : C → Prop)
+    (dense : Dense J K) {X Y : C} (f : Y ⟶ X) {S : Sieve X} (h : S ∈ J X) :
+    reindex K f S ∈ J Y := by
+  sorry
+
+theorem reindex_id (K : C → Prop) {X : C} (S : Sieve X) (h : solverCore K S = S) :
+    reindex K (𝟙 X) S = S := by
+  sorry
+
+theorem reindex_comp (K : C → Prop) {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ Y) (S : Sieve X) :
+    reindex K g (reindex K f S) = reindex K (g ≫ f) S := by
+  sorry
+
+theorem reindex_meet (K : C → Prop) {X Y : C} (f : Y ⟶ X) (S T : Sieve X) :
+    reindex K f (solverCore K (S ⊓ T)) =
+      solverCore K (reindex K f S ⊓ reindex K f T) := by
+  sorry
+
+theorem reindex_join (K : C → Prop) {X Y : C} (f : Y ⟶ X) (S T : Sieve X) :
+    reindex K f (S ⊔ T) = reindex K f S ⊔ reindex K f T := by
+  sorry
+
+theorem reindex_top (K : C → Prop) {X Y : C} (f : Y ⟶ X) :
+    reindex K f (solverCore K (⊤ : Sieve X)) = solverCore K ⊤ := by
+  sorry
+
+end Admissibility
+
+namespace Admissibility
+open CategoryTheory
+variable {C : Type u} [Category.{v} C]
+
+def principal {X Y : C} (f : Y ⟶ X) : Sieve X := Sieve.pushforward f ⊤
+
+theorem push_core (K : C → Prop) {X Y : C} (f : Y ⟶ X) (T : Sieve Y)
+    (hT : solverCore K T = T) : solverCore K (Sieve.pushforward f T) = Sieve.pushforward f T := by
+  sorry
+
+theorem push_adjunction (K : C → Prop) {X Y : C} (f : Y ⟶ X) (S : Sieve X) (T : Sieve Y)
+    (hT : solverCore K T = T) :
+    Sieve.pushforward f T ≤ S ↔ T ≤ reindex K f S := by
+  sorry
+
+theorem push_cover_iff (J : GrothendieckTopology C) {X Y : C} (f : Y ⟶ X)
+    (T : Sieve Y) (hT : T ∈ J Y) :
+    Sieve.pushforward f T ∈ J X ↔ principal f ∈ J X := by
+  sorry
+
+theorem push_composes {X Y Z : C} (f : Y ⟶ X) (g : Z ⟶ Y) (T : Sieve Z) :
+    Sieve.pushforward f (Sieve.pushforward g T) = Sieve.pushforward (g ≫ f) T := by
+  sorry
+
+theorem principal_pullback {X Y X' Y' : C} (f : Y ⟶ X) (g : X' ⟶ X)
+    (f' : Y' ⟶ X') (h : Y' ⟶ Y) (pb : IsPullback f' h g f) :
+    (principal f).pullback g = principal f' := by
+  sorry
+
+theorem base_change (K : C → Prop) {X Y X' Y' : C} (f : Y ⟶ X) (g : X' ⟶ X)
+    (f' : Y' ⟶ X') (h : Y' ⟶ Y) (pb : IsPullback f' h g f) (T : Sieve Y) :
+    reindex K g (Sieve.pushforward f T) = Sieve.pushforward f' (reindex K h T) := by
+  sorry
+
+theorem base_change_cover (J : GrothendieckTopology C) {X Y X' Y' : C}
+    (f : Y ⟶ X) (g : X' ⟶ X) (f' : Y' ⟶ X') (h : Y' ⟶ Y)
+    (pb : IsPullback f' h g f) (hf : principal f ∈ J X) :
+    principal f' ∈ J X' := by
+  sorry
+
+def avoids (K : C → Prop) {X Y : C} (a : Y ⟶ X) : Sieve X :=
+  Sieve.generate (fun {Z} b => K Z ∧ ¬ ∃ c : Y ⟶ Z, c ≫ b = a)
+
+theorem avoids_omits (K : C → Prop) {X Y : C} (a : Y ⟶ X) :
+    ¬ (avoids K a).arrows a := by
+  sorry
+
+theorem avoids_core (K : C → Prop) {X Y : C} (a : Y ⟶ X) :
+    solverCore K (avoids K a) = avoids K a := by
+  sorry
+
+theorem avoids_greatest (K : C → Prop) {X Y : C} (a : Y ⟶ X) (S : Sieve X)
+    (hS : solverCore K S = S) (h : ¬ S.arrows a) : S ≤ avoids K a := by
+  sorry
+
+theorem indispensable_iff (J : GrothendieckTopology C) (K : C → Prop)
+    {X Y : C} (a : Y ⟶ X) :
+    (∀ S : Sieve X, S ∈ J X → solverCore K S = S → S.arrows a) ↔
+      ¬ avoids K a ∈ J X := by
+  sorry
+
+end Admissibility
+
+namespace Admissibility
+open CategoryTheory
+variable {C : Type u} [Category.{v} C]
+
+theorem maximal_topology_test (Ps : Set (Cᵒᵖ ⥤ Type v)) {X : C} (S : Sieve X) :
+    S ∈ Sheaf.finestTopology Ps X ↔
+    ∀ P ∈ Ps, ∀ (Y : C) (f : Y ⟶ X), Presieve.IsSheafFor P (S.pullback f).arrows := by
+  sorry
+
+theorem new_grade_shrinks (Ps Qs : Set (Cᵒᵖ ⥤ Type v)) (h : Ps ⊆ Qs)
+    {X : C} (S : Sieve X) (hs : S ∈ Sheaf.finestTopology Qs X) :
+    S ∈ Sheaf.finestTopology Ps X := by
+  sorry
+
+theorem joint_grades (Ps Qs : Set (Cᵒᵖ ⥤ Type v)) {X : C} (S : Sieve X) :
+    S ∈ Sheaf.finestTopology (Ps ∪ Qs) X ↔
+      S ∈ Sheaf.finestTopology Ps X ∧ S ∈ Sheaf.finestTopology Qs X := by
+  sorry
+
+structure RecordLaw (C : Type u) [Category.{v} C] where
+  obj : C → Type w
+  res : ∀ {X Y : C}, (Y ⟶ X) → obj X → obj Y
+  res_id : ∀ {X} (x : obj X), res (𝟙 X) x = x
+  res_comp : ∀ {X Y Z} (f : Y ⟶ X) (g : Z ⟶ Y) (x : obj X),
+    res (g ≫ f) x = res g (res f x)
+
+structure Match (E : RecordLaw.{u,v,w} C) {X : C} (S : Sieve X) where
+  val : ∀ {Y : C} (a : Y ⟶ X), S.arrows a → E.obj Y
+  compat : ∀ {Y Z : C} (a : Y ⟶ X) (ha : S.arrows a) (b : Z ⟶ Y),
+    E.res b (val a ha) = val (b ≫ a) (S.downward_closed ha b)
+
+def restrictRecord (E : RecordLaw.{u,v,w} C) {X : C} (S : Sieve X) (x : E.obj X) :
+    Match E S where
+  val := fun a _ => E.res a x
+  compat := by intro Y Z a ha b; rw [E.res_comp]
+
+theorem match_ext {E : RecordLaw.{u,v,w} C} {X : C} {S : Sieve X}
+    (m n : Match E S) (h : ∀ {Y : C} (a : Y ⟶ X) (ha : S.arrows a), m.val a ha = n.val a ha) :
+    m = n := by
+  sorry
+
+def AtlasExact (E : RecordLaw.{u,v,w} C) (K : C → Prop) : Prop :=
+  ∀ X, Function.Bijective (restrictRecord E (solverCore K (⊤ : Sieve X)))
+
+theorem separate_atlas (E : RecordLaw.{u,v,w} C) (K : C → Prop)
+    (hE : AtlasExact E K) {X : C} {x y : E.obj X}
+    (h : ∀ {Y : C} (a : Y ⟶ X), K Y → E.res a x = E.res a y) : x = y := by
+  sorry
+
+structure KMatch (E : RecordLaw.{u,v,w} C) (K : C → Prop) {X : C} (S : Sieve X) where
+  val : ∀ {Y : C} (a : Y ⟶ X), K Y → S.arrows a → E.obj Y
+  compat : ∀ {Y Z : C} (a : Y ⟶ X) (hY : K Y) (ha : S.arrows a)
+    (b : Z ⟶ Y) (hZ : K Z),
+    E.res b (val a hY ha) = val (b ≫ a) hZ (S.downward_closed ha b)
+
+def restrictK {E : RecordLaw.{u,v,w} C} (K : C → Prop) {X : C} {S : Sieve X}
+    (m : Match E S) : KMatch E K S where
+  val := fun a _ h => m.val a h
+  compat := fun a _ h b _ => m.compat a h b
+
+theorem factor_independent {E : RecordLaw.{u,v,w} C} {K : C → Prop}
+    (hE : AtlasExact E K) {X Y Z U V : C} {S : Sieve X}
+    (m : KMatch E K S) (f : Y ⟶ X) (hf : S.arrows f)
+    (k : U ⟶ Y) (hk : K U) (l : V ⟶ Y) (hl : K V)
+    (b : Z ⟶ U) (c : Z ⟶ V) (eq : b ≫ k = c ≫ l) :
+    E.res b (m.val (k ≫ f) hk (S.downward_closed hf k)) =
+    E.res c (m.val (l ≫ f) hl (S.downward_closed hf l)) := by
+  sorry
+
+noncomputable def liftLocal {E : RecordLaw.{u,v,w} C} {K : C → Prop}
+    (hE : AtlasExact E K) {X Y : C} {S : Sieve X}
+    (m : KMatch E K S) (f : Y ⟶ X) (hf : S.arrows f) :
+    Match E (solverCore K (⊤ : Sieve Y)) := by
+  classical
+  let U {Z : C} (g : Z ⟶ Y) (hg : (solverCore K (⊤ : Sieve Y)).arrows g) : C :=
+    Classical.choose ((core_mem_iff _ g).mp hg)
+  let b {Z : C} (g : Z ⟶ Y) (hg : (solverCore K (⊤ : Sieve Y)).arrows g) : Z ⟶ U g hg :=
+    Classical.choose (Classical.choose_spec ((core_mem_iff _ g).mp hg))
+  let k {Z : C} (g : Z ⟶ Y) (hg : (solverCore K (⊤ : Sieve Y)).arrows g) : U g hg ⟶ Y :=
+    Classical.choose (Classical.choose_spec (Classical.choose_spec ((core_mem_iff _ g).mp hg)))
+  have hpk {Z : C} (g : Z ⟶ Y) (hg : (solverCore K (⊤ : Sieve Y)).arrows g) :
+      (K (U g hg) ∧ (⊤ : Sieve Y).arrows (k g hg)) ∧ b g hg ≫ k g hg = g :=
+    Classical.choose_spec (Classical.choose_spec (Classical.choose_spec ((core_mem_iff _ g).mp hg)))
+  refine ⟨fun g hg => E.res (b g hg) (m.val (k g hg ≫ f) (hpk g hg).1.1
+      (S.downward_closed hf (k g hg))),?_⟩
+  intro Z W g hg d
+  rw [← E.res_comp]
+  apply factor_independent hE m f hf
+  rw [Category.assoc,(hpk g hg).2,(hpk (d ≫ g) ((solverCore K (⊤ : Sieve Y)).downward_closed hg d)).2]
+
+theorem liftLocal_factor {E : RecordLaw.{u,v,w} C} {K : C → Prop}
+    (hE : AtlasExact E K) {X Y Z U : C} {S : Sieve X}
+    (m : KMatch E K S) (f : Y ⟶ X) (hf : S.arrows f)
+    (g : Z ⟶ Y) (hg : (solverCore K (⊤ : Sieve Y)).arrows g)
+    (k : U ⟶ Y) (hk : K U) (b : Z ⟶ U) (hbk : b ≫ k = g) :
+    (liftLocal hE m f hf).val g hg =
+      E.res b (m.val (k ≫ f) hk (S.downward_closed hf k)) := by
+  sorry
+
+theorem atlas_extend_local {E : RecordLaw.{u,v,w} C} {K : C → Prop}
+    (hE : AtlasExact E K) {X Y : C} {S : Sieve X}
+    (m : KMatch E K S) (f : Y ⟶ X) (hf : S.arrows f) :
+    ∃! x : E.obj Y, ∀ {Z : C} (k : Z ⟶ Y) (hk : K Z),
+      E.res k x = m.val (k ≫ f) hk (S.downward_closed hf k) := by
+  sorry
+
+theorem kmatch_ext {E : RecordLaw.{u,v,w} C} {K : C → Prop} {X : C} {S : Sieve X}
+    (m n : KMatch E K S)
+    (h : ∀ {Y : C} (a : Y ⟶ X) (hk : K Y) (ha : S.arrows a), m.val a hk ha = n.val a hk ha) :
+    m = n := by
+  sorry
+
+theorem atlas_extension_of_matching {E : RecordLaw.{u,v,w} C} {K : C → Prop}
+    (hE : AtlasExact E K) {X : C} {S : Sieve X} (m : KMatch E K S) :
+    ∃! n : Match E S, restrictK K n = m := by
+  sorry
+
+end Admissibility
+
+namespace Admissibility
+open CategoryTheory
+variable {C : Type u} [Category.{v} C]
+
+def pullMatch {E : RecordLaw.{u,v,w} C} {X Y : C} {S : Sieve X}
+    (m : Match E S) (f : Y ⟶ X) : Match E (S.pullback f) where
+  val := fun a ha => m.val (a ≫ f) ha
+  compat := by
+    intro Z W a ha b
+    rw [m.compat (a ≫ f) ha b]
+    congr 1
+    exact (Category.assoc b a f).symm
+
+theorem pull_section {E : RecordLaw.{u,v,w} C} {X Y : C} {S : Sieve X}
+    (x : E.obj X) (f : Y ⟶ X) :
+    pullMatch (restrictRecord E S x) f = restrictRecord E (S.pullback f) (E.res f x) := by
+  sorry
+
+theorem atlas_section_bijective {E : RecordLaw.{u,v,w} C} {K : C → Prop}
+    (hE : AtlasExact E K) {X : C} :
+    Function.Bijective (fun x : E.obj X => restrictK K (restrictRecord E (⊤ : Sieve X) x)) := by
+  sorry
+
+theorem dense_local_context_exact {E : RecordLaw.{u,v,w} C} {K : C → Prop}
+    (hE : AtlasExact E K) {X : C} (S : Sieve X)
+    (localExact : ∀ {Y : C} (f : Y ⟶ X), K Y →
+      Function.Bijective (restrictRecord E (S.pullback f))) :
+    Function.Bijective (restrictRecord E S) := by
+  sorry
+
+theorem dense_all_context_test {E : RecordLaw.{u,v,w} C} {K : C → Prop}
+    (hE : AtlasExact E K) {X : C} (S : Sieve X) :
+    (∀ {Y : C} (f : Y ⟶ X), Function.Bijective (restrictRecord E (S.pullback f))) ↔
+      (∀ {Y : C} (f : Y ⟶ X), K Y → Function.Bijective (restrictRecord E (S.pullback f))) := by
+  sorry
+
+def LocalBest {A : Type*} (R : A → A → Prop) (S : Set A) (x : A) : Prop :=
+  x ∈ S ∧ ∀ y ∈ S, R x y
+
+theorem grade_rival_exact {W : Type*} {I : Type*} {Y : I → Type*}
+    (r : ∀ i, W → Y i) (R : W → W → Prop) (L : ∀ i, Y i → Y i → Prop)
+    (hl : ∀ a b, R a b ↔ ∀ i, L i (r i a) (r i b))
+    (S : Set W) (x : W) :
+    LocalBest R S x ↔
+      x ∈ S ∧ ∀ i, ∀ y ∈ r i '' S, L i (r i x) y := by
+  sorry
+
+theorem optimum_bijection {W V : Type*} (e : W ≃ V)
+    (R : W → W → Prop) (Q : V → V → Prop)
+    (hq : ∀ x y, R x y ↔ Q (e x) (e y)) (S : Set W) (x : W) :
+    LocalBest R S x ↔ LocalBest Q (e '' S) (e x) := by
+  sorry
+
+end Admissibility
+
+namespace Admissibility
+open CategoryTheory
+variable {C : Type u} [Category.{v} C]
+
+theorem finite_meet_covers (J : GrothendieckTopology C) {X : C} {A : Type*}
+    (F : Finset A) (s : A → Sieve X) (hs : ∀ a ∈ F, s a ∈ J X) : F.inf s ∈ J X := by
+  sorry
+
+def GoodChoice (J : GrothendieckTopology C) (K : C → Prop) (X : C) :=
+  {S : Sieve X // S ∈ J X ∧ solverCore K S = S}
+
+def ChartArrow (K : C → Prop) (X : C) := Σ K' : {Y : C // K Y}, K'.1 ⟶ X
+
+def codeChoice (J : GrothendieckTopology C) (K : C → Prop) (X : C)
+    (S : GoodChoice J K X) : Set (ChartArrow K X) :=
+  {a | S.1.arrows a.2}
+
+theorem codeChoice_injective (J : GrothendieckTopology C) (K : C → Prop) (X : C) :
+    Function.Injective (codeChoice J K X) := by
+  sorry
+
+theorem finite_solver_principal (J : GrothendieckTopology C) (K : C → Prop) (X : C)
+    (dense : Dense J K) [Finite (ChartArrow K X)] :
+    ∃ S : GoodChoice J K X, ∀ T : GoodChoice J K X, S.1 ≤ T.1 := by
+  sorry
+
+theorem indispensable_minimal (J : GrothendieckTopology C) (K : C → Prop) (X : C)
+    (S : GoodChoice J K X) (hS : ∀ T : GoodChoice J K X, S.1 ≤ T.1)
+    {Y : C} (a : Y ⟶ X) :
+    S.1.arrows a ↔ ¬ avoids K a ∈ J X := by
+  sorry
+
+theorem finite_nonextension {A : Type*} [TopologicalSpace A] [CompactSpace A]
+    {I : Type*} {B : I → Type*} [∀ i, TopologicalSpace (B i)] [∀ i, T2Space (B i)]
+    (r : ∀ i, A → B i) (hr : ∀ i, Continuous (r i)) (m : ∀ i, B i)
+    (hn : ¬ ∃ x : A, ∀ i, r i x = m i) :
+    ∃ F : Finset I, ¬ ∃ x : A, ∀ i ∈ F, r i x = m i := by
+  sorry
+
+theorem compact_joint_fip {I : Type*} {B : I → Type*} [∀ i, TopologicalSpace (B i)]
+    [∀ i, CompactSpace (B i)] {J : Type*}
+    (D : J → Set (∀ i, B i)) (hD : ∀ j, IsClosed (D j))
+    (hf : ∀ F : Finset J, ∃ x : ∀ i, B i, ∀ j ∈ F, x ∈ D j) :
+    ∃ x : ∀ i, B i, ∀ j, x ∈ D j := by
+  sorry
+
+theorem finite_partial_obstruction_iff {A : Type*} [TopologicalSpace A] [CompactSpace A]
+    {I : Type*} {B : I → Type*} [∀ i, TopologicalSpace (B i)] [∀ i, T2Space (B i)]
+    (r : ∀ i, A → B i) (hr : ∀ i, Continuous (r i)) (M : Set (∀ i, B i)) :
+    (¬ ∀ m ∈ M, ∃ x : A, ∀ i, r i x = m i) ↔
+    (∃ m ∈ M, ∃ F : Finset I, ¬ ∃ x : A, ∀ i ∈ F, r i x = m i) := by
+  sorry
+
+end Admissibility
