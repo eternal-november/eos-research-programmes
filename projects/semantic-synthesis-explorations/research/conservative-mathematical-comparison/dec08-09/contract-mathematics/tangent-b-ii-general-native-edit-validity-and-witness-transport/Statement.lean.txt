@@ -1,0 +1,337 @@
+import Mathlib
+open Set
+namespace TypedEdit
+universe u v w
+variable {U : Type u}
+variable (J : U → Type v) (Q : (u : U) → J u → Set U)
+def Lifting (S : Set U) : Prop :=
+  ∀ u ∈ S, ∀ q : J u, ∃ v ∈ S, v ∈ Q u q
+def Prune (A : Set U) : Set U :=
+  {u | u ∈ A ∧ ∀ q : J u, ∃ v ∈ A, v ∈ Q u q}
+def Core (A : Set U) : Set U :=
+  {u | ∃ S : Set U, S ⊆ A ∧ Lifting J Q S ∧ u ∈ S}
+theorem core_subset (A : Set U) : Core J Q A ⊆ A  := sorry
+
+theorem core_lifting (A : Set U) : Lifting J Q (Core J Q A)  := sorry
+
+theorem core_greatest {S A : Set U} (h : S ⊆ A) (hS : Lifting J Q S) :
+    S ⊆ Core J Q A  := sorry
+
+theorem prune_mono {A B : Set U} (h : A ⊆ B) : Prune J Q A ⊆ Prune J Q B  := sorry
+
+theorem prune_subset (A : Set U) : Prune J Q A ⊆ A  := sorry
+
+theorem lift_iff_fixed (S : Set U) : Lifting J Q S ↔ Prune J Q S = S  := sorry
+
+theorem core_fixed (A : Set U) : Prune J Q (Core J Q A) = Core J Q A  := sorry
+
+theorem core_mono {A B : Set U} (h : A ⊆ B) : Core J Q A ⊆ Core J Q B  := sorry
+
+def Round (A : Set U) : ℕ → Set U
+  | 0 => A
+  | n+1 => Prune J Q (Round A n)
+theorem round_decreasing (A : Set U) (n : ℕ) :
+    Round J Q A (n+1) ⊆ Round J Q A n  := sorry
+
+theorem core_survives (A : Set U) (n : ℕ) : Core J Q A ⊆ Round J Q A n  := sorry
+
+theorem fixed_round_is_core (A : Set U) (n : ℕ)
+    (hb : Round J Q A n ⊆ A)
+    (h : Round J Q A (n+1) = Round J Q A n) :
+    Round J Q A n = Core J Q A  := sorry
+
+variable {V : Type w}
+def Edit (E : U → V → Prop) (N : Set V) (S : Set U) : Set V :=
+  N ∪ {v | ∃ u ∈ S, E u v}
+def GoodPre (E : U → V → Prop) (G : Set V) : Set U :=
+  {u | ∃ v ∈ G, E u v}
+theorem edit_avoids_iff (E : U → V → Prop) (N G : Set V) (S : Set U) :
+    Disjoint (Edit E N S) G ↔ Disjoint N G ∧ S ⊆ (GoodPre E G)ᶜ  := sorry
+
+theorem uniform_failure_iff (E : U → V → Prop) (N G : Set V) (M : Set U) (a : V) :
+    (∃ S : Set U, M ⊆ S ∧ Lifting J Q S ∧ a ∈ Edit E N S ∧ Disjoint (Edit E N S) G) ↔
+      Disjoint N G ∧ M ⊆ Core J Q (GoodPre E G)ᶜ ∧
+        a ∈ Edit E N (Core J Q (GoodPre E G)ᶜ)  := sorry
+
+theorem evidence_consistent_iff (M : Set U) :
+    (∃ S : Set U, M ⊆ S ∧ Lifting J Q S) ↔ M ⊆ Core J Q Set.univ  := sorry
+
+theorem one_step_transfer (E : U → V → Prop) (N G : Set V)
+    (S : Set U) (hS : Lifting J Q S) (u : U) (hu : u ∈ S)
+    (q : J u) (h : Q u q ⊆ GoodPre E G) :
+    ∃ v ∈ Edit E N S, v ∈ G  := sorry
+
+end TypedEdit
+
+
+namespace TypedEdit
+open Set
+universe u v
+variable {U : Type u} (J : U → Type v) (Q : (u : U) → J u → Set U)
+theorem rounds_antitone (A : Set U) : Antitone (Round J Q A)  := sorry
+
+theorem round_in_A (A : Set U) (n : ℕ) : Round J Q A n ⊆ A  := sorry
+
+theorem omega_equal_core (A : Set U)
+    (h : Lifting J Q (⋂ n, Round J Q A n)) :
+    (⋂ n, Round J Q A n) = Core J Q A  := sorry
+
+theorem finite_menu_omega (A : Set U) (hfin : ∀ u (q : J u), (Q u q ∩ A).Finite) :
+    (⋂ n, Round J Q A n) = Core J Q A  := sorry
+
+section Compact
+variable [TopologicalSpace U]
+theorem compact_menu_omega (A : Set U) (hA : IsCompact A) (hAc : IsClosed A)
+    (hQ : ∀ u (q : J u), IsClosed (Q u q))
+    (hP : ∀ B : Set U, IsClosed B → IsClosed (Prune J Q B)) :
+    (⋂ n, Round J Q A n) = Core J Q A  := sorry
+
+end Compact
+end TypedEdit
+
+
+namespace TypedEdit.Support
+open Set
+variable {U : Type*} [DecidableEq U]
+def Rules (A : ℕ → Finset U) (B : ℕ → Set U) (S : Set U) : Prop :=
+  ∀ n, (↑(A n) : Set U) ⊆ S → ∃ b ∈ S, b ∈ B n
+def Safe (F : Set (Finset U)) : Set (Finset U) :=
+  {s | ∀ t ∈ F, ¬ t ⊆ s}
+def Enabled (A : ℕ → Finset U) (s : Finset U) := {n : ℕ // A n ⊆ s}
+def Extend (A : ℕ → Finset U) (B : ℕ → Set U) (s : Finset U) (q : Enabled A s) : Set (Finset U) :=
+  {t | ∃ b ∈ B q.val, t = insert b s}
+def ConfigCore (A : ℕ → Finset U) (B : ℕ → Set U) (F : Set (Finset U)) :=
+  Core (Enabled A) (Extend A B) (Safe F)
+
+theorem actual_model_in_core (A : ℕ → Finset U) (B : ℕ → Set U)
+    (F : Set (Finset U)) (S : Set U) (hR : Rules A B S)
+    (hF : ∀ t ∈ F, ¬ (↑t : Set U) ⊆ S)
+    (s : Finset U) (hs : (↑s : Set U) ⊆ S) : s ∈ ConfigCore A B F  := sorry
+
+theorem finite_support_eventual (s : ℕ → Finset U) (hm : Monotone s)
+    (t : Finset U) (ht : ∀ u ∈ t, ∃ n, u ∈ s n) :
+    ∃ n, t ⊆ s n  := sorry
+
+theorem core_yields_actual_countable_model (A : ℕ → Finset U) (B : ℕ → Set U)
+    (F : Set (Finset U)) (s0 : Finset U)
+    (hs0 : s0 ∈ ConfigCore A B F) (schedule : ℕ → ℕ)
+    (fair : ∀ q N, ∃ n ≥ N, schedule n=q) :
+    ∃ S : Set U, (↑s0 : Set U) ⊆ S ∧ Rules A B S ∧
+      ∀ t ∈ F, ¬ (↑t : Set U) ⊆ S  := sorry
+
+theorem countable_core_exact (A : ℕ → Finset U) (B : ℕ → Set U)
+    (F : Set (Finset U)) (s0 : Finset U) (schedule : ℕ → ℕ)
+    (fair : ∀ q N, ∃ n ≥ N, schedule n=q) :
+    s0 ∈ ConfigCore A B F ↔ ∃ S : Set U, (↑s0 : Set U) ⊆ S ∧ Rules A B S ∧
+      ∀ t ∈ F, ¬ (↑t : Set U) ⊆ S  := sorry
+
+def Produced {V : Type*} (P : V → Set (Finset U)) (S : Set U) : Set V :=
+  {v | ∃ t ∈ P v, (↑t : Set U) ⊆ S}
+omit [DecidableEq U] in
+theorem support_avoidance {V : Type*} (P : V → Set (Finset U)) (S : Set U) (G : Set V) :
+    Disjoint (Produced P S) G ↔
+      ∀ v ∈ G, ∀ t ∈ P v, ¬ (↑t : Set U) ⊆ S  := sorry
+
+end TypedEdit.Support
+
+
+namespace TypedEdit.Support
+open Set
+variable {U V W : Type*} [DecidableEq U]
+def ComposeSupports (P : V → Set (Finset U)) (R : W → Set (Finset V)) (w : W) : Set (Finset U) :=
+  {a | ∃ b ∈ R w, ∃ f : V → Finset U, (∀ v ∈ b, f v ∈ P v) ∧ a = b.biUnion f}
+
+theorem actual_support_composition (P : V → Set (Finset U)) (R : W → Set (Finset V)) (S : Set U) :
+    Produced R (Produced P S) = Produced (ComposeSupports P R) S  := sorry
+
+theorem joint_supports_not_union_closed :
+    ∃ P : Unit → Set (Finset Bool), ∃ S T : Set Bool,
+      Disjoint (Produced P S) Set.univ ∧ Disjoint (Produced P T) Set.univ ∧
+        ¬ Disjoint (Produced P (S ∪ T)) Set.univ  := sorry
+
+end TypedEdit.Support
+
+namespace TypedEdit
+open Set
+variable {U V W I J K : Type*}
+def RelComp (E : U → V → Prop) (F : V → W → Prop) (u : U) (w : W) :=
+  ∃ v, E u v ∧ F v w
+theorem edit_composition (E : U → V → Prop) (F : V → W → Prop) (B : Set V) (C : Set W) (S : Set U) :
+    Edit F C (Edit E B S) = Edit (RelComp E F) (Edit F C B) S  := sorry
+
+def Strong (E : U → V → Prop) (Q : U → I → Set U) (Q' : V → J → Set V)
+    (R : U → V → I → J → Prop) :=
+  ∀ u v i j, E u v → R u v i j → ∀ x ∈ Q u i, ∃ y ∈ Q' v j, E x y
+def QueryComp (E : U → V → Prop) (F : V → W → Prop)
+    (R : U → V → I → J → Prop) (R' : V → W → J → K → Prop) (u : U) (w : W) (i : I) (k : K) :=
+  ∃ v j, E u v ∧ F v w ∧ R u v i j ∧ R' v w j k
+
+theorem strong_transport_composes (E : U → V → Prop) (F : V → W → Prop)
+    (Q : U → I → Set U) (Q' : V → J → Set V) (Q'' : W → K → Set W)
+    (R : U → V → I → J → Prop) (R' : V → W → J → K → Prop)
+    (h : Strong E Q Q' R) (h' : Strong F Q' Q'' R') :
+    Strong (RelComp E F) Q Q'' (QueryComp E F R R')  := sorry
+
+theorem strong_imports_actual_reply (E : U → V → Prop)
+    (Q : U → I → Set U) (Q' : V → J → Set V) (R : U → V → I → J → Prop)
+    (h : Strong E Q Q' R) (u : U) (v : V) (i : I) (j : J)
+    (he : E u v) (hr : R u v i j) (hx : (Q u i).Nonempty) :
+    ∃ x ∈ Q u i, ∃ y ∈ Q' v j, E x y  := sorry
+
+theorem weak_pair_paths_fail :
+    ∃ d0 d1 d2 : Bool → ℕ,
+      (∃ b, d0 b ≤ 1 ∧ d1 b ≤ 1) ∧ (∃ b, d1 b ≤ 1 ∧ d2 b ≤ 1) ∧
+      ¬ ∃ b, d0 b ≤ 1 ∧ d1 b ≤ 1 ∧ d2 b ≤ 1  := sorry
+
+theorem no_equivariant_duplicate_choice :
+    ¬∃ s : Unit → Bool, ∀ u, s u = !(s u)  := sorry
+
+end TypedEdit
+
+
+namespace TypedEdit
+open Set
+universe u v w z
+variable {U : Type u} {V : Type v}
+    (J : U → Type w) (J' : V → Type z)
+    (Q : (u : U) → J u → Set U) (Q' : (v : V) → J' v → Set V)
+def PairQuery (p : U × V) := J p.1 ⊕ J' p.2
+def PairMenu (p : U × V) : PairQuery J J' p → Set (U × V)
+  | Sum.inl q => {p' | p'.1 ∈ Q p.1 q}
+  | Sum.inr q => {p' | p'.2 ∈ Q' p.2 q}
+def PairCore (D : Set (U×V)) :=
+  Core (PairQuery J J') (PairMenu J J' Q Q') D
+
+theorem paired_old_projection_lifting (D : Set (U×V)) :
+    Lifting J Q (Prod.fst '' PairCore J J' Q Q' D)  := sorry
+
+theorem paired_new_projection_lifting (D : Set (U×V)) :
+    Lifting J' Q' (Prod.snd '' PairCore J J' Q Q' D)  := sorry
+
+theorem paired_coverage_iff (D : Set (U×V)) (M : Set (U×V)) :
+    (∃ P : Set (U×V), M ⊆ P ∧ P ⊆ D ∧
+      Lifting (PairQuery J J') (PairMenu J J' Q Q') P) ↔
+        M ⊆ PairCore J J' Q Q' D  := sorry
+
+end TypedEdit
+
+namespace TypedEdit.Metric
+open Set
+variable {X Y Z : Type*} [MetricSpace X] [MetricSpace Z]
+def RightLip (W : Y → Set X) (δ : Y → Y → ℝ) (K : ℝ) :=
+  ∀ y z, ∀ x ∈ W y, ∃ u ∈ W z, dist x u ≤ K*δ y z
+def RelImage (C : X → Set Z) (W : Y → Set X) (y : Y) : Set Z :=
+  {z | ∃ x ∈ W y, z ∈ C x}
+def Anchored (C : X → Set Z) (L : ℝ) :=
+  ∀ x u, ∀ a ∈ C x, ∃ b ∈ C u, dist a b ≤ L*dist x u
+theorem state_anchored_transfer (C : X → Set Z) (W : Y → Set X) (δ : Y → Y → ℝ)
+    (K L : ℝ) (hL : 0 ≤ L) (hc : Anchored C L) (hw : RightLip W δ K) :
+    RightLip (RelImage C W) δ (L*K)  := sorry
+
+def ProbeDist (r : ℝ) (i j : Bool) := if i=j then 0 else r
+def Probe (x u : X) (b : Bool) : Set X := if b then {u} else {x}
+theorem two_point_probe_old_lift (x u : X) (K : ℝ) (hK : 0 < K) :
+    RightLip (Probe x u) (ProbeDist (dist x u/K)) K  := sorry
+
+theorem all_probe_transfer_necessity (C : X → Set Z) (K L : ℝ) (hK : 0 < K)
+    (h : ∀ x u, x≠u → RightLip (RelImage C (Probe x u)) (ProbeDist (dist x u/K)) (L*K)) :
+    Anchored C L  := sorry
+
+theorem all_probe_transfer_iff (C : X → Set Z) (K L : ℝ) (hK : 0 < K) (hL : 0 ≤ L) :
+    (∀ x u, x≠u → RightLip (RelImage C (Probe x u)) (ProbeDist (dist x u/K)) (L*K)) ↔ Anchored C L  := sorry
+
+end TypedEdit.Metric
+
+
+namespace TypedEdit.Metric
+open Set
+variable {X Y Z : Type*} [MetricSpace X] [MetricSpace Y] [MetricSpace Z]
+def OutputPush (p : Y → Z) (W : Y → Set X) (z : Z) : Set X :=
+  {x | ∃ y, p y=z ∧ x ∈ W y}
+def CoLift (p : Y → Z) (M : ℝ) :=
+  ∀ y z, ∃ y', p y'=z ∧ dist y y' ≤ M*dist (p y) z
+
+theorem output_query_transfer (p : Y → Z) (M K : ℝ) (hK : 0 ≤ K)
+    (hp : CoLift p M) (W : Y → Set X) (hw : RightLip W dist K) :
+    RightLip (OutputPush p W) dist (K*M)  := sorry
+
+theorem diagonal_old_lift : RightLip (fun y : Y => {y}) dist 1  := sorry
+
+theorem output_correction_necessity (p : Y → Z) (M : ℝ)
+    (h : RightLip (OutputPush p (fun y => {y})) dist M) : CoLift p M  := sorry
+
+theorem output_diagonal_iff (p : Y → Z) (M : ℝ) :
+    RightLip (OutputPush p (fun y => {y})) dist M ↔ CoLift p M  := sorry
+
+theorem composed_modulus_bound (a b c r : ℝ) (φ κ χ η : ℝ → ℝ)
+    (hφ : a ≤ φ r) (hκ : b ≤ κ a) (hχ : c ≤ χ b+η r)
+    (mκ : Monotone κ) (mχ : Monotone χ) :
+    c ≤ χ (κ (φ r))+η r  := sorry
+
+end TypedEdit.Metric
+
+namespace TypedEdit.Block
+open Matrix
+variable {i j k l : Type*} [Fintype i] [Fintype j] [Fintype k] [Fintype l]
+def Pos {a b : Type*} (A : Matrix a b ℝ) := ∀ a b, 0 ≤ A a b
+theorem mulVec_mono {a b : Type*} [Fintype b] (A : Matrix a b ℝ) (hA : Pos A)
+    (x y : b → ℝ) (h : ∀ b, x b ≤ y b) :
+    ∀ a, (A *ᵥ x) a ≤ (A *ᵥ y) a  := sorry
+
+omit [Fintype l] in
+theorem rectangular_transport_bound (K : Matrix i j ℝ) (M : Matrix j k ℝ)
+    (L : Matrix l i ℝ) (P : Matrix l k ℝ) (hK : Pos K) (hL : Pos L)
+    (r' : k → ℝ) (r : j → ℝ) (d : i → ℝ) (d' : l → ℝ)
+    (hr : ∀ j, r j ≤ (M *ᵥ r') j)
+    (hd : ∀ i, d i ≤ (K *ᵥ r) i)
+    (hd' : ∀ l, d' l ≤ (L *ᵥ d + P *ᵥ r') l) :
+    ∀ l, d' l ≤ ((L*K*M+P) *ᵥ r') l  := sorry
+
+omit [Fintype l] in
+theorem edited_linear_relation_exact (K : Matrix i j ℝ) (M : Matrix j k ℝ)
+    (L : Matrix l i ℝ) (P : Matrix l k ℝ) (y' : k → ℝ) (x' : l → ℝ) :
+    (∃ (x : i → ℝ) (y : j → ℝ), x=K *ᵥ y ∧ y=M *ᵥ y' ∧ x'=L *ᵥ x+P *ᵥ y') ↔
+      x'=(L*K*M+P) *ᵥ y'  := sorry
+
+end TypedEdit.Block
+
+
+namespace TypedEdit.Triangle
+open Set
+inductive Node where
+| a | b | c | leaf
+deriving DecidableEq, Fintype
+def color : Node → Fin 3
+| .a => 0
+| .b => 1
+| .c => 2
+| .leaf => 1
+def edge : Node → Node → Bool
+| .a,.b | .b,.a | .a,.c | .c,.a | .b,.c | .c,.b | .a,.leaf | .leaf,.a => true
+| _,_ => false
+def d (x y : Node) : ℕ := if x=y then 0 else if edge x y then 1 else 2
+def delta (x y : Fin 3) : ℕ := if x=y then 0 else 1
+abbrev J (_ : Node) := Fin 3
+def Q (x : Node) (j : J x) : Set Node := {y | color y=j ∧ d x y ≤ delta (color x) j}
+instance (x y : Node) (j : J x) : Decidable (y∈Q x j) :=
+  inferInstanceAs (Decidable (color y=j ∧ d x y ≤ delta (color x) j))
+
+theorem actual_d_zero (x y : Node) : d x y=0 ↔ x=y  := sorry
+
+theorem actual_d_symmetric (x y : Node) : d x y=d y x  := sorry
+
+theorem actual_d_triangle (x y z : Node) : d x z ≤ d x y+d y z  := sorry
+
+theorem leaf_is_bad_candidate :
+    Node.leaf ∈ Q Node.a 1 ∧ Q Node.leaf 2=∅  := sorry
+
+theorem no_leaf_in_lifting (S : Set Node) (h : Lifting J Q S) : Node.leaf ∉ S  := sorry
+
+theorem actual_triangle_lifting : Lifting J Q ({Node.a,Node.b,Node.c} : Set Node)  := sorry
+
+theorem triangle_forces_good (S : Set Node) (h : Lifting J Q S) (ha : Node.a∈S) :
+    Node.b∈S  := sorry
+
+theorem core_triangle_exact : Core J Q Set.univ={Node.a,Node.b,Node.c}  := sorry
+
+end TypedEdit.Triangle

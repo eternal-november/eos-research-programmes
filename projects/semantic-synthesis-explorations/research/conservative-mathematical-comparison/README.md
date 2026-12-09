@@ -142,3 +142,7 @@ The successive common-doctrine integrations, followed by the intrinsic-compariso
 ## December 7 continuation
 
 The [December 7 continuation](dec07/README.md) adds 70 separately reviewed mathematical packages and an isolated supplementary mathematical proof corpus. It maintains its own evidence counts, scope and review qualifications.
+
+## December 8–9 continuation
+
+The [December 8–9 continuation](dec08-09/README.md) collects the subsequent static mathematical manuscripts, exact supporting sources, independent reviews, and integration benchmarks. Review status remains qualified per package.

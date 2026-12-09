@@ -156,6 +156,14 @@ Historical review and author-check status remain distinct. Some manuscripts reta
 | Native Interface Synchronization in the Wheel Code Benchmark | Independent written review reported in manuscript | [Manuscript.tex](benchmarks-and-integration/native-interface-synchronization-in-the-wheel-code-benchmark/Manuscript.tex) |
 | Critical Mathematical Gap from Requirements to Objective Aware Native Structure | Independent written review reported in manuscript | [Manuscript.tex](benchmarks-and-integration/critical-mathematical-gap-from-requirements-to-objective-aware-native-structure/Manuscript.tex) |
 
+### Additional recovered contract mathematics
+
+| Package | Evidence | Source |
+| --- | --- | --- |
+| Tangent B II — general native edit validity and witness transport | Independent written and 55-declaration formal audit reported | [Manuscript](contract-mathematics/tangent-b-ii-general-native-edit-validity-and-witness-transport/Manuscript.tex) · [Review](contract-mathematics/tangent-b-ii-general-native-edit-validity-and-witness-transport/Review.md) |
+
+The recovered T1–T2 audit and Accord resource audit (including the countable-choice trace theorem and supporting formal source) accompany their respective packages.
+
 ## Archive boundaries
 
-Duplicate individual proof blocks are not repeated when a complete combined source exists. Earlier source labels and local counts are retained as historical evidence, not totaled as distinct declarations. Operational, implementation, and superseded mixed-purpose drafts are outside this archive. An unavailable audit source is explicitly not counted as supplied evidence.
+Duplicate individual proof blocks are not repeated when a complete combined source exists. Earlier source labels and local counts are retained as historical evidence, not totaled as distinct declarations. Operational, implementation, and superseded mixed-purpose drafts are outside this archive. Later recovered audit sources are grouped with their actual audited mathematical manuscript; no unavailable audit is counted as supplied evidence.
