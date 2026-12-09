@@ -146,3 +146,7 @@ The [December 7 continuation](dec07/README.md) adds 70 separately reviewed mathe
 ## December 8–9 continuation
 
 The [December 8–9 continuation](dec08-09/README.md) collects the subsequent static mathematical manuscripts, exact supporting sources, independent reviews, and integration benchmarks. Review status remains qualified per package.
+
+## December 9 further continuation
+
+The [December 9 further continuation](dec09-continuation/README.md) adds 30 manuscript/audit pairs and three integration notes. Historical written review and bounded checks are retained without claiming a new formal replay.
