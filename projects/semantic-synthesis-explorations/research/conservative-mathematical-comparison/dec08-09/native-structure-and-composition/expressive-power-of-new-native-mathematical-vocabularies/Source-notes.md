@@ -1,0 +1,3 @@
+Adding a native mathematical vocabulary can enlarge the actual witness-exact representation class even when it leaves projected feasible relations unchanged. The manuscript gives an exact marked-column representation theorem for many-sorted native constraints, a greatest anchored exact realization or obstruction via descending determinacy, and criteria for contextual substitution preserving all optimizer witnesses. The strongest classical pp and unique-pp precedents are credited. Five written packages; 1,408 author-side finite validation cases, no discrepancies; all five written packages passed independent mathematical review.
+
+# TeX manuscript

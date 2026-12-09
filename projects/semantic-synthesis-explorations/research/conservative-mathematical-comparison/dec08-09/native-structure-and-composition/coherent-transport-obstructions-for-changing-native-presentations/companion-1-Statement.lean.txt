@@ -1,0 +1,313 @@
+import Mathlib
+open CategoryTheory
+
+namespace ChangingGlue
+section QuotientCorrection
+variable {R P Q U : Type*} [Ring R]
+  [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
+  [AddCommGroup U] [Module R U]
+
+def correction (K : Submodule R P) (L : Submodule R Q)
+    (c : (P ⧸ K) →ₗ[R] L) : P →ₗ[R] Q :=
+  L.subtype.comp (c.comp K.mkQ)
+
+@[simp] theorem correction_apply (K : Submodule R P) (L : Submodule R Q)
+    (c : (P ⧸ K) →ₗ[R] L) (x:P) :
+    correction K L c x = (c (K.mkQ x) : Q) := sorry
+theorem correction_zero_on_kernel (K : Submodule R P) (L : Submodule R Q)
+    (c : (P ⧸ K) →ₗ[R] L) (x:P) (hx:x∈K) :
+    correction K L c x = 0 := sorry
+theorem correction_in_kernel (K : Submodule R P) (L : Submodule R Q)
+    (c : (P ⧸ K) →ₗ[R] L) (x:P) :
+    correction K L c x ∈ L := sorry
+theorem correction_injective (K : Submodule R P) (L : Submodule R Q) :
+    Function.Injective (correction K L) := sorry
+theorem correction_add (K : Submodule R P) (L : Submodule R Q)
+    (c d : (P ⧸ K) →ₗ[R] L) :
+    correction K L (c+d) = correction K L c + correction K L d := sorry
+theorem correction_unique_factor (K : Submodule R P) (L : Submodule R Q)
+    (F G:P→ₗ[R]Q)
+    (hbase:∀x,L.mkQ (F x)=L.mkQ (G x))
+    (hkernel:∀x∈K,F x=G x) :
+    ∃!c:(P ⧸ K) →ₗ[R] L, F-G=correction K L c := sorry
+theorem corrections_square_zero (K : Submodule R P) (L : Submodule R Q) (M : Submodule R U)
+    (c : (P ⧸ K)→ₗ[R]L) (d:(Q ⧸ L)→ₗ[R]M) :
+    (correction L M d).comp (correction K L c)=0 := sorry
+theorem correction_keeps_base (K : Submodule R P) (L : Submodule R Q)
+    (F:P→ₗ[R]Q) (c:(P ⧸ K)→ₗ[R]L) (x:P) :
+    L.mkQ ((F+correction K L c) x)=L.mkQ (F x) := sorry
+theorem correction_keeps_kernel (K : Submodule R P) (L : Submodule R Q)
+    (F:P→ₗ[R]Q) (c:(P ⧸ K)→ₗ[R]L) (x:P) (hx:x∈K) :
+    (F+correction K L c) x=F x := sorry
+theorem left_whisker_correction (K : Submodule R P) (L : Submodule R Q) (M : Submodule R U)
+    (G:Q→ₗ[R]U) (g:L→ₗ[R]M) (hg:∀y:L,G y=(g y:U))
+    (c:(P ⧸ K)→ₗ[R]L) :
+    G.comp (correction K L c)=correction K M (g.comp c) := sorry
+theorem right_whisker_correction (K : Submodule R P) (L : Submodule R Q) (M : Submodule R U)
+    (F:P→ₗ[R]Q) (f:(P ⧸ K)→ₗ[R](Q ⧸ L))
+    (hf:∀x,L.mkQ (F x)=f (K.mkQ x))
+    (d:(Q ⧸ L)→ₗ[R]M) :
+    (correction L M d).comp F=correction K M (d.comp f) := sorry
+theorem composite_corrected (K : Submodule R P) (L : Submodule R Q) (M : Submodule R U)
+    (F:P→ₗ[R]Q) (G:Q→ₗ[R]U) (f:(P ⧸ K)→ₗ[R](Q ⧸ L))
+    (g:L→ₗ[R]M) (hf:∀x,L.mkQ (F x)=f (K.mkQ x))
+    (hg:∀y:L,G y=(g y:U))
+    (c:(P ⧸ K)→ₗ[R]L) (d:(Q ⧸ L)→ₗ[R]M) :
+    (G+correction L M d).comp (F+correction K L c)=
+      G.comp F+correction K M (g.comp c+d.comp f) := sorry
+
+end QuotientCorrection
+end ChangingGlue
+namespace ChangingGlue
+open CategoryTheory
+section Diagrams
+variable {R I : Type*} [Ring R] [Category I]
+variable (P : I→Type*) [∀i,AddCommGroup (P i)] [∀i,Module R (P i)]
+variable (K : ∀i,Submodule R (P i))
+
+structure EdgeData where
+  base : ∀ {i j:I}, (i⟶j) → (P i ⧸ K i) →ₗ[R] (P j ⧸ K j)
+  seam : ∀ {i j:I}, (i⟶j) → K i →ₗ[R] K j
+  lift : ∀ {i j:I}, (i⟶j) → P i →ₗ[R] P j
+  base_comp : ∀ {i j k:I} (f:i⟶j) (g:j⟶k),
+    base (f≫g)=(base g).comp (base f)
+  seam_comp : ∀ {i j k:I} (f:i⟶j) (g:j⟶k),
+    seam (f≫g)=(seam g).comp (seam f)
+  lift_id : ∀ i:I,lift (𝟙 i)=LinearMap.id
+  lift_base : ∀ {i j:I} (f:i⟶j) (x:P i), (K j).mkQ (lift f x)=base f ((K i).mkQ x)
+  lift_seam : ∀ {i j:I} (f:i⟶j) (x:K i),lift f x=(seam f x:P j)
+
+variable {P K} (D:EdgeData P K)
+
+abbrev C1 := ∀ {i j:I}, (i⟶j) → (P i ⧸ K i) →ₗ[R] K j
+
+theorem composite_difference_unique {i j k:I} (f:i⟶j) (g:j⟶k) :
+    ∃!d:(P i ⧸ K i)→ₗ[R] K k,
+      (D.lift g).comp (D.lift f)-D.lift (f≫g)=correction (K i) (K k) d := sorry
+
+noncomputable def defect {i j k:I} (f:i⟶j) (g:j⟶k) :=
+  Classical.choose (ExistsUnique.exists (composite_difference_unique D f g))
+
+theorem defect_spec {i j k:I} (f:i⟶j) (g:j⟶k) :
+    (D.lift g).comp (D.lift f)-D.lift (f≫g)=
+      correction (K i) (K k) (defect D f g) := sorry
+theorem lift_composite {i j k:I} (f:i⟶j) (g:j⟶k) :
+    (D.lift g).comp (D.lift f)=
+      D.lift (f≫g)+correction (K i) (K k) (defect D f g) := sorry
+
+def corrected (c:C1 (P:=P) (K:=K)) {i j:I} (f:i⟶j) :=
+  D.lift f+correction (K i) (K j) (c f)
+
+def coboundary (c:C1 (P:=P) (K:=K)) {i j k:I} (f:i⟶j) (g:j⟶k) :=
+  (D.seam g).comp (c f)+(c g).comp (D.base f)-c (f≫g)
+
+theorem corrected_composition_iff (c:C1 (P:=P) (K:=K)) {i j k:I}
+    (f:i⟶j) (g:j⟶k) :
+    (corrected D c g).comp (corrected D c f)=corrected D c (f≫g) ↔
+      defect D f g+coboundary D c f g=0 := sorry
+theorem defect_cocycle {i j k l:I} (f:i⟶j) (g:j⟶k) (h:k⟶l) :
+    defect D (f≫g) h+(D.seam h).comp (defect D f g)=
+      defect D f (g≫h)+(defect D g h).comp (D.base f) := sorry
+theorem corrected_identity_iff (c:C1 (P:=P) (K:=K)) (i:I) :
+    corrected D c (𝟙 i)=LinearMap.id ↔ c (𝟙 i)=0 := sorry
+theorem exact_coherence_criterion (c:C1 (P:=P) (K:=K)) :
+    ((∀i:I, corrected D c (𝟙 i)=LinearMap.id) ∧
+      (∀ {i j k:I} (f:i⟶j) (g:j⟶k),
+        (corrected D c g).comp (corrected D c f)=corrected D c (f≫g))) ↔
+    ((∀i:I,c (𝟙 i)=0) ∧
+      (∀ {i j k:I} (f:i⟶j) (g:j⟶k),defect D f g+coboundary D c f g=0)) := sorry
+
+end Diagrams
+end ChangingGlue
+namespace ChangingGlue
+section GaugeMarks
+variable {R P Q W Z : Type*} [Ring R]
+  [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
+  [AddCommGroup W] [Module R W] [AddCommGroup Z] [Module R Z]
+
+theorem correction_zero (K:Submodule R P) (L:Submodule R Q) :
+    correction K L 0=0 := sorry
+theorem correction_neg (K:Submodule R P) (L:Submodule R Q)
+    (c:(P⧸K)→ₗ[R]L) :
+    correction K L (-c) = -correction K L c := sorry
+theorem vertical_gauge_inverse (K:Submodule R P) (b:(P⧸K)→ₗ[R]K) :
+    (LinearMap.id+correction K K b).comp (LinearMap.id-correction K K b)=LinearMap.id ∧
+    (LinearMap.id-correction K K b).comp (LinearMap.id+correction K K b)=LinearMap.id := sorry
+theorem gauge_conjugation (K:Submodule R P) (L:Submodule R Q)
+    (F:P→ₗ[R]Q) (f:(P⧸K)→ₗ[R](Q⧸L)) (k:K→ₗ[R]L)
+    (hf:∀x,L.mkQ (F x)=f (K.mkQ x)) (hk:∀x:K,F x=(k x:Q))
+    (a:(P⧸K)→ₗ[R]K) (b:(Q⧸L)→ₗ[R] L) :
+    (LinearMap.id+correction L L b).comp (F.comp (LinearMap.id-correction K K a))=
+      F+correction K L (b.comp f-k.comp a) := sorry
+theorem mark_preservation_iff (K:Submodule R P) (L:Submodule R Q)
+    (F:P→ₗ[R]Q) (c:(P⧸K)→ₗ[R]L) (r:W→ₗ[R]P) :
+    (F+correction K L c).comp r=F.comp r ↔ c.comp (K.mkQ.comp r)=0 := sorry
+theorem readout_preservation_iff (K:Submodule R P) (L:Submodule R Q)
+    (F:P→ₗ[R]Q) (c:(P⧸K)→ₗ[R]L) (v:Q→ₗ[R]Z) :
+    v.comp (F+correction K L c)=v.comp F ↔ (v.comp L.subtype).comp c=0 := sorry
+
+end GaugeMarks
+end ChangingGlue
+namespace ChangingGlue
+section FiniteObstructions
+
+def reduceFour : ZMod 4→+* ZMod 2 := ZMod.castHom (by decide : 2∣4) (ZMod 2)
+
+theorem four_odd_from_base (x:ZMod 4) :
+    reduceFour x=1→x=1∨x=3 := sorry
+theorem four_odd_from_kernel (x:ZMod 4) :
+    x+x=2→x=1∨x=3 := sorry
+theorem odd_composite_from_fixed_ends (f g:ZMod 4→+ZMod 4)
+    (hf:∀x,reduceFour (f x)=reduceFour x)
+    (hg:g 2=2) :
+    g (f 1)=1∨g (f 1)=3 := sorry
+theorem actual_diamond_no_lift (f g:ZMod 4→+ZMod 4)
+    (hf:∀x,reduceFour (f x)=reduceFour x)
+    (hg:g 2=2) :
+    g.comp f≠0 := sorry
+theorem actual_diamond_individual_lifts :
+    (∃f:ZMod 4→+ZMod 4,∀x,reduceFour (f x)=reduceFour x)∧
+    (∃g:ZMod 4→+ZMod 4,g 2=2) := sorry
+
+def reduceNine : ZMod 27→+* ZMod 9 := ZMod.castHom (by decide : 9∣27) (ZMod 9)
+
+def reduceThree : ZMod 9→+* ZMod 3 := ZMod.castHom (by decide : 3∣9) (ZMod 3)
+
+theorem first_order_group_action_lift :
+    reduceThree (4:ZMod 9)=1∧(4:ZMod 9)^3=1 := sorry
+theorem no_second_order_lift_of_pinned_action :
+    ¬∃x:ZMod 27,reduceNine x=4∧x^3=1 := sorry
+theorem every_pinned_action_candidate_defect :
+    ∀x:ZMod 27,reduceNine x=4→x^3=10 := sorry
+theorem alternative_first_lift_extends :
+    ∃x:ZMod 27,reduceNine x=1∧x^3=1 := sorry
+
+end FiniteObstructions
+end ChangingGlue
+namespace ChangingGlue
+section Stabilization
+variable {R P Q U C B D E : Type*} [Ring R]
+  [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
+  [AddCommGroup U] [Module R U] [AddCommGroup C] [Module R C]
+  [AddCommGroup B] [Module R B] [AddCommGroup D] [Module R D]
+  [AddCommGroup E] [Module R E]
+
+def diagonal3 (K:Submodule R P) : Submodule R (P×P×P) where
+  carrier := {x|x.1∈K ∧ x.2.1=x.1 ∧ x.2.2=x.1}
+  zero_mem' := ⟨K.zero_mem,rfl,rfl⟩
+  add_mem' := by
+    intro x y hx hy
+    exact ⟨K.add_mem hx.1 hy.1,congrArg₂ (·+·) hx.2.1 hy.2.1,
+      congrArg₂ (·+·) hx.2.2 hy.2.2⟩
+  smul_mem' := by
+    intro a x hx
+    exact ⟨K.smul_mem a hx.1,congrArg (a • ·) hx.2.1,congrArg (a • ·) hx.2.2⟩
+
+def commonDiagonal (K:Submodule R P) : Submodule R (C×(P×P×P)) :=
+  (⊥:Submodule R C).prod (diagonal3 K)
+
+theorem diagonal_avoids_two_axes (K:Submodule R P) (x:P×P×P)
+    (hx:x∈diagonal3 K) (hz:x.1=0∨x.2.1=0∨x.2.2=0) : x=0 := sorry
+theorem common_diagonal_avoids_proper_scope (K:Submodule R P) (x:C×(P×P×P))
+    (hx:x∈commonDiagonal K) (hz:x.2.1=0∨x.2.2.1=0∨x.2.2.2=0) : x=0 := sorry
+
+def splitDiagonal : (P×P×P) ≃ₗ[R] (P×P×P) where
+  toFun x := (x.1,x.2.1-x.1,x.2.2-x.1)
+  invFun x := (x.1,x.2.1+x.1,x.2.2+x.1)
+  left_inv x := by
+    rcases x with ⟨a,b,c⟩
+    simp
+  right_inv x := by
+    rcases x with ⟨a,b,c⟩
+    simp
+  map_add' x y := by
+    apply Prod.ext
+    · rfl
+    · apply Prod.ext <;> simp <;> abel
+  map_smul' r x := by
+    apply Prod.ext
+    · rfl
+    · apply Prod.ext <;> simp [smul_sub]
+
+theorem diagonal_splits (K:Submodule R P) (x:P×P×P) :
+    x∈diagonal3 K ↔
+      ((splitDiagonal (R:=R) x).1∈K ∧
+        (splitDiagonal (R:=R) x).2.1=0 ∧
+        (splitDiagonal (R:=R) x).2.2=0) := sorry
+
+def originalPart (F:(P×B)→ₗ[R](Q×D)) : P→ₗ[R]Q :=
+  (LinearMap.fst R Q D).comp (F.comp (LinearMap.inl R P B))
+
+theorem stabilized_preserves_original_comp
+    (F:(P×B)→ₗ[R](Q×D)) (G:(Q×D)→ₗ[R](U×E))
+    (h:∀x:P,(F (x,0)).2=0) :
+    originalPart (G.comp F)=(originalPart G).comp (originalPart F) := sorry
+
+end Stabilization
+end ChangingGlue
+namespace ChangingGlue
+open Set
+section FiberTransport
+variable {R P Q : Type*} [Ring R] [AddCommGroup P] [Module R P]
+  [AddCommGroup Q] [Module R Q]
+
+def actualFiber (K:Submodule R P) (a:P⧸K) : Set P :=
+  {x|K.mkQ x=a}
+
+theorem fiber_eq_translate (K:Submodule R P) (x0:P) :
+    actualFiber K (K.mkQ x0)=Set.range (fun k:K=>x0+(k:P)) := sorry
+theorem fiber_image_exact (K:Submodule R P) (L:Submodule R Q) (F:P→ₗ[R]Q)
+    (k:K→ₗ[R]L) (hk:∀z:K,F z=(k z:Q)) (x0:P) :
+    F '' actualFiber K (K.mkQ x0)=Set.range (fun z:K=>F x0+(k z:Q)) := sorry
+theorem fiber_onto_iff (K:Submodule R P) (L:Submodule R Q) (F:P→ₗ[R]Q)
+    (k:K→ₗ[R]L) (hk:∀z:K,F z=(k z:Q)) (x0:P) :
+    F '' actualFiber K (K.mkQ x0)=actualFiber L (L.mkQ (F x0)) ↔
+      Function.Surjective k := sorry
+theorem fiber_injective_iff (K:Submodule R P) (L:Submodule R Q) (F:P→ₗ[R]Q)
+    (k:K→ₗ[R]L) (hk:∀z:K,F z=(k z:Q)) (x0:P) :
+    Set.InjOn F (actualFiber K (K.mkQ x0)) ↔ Function.Injective k := sorry
+
+def winners {X:Type*} (F:Set X) (R:X→X→Prop) : Set X :=
+  {x|x∈F ∧ ∀y∈F,R x y}
+
+theorem optimizer_transport_exact {X Y:Type*} (F:Set X) (G:Set Y)
+    (R:X→X→Prop) (S:Y→Y→Prop) (f:X→Y)
+    (himage:f '' F=G)
+    (hgrade:∀x∈F,∀y∈F,R x y↔S (f x) (f y)) :
+    f '' winners F R=winners G S ∧
+      ∀x∈F,(x∈winners F R↔f x∈winners G S) := sorry
+
+end FiberTransport
+end ChangingGlue
+namespace ChangingGlue
+open CategoryTheory
+section FamilyClassification
+variable {R I : Type*} [Ring R] [Category I]
+variable {P : I→Type*} [∀i,AddCommGroup (P i)] [∀i,Module R (P i)]
+variable {K : ∀i,Submodule R (P i)}
+variable (D:EdgeData P K)
+
+abbrev WholeFamily := ∀{i j:I},(i⟶j)→P i→ₗ[R]P j
+
+theorem all_lifts_factored (L:WholeFamily (R:=R) (P:=P))
+    (hb:∀{i j:I}(f:i⟶j)(x:P i),(K j).mkQ (L f x)=D.base f ((K i).mkQ x))
+    (hk:∀{i j:I}(f:i⟶j)(x:K i),L f x=(D.seam f x:P j)) :
+    ∃c:C1 (P:=P) (K:=K),∀{i j:I}(f:i⟶j),L f=corrected D c f := sorry
+theorem coherent_family_parameter_injective (c e:C1 (P:=P) (K:=K))
+    (he:∀{i j:I}(f:i⟶j),corrected D c f=corrected D e f) :
+    ∀{i j:I}(f:i⟶j),c f=e f := sorry
+theorem corrected_maintains_end_maps (c:C1 (P:=P) (K:=K)) :
+    (∀{i j:I}(f:i⟶j)(x:P i),
+      (K j).mkQ (corrected D c f x)=D.base f ((K i).mkQ x))∧
+    (∀{i j:I}(f:i⟶j)(x:K i),corrected D c f x=(D.seam f x:P j)) := sorry
+theorem whole_lift_exists_iff :
+    (∃L:WholeFamily (R:=R) (P:=P),
+      (∀{i j:I}(f:i⟶j)(x:P i),(K j).mkQ (L f x)=D.base f ((K i).mkQ x))∧
+      (∀{i j:I}(f:i⟶j)(x:K i),L f x=(D.seam f x:P j))∧
+      (∀i:I,L (𝟙 i)=LinearMap.id)∧
+      (∀{i j k:I}(f:i⟶j)(g:j⟶k),(L g).comp (L f)=L (f≫g))) ↔
+    (∃c:C1 (P:=P) (K:=K),(∀i:I,c (𝟙 i)=0)∧
+      (∀{i j k:I}(f:i⟶j)(g:j⟶k),defect D f g+coboundary D c f g=0)) := sorry
+
+end FamilyClassification
+end ChangingGlue
