@@ -32,6 +32,8 @@ The [relative interaction completion](research/Relative_Elaboration_Interaction_
 
 [Controller synthesis under constrained interaction](background/controller-synthesis-under-constrained-interaction.md) explains the categorical synthesis judgment, the roles of observations and authority, and what must be preserved to reuse synthesis across substrates.
 
+[Which proof obligations do controller-synthesis frameworks discharge, and who makes the remaining decisions?](background/proof-obligations-in-controller-synthesis-frameworks.md) compares 18 synthesis, verification, optimization, and compiler architectures. It traces documented guarantees to the selected mode, modeling premises, extension author, and deployment interface, with examples of how observation order and scheduling change the result.
+
 [World modeling semantics for controller synthesis](background/world-modeling-semantics.md) preserves typed open-law, Markov, dynamical, assertion and evidence distinctions; gives a scoped electrothermal derivation and discriminating tests; and audits specific constructions by Rischel, Myers, Libkind, Baez–Fong, Modelica and Dijkstra monads with their hypotheses and limits. Background design note, not a completed language semantics.
 
 [Interface-directed evidence queries for controller synthesis](background/interface-directed-evidence-queries.md) develops a scoped query-adequacy argument for opaque components, explains joint evidence and open continuations, and proposes tests for demand-driven semantic acquisition. Background proposal, not implemented capability.
