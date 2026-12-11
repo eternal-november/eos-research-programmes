@@ -1,10 +1,12 @@
 # Decomposition and refinement structures
 
-When a description forgets part of a decomposition witness, which refinements are still possible? Is there enough information left to choose one that succeeds?
+Which structures describe a whole in terms of its parts? Which ones also explain how a presentation can be refined, transported or compared with another? The project studies the structures themselves, their morphisms, and the hypotheses under which one presentation can be recovered from another.
 
-This project studies how different mathematical structures record the parts of a whole, the evidence for their assembly and the ways that assembly can be refined. A comparison should say which refinements it preserves, which it identifies and which apparent refinements have no realization in the original model.
+**Start with the [inventory of decomposition and refinement structures](INVENTORY.md).** It sets out twelve [project candidates](INVENTORY.md#project-candidates), a wider inventory of mathematical structures grouped by question, [comparison tests](INVENTORY.md#comparison-tests) and [first investigations](INVENTORY.md#first-investigations). Each candidate specifies data to retain, a comparison to construct and a way to test its limits.
 
-**Exploratory research agenda.** The [worked example](active-refinements.md) connects simplicial cuts to a choice problem on three vertices. The choice of models and the criteria for comparing them remain open, so the project starts without a completion contract.
+Two starting problems illustrate the scope. Can a category of refinement arrows be recovered from a [decomposition category](INVENTORY.md#p3-decomposition-categories-and-indexed-decomposition-categories)? When does interface transport support a [double fibration](INVENTORY.md#p7-decomposition-double-fibrations), and what additional compositions and cubes would a [decomposition intercategory](INVENTORY.md#p8-decomposition-intercategories) require?
+
+**Status.** The agenda is exploratory. The [working note](active-refinements.md) supplies elementary set-level arguments. The project has no completion contract.
 
 ## What can a refinement remember?
 
@@ -34,12 +36,7 @@ A [decomposition space](https://arxiv.org/abs/1512.07573) is a simplicial space 
 
 **Indexing and transport.** Decomposition spaces can already encode types. In the nerve of a category, the two faces of an arrow give its source and target in degree zero. The further question is how a change of interface acts on a witness. A candidate indexed decomposition space assigns a decomposition space $X_b$ to each context $b$ and a simplicial map $X_b\to X_{b'}$ to each $b'\to b$, coherently. For both indexed decomposition spaces and indexed decomposition categories, how should an internal interface shared by two pieces vary? In spaces, requiring transition maps to be cartesian on active maps (CULF) adds a lifting condition up to contractible choice. Which applications need it, and which would it exclude?
 
-| Candidate | Comparison to investigate |
-| --- | --- |
-| [Virtual equipments](https://arxiv.org/abs/0907.2460) (§7) | These provide horizontal units and cartesian restrictions in every arity. Which designated classes of decomposition witnesses are closed under reindexing? |
-| [Sesquicartesian fibrations](https://arxiv.org/abs/1708.02570) (§9) | The base describes layers and convex subintervals. With the identity-extension condition in place, how does restriction to a subinterval interact with retyping its boundary? |
-| [Double fibrations](https://arxiv.org/abs/2205.15240) (Definition 2.10) | Can a proposed model over a double category of contexts supply compatible lifts on objects and arrows, with units and composition preserving cartesian arrows? Unary endpoint data alone do not specify this. |
-| Decomposition intercategories (proposal using [Grandis and Paré](https://arxiv.org/abs/1412.0144)) | Try cuts and substitution in the two weak directions, with interface changes in the transversal direction. Can the [graph model’s cut and refinement comparison](../decomposition-equipment/equipment/cut-substitution/source/theorem.md) extend to a coherent interchanger? |
+The [transport and interchange inventory](INVENTORY.md#transport-and-interchange) compares these requirements with those of fibred multicategories, virtual and ordinary equipments, double fibrations, duoidal categories and intercategories. The [middle-interface test](INVENTORY.md#middle-interface) shows why the existence of endpoint restrictions leaves two further preservation laws to check.
 
 ## Which refinements can be chosen and composed?
 
