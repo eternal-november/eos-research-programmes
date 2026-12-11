@@ -10,6 +10,8 @@ Research manuscripts and reproducible developments.
 
 - [Decomposition equipment](projects/decomposition-equipment/): witnessed decompositions, refinement, observation, and interface transport.
 
+- [Decomposition and refinement structures](projects/decomposition-and-refinement-structures/) compares how different models represent cuts, refinements and choices under partial information.
+
 - [Swarm coordination](projects/swarm-coordination/): joint work through changes in communication, roles, and partners.
 
 - [Structural, Synthesized and Efficient SLAM](projects/structural-slam/): problem structure, architecture synthesis, and resource–accuracy trade-offs.
