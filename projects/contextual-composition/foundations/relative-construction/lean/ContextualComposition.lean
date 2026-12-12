@@ -997,6 +997,8 @@ public import ContextualComposition.CocartesianDayEnvelope
 public import ContextualComposition.CocartesianDayMap
 public import ContextualComposition.CocartesianDayLawful
 public import ContextualComposition.CocartesianDayBraiding
+public import ContextualComposition.RepresentableDay
+public import ContextualComposition.RepresentableDayMap
 public import ContextualComposition.FiniteCoefficientImage
 public import ContextualComposition.FiniteCoefficientEmbedding
 public import ContextualComposition.FiniteCoefficientDayLimits
