@@ -2,6 +2,10 @@
 
 [Archive overview](../README.md). Review links give the actual proof scope; their presence is not a claim of formal replay or approval of every broader framing. Dates are UTC source dates.
 
+## Parallel research session
+
+[Companion manuscripts and linked studies](companion-manuscripts/README.md) indexes three separately supplied TeX sources alongside their related archived Pages.
+
 | Date | Research source | Evidence or review |
 | --- | --- | --- |
 | 2026-12-10 | [How the mathematical strands depend on one another](how-the-mathematical-strands-depend-on-one-another.md) | See source for scope; no separate review linked here |

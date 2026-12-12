@@ -2,7 +2,7 @@
 
 This tranche continues the [December 9 static archive](../dec09-continuation/README.md) after the research archive merged in [#1578](https://github.com/eternal-november/eos-research-programmes/pull/1578). It consolidates source records into topic indexes across the relevant projects. The opening and closing dates are UTC; the latter includes the evening of December 11 in the working timezone. Work elsewhere in the repository and unadopted project contracts are unchanged.
 
-The three new archive directories contain **344 source records**, including **148 written audit or comparison records**. This is not a count of distinct theorems or independent passes. Original review scope, named obstructions, and author-only status matter. The final integrated Lean source is distinct from its signature verification target and from the larger written results.
+The three new archive directories contain **344 source records**, including **148 written audit or comparison records**. A [follow-up addendum](formation-and-ordering/companion-manuscripts/README.md) adds three TeX manuscripts supplied from a parallel research session, bringing the combined inventory to **347 source records**. This is not a count of distinct theorems or independent passes. Original review scope, named obstructions, and author-only status matter. The final integrated Lean source is distinct from its signature verification target and from the larger written results.
 
 ## Read by question
 
