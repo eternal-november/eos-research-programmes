@@ -1,0 +1,268 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools,hyperref,geometry}
+\geometry{margin=1.05in}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\aff}{\operatorname{aff}}
+\newcommand{\spann}{\operatorname{span}}
+\title{Exact representation changes for discounted iteration\\
+\large Bellman envelopes, marked ties, and policy-evaluation records}
+\date{11 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Equality of a discounted optimum is substantially weaker than equality of the named update laws. For a supplied finite quotient, a Bellman iteration intertwines exactly when the lower epigraphs of the projected cost--transition rows agree. Preserving marked greedy ties additionally compares lower-face incidences, not necessarily the rows. Exact evaluation of each policy tests the rows only on an affine span of policy values; finite evaluation sweeps test a different span. This gives an exact finite-dimensional criterion for marked greedy-start modified policy iteration, as well as a four-state separation: all exact policy-iteration records can agree while two-sweep modified iteration differs from the very first zero-seeded outer step. The analysis pins initialization, hidden internal probability mass, cost perturbations and the coherence of ties, rather than transferring conclusions from a common Bellman fixed point.
+\end{abstract}
+
+\section{Mathematical carriers and exact named steps}
+
+Let \(S\) and \(X\) be finite nonempty sets with a supplied surjection \(q:S\to X\), and \(I:\R^X\to\R^S\) the pullback \(Iv(s)=v(qs)\). Both presentations are finite discounted decision models, with the same \(0<\gamma<1\), a real immediate cost for each action, and a stochastic row for its successor. All values are complete vectors and all updates are simultaneous, exact real-valued operations, not numerical approximations, asynchronous steps, policy gradients, or implementations. The analysis is entirely on inert mathematical data. Rows protected only at the block level do not retain the successor distribution \emph{within} a block.
+
+For \(s\in S\) and fine action \(a\) write \(c_{s,a}\) for its cost and \(p_{s,a}^q(x)=\sum_{t:qt=x}P_{s,a}(t)\) for its aggregated successor row. Barred quantities belong to the given abstract model, not a fitting from particular iteration runs. In the policy sections, action marks at every state of one block are in a specified bijection with the same abstract action set. Thus a policy \(\pi\) on \(X\) has a block-coherent fine lift \(\widetilde\pi\) selecting precisely that mark at each representative. Section \ref{sec:marks} allows multiple actual choices to share a mark for the greedy readout only. This interface cannot be silently converted to a bijective policy interface.
+
+For either model, write \(T_\pi v=c^\pi+\gamma P^\pi v\) for fixed-policy evaluation backup, \(Tv=\min_\pi T_\pi v\) for componentwise greedy backup, and \(G(v)=\{\pi:T_\pi v=Tv\}\) for the full set of greedy marked policies. Its choices factor across states in the underlying model; a required block-coherent lift is a separate interface. The mathematical iteration laws studied are
+\begin{align*}
+ \mathrm{VI}:&\quad v^+=Tv,\\
+ \mathrm{PI}:&\quad v^\pi=(I_{\rm id}-\gamma P^\pi)^{-1}c^\pi,
+                        \qquad \pi^+\in G(v^\pi),\\
+ \mathrm{MPI}_m:&\quad \pi\in G(v),\qquad v^+=T_\pi^m v,\quad
+                 1\le m<\infty .                                  \tag{1}
+\end{align*}
+For PI the initial policy may be supplied independently; a greedy-first initialization instead chooses it at a supplied initial value. A PI record here retains the exact evaluation endpoint and all greedy choices/ties, not a chosen method of solving the linear system. An MPI record may either retain all internal sweeps or only the endpoints and greedily chosen marks; those comparisons are separately identified below. For greedy-first initialization \(m=1\) recovers VI's value step, while \(m=\infty\) gives exact evaluation and subsequent PI improvement, up to the initial index convention. The discount makes each fixed-policy backup contractive; no assertion is made that the overall MPI step is a contraction.
+
+Howard \cite{Howard} supplies the exact policy evaluation and improvement formulation, including the discounted treatment. Puterman--Shin \cite{PS} is the primary MPI source; Scherrer et al.\ \cite{Scherrer}, Section 2, state the exact \(T_\pi^m\) update and the one-sweep/exact-evaluation specializations explicitly. The note compares these named maps, not their historical variants, convergence rates, stopping rules, numerical intermediates, or claims about hardware or other systems. This is the update-law analogue of the distinction between candidate classes and objective equality in the {named quadratic theorem comparison} and the {quantitative safety comparison}.
+
+\section{Unmarked Bellman steps: exact lower epigraph}
+
+For a given fine state let \(R_s=\{(p_{s,a}^q,c_{s,a}):a\text{ available at }s\}\). Row sets in this section forget multiplicities and identifiers. Put
+\[
+ C_s=\operatorname{conv} R_s+\R_{\ge0}(0,1)
+   \subseteq \R^{X}\times\R ,
+ \qquad \overline C_x=\operatorname{conv}\overline R_x+\R_{\ge0}(0,1).
+\]
+The vertical coordinate is cost. A row may be redundant as an affine minimum without being absent as an action witness.
+
+\begin{theorem}[Exact Bellman and VI commutation]\label{thm:vi}
+For the fixed freely supplied costs, the following conditions are equivalent:
+\begin{enumerate}
+\item \(T I=I\overline T\) on every abstract value vector.
+\item \(C_s=\overline C_{q(s)}\) for every fine state \(s\).
+\item Starting at every abstract value \(v\) and its lift \(Iv\), every labelled-time VI \emph{value} record intertwines at every step.
+\end{enumerate}
+These conditions imply equality of the lifted optimal fixed points, not conversely. They do not imply any particular greedy action correspondence.
+\end{theorem}
+\begin{proof}
+At \(s\) and \(Iv\) the Bellman value is the infimum of the linear form with normal \((\gamma v,1)\) on \(C_s\). Conversely these infima determine \(C_s\). Indeed any exterior point admits strict separation from this closed convex polyhedron by a minimizing linear form. The vertical coefficient cannot be negative because of the upward ray. If the coefficient is zero, perturb it to a small positive value: the minimum over the finitely many base rows varies continuously and the gap stays strict. Dividing by the positive coefficient gives the admitted normal for some \(v\). This proves 1--2; iteration and its first step give 1--3. Contraction and uniqueness yield fixed-point equality. For the converse failure take two distinct stochastic matrices with one action per state and a common constant cost vector, for which all optimal values are the same constant but their backups differ on a suitable nonconstant input. To see failure of marked agreement, even on a one-state graph interchange the names of the cost-minimizing and strictly higher-cost actions. The lower epigraph is unchanged.
+\end{proof}
+
+\paragraph{What reward arbitrariness tests.}
+A common additive state-cost perturbation \(r(qs)\) shifts each row at \(s\) equally; a fixed common successor-block additive cost \(\rho(x')\) merely translates \(v\) by \(\rho/\gamma\). Varying either of these while holding the other data fixed does not strengthen the unmarked all-vector test. By contrast suppose independently supplied shifts \(h(x,b)\) can be added to every action of protected mark \(b\) in block \(x\), on both sides. Then unmarked commutation for \emph{all} shifts and input vectors is equivalent to the same available marks and equality of the lower epigraph of each mark's row subfamily. Indeed for any fixed vector a large negative shift isolates that mark as the only minimizer; all shifts also detect missing marks. Conversely the per-mark backup functions, shifted equally, minimize to the same block function. With one action per mark, each resulting epigraph has one base point, and the rows must match. Thus the phrase arbitrary reward is not a single strength: it matters which actual observation is allowed its own coordinate.
+
+\begin{corollary}[Relative canonicality of the VI value quotient]\label{cor:canon}
+Within one supplied fine model fix an external partition that no quotient may coarsen. Among its refinements that admit an exact VI quotient on all block value vectors there is a coarsest such refinement. The same holds when one also requires equality of a supplied marked greedy readout at every pair of merged states, evaluated on all their block value vectors.
+\end{corollary}
+\begin{proof}
+A partition qualifies for VI if its pullback subspace of block-constant values is \(T\)-invariant. The equivalence generated by the union of two qualifying partitions corresponds to the intersection of their respective block-constant subspaces, so its subspace is still invariant. It also respects the external partition. At a vector in this intersection the marked greedy readout is constant along every pair joined by either original equivalence, hence along the generated one. There are finitely many partitions, so taking their join gives the maximal permitted identifications. The existence of a quotient model follows by reading aggregated rows at a chosen representative per block: by invariance and Theorem \ref{thm:vi} the choice does not change the claimed grades, although it can change the rows. An imposed requirement to reconstruct the entire model, rather than these readouts, would be a different quotient problem.
+\end{proof}
+
+
+
+
+\section{Marked greedy comparisons are face comparisons}\label{sec:marks}
+
+Assume the VI conditions, and work at a fixed block with common epigraph \(C\). For \(v\in\R^X\) put
+\[
+ F_v=\arg\min_{(p,c)\in C}\langle(\gamma v,1),(p,c)\rangle .
+\]
+Call a row active if it lies in some \(F_v\). For an active row \(r\), let \(F(r)\) be the smallest face of \(C\) containing \(r\). For an arbitrary protected mark \(b\), collect the faces \(F(r)\) of its active rows, discarding repeats and any face strictly containing another in this collection. This produces a finite inclusion antichain \(\mathcal A_b\). A mark with no active row has empty antichain. The word mark here deliberately does not identify two actual actions that carry the same label.
+
+\begin{theorem}[Exact marked-greedy invariants]\label{thm:faces}
+Under unmarked VI equality, the marked greedy choice sets agree on all vectors if and only if the antichains \(\mathcal A_b\) agree for every protected mark. With one action per mark, preserving all greedy ties allows an active row to move within the relative interior of the same lower face. It requires literal equality if that face is a vertex. Two inactive rows of the same mark remain indistinguishable by this readout, regardless of their different coefficients.
+\end{theorem}
+\begin{proof}
+An active mark occurs at \(v\) precisely when \(F_v\) contains at least one of its minimal marked faces. Thus equal antichains imply the result. Conversely, the minimal face \(F(r)\) of an active row is itself exposed by a normal of positive vertical coefficient: take a normal exposing \(F(r)\), whose vertical coefficient is nonnegative, and add any positive-vertical normal exposing a face that contains \(r\). Their minimizing faces intersect in \(F(r)\), so the sum exposes exactly that face; normalize its vertical component to one. For any minimal marked face in one presentation, test such a vector exposing that face exactly. Equal marked choices require an active row of that same mark in the face in the second presentation, hence a minimal marked face contained in it. Symmetrically every minimal face of the second system contains one of the first. Minimality and inclusion then force equality of the two finite antichains. For a single row its minimal face determines exactly its relative-interior cell; in a vertex cell there is only one possible point. Inactive rows never contribute a mark at any \(v\).
+\end{proof}
+
+A mark that is greedy only on a tie locus can have a changed cost--transition row despite identical greedy ties: take two equal-cost base rows that differ in successor probabilities, and move a third, differently marked, row inside the open segment between the two. Its tie region is unchanged. Such a move is invisible to Theorems \ref{thm:vi} and \ref{thm:faces} but can be read by an independently selected policy backup evaluated away from the tie. This is why matching ties, not just selected winners, still does not deliver stochastic bisimulation. Dean--Givan \cite{DG} and Givan--Dean--Greig \cite{GDG} use the stronger same-action aggregate-transition consistency with protected reward compatibility in their exact homogeneous quotient notions; no new priority is claimed for that benchmark. The epigraph and marked-face classification uses the elementary convex separation and exposed-face laws of convex analysis \cite{Rockafellar} at a weaker iteration-specific grade.
+
+\section{Fixed-policy affine steps versus exact evaluation only}\label{sec:policy}
+
+Now use the bijective action correspondence and write \(x=q(s)\). For each fine row and its matched abstract row define the affine defect
+\[
+ d_{s,a}(v)=(c_{s,a}-\overline c_{x,a})+
+                    \gamma(p^q_{s,a}-\overline p_{x,a})v.          \tag{2}
+\]
+Different fine successor distributions outside this projected row cannot be distinguished by a pullback \(Iv\).
+
+\begin{proposition}[Full affine evaluation and exact policy values]\label{prop:fixed}
+For the fixed reward data:
+\begin{enumerate}
+\item Commutation of one fixed-policy sweep on all values for all independently supplied coherent policies is equivalent to \(d_{s,a}\equiv0\) for every row. It implies every finite sweep and exact evaluation commute. It also implies the full Bellman and greedy-step comparisons for coherent lifts.
+\item Exact evaluation of every such policy commutes if and only if \(d_{s,a}\) vanishes on
+\[
+ E_{x,a}=\aff\{\,\overline v^\pi:\ \pi(x)=a\,\},
+ \qquad
+ \overline v^\pi=(I_{\rm id}-\gamma\overline P^\pi)^{-1}\overline c^\pi .
+                                                                    \tag{3}
+\]
+If \(E_{x,a}=\R^X\) then that particular row is identified. In general (3) is strictly weaker than affine-row equality.
+\item If exact evaluation commutes for every independently supplied coherent policy and every common additive current-state cost \(r(x)\), then the affine rows are equal even though such perturbations did not strengthen the unmarked all-vector Bellman test. The same holds for perturbations independently supplied per state-action mark.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+At fine state \(s\) with chosen mark \(a=\pi(x)\), the difference
+\(T_{\widetilde\pi}Iv-I\overline T_\pi v\) is (2). Every mark can be chosen in some policy, proving item 1. If \(\overline v^\pi\) is the abstract exact value, \(I\overline v^\pi\) is the fine exact value if and only if it solves the fine fixed-point equation, by contraction. The difference is again precisely the defect at \(\overline v^\pi\) for the chosen action. An affine defect vanishes on the queried set if and only if it vanishes on its affine span, which proves 2. For a common state perturbation \(r\), the defects as functions of \(v\) are unchanged. But for each fixed \(\pi\) the perturbed abstract exact values
+\((I_{\rm id}-\gamma\overline P^\pi)^{-1}(\overline c^\pi+r)\)
+range over \(\R^X\); any row selected by that \(\pi\) must therefore match as an affine function. Arbitrary per-mark perturbations include the state perturbations as a subclass.
+\end{proof}
+
+With arbitrary initial policy allowed, exact PI records (exact value endpoint and all next greedy marks on the coherent interface) commute if and only if every exact policy evaluation commutes and greedy choices match at the set of exact policy endpoints \(\{\overline v^\pi\}\). Necessity tests each possible initial policy, and sufficiency follows by induction on the endpoint/improvement records. Greedy equality on all input vectors is stronger than needed here. No such finite family of endpoint vectors represents a default full-vector test unless its appropriate affine span happens to be full. If compatibility is only requested for a fixed initialization and particular tie behavior, only its reachable policies and value queries enter this requirement.
+
+\begin{example}[All exact PI records agree; two-sweep MPI differs from zero]\label{ex:four}
+Take \(q\) to be the identity on four state names \(s,x,y,z\) (optional identical duplicates of states can be placed in each fibre without changing the comparison). The discount is \(1/2\). At \(x\) the only action costs \(1\) and loops to \(x\); at \(y\) the only action costs \(2\) and leads to \(z\); at \(z\) the only action loops with cost zero. At \(s\) the protected marks \(a,b,m,d\) have:
+\[
+ a:(0,\delta_x),\quad b:(0,\delta_y),\quad
+ m:(0,\alpha\delta_x+(1-\alpha)\delta_y),\quad d:(2,\delta_z).
+\]
+Compare \(\alpha=1/3\) with \(\alpha=2/3\). The unmarked Bellman minimum and all marked greedy sets agree for every vector. In particular \(m\) can be greedy precisely when \(v_x=v_y\) and the resulting minimum is no higher than \(d\). The states \(x,y,z\) have exact values \(2,2,0\) in both models under every policy. Policies choosing \(a,b,m\) have \(v_s=1\), and choosing \(d\) has \(v_s=2\). Thus \emph{all} exact PI records agree from every supplied initial policy, including its full greedy endpoint readout.
+
+From the zero seed, however, \(m\) is an available common greedy mark. The first fixed-policy sweep has \(x=1,y=2,z=0,s=0\). The second fixed-policy sweep has \(s=1-\alpha/2\), hence \(5/6\) in one model and \(2/3\) in the other. The same initial mark and first value sweep therefore give different depth-two MPI endpoints. The separation does not use a never-greedy mark, approximation, an uncertain tie order, or loss of the final optimum. A deterministic tie order selecting \(m\) has this very separation.
+\end{example}
+
+
+
+
+\section{Exact modified-iteration sweep span}\label{sec:mpi}
+
+For a coherent policy \(\pi\) denote its closed greedy polyhedron by
+\[
+ D_\pi=\{v:\pi\in\overline G(v)\},
+\]
+which may be empty. In particular, policies whose individual marks appear in some greedy choices need not be jointly greedy at \emph{one} vector. The required tests use these joint polyhedra, not independent per-state eligibility. A domain other than \(D_\pi\) can be declared when testing supplied-policy sweeps.
+
+Use homogeneous value coordinates \(\widehat v=(v,1)\). Let \(B_\pi\) and \(A_{\widetilde\pi}\) be the linear homogeneous matrices for \(\overline T_\pi\) and \(T_{\widetilde\pi}\), respectively, with last row \((0,1)\). Let \(J\widehat v=(Iv,1)\), extended linearly, and
+\[
+ D_{\widetilde\pi}=A_{\widetilde\pi}J-JB_\pi,\quad
+ L_\pi=\spann\{\widehat v:v\in D_\pi\},\quad
+ V_{\pi,m}=\sum_{j=0}^{m-1} B_\pi^j L_\pi .                       \tag{4}
+\]
+
+\begin{theorem}[Exact all-sweep criterion and finite stabilization]\label{thm:span}
+Suppose the block-coherent marked greedy sets match on every value vector used for greedy starts. Starting with any \(v\in D_\pi\) and its lift and retaining every evaluation sweep of the selected policy \(\pi\), the depth-\(m\) records commute for all such starts and choices if and only if
+\[
+                   D_{\widetilde\pi}|_{V_{\pi,m}}=0
+                   \quad\text{for every }\pi\text{ with }D_\pi\ne\varnothing .
+                                                                    \tag{5}
+\]
+This gives equality of the entire corresponding greedy-start \(\mathrm{MPI}_m\) traces when starts may be arbitrary, because each next value is a new admitted initial query. For each policy the increasing sequence \(V_{\pi,m}\) stabilizes in at most \(|X|+1\) steps. Thus agreement of that many sweeps at all greedy starts certifies equality of every finite greedy-start evaluation depth and also of its exact limit. Independently supplied initial policies need not pass this certification.
+\end{theorem}
+\begin{proof}
+If the first \(j\) sweeps agree, the comparison at the next sweep is exactly \(D_{\widetilde\pi}B_\pi^j\widehat v=0\): both current arguments are then represented by the same lifted abstract value. For \(0\le j<m\), these identities are necessary and sufficient by induction, and taking their linear span proves (5). Coherent matching of greedy marks makes the same next choices possible at each common endpoint, yielding the whole-trace statement. For the bound, if \(V_{\pi,m}=V_{\pi,m+1}\), then \(B_\pi V_{\pi,m}\subseteq V_{\pi,m}\), so all further shifts already lie in it. Otherwise the dimension rises. A nonempty greedy domain has a nonzero homogeneous span in the \((|X|+1)\)-dimensional carrier; this gives the bound. Contractive fixed-policy limits commute under a continuous linear pullback. Greedy-first sweeps do not query arbitrary independent policies; a mismatch there can be invisible to all the tested starts.
+\end{proof}
+
+The span criterion directly describes arbitrary reach restrictions too. For an explicitly restricted initialization or tie law, form \(L_\pi\) from the abstract values at which that policy is actually queried and keep only the lengths of the actual queried evaluation runs. Equality needs the corresponding restricted defect tests and matching greedy choices at the visited points, with a common coherent branch correspondence. No finite enumeration of the abstract reachable value set is asserted; the finite dimensionality concerns the generated subspace and the number of \emph{sweeps of a fixed policy} that suffice to stabilize it when all starts in its specified domain are tested.
+
+\begin{corollary}[Two useful sufficient scopes and a strict initialization boundary]\label{cor:generic}
+Assume VI and all-vector greedy equality. Every selected mark whose own greedy domain has nonempty interior has matching affine coefficients, so restricting a common tie rule to such marks makes all ensuing evaluation sweeps commute. In finite epigraph geometry such a choice is always available at a greedy tie. But agreement for every greedy-first start and every finite or infinite evaluation depth need not imply exact PI agreement for a policy supplied independently.
+\end{corollary}
+\begin{proof}
+The affine defect of the selected row vanishes on its greedy domain by equality of the minimum, hence is identically zero if it vanishes on a nonempty open set. At any \(v\), the minimizing lower face is compact (the normal's vertical coefficient is positive) and has a vertex; that vertex is a base row. A small perturbation of the normal with positive vertical component exposes the vertex alone among the distinct base points, and then a neighborhood of that normal gives the same strict row preference. Thus the associated marks have greedy domains with interior; ties among identical rows are harmless at this grade.
+
+For the last assertion, add a shared marked action whose projected row is that of an already available action but has a larger immediate cost, and increase this new mark's cost differently across the two representations. It is never greedy in either model. Every greedy-start PI and MPI step, including the arbitrary-vector choice, is unchanged. But an independently supplied initial policy that uses that mark has a different exact value: in the one-state instance all rows self-loop and different fixed costs give different values divided by \(1-\gamma\). The distinction survives in larger models by an independent absorbing component.
+\end{proof}
+
+\paragraph{Unrestricted fine tie choices are a different record.}
+The preceding comparisons are between abstract choices and coherent lifted choices. On a fibre with two fine states and two distinct tied marks, each fine state could choose a different greedy mark. The resulting fine policy is not the lift of any single abstract marked policy, even when the rows and value agreement are exact. Therefore the full independent fine transcript cannot be identified with a quotient transcript retaining literal policy marks, except with an additional coherence rule or uniqueness of the greedy mark on every visited nonsingleton block. For independently supplied \emph{arbitrary fine} initial policies, the analogous loss already occurs at time zero if a nonsingleton block offers distinct marks. This is separate from the affine tests. A coarse set-valued description of mixed marks or a choice to forget those marks is a different answer grade.
+
+\section{Endpoint-only MPI is a strictly weaker observation}
+
+With the notation (4), equality at only the \(m\)-th sweep on the chosen start domain is exactly
+\[
+ \left(A_{\widetilde\pi}^{m}J-JB_\pi^{m}\right)|_{L_\pi}=0,\qquad
+ A_{\widetilde\pi}^{m}J-JB_\pi^{m}
+   =\sum_{j=0}^{m-1} A_{\widetilde\pi}^{m-1-j}
+                          D_{\widetilde\pi}B_\pi^j.                \tag{6}
+\]
+The identity follows by telescoping the difference of the two lifted products. At a fixed depth individual terms can cancel. Under matching greedy sets at the resulting endpoints this gives the exact outer MPI comparison for that depth, not necessarily equality of its internal sweeps.
+
+\begin{example}[Even endpoints and exact values hide intermediate discrepancies]\label{ex:even}
+Take two states, one common marked action at each, and a nonconstant supplied value \(v_*\). For \(0<a<1\) let
+\[
+ P_\pm=\tfrac12
+ \begin{pmatrix}1\pm a&1\mp a\\1\mp a&1\pm a\end{pmatrix},
+ \qquad c_\pm=(I_{\rm id}-\gamma P_\pm)v_* .
+\]
+Both actions have strictly positive transition rows and the same exact policy value \(v_*\). Every fixed-policy map has form \(T_\pm(v)=v_*+\gamma P_\pm(v-v_*)\). On the constant line both \(P_\pm\) have eigenvalue \(1\); on its contrast line their eigenvalues are \(a,-a\). Thus all even-depth endpoints agree on all starts and exact PI is identical, but odd-depth sweeps disagree on any \(v-v_*\) with nonzero contrast. In particular an outer depth-two MPI record can be exact while its first evaluation sweep fails to transport. This example concerns endpoint-only versus sweep observation; it does not satisfy one-step Bellman equivalence.
+\end{example}
+
+
+
+
+\section{Residual form and positive affine representation changes}
+
+The same common Bellman residual distinguishes the named step lengths without identifying them. At a greedy choice \(\pi\in G(v)\) put \(r(v)=Tv-v=T_\pi v-v\). Then
+\[
+ T_\pi^m v-v=\sum_{j=0}^{m-1}(\gamma P^\pi)^j r(v),\qquad
+ v^\pi-v=(I_{\rm id}-\gamma P^\pi)^{-1}r(v).                       \tag{7}
+\]
+This is just subtraction of successive affine sweep records and their geometric sum. VI retains the residual alone; MPI retains a finite sum of its images under the chosen policy row; exact PI retains the infinite sum. The exact PI branch is the familiar Newton step of the affine residual branch; Puterman--Brumelle \cite{PB} establish the broader Newton--Kantorovich comparison. At shared ties there may be several such branches. Nothing about this algebra declares one marked branch canonical.
+
+\begin{corollary}[Sharpened greedy sweep bound on the contrast space]\label{cor:contrast}
+When the first sweep is known to commute on the queried greedy domain, condition (5) for the further \(m-1\) sweeps is equivalent to the linear parts of the defects annihilating
+\[
+ \spann\{(\gamma\overline P^\pi)^j(\overline T_\pi v-v):
+                             v\in D_\pi,\ 0\le j<m-1\}.
+\]
+The constant-vector line can be factored out. In particular the first \(|X|\) sweeps at every admitted greedy start already certify every finite depth and the exact evaluation limit.
+\end{corollary}
+\begin{proof}
+The first defect vanishes at \(v\); its value at \(\overline T_\pi^j v\) is therefore its linear part applied to \(\overline T_\pi^jv-v\). Subtract successive such differences in (7) to obtain the equivalence with the generated linear subspace. A stochastic row sends a constant vector to the same constant; the row difference in the linear part of (2) annihilates that line, and \(\overline P^\pi\) preserves it. Hence the growing span may be taken in dimension \(|X|-1\); agreement through \(|X|-1\) residual powers suffices by the same invariance argument as in Theorem \ref{thm:span}, in addition to the first known sweep. If no contrast direction is generated, the first comparison already suffices.
+\end{proof}
+
+\begin{proposition}[Positive affine encodings and all-step conjugacy]\label{prop:potential}
+Replace the bare lift by the supplied positive affine encoding \(Jv(s)=\lambda_s v(qs)+\phi_s\) where \(\lambda_s>0\). For a bijectively matched action, exact all-vector action-backup conjugacy \(T_aJv(s)=J\overline T_a v(s)\) is equivalent to
+\[
+ \frac{c_{s,a}+\gamma\sum_t P_{s,a}(t)\phi_t-\phi_s}{\lambda_s}
+                    =\overline c_{q(s),a},\qquad
+ \frac{\sum_{t:qt=x'}P_{s,a}(t)\lambda_t}{\lambda_s}
+                    =\overline p_{q(s),a}(x')\quad(\forall x').
+                                                                    \tag{8}
+\]
+The unmarked envelope and marked-face comparisons apply to the normalized rows in (8) even when they are considered only as affine coefficients. In particular with a common \(\lambda_s=\lambda>0\), matching aggregate transitions and performing the supplied potential change
+\[
+  c_{s,a}=\lambda\,\overline c_{q(s),a}+\phi_s-\gamma\sum_t P_{s,a}(t)\phi_t
+\]
+preserves all coherent named steps, exact evaluations and marked choices when seeds are encoded by the same \(J\). Comparing both representations at the same raw zero vector does \emph{not} in general compare the same initial value under this change.
+\end{proposition}
+\begin{proof}
+Expand \(T_aJv\) and divide by \(\lambda_s\) after subtracting \(\phi_s\); equality for all \(v\) gives exactly the two coefficient conditions. The positive scale is the same for all actions at one state, so minimization and ties are compared by the same normalized affine forms. The lower epigraph argument did not use stochastic normalization except for existence and contraction of the actual underlying models. With exact row equality evaluation sweeps intertwine, and taking the fixed-policy limit also preserves exact endpoints. Greedy choices agree at the encoded values, and induction gives the stated transcript conclusions.
+\end{proof}
+
+For variable \(\lambda_s\), exact stochastic row equality in (8) also requires \(\sum_tP_{s,a}(t)\lambda_t=\lambda_s\) for each matched action; positive arbitrary statewise scales are not freely available within the same stochastic-discounted model class. With a constant scale this is the usual potential transformation of Ng--Harada--Russell \cite{NHR} (sign stated for minimization). Their named main result is policy invariance under the reward change; the claim here pins the stronger appropriate value-coordinate and initialization relation for exact steps. It neither attributes the projection to that source nor treats any reward change with the same optimum as a conjugacy.
+
+\section{Scope of the recoveries and bounded verification}
+
+The unmarked one-step comparison tests lower epigraphs. Marked ties require incidence with each protected lower-face antichain. Exact policy iteration tests its own policy values and greedy marks there, whereas modified policy iteration additionally sees the transient residual-propagation directions it actually visits. These are exact distinctions even for nonnegative rational costs and a common action signature. For unrestricted policy evaluations on arbitrary values, the stronger homogeneous projected rows remain the correct sufficient and necessary test. None of these grades recovers internal transition probabilities within a quotient block, numerical solvers for exact evaluation, or actual records of noncoherent fine choices.
+
+The predicates also answer a more specific question than existence of an optimum-preserving quotient: a one-step Bellman congruence plus full ties gives the proper VI record but does not by itself justify replacing, for example, two matched finite sweeps by an equivalent-looking exact evaluation or vice versa. The paper specializes the named schemes in (1) rather than just grouping them under the same fixed-point vocabulary. No conclusion concerns data-driven approximations, partial observation, varying discounts, asynchronous updates, or an operational construction.
+
+\paragraph{Bounded author verification.}
+For every nonempty subset of nine rational rows with three possible two-state successor proportions and three costs, geometric lower chains were compared with the line minima on a finite grid containing all intersections and intervening intervals for that test family. The \(130{,}305\) pair comparisons agreed. For all pairs from \(81\) small dyadic two-state affine models and five initial value vectors, \(164{,}025\) finite sweep comparisons agreed with the accumulated affine-defect condition. The \(32{,}805\) two-sweep bounded certifications in those data also gave the same verdict at the three subsequent tested depths, as predicted by the contrast dimension. The four-state and even-depth separations use the exact displayed values. These finite checks do not establish the general conclusions. Independent review is pending.
+
+\begin{thebibliography}{99}
+\bibitem{Howard} R. A. Howard, \emph{Dynamic Programming and Markov Processes}, Technology Press of MIT and Wiley, 1960, especially Chapter 7, discounting, value determination and policy improvement. \href{https://gwern.net/doc/statistics/decision/1960-howard-dynamicprogrammingmarkovprocesses.pdf\#page=91}{Accessible copy of original, Chapter 7}.
+\bibitem{PS} M. L. Puterman and M. C. Shin, \emph{Modified policy iteration algorithms for discounted Markov decision problems}, Management Science 24(11) (1978), 1127--1137. \href{https://doi.org/10.1287/mnsc.24.11.1127}{Publisher DOI}.
+\bibitem{Scherrer} B. Scherrer, M. Ghavamzadeh, V. Gabillon, B. Lesner and M. Geist, \emph{Approximate modified policy iteration and its application to the game of Tetris}, JMLR 16 (2015), 1629--1676. Introduction, Eqs.\ (1)--(2), and Section 2. \href{https://jmlr.org/papers/volume16/scherrer15a/scherrer15a.pdf}{Original primary paper}.
+\bibitem{PB} M. L. Puterman and S. L. Brumelle, \emph{On the convergence of policy iteration in stationary dynamic programming}, Mathematics of Operations Research 4(1) (1979), 60--69. \href{https://doi.org/10.1287/moor.4.1.60}{Publisher DOI}.
+\bibitem{DG} T. Dean and R. Givan, \emph{Model minimization in Markov decision processes}, AAAI (1997), 106--111, homogeneous partition definition and Theorem 1. \href{https://cdn.aaai.org/AAAI/1997/AAAI97-017.pdf}{Original primary paper}.
+\bibitem{GDG} R. Givan, T. Dean and M. Greig, \emph{Equivalence notions and model minimization in Markov decision processes}, Artificial Intelligence 147 (2003), 163--223. Section 2.1 and the stochastic bisimulation developments. \href{https://doi.org/10.1016/S0004-3702(02)00376-4}{Publisher DOI}.
+\bibitem{Rockafellar} R. T. Rockafellar, \emph{Convex Analysis}, Princeton University Press, 1970. Section 13, support functions and closed convex sets; Section 18, faces. \href{https://doi.org/10.1515/9781400873173}{Publisher DOI}.
+\bibitem{NHR} A. Y. Ng, D. Harada and S. Russell, \emph{Policy invariance under reward transformations: theory and application to reward shaping}, ICML (1999), 278--287. Potential transformation Eq.\ (2) and sufficiency argument. \href{https://ai.stanford.edu/~ang/papers/shaping-icml99.pdf}{Authors' original paper}.
+\end{thebibliography}
+\end{document}

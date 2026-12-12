@@ -1,0 +1,156 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref,geometry}
+\geometry{margin=1in}
+\newtheorem{proposition}{Proposition}
+\newcommand{\Der}{\operatorname{Der}}
+\newcommand{\Part}{\operatorname{Part}}
+\newcommand{\Tel}{\operatorname{Tel}}
+\title{Typed proof holes with constrained residual judgments}
+\date{10 December 2026}
+\begin{document}
+\maketitle
+
+\paragraph{Answer.}
+There is a precise distinction between a type classifying the eventual inhabitant of a hole and a requirement that an admitted partial proof of that inhabitant leave obligations drawn from independently specified mathematical families. The latter acts on proof records with retained frontiers. Existing proof-refinement theory supplies the basic representation; it is unnecessary to introduce a fundamentally new type former merely to express such a constraint. Its usefulness depends on the evidence or judgment grade that an independent mathematical consumer needs, and on the cost to completeness. This is a static proof-theoretic study, not a choice of proof-search procedure.
+
+\section{Two different mathematical interfaces}
+
+Fix a native proof calculus, an independently formed ambient context $\Gamma$, and a target judgment $J$. Write $E_\Gamma(J)$ for its admitted complete proof records at a stipulated equality grade. An ordinary contextual proof hole requires an inhabitant of $E_\Gamma(J)$, possibly subject to restrictions on its free assumptions or native proof identity.
+
+A partial proof has more data. Denote a lawful record by $p=(\Delta,d)$, where $\Delta$ is the actual telescope of residual contextual judgments (retaining identities, scopes, dependencies and required evidence types) and $d$ is a checked open derivation with these residual assumptions exposed. Equivalently at an already justified proof-refinement grade, $d$ supplies a validation $v_p:\operatorname{Fill}_\Gamma(\Delta)\to E_\Gamma(J)$. Here $\operatorname{Fill}$ means the actual jointly admissible dependent assignments, not a product of independent sets or a claim that assignments exist. A validation represented merely by an arbitrary set map is too weak when a native open derivation is required.
+
+For an independent predicate $R_\Gamma$ on such records the admitted type of partial proofs is
+\[
+  \Part_R(\Gamma,J)=
+  \{(\Delta,d)\in\Part(\Gamma,J):R_\Gamma(\Delta,d)\}.
+\]
+If the requirement really concerns only the residual judgment family $K$, the condition may be that $\Delta$ is a telescope in $K$. More general $R$ can constrain the entire dependent telescope, including context schemas, correlations among residuals, their actual retained identities, or the evidence format of $d$. Two individual leaves in $K$ need not form an allowed pair: for example, admitting exactly $(A,A)$ and $(B,B)$ among two-leaf frontiers cannot be described by independently permitting $A$ or $B$ at either position.
+
+When contextual judgments and partial derivations are themselves faithfully represented as data, the restricted type is just a dependent subtype or sum of the form
+\[
+ \sum_{\Delta:\Tel(K)}\Der_\Gamma(\Delta;J),
+\]
+possibly with additional proof of the joint predicate $R$. This notation requires a genuine representation of open derivations and their residual boundaries; merely forming a function type from residual evidence to $E_\Gamma(J)$ can erase the distinguished holes. Ordinary hypothetical assumptions and marked obligations are not automatically interchangeable. A demand that particular holes be used, or that the frontier be nonempty, is further structure; the empty telescope is otherwise always permitted by a pointwise restriction on its members.
+
+\paragraph{Static example.}
+In propositional natural deduction consider $J=(A\to A)\land(B\to B)$, with distinct atomic propositions $A,B$. Two valid partial proof terms are
+\[
+ p=(\lambda x.\,?u,\lambda y.\,?v),
+ \qquad
+ q=(?w,\lambda y.\,y),
+\]
+where tuple notation denotes conjunction introduction and the named metavariables denote actual contextual proof holes. In $p$ the residuals are $x:A\vdash A$ and $y:B\vdash B$. In $q$ the residual is $\vdash A\to A$. Both have a nonempty frontier and both complete to $(\lambda x.x,\lambda y.y)$ at literal proof-term identity up to binder renaming. A contract that permits only atomic sequents with atomic assumptions accepts $p$ and rejects $q$. The original target type and even the final completed proof term cannot express this difference by themselves.
+
+\begin{proposition}[Exact loss under erasure of the partial proof]
+Let $D_J=\{(p,s):p\in\Part(\Gamma,J),\,s\in\operatorname{Fill}_\Gamma(\Delta_p)\}$ be the completed records together with their partial origins and fills, and let $c(p,s)=v_p(s)$. The predicate $R(p)$ can be represented by a predicate solely on $E_\Gamma(J)$ for every element of $D_J$ iff it is constant on the fibres of $c$.
+\end{proposition}
+\begin{proof}
+A predicate pulled back along $c$ must be constant on its fibres. Conversely, assign the common predicate value to each element of the image of $c$, extending arbitrarily off that image. The resulting predicate pulls back to $R$. This is a set-level factorization statement; it claims no effective or internally definable representative.
+\end{proof}
+The example violates this criterion even at strict final proof identity. By contrast a condition truly on the complete proof, such as belonging to a specified proof calculus, may already be expressible by a refined inhabitant type. The issue is not increased logical expressiveness from a new primitive; it is which mathematical distinctions the chosen type and its representation retain.
+
+\section{Established foundations: what they already provide}
+
+\paragraph{Dependent LCF.}
+Sterling and Harper, \emph{Algebraic Foundations of Proof Refinement} (2017),
+\href{https://arxiv.org/pdf/1703.05215}{Definitions IV.1, IV.7, Fig.~2 and Sec.~IV-B},
+give judgment structures varying over contexts with evidence-sort assignments. A proof-state object combines a dependent telescope with a validation of the original output sorts. Definition IV.7 already allows a refinement rule with different source and residual judgment structures, $J_0\to\operatorname{St}(J_1)$, subject to sort preservation and lax substitution naturality. This is the closest direct mathematical antecedent for specifying the family of residual judgments. Their proof states also distinguish persistent failure from unresolved applicability; neither constitutes a proof of noninhabitation. A per-hole requirement on the whole successful partial record, including joint residual restrictions beyond membership in a judgment structure, is a further predicate on that representation. The paper should not be read as guaranteeing that arbitrary predicates on proof frontiers are substitution-stable or preserve completeness.
+
+\paragraph{Nuprl.}
+The original system's
+\href{https://nuprl-web.cs.cornell.edu/html/02cucs-NuprlManual-06proof-editor.pdf}{manual, Secs.~6.1.2--6.1.3}
+defines good incomplete proof trees by well-formed sequents and correct rule instances, while allowing unrefined nodes. A refinement produces subgoal sequents and validation of the original goal from their proofs. This establishes partial proof objects and conditional correctness in an actual proof calculus. A well-formed incomplete proof is not a theorem merely because its remaining leaves have the required shape. The manual's notion of correctness is relative to the primitive rules and validation. A special grade that accepts only completed or incomplete proofs with leaves in a particular mathematical fragment is not identical to ordinary Nuprl proof-tree correctness.
+
+\paragraph{Contextual modal types.}
+Nanevski, Pfenning and Pientka, \emph{Contextual Modal Type Theory} (2008),
+\href{https://www.cs.cmu.edu/~fp/papers/tocl07.pdf}{Sec.~7, pp.~34--36},
+use contextual metavariable declarations $u::A[\Psi]$ to restrict permitted parameters in an inhabitant of $A$. The metavariable occurrence rule includes a typed substitution from $\Psi$ to its ambient context. The modal-context formation rule orders dependent metavariable declarations so their types and contexts can reference earlier ones. This directly supports contextual typing of unknown proofs and dependent scopes. What it does not imply from $u::A[\Psi]$ alone is that any partial instantiation of $u$ must leave residual goals in a designated judgment family. That claim must be separately encoded, for instance by a type of represented open derivations.
+
+\paragraph{Refinement types and refinement schemas.}
+Lovas and Pfenning, \emph{Refinement Types for Logical Frameworks and Their Interpretation as Proof Irrelevance} (2010),
+\href{https://arxiv.org/pdf/1009.1861}{Secs.~1, 3.2; Thms.~3.7, 3.12},
+refine canonical LF terms by datasorts and prove decidability of checking the specified sort of a supplied term. This supplies a precedent for a checkable proof-syntax restriction, not decidability of arbitrary proof existence. Gaulin and Pientka, \emph{Contextual Refinement Types} (2023),
+\href{https://arxiv.org/pdf/2311.10577}{Secs.~2--3, Thm.~3.2.2},
+extend Beluga's contextual objects with finer binders and context classifications. Theorem 3.2.2 establishes conservativity of the contextual refinement judgments over the corresponding underlying judgments, including substitutions. The introduction explicitly warns that forgetting a refinement of a domain need not preserve totality of a proof represented by a recursive function. Consequently the contextual conservativity theorem does not establish unrestricted proof conservativity or completeness of any extra frontier restriction. Both papers show that a refined type can represent substantial constraints without identifying all proof grades or making arbitrary proof discovery decidable.
+
+\section{When the restriction establishes something useful}
+
+The requirement has a clear mathematical purpose when a consumer is entitled to inspect less than a completed proof in the original expressive calculus, but needs the remaining obligations to inhabit a known interface. A check on the admissible shape must be distinguished from checking the correctness of the partial derivation and from establishing joint inhabitation.
+
+\paragraph{A genuinely decidable static fragment.}
+In the propositional example above, if both hypotheses and conclusion of each residual sequent are atomic and the calculus is pure intuitionistic propositional logic with no further theory axioms, residual entailment is equivalent to membership of the conclusion atom in the finite list of assumptions. One direction is assumption introduction; if the atom is absent, a Boolean model satisfying all assumptions and falsifying it proves non-entailment by soundness. Such a fragment has an independently justified exact validity test; the type restriction warrants applying that fact to the residuals. A finite syntax-membership test alone would show only that the obligations have the desired form. If native derivations rather than semantic verdicts are demanded, the appropriate proof construction/checking theorem must also be available.
+
+The same distinction is present in mathematical certificate languages. For example, over a stipulated rational vector space with explicitly represented basis, equations comparing a supplied rational linear combination with a vector are checked by exact coefficient equality. An open equation without supplied coefficients is a different obligation. Restricting residual conclusions to one formula family also need not restrict the \emph{evidence} proving them: a demand for explicit coefficients or a particular derivation grammar must index those evidence carriers as well. A proof about the existence of a combination is not automatically a supplied combination.
+
+\paragraph{Uniformity of open judgments.}
+An admissible frontier is contextual. If $R_\Gamma$ is claimed to define a substitution-stable family, it must satisfy, for lawful substitutions $\sigma:\Gamma'\to\Gamma$,
+\[
+ R_\Gamma(p)\ \Longrightarrow\ R_{\Gamma'}(\sigma^*p).
+\]
+This is not a consequence of ordinary well-typedness. For example, a formula metavariable $X$ may be atomic-looking in an open syntax, but substituting an arbitrary propositional formula for $X$ can introduce conjunctions. An atom-only contract must either restrict the allowed substitutions, classify the unknown formula in an actual atomic sort, or make the atomhood claim conditional. The requirement cannot be verified by checking a single closed substitution when it is supposed to hold uniformly.
+
+Even pointwise decidability of dependent predicates does not imply decidability of whole-telescope inhabitation. For a supplied integral polynomial $f$ in $n$ variables consider a telescope with a first field $\mathbf x:\mathbb Z^n$ and a second field witnessing $f(\mathbf x)=0$. The first type is inhabited, and evaluation of the second obligation for a fixed tuple is decidable. The entire dependent record is inhabited precisely when $f$ has an integral zero, an undecidable uniform question by the negative solution of Hilbert's tenth problem; see Matiyasevich, \emph{Diophantine Sets} (1972),
+\href{https://www.mathnet.ru/php/archive.phtml?jrnid=rm&option_lang=eng&paperid=5112&wshow=paper}{Russian Mathematical Surveys 27:5, pp.~124--164}.
+Thus a local decision property does not in general transfer to arbitrary dependent conjunctions of obligations.
+
+\paragraph{Completeness is an additional comparison.}
+For target $J$, the set of final native proof records covered by the restriction is
+\[
+ E_R(J)=\bigcup_{p\in\Part_R(\Gamma,J)}
+                  \operatorname{im}(v_p).
+\]
+The given validators make $E_R(J)\subseteq E_\Gamma(J)$ automatic. Preserving derivability at $J$ demands only that $E_R(J)$ be nonempty whenever $E_\Gamma(J)$ is. Preserving every actual proof demands equality. A coarser public answer grade would instead compare the specified images of both sets. These conditions differ even in a finite formal calculus.
+
+For instance let a calculus have distinct auxiliary judgments $A,B$ and a target $J$, with only two rules deriving $J$, one from $A$ and one from $B$. Distinguish their derivation constructors. Assume an admissible genuine partial proof exposing a nonempty frontier must contain one of those rules, and permit only $A$ on its frontier. When both $A$ and $B$ are axioms, derivability of $J$ is preserved but the proof through $B$ is not a completion of a permitted frontier. When $A$ has no derivation but $B$ is an axiom, $J$ remains derivable in the original calculus and the restriction eliminates all completed records. The nonempty partiality premise is essential: if every fully completed proof may enter as a zero-hole record with no other restriction, a predicate only on the residual family cannot by itself remove any complete proof. This would make a purported promise about a useful partial frontier vacuous whenever full proof is admitted.
+
+There are non-arbitrary restrictions with a preservation theorem. Gentzen's \emph{Investigations into Logical Deduction},
+\href{https://logic-teaching.github.io/prop/texts/Gentzen%201969%20-%20Investigations%20into%20Logical%20Deduction.pdf#page=21}{III.2.5 and III.2.513},
+proves cut elimination and its subformula consequence for LJ and LK. In the propositional fragment every derivable sequent has a cut-free derivation using only subformulas of its endsequent. Any remaining frontier obtained by pruning such a derivation has that formula restriction. This preserves existence of a derivation, not literal identity of arbitrary original cut-containing proofs, and not a guarantee that a prescribed nontrivial partial frontier exists in every axiom case. The preservation theorem, rather than the superficial simplicity of the restricted grammar, justifies the restriction at the derivability grade.
+
+\section{The tradeoff between restricting an earlier answer and later mathematical obligations}
+
+There is a separate, more substantive question even if all proofs have already been assigned types: can strengthening an earlier abstract judgment reduce the mathematical difficulty of a later one? This is a tradeoff about evidence and existence, not a consequence of partial proof typing.
+
+Let $A$ be the actual possible proof records for the earlier judgment at the relevant answer grade, and $C(a)$ the native complete evidence for a subsequent dependent obligation at answer $a$. The joint answer carrier is
+\[
+     W=\sum_{a\in A} C(a).
+\]
+A proposed restriction $R\subseteq A$ leaves the subcarrier
+$W_R=\sum_{a\in R} C(a)$.
+Let $G=\{a\in A:C(a)\ne\varnothing\}$; let $Q\subseteq A$ express that the later obligation has the specified residual form or independently checkable evidence interface. Membership in $Q$ alone need not imply membership in $G$.
+
+\begin{proposition}[Exact support tradeoff]
+The restriction guarantees a classified later obligation iff $R\subseteq Q$. It guarantees an extendible earlier answer iff $R\subseteq G$. If later evidence is unchanged, every original joint record is preserved iff $G\subseteq R$. Hence a restriction guaranteeing both properties while preserving all joint records exists iff $G\subseteq Q$, in which case it is exactly $R=G$. The weaker condition of preserving joint existence, when $W\ne\varnothing$, requires only $R\cap G\ne\varnothing$; it does not preserve each earlier proof or each joint record.
+\end{proposition}
+\begin{proof}
+The classification and extendibility conditions are definitions. The projection of $W$ to $A$ is exactly $G$. Removing an element of that image removes at least one original joint record, whereas removing elements outside it removes none. These observations give the stated equivalences, including the empty case.
+\end{proof}
+
+In particular an exact extendibility restriction does not remove the fundamental existence problem. The refined earlier carrier $G$ is inhabited precisely when $W$ is inhabited. It may make the later existence assertion automatic by definition even when forming or inhabiting the refined earlier carrier is much harder than proving the original earlier judgment. Constructive evidence of membership in $G$ is stronger still: a witness of that membership may itself carry the later proof.
+
+\paragraph{Sharp computational contrast at the static mathematical grade.}
+For varying integral polynomials $f$, the earlier type of answers may consist of all integer tuples $\mathbf x$ of the declared arity, with the trivial proof that an integer tuple exists. This earlier type is uniformly inhabited. The subsequent requirement is the mathematical equality $f(\mathbf x)=0$, with its explicit integer-equality certificate. Restrict the admitted earlier tuple answers to those satisfying this equality. Given any such tuple, the remaining equality is certified by exact arithmetic, and no accepted tuple fails the later obligation. The refined earlier existence question is now precisely Hilbert's tenth problem, although membership of an individual supplied tuple in the restriction is decidable. This exhibits a strict gap between earlier unrestricted and restricted existence, with a real guarantee about the later obligation. The restriction retains all jointly valid tuples and their unchanged equality evidence, but loses earlier tuples that could not extend. It does not decide the original joint problem.
+
+As a further illustration at a classical mathematical truth grade, suppose the later obligation is a disjunction of $f(\mathbf x)=0$ with the assertion that a separately supplied integral polynomial $g$ has no integer zero. When the earlier tuple is restricted to a zero of $f$, the later disjunction has an immediate left-branch witness from the integer equality. Without the restriction, for a tuple with nonzero $f$ the same disjunction is equivalent to the rootlessness question for $g$, which is uniformly undecidable. Thus a restriction can guarantee that no later general negative number-theoretic question is needed, but it may rule out legitimate combined answers: for $f=1$ and $g=1$ the original disjunction holds for every tuple and the refined earlier carrier is empty. This example separates a benefit at the subsequent proof interface from preservation of even semantic existence. It is not a claim that arbitrary true rootlessness assertions have proofs in a fixed formal calculus.
+
+\paragraph{Proof complexity.}
+A comparable classical cost phenomenon occurs in restricted proof calculi. Maciel, Nguyen and Pitassi, \emph{Lifting Lower Bounds for Tree-Like Proofs} (2011 manuscript),
+\href{https://www.cs.toronto.edu/~pnguyen/studies/PK2-110202.pdf}{Thms.~2.10 and 3.1},
+prove that their Statman sequents have polynomial-size tree-like proofs when depth-one cut formulas are admitted, whereas every cut-free tree-like proof has size at least $2^n$ for the indexed sequent $\mathrm{STATMAN}_n$. Theorem 2.9 also provides polynomial-size cut-free directed-acyclic-graph proofs. The tree requirement therefore matters; one cannot transport the size lower bound to all proof presentations. Cut elimination preserves derivability, while the narrower evidence grammar can impose a major size cost. This is a statement about proof length in a specified formalism, not a lower bound on the cost of every possible partial proof with a restricted frontier.
+
+For a fixed nonnegative proof-size measure on the same earlier records, the infimum over a nonempty restricted subset cannot be less than the original infimum. Better guarantees about the subsequent judgment are possible because its required property or evidence language changes with the earlier record. If the original joint carrier and its total cost measure are unchanged, minimizing over a subset of joint answers cannot uniformly improve the mathematical optimum. A finer grade, an independently named resource measure, or different allowed representations may be relevant, but each requires its own theorem; no lower overall cost follows merely from the restricted frontier.
+
+\section{Relation to earlier private mathematics}
+
+The {formation of open mathematical problems study} separates formation from inhabitation and proves relative representation of witnessed formation constraints. Its hypotheses apply to a supplied formation judgment for the restricted partial-proof type when the relevant native context and display map have already been justified. It does not construct the intended residual family from the original judgment alone.
+
+The {partial mathematical declarations study} distinguishes authorized alternatives from unresolved interpretations and classifies coherent evidence using actual representing shapes. It is relevant when the permitted residual families are themselves alternative declarations or still-unspecified mathematical meanings. Multiple conceivable residual families do not automatically authorize selection of whichever preserves derivability. Its representing diagrams presuppose their formation and interpretation. A coproduct of explicitly authorized refined partial-proof types is different from an unresolved reading requiring a common warrant.
+
+The {relative completion theorem} already constructs free relative typed presentations in its equational fragment and tagged generic contexts for positive constraints. It distinguishes local constraints from universally added language axioms. Its reconstruction theorem requires actual proof templates with compatible shared residual scopes, so changing or erasing the frontier is not harmless when the comparison promises these evidence grades. Its rule-activation obstruction demonstrates why a restriction certified in an old judgment context cannot be presumed to preserve that meaning after arbitrary vocabulary or substitution extension.
+
+The {Palimpsest proof index} identifies represented-base universal formation and conditional reconstruction, including the necessity of retaining dependent scopes and genuine evidence boundaries. These premises provide existing mathematical foundations for the distinction made here. They do not prove that every useful frontier predicate is representable, decidable or complete; nor do they infer its selection from the final target. Replacing these results by a general assertion that all refinements are simply dependent terms would lose their explicitly retained distinctions.
+
+\paragraph{Judgment.}
+A fixed residual family is justified when its membership and relevant evidence interpretation can be certified and a mathematical consumer needs exactly that restriction. The underlying logical theorem may establish preservation of derivability, preservation of selected proofs, or neither, and the claimed grade should be explicit. If the only criterion is a correct final proof and no independent consumer needs its partial origin, the restriction supplies no additional warranted mathematical content and may exclude legitimate proofs. It is the boundary contract on an actual partial derivation, not the word \emph{typed}, that matters here. The above proposition and counterexamples are elementary interface mathematics; no new general proof-refinement theory or priority claim is intended.
+
+\end{document}

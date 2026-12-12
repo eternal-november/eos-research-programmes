@@ -1,0 +1,5 @@
+# December 10–11 native optimization evidence
+
+A focused continuation in exact objective, optimizer, and evidence preservation. See the [source and review index](results/README.md) and the [cross-project archive overview](../../../semantic-synthesis-explorations/research/conservative-mathematical-comparison/dec10-12/README.md). These are static mathematical results. Their preserved grades and native comparison assumptions are binding; none is a general algorithm for heterogeneous optimization.
+
+The tranche separates literal optimizer retention from preservation of values and existence, studies actual contextual challengers, and traces constraints imposed by shared scalar caps or by later readouts. The convex, lattice-dual and symbolic certificates remain tied to their original supporting supply. In particular, [global convex factors](results/global-convex-factors-and-exact-seam-curvature-evidence-a-sharp-native-scope-boundary-and-loss-of-smooth-.tex) and [quadratic cuts and downstream guarantees](results/which-quadratic-cuts-preserve-a-downstream-guarantee.tex) involve different representational and recovery grades.

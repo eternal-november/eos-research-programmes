@@ -1,0 +1,232 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{example}[theorem]{Example}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\dom}{dom}
+\newcommand{\N}{\mathcal N}
+\newcommand{\Wred}{\leq_{\mathrm W}}
+\title{Actual mathematical methods: sound domains, completeness, and residual obligations}
+\author{Research note, December 2026}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Scope and principal distinction}
+What theorem certifies the applicability of a particular mathematical method, rather than the expressivity of a mathematical language? An ability to represent the input and all its possible answers does not imply that a specified mathematical map produces even one answer, that every admitted choice produces a correct answer, or that every intended answer can be obtained by that map.
+
+This note integrates previously separate mathematical classifications around a supplied \emph{actual map}, not an existential classification of encodings. It gives an exact set-level separation, sharp descriptive complexity bounds when the maps and declared admissibility relations are continuous and closed, and a residual-obligation comparison at a fixed mathematical evaluation map in represented spaces. The most important result is a separation: even full pointwise soundness and one-answer availability everywhere can coexist with \(\Pi^1_2\)-complete all-answer coverage for a single total computable continuous family of mathematical maps. Each particular attainable preimage is nevertheless a closed-choice problem. The proof uses classical projective-set normal forms and an explicit fixed-map realization; no novelty is claimed for the hierarchy or closed choice. A module-theoretic worked example brings the distinction back to a known actual mathematical method.
+
+Status: author-written proofs, with bounded finite checks reported in the appendix; no Lean or independent review claimed. All subject matter is static abstract mathematical relations and maps. The results neither assume nor describe an external physical subject.
+
+\section{A fixed method and its mathematical obligations}
+Let \(X\) be a set of instances, \(O\) a set of externally supplied mathematical data, and \(Y\) a set of answers. The intended requirement is a relation \(R\subseteq X\times Y\), with \(R_x\ne\varnothing\) on the declared mathematical domain \(X\). Fix an actual total map
+\[
+ m:X\times O\longrightarrow Y
+\]
+and independently specified permitted obligation relation \(E\subseteq X\times O\). A point of \(E_x\) is a particular supplied piece of data or evidence at \(x\). Membership in \(E\) itself is not assumed provable or decidable unless stipulated separately. A proof of a method theorem shows a particular inclusion or equation about these data; it is not an assertion that all objects expressible in the relevant vocabulary are solved by \(m\).
+
+Put
+\[
+ K=\{(x,o):(x,m(x,o))\in R\},\quad
+ C=E\cap K,\quad
+ H=\{(x,m(x,o)):(x,o)\in E\}.
+\]
+For the fixed map and permitted obligations define the domains
+\begin{align*}
+ D_0&=\{x:E_x\ne\varnothing\},&
+ D_{\exists}&=\{x:C_x\ne\varnothing\},\\
+ D_{\mathrm{s}}&=\{x:E_x\subseteq K_x\},&
+ D_{\mathrm{c}}&=\{x:R_x\subseteq H_x\},\\
+ D_{\mathrm{e}}&=\{x:R_x=H_x\}.
+\end{align*}
+Here \(D_{\mathrm{s}}\) expresses soundness for every permitted datum (vacuously true if there is none), \(D_{\exists}\) expresses that some datum is both permitted and correct, \(D_{\mathrm{c}}\) expresses completeness at every actual answer, and \(D_{\mathrm{e}}\) is exact output-set equality. A method theorem promising a correct output for every permitted datum must establish both availability \(D_0\) and soundness \(D_{\mathrm{s}}\), or supply a datum itself. The set \(D_{\exists}\) alone makes no such promise. The actual relation of correct attainable answers is \(H\cap R\); replacing \(H\) by this set hides precisely the validity obligation expressed by \(C\).
+
+\begin{proposition}[Exact residual and independent grades]
+The largest subset of \(E\) on which the specified \(m\) is correct is \(C\). For any proposed obligation subrelation \(F\subseteq E\), its validity is equivalent to \(F\subseteq C\). At each \((x,y)\) set
+\[
+ F^m(x,y)=\{o\in E_x:m(x,o)=y\}.
+\]
+Then \(D_{\exists}=\{x:\exists y\in R_x,\ F^m(x,y)\ne\varnothing\}\), \(D_{\mathrm{c}}=\{x:\forall y\in R_x,\ F^m(x,y)\ne\varnothing\}\), and \(D_{\mathrm{e}}=D_{\mathrm{s}}\cap D_{\mathrm{c}}\). A fixed \(F\) gives literal unique assignments above every target answer exactly when the output map from \(F\) to \(R\), restricted to the considered domain, is well-defined and every target fibre is a singleton.
+These are distinct requirements. On nonempty target fibres the only pointwise constraints among the four predicates \(D_0,D_{\exists},D_{\mathrm{s}},D_{\mathrm{c}}\) are
+\[
+ D_{\mathrm{c}}\subseteq D_{\exists}\subseteq D_0,\qquad
+ D_{\mathrm{s}}\cap D_0\subseteq D_{\exists},\qquad
+ X\setminus D_0\subseteq D_{\mathrm{s}}.
+\]
+\end{proposition}
+\begin{proof}
+The inclusion defining \(K\) is the pointwise validity test. All the remaining equations follow from the definition of image and its actual fibres. To see there are no further Boolean restrictions, use a single instance with \(Y=\{0,1,2\}\), target \(\{0,1\}\) when convenient, and permitted image \(H_x\) respectively empty, \(\{2\}\), \(\{0,2\}\), \(\{0,1,2\}\), \(\{0\}\), or \(\{0,1\}\). These realize all six admissible patterns: unavailable/vacuously sound; available but no correct answer; some correct answer but unsound and incomplete; complete but unsound; sound available but incomplete; sound and complete. Prescribed images are obtained by finite sets of admitted arguments, and no constraint on their multiplicities follows from their images.
+\end{proof}
+
+The semantic largest correctness relation is not a theorem in a chosen proof object category merely because it is defined. In a restricted mathematical assumption language, \(C\) may not itself be expressible; in a restricted evidence category, the projection \(C\to D_{\exists}\) may have no admitted section. In either case a description of the ideal region does not supply the missing mathematical obligation. The rest of the note assesses those issues at two concrete mathematical grades.
+
+\section{Descriptive complexity of the domains}
+Use standard Polish spaces, with the letter \(\N=\mathbb N^{\mathbb N}\) denoting Baire space. For this section \(m\) is total continuous, \(R\subseteq X\times Y\) and \(E\subseteq X\times O\) are closed, and all \(R_x\) are nonempty. Hence \(K,C\) are closed, and graph equality with the output is a closed relation. Projective hierarchy notation is boldface/classical, not an assertion about effective decision complexity. We use its usual closed-set projection normal form for analytic subsets of Polish spaces and the resulting universal-then-existential normal form for \(\Pi^1_2\) subsets of Baire space; these are classical descriptive set theory (Lusin, Kuratowski--Tarski).
+
+\begin{theorem}[Sharp applicability and soundness domains]
+\begin{enumerate}
+\item \(D_{\exists}\) is closed if \(O\) is compact, \(F_\sigma\) if \(O\) is \(\sigma\)-compact, and analytic in general. The same bounds hold for \(D_0\).
+\item If \(E=X\times O\), \(D_{\mathrm{s}}\) is closed for every \(O\).
+\item For variable closed \(E\), \(D_{\mathrm{s}}\) is \(G_\delta\) when \(O\) is \(\sigma\)-compact, and coanalytic in general. These weaker bounds are sharp even if \(D_0=D_{\exists}=X\).
+\end{enumerate}
+Each named upper bound is sharp in the corresponding class of spaces and maps: every closed, \(F_\sigma\), or analytic set is realized respectively as \(D_{\exists}\) with a compact, countable discrete, or Baire obligation space, and every \(G_\delta\) or coanalytic set as \(D_{\mathrm{s}}\) in part 3.
+\end{theorem}
+\begin{proof}
+For part 1 project the closed sets \(C,E\) onto \(X\). Compact projections of closed sets are closed; for \(O=\bigcup_n K_n\) compact pieces the projection is a union of closed projections. Projection of a closed relation in a product of Polish spaces is analytic.
+
+With \(E=X\times O\), \(D_{\mathrm{s}}=\bigcap_{o\in O}\{x:(x,o)\in K\}\) is closed. For variable \(E\),
+\[
+ X\setminus D_{\mathrm{s}}=\pi_X(E\setminus K).
+\]
+In a metric space \(E\setminus K\) is \(F_\sigma\), being a closed set intersected with an open one. If \(O\) is \(\sigma\)-compact its projection is \(F_\sigma\) by the preceding argument for each closed piece; for arbitrary Polish \(O\), this projection of a Borel set is analytic.
+
+For sharpness of applicability, let \(A\) be respectively closed, \(F_\sigma\), or analytic. It is the projection of a closed \(B\subseteq X\times O\) with \(O=\{*\}\), \(O=\mathbb N\) (closed sections the countably many closed sets), or \(O=\N\) respectively. Take \(E=X\times O\), target \(Y=[0,1]\), \(R_x=\{0\}\), and \(m(x,o)=\min(1,d((x,o),B))\) for a compatible product metric, with constant 1 if \(B=\varnothing\). Then \(K=B\), giving the asserted domain. The same \(B\) used as \(E\) realizes the \(D_0\) bounds. Arbitrary closed soundness domains with full \(E\) follow from the singleton-obligation case.
+
+For the \(G_\delta\) soundness case write \(A=\bigcap_n U_n\) with \(U_n\) open, \(n\ge1\). Take compact \(O=\{0\}\cup\{1/n:n\ge1\}\),
+\[
+ E=(X\times\{0\})\ \cup\ \bigcup_{n\ge1} ((X\setminus U_n)\times\{1/n\}).
+\]
+The relation is closed: at a nonzero point the obligation coordinate is isolated, and all points with obligation 0 are included. Let \(m(x,o)=o\), \(Y=[0,1]\), \(R_x=\{0\}\). Always permitted and correct is \(o=0\), but every permitted \(o\) is correct precisely on \(A\).
+
+For coanalytic \(A\), choose closed \(B\subseteq X\times\N\) projecting onto \(X\setminus A\). Let \(O=\{*\}\sqcup\N\) be the topological disjoint union, \(E=(X\times\{*\})\cup B\) with \(B\) in the second component, and \(m\) the continuous map to discrete \(\{0,1\}\) sending the first component to zero and the second to one. The target is always \(\{0\}\). Then \(E\) is closed, \(D_{\exists}=D_0=X\), and the soundness domain is exactly \(A\).
+\end{proof}
+
+\begin{theorem}[Sharp all-answer completeness and exactness]
+Under the same hypotheses:
+\begin{enumerate}
+\item With compact \(O\) and \(\sigma\)-compact \(Y\), \(D_{\mathrm{c}}\) and \(D_{\mathrm{e}}\) are \(G_\delta\).
+\item With \(\sigma\)-compact \(O\) and arbitrary Polish \(Y\), both domains are coanalytic.
+\item With arbitrary Polish \(O,Y\), both are \(\Pi^1_2\).
+\end{enumerate}
+The bounds are sharp among the respective classes, even restricting to \(E=X\times O\) and \(D_{\mathrm{s}}=D_{\exists}=X\). In the general Polish case, a single total computable continuous map on fixed standard represented spaces, with constant universal target and full \(E\), can have \(\Pi^1_2\)-complete all-answer domain (under continuous reductions of boldface sets of Baire space).
+\end{theorem}
+\begin{proof}
+The attainable relation
+\[
+ H=\pi_{X\times Y}\{(x,y,o):(x,o)\in E,\ m(x,o)=y\}
+\]
+is a projection of a closed set. For compact \(O\) it is closed; for \(\sigma\)-compact \(O\) it is \(F_\sigma\). Completeness fails exactly on \(\pi_X(R\setminus H)\). With compact \(O\), \(R\setminus H\) is \(F_\sigma\); a further projection through \(\sigma\)-compact \(Y\) is \(F_\sigma\), yielding part 1. For \(\sigma\)-compact \(O\) but arbitrary Polish \(Y\), \(R\setminus H\) is Borel and its projection analytic. For arbitrary Polish \(O,Y\), the defining failure condition is
+\[
+ \exists y\,\bigl((x,y)\in R\ \land\
+              \forall o\, [(x,o)\notin E\ \lor\ m(x,o)\ne y]\bigr),
+\]
+a \(\Sigma^1_2\) condition; one can parameterize \(Y,O\) by Baire names in the usual projective normal forms. Intersecting completeness with the soundness domain of Theorem 2 does not raise the stated complexity.
+
+For part 1 sharpness take any \(G_\delta\) set \(A=\bigcap_nU_n\), \(O=\{*\}\), \(Y=\{0\}\cup\{1/n:n\ge1\}\), and \(m(x,*)=0\). Set \(R=(X\times\{0\})\cup\bigcup_n((X\setminus U_n)\times\{1/n\})\), closed as before. There is always one correct answer, and precisely on \(A\) is the fixed output the entire target relation. For part 2 sharpness use \(O=\{*\}\), \(Y=\{*\}\sqcup\N\), \(m(x,*)=*\) and \(R=(X\times\{*\})\cup B\) for closed \(B\subseteq X\times\N\) projecting onto the complement of the chosen coanalytic set. These also give \(D_{\mathrm{e}}=D_{\mathrm{c}}\).
+
+The strongest sharpness statement is proved by a single universal family. Let \(X=\N\times\N\), with coordinates \((p,x)\); \(p\) enumerates basic open cylinders, or dummy empty sets, in \(\N^3\), hence names the complement of a closed relation \(B_p\subseteq\N^3\). Denote by \(u(p,x,y,z)\in2^{\mathbb N}\) the stream whose \(i\)-th bit is 1 exactly when the triple \((x,y,z)\) belongs to the \(i\)-th listed cylinder. This is a total computable continuous map in standard representations; cylinder membership uses a finite prefix, and \(p(i)\) specifies the cylinder. It satisfies
+\[
+ u(p,x,y,z)=0^\infty\iff (x,y,z)\in B_p.
+\]
+Use \(Y=\N\times2^{\mathbb N}\), target \(R=X\times Y\), full permitted relation, and obligation space
+\[
+ O=(\N\times\N)\ \sqcup\ (\N\times\N).
+\]
+On the first component put \(m((p,x),(y,z))=(y,u(p,x,y,z))\). On the second component put \(m((p,x),(y,z))=(y,v(z))\), where \(v:\N\to2^{\mathbb N}\setminus\{0^\infty\}\) is a fixed computable continuous surjection: use \(z(0)\) for the first 1 position, and the parities of successive entries for the remaining bits. This reaches every nonzero stream, and the choice of component is clopen. The method is universally sound and has at least one answer everywhere. Its image covers the entire target precisely when
+\[
+ \forall y\in\N\;\exists z\in\N\; (x,y,z)\in B_p.
+\tag{1}
+\]
+Each \(\Pi^1_2\) subset \(A\) of \(\N\) has such a normal form for some closed \(B\subseteq\N^3\). Fix a code \(p\) naming its complement: \(x\mapsto(p,x)\) is a continuous reduction of \(A\) to the fixed domain (1). The code may be noncomputable for boldface \(A\); the map \(m\) itself, with code as one of its inputs, is computable. Part 3 provides the matching upper bound. This proves the asserted completeness and hence sharpness, including at exact grade, since here all outputs are correct.
+\end{proof}
+
+The proof of \(\Pi^1_2\) sharpness uses an explicit universal closed-relation parameter family rather than assigning an unrelated method for every hard set. It is nevertheless an application of established analytic/projective-set normal forms, not a priority claim about a new descriptive complexity class. The two simpler sharp examples with singleton obligation space keep soundness and one-answer availability maximal and vary only the demand for complete coverage. At fixed compactness hypotheses the upper bounds are material; they cannot simply be generalized to arbitrary spaces. In particular if \(E\) varies, the soundness bound from a constant \(E\) cannot be substituted.
+
+\section{Intrinsic residual obligation at a fixed presented map}
+Now suppose \(X,O,Y\) are computable metric spaces in their standard representations, \(m\) total computable, and \(E,R\) effectively closed (negative information). All prior domain statements are still semantic, not decidability claims. For \(x\in D_{\exists}\) define the relative partial multifunction
+\[
+ B_m(x)=C_x.
+\]
+For every \((x,y)\in R\cap H\) define
+\[
+ B_m^{\mathrm{c}}(x,y)=F^m(x,y).
+\]
+We explicitly return the actual \(o\), not merely the public \(y\). Ordinary Weihrauch reduction of represented multifunctions means computable maps on names: one forward map into the target domain and one map of the original input name together with any offered target answer name back to a source answer name. Neither a specific output correspondence nor the identity of an external datum is implicit in ordinary degree equality.
+
+\begin{theorem}[Residual obligation and tight closed-choice bound]
+\begin{enumerate}
+\item For any externally stipulated problem \(Q\), the ability to supply a valid \(o\) to the fixed map \(m\) uniformly from a \(Q\)-answer on every \(x\in D_{\exists}\) is precisely \(B_m\Wred Q\): the backward map must return the actual valid obligation. Thus the least external degree for that fixed obligation grade is the degree of \(B_m\). Requiring a supplied specified answer \(y\) to have a corresponding actual \(o\) gives the analogous comparison with \(B_m^{\mathrm{c}}\) on its actual domain. If the claimed declared domain is all of \(R\), one additionally owes \(D_{\mathrm{c}}=X\).
+\item Both \(B_m\) and \(B_m^{\mathrm{c}}\) are Weihrauch reducible to \(C_O\), closed choice on \(O\) with negative closed-set information. The target relation may be much easier than the obligation problem.
+\item For every nonempty computable metric space \(O\), this upper bound is attained by an explicit total computable map and a trivial constant mathematical target. Take \(X=\N\) the space of codes \(p\) enumerating open balls (plus dummy) in \(O\), \(E=X\times O\), \(Y=[0,1]\), \(R_p=\{0\}\). There is a computable \(m\) such that both residuals have the degree \(C_O\), although returning an answer to the target alone is computable on all \(X\).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part 1 follows from the definition of Weihrauch reduction and the literal valid-output relation \(C\). A reduction must return an \(o\in C_x\) for every offered answer to its forward \(Q\)-instance. Conversely exactly such maps constitute a reduction. Calling the external problem \(B_m\) itself provides the least degree; this formal statement neither supplies a presentation of such an external problem in a restricted language nor licenses weakening its domain. In the all-answer variant \(x,y\) are the given names and the backward map must return a point of the specified fibre. We do not quantify over a global simultaneous choice across all \(y\) in one output.
+
+For part 2, \(C\) is effectively closed by intersection and computable preimage. The negative description of its section \(C_x\) is obtained uniformly given a name of \(x\): enumerate basic rectangles in the complement, and enumerate their second components when the first component is recognized to contain \(x\). This is standard effective product topology; if necessary refine to effective basic rectangles. On \(D_{\exists}\) the resulting closed set is nonempty, so closed choice gives precisely a valid \(o\). The relation \(\{(x,y,o):(x,o)\in E,\ m(x,o)=y\}\) is effectively closed because equality in a computable metric space is effectively closed. Taking its section at \((x,y)\) and applying the same argument proves the all-answer bound.
+
+For tightness, write \(p(i)\) for the center \(a_i\) and rational radius \(r_i\) of the \(i\)-th listed basic ball, with radius zero for a dummy. Put
+\[
+ m(p,o)=\sum_{i=0}^{\infty}2^{-i-1}
+              \min(1,\max(0,r_i-d(o,a_i))).
+\]
+Every summand is nonnegative and the tails have a uniform explicit bound, so this is a total computable continuous map into \([0,1]\). It is zero exactly outside the union of the listed balls, i.e.\ on the negatively named closed set \(F_p\). Thus \(B_m(p)=F_p\) on the domain \(F_p\ne\varnothing\); the all-answer variant at \(y=0\) is the same problem with a trivial extra coordinate. This is equivalent to \(C_O\) by the negative-information representation (a name of a closed set is just such an enumeration). The target itself always has the computable constant answer 0. The example shows that the residual describes the cost of a \emph{prescribed} mathematical evaluation map, not the least possible cost of obtaining the target by any map.
+\end{proof}
+
+The strong direct antecedent is Brattka--Pauly, \emph{Computation with Advice}, Definition 8 and Theorem 12: effective advice drawn from a represented family of closed subsets is characterized by reducibility to the corresponding restriction of closed choice. Brattka--de Brecht--Pauly, \emph{Closed Choice and a Uniform Low Basis Theorem}, Definitions 2.3 and 3.1, provide the ordinary represented-multifunction and negative closed-choice notions. Theorem 4 is the fixed-map residual instance with an explicit general metric sharpness map; it is not a new advice reducibility theory. The extra comparison is its location relative to Theorem 3: even an all-answer domain of very high projective complexity can coexist with a uniform closed-choice bound for each actual attainable answer fibre. The latter bound neither certifies that all fibres are inhabited nor decides that a proposed instance is on the full correctness domain.
+
+One could restrict to singleton residual fibres, in which case the relevant bound is unique closed choice, a generally different degree; an effective compactness assumption sufficient for unique choice to be computable is not supplied just by saying that \(O\) is topologically compact. A method may also deliberately return a shorter mathematical result rather than the literal obligation. In that case the ordinary target reduction can be strictly easier than either fixed-map residual, as the example proves. These are different grades, not competing estimates of one unspecified problem.
+
+\section{Algebraic check with an actual method theorem}
+Consider a ring-linear map \(A:V\to W\) of modules over a fixed ring and a supplied linear map \(G:W\to V\). Intended outputs for \(b\in\im A\) are all literal \(x\) with \(Ax=b\). Take the two mathematical formula maps
+\[
+ s_G(b)=Gb,\qquad M_G(b,z)=Gb+(1-GA)z,\quad z\in V.
+\]
+These are linear algebraic expressions, with their ambient module types fixed. The first is a proposed particular solution, the second a proposed full parametrization.
+
+\begin{proposition}[Exact classification of the supplied inverse obligation]
+For these actual expressions:
+\begin{enumerate}
+\item \(s_G(b)\) is correct exactly when \(AGb=b\). It is correct for every feasible \(b\) iff \(AGA=A\).
+\item Every actual solution of \(Ax=b\) occurs in the image of \(M_G(b,-)\), for every \(G\) and feasible \(b\). But all outcomes of the expression are correct at a particular feasible \(b\) iff \(AGb=b\) and \(AGA=A\). Thus on any nonempty family of feasible right sides the full parametrization is both sound and complete iff the supplied \(G\) satisfies the inner-inverse identity.
+\item Such a linear \(G\) exists iff \(\ker A\) is a direct summand of \(V\) and \(\im A\) a direct summand of \(W\). For \(AGA=A\), \(1-GA\) is a projection onto \(\ker A\); the map from all \(z\in V\) onto the solution set has fibres equal to cosets of \(\im(GA)\). Restricting \(z\) to \(\ker A\) is a literal bijection with all solutions.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+The first assertion is substitution, and if it holds on \(\im A\) then putting \(b=Av\) gives \(AGA=A\), conversely immediate. For any actual solution \(x\), choose \(z=x\); then \(Gb+x-GAx=x\), proving unconditional all-answer coverage. Soundness at a feasible \(b\) means
+\[
+ AGb+(A-AGA)z=b\quad\text{for every }z.
+\]
+Set \(z=0\) and subtract, giving precisely the two asserted conditions. On a feasible \(b\), \(AGA=A\) implies \(AGb=b\).
+
+If \(AGA=A\), then \(AG\) and \(GA\) are idempotents, the former with image \(\im A\) and the latter with kernel \(\ker A\): one inclusion is immediate, and \(GAx=0\) implies \(Ax=AGAx=0\). Thus both summands split. Conversely, split \(V=\ker A\oplus V'\), \(W=\im A\oplus W'\); the restriction \(V'\to\im A\) is an isomorphism, whose inverse composed with the second decomposition's projection defines such \(G\). Under the identity, \(1-GA\) is the complementary idempotent, with image \(\ker A\) and kernel \(\im(GA)\), giving exactly the stated output fibres. Its restriction to \(\ker A\) is the identity, yielding the literal bijection after translation by \(Gb\).
+\end{proof}
+
+This is the generalized-inverse linear-equation method, not a new generalized-inverse theorem. Penrose (1955) gives the classical matrix equation treatment, and regular morphisms in additive categories are studied directly by Miao and Robinson. The present calculation makes the separate obligations explicit. A candidate expression can cover all actual mathematical answers without being sound; a supplied particular inverse can be correct on a strict domain without satisfying the theorem needed for a uniform parametrization. Even the exact set of outputs need not preserve literal parameter multiplicity.
+
+For example take \(A:\mathbb Z\to\mathbb Z,\ A(x)=2x\). Solutions exist and are unique for the specified feasible domain \(2\mathbb Z\). The \(\mathbb Z\)-linear particular solution map on that restricted domain exists, but no \(\mathbb Z\)-linear ambient \(G:\mathbb Z\to\mathbb Z\) satisfies \(AGA=A\): it would give \(4G(1)=2\). Equivalently \(2\mathbb Z\) is not an ambient direct summand. The obstruction is to the supplied module-typed method theorem, not to expressing the problem or to having mathematical solutions. All the hypotheses refer to actual maps rather than recognizing a name such as linear algebra.
+
+\section{How this complements the earlier mathematics}
+The distinct reading routes in the existing corpus are as follows.
+\begin{itemize}
+\item \emph{Comparative Applicability of Exact Mathematical Method Doctrines} ({source}) compares exact relational realization classes and supplies clone and field-family recognition results. Its mathematical input includes a language or realizability doctrine. It does not imply that a particular evaluation map satisfies its intended correctness and completeness theorem.
+\item \emph{Native Mathematical Method Applicability Under Exact Presentation Change} ({source}) and \emph{Mathematical Applicability Through Exact Changes of Coordinates} ({source}) preserve actual algebraic laws, coordinates and records. A method formula using a supplied distinguished operation must still be checked with that operation in its declared input and output contexts. The module example shows concretely why ambient extension of such an obligation is a stronger condition than a restricted correct answer map.
+\item \emph{Intrinsic useful native classes} ({source}) already includes genuinely constructive method theorems (native-term interpolation, actual extension under near-unanimity, Mal'tsev frame generation), not merely expressivity. Such results specify both the actual expression/operations and the needed local certificates. \emph{Native reusable procedures} ({source}) classifies coherent uniform sections and generator-level proof reuse. Existence of \(C_x\) is not such a section, and a relative residue bound is weaker than natural reuse of a fixed family of supplied witnesses.
+\item \emph{What a Weihrauch degree forgets about a mathematical requirement} ({source}) separates ordinary degree, fixed marked comparisons, and actual evidence lifts, with explicit limits on identification of proof-theoretic strength. Theorem 4 fixes the evaluation map itself and measures the remaining obligation; it neither classifies arbitrary evidence extensions nor identifies external uniform selection with its proof in a specified base theory.
+\item \emph{Cooperation of finite mathematical information doctrines} ({source}) analyzes reduced-product versus joint closure, shared hidden coordinates and unique assignment grades. Exact coverage by a jointly expressive vocabulary does not by itself decide whether a particular mathematical method's soundness or all-answer domain is representable in that vocabulary. The present distinction is orthogonal to the known shared-elimination obstruction.
+\end{itemize}
+
+Related general mathematical antecedents include certifying algorithms (McConnell--Mehlhorn--N\"aher--Schweitzer) distinguishing output and separate verification witness; the classical partial-multifunction theory of Weihrauch reductions; and the categorical distinction between fibre inhabitance and a chosen section already used in the corpus. The topological bounds above are direct consequences of classical descriptive set theory rather than new theorems about analytic sets. The worthwhile additional integration is the exact same-map separation of domains, the sharp universal continuous-map construction at all-answer grade, and the contrast with individual residual closed-choice bounds. This does not claim an exhaustive classification of all mathematical methods; discontinuous fields, other representations, proof intensionality, cost, and additional protected structure require further independent work.
+
+\begin{thebibliography}{9}
+\bibitem{lusin} N. Lusin, M\'emoire sur les ensembles analytiques et projectifs, Mat. Sb. 33(3), 1926, 237--290. Original archive: \url{https://mi.mathnet.ru/eng/sm7464}.
+\bibitem{kt} K. Kuratowski, A. Tarski, Les op\'erations logiques et les ensembles projectifs, Fund. Math. 17 (1931), 240--248. \url{https://doi.org/10.4064/fm-17-1-240-248}. Logical-quantifier/projective-set antecedent.
+\bibitem{bp} V. Brattka and A. Pauly, Computation with Advice (2010), especially Definition 8, Theorem 12 and Proposition 13. \url{https://arxiv.org/abs/1006.0395}.
+\bibitem{bdp} V. Brattka, M. de Brecht, A. Pauly, Closed Choice and a Uniform Low Basis Theorem, Annals of Pure and Applied Logic (2012), Definitions 2.3, 3.1. \url{https://arxiv.org/abs/1002.2800}.
+\bibitem{penrose} R. Penrose, A generalized inverse for matrices, Proc. Cambridge Phil. Soc. 51 (1955), 406--413. \url{https://doi.org/10.1017/S0305004100030401}.
+\bibitem{reg} J.-M. Miao, D. W. Robinson, Group and Moore--Penrose inverses of regular morphisms with kernel and cokernel, Linear Algebra Appl. 110 (1988), 263--270. \url{https://doi.org/10.1016/0024-3795(83)90140-4}.
+\bibitem{cert} R. M. McConnell, K. Mehlhorn, S. N\"aher, P. Schweitzer, Certifying algorithms, Computer Science Review 5 (2011). \url{https://doi.org/10.1016/j.cosrev.2010.09.009}.
+\end{thebibliography}
+
+\appendix
+\section{Verification and scope}
+All universal statements have written proofs under the displayed hypotheses. The descriptive complexity results use classical projection and quantifier normal forms; no bounded test establishes those infinite statements. The following finite author checks independently instantiate elementary mathematical parts of the manuscript.
+
+\begin{itemize}
+\item For two instances, two obligation values and two answer values, enumerated every total evaluation table, every permitted relation, and every target relation with nonempty fibres. Across 4,608 instance-level comparisons, direct visible images, all-answer fibres, soundness, and exactness equations agreed. For three answer values, the analogous full enumeration gave 127,008 instance-level comparisons, no discrepancies, and all six permissible Boolean profiles of Proposition 1; the two-answer space exhibits only five.
+\item For each of the rings \(\mathbb Z/2,\mathbb Z/3,\mathbb Z/4\), enumerated all pairs of \(2\times2\) matrices \(A,G\) (16, 81, 256 matrices respectively), all right sides \(b\), and all parameters \(z\). In 1,108,649 matrix-pair/right-side comparisons, direct solution-set enumeration confirmed every actual solution occurred in the proposed parametrization, and that universal correctness was exactly \(AGb=b\) together with \(AGA=A\); no discrepancies. The checks include infeasible right sides and non-field ring behavior. The theorem itself restricts to modules and the stated feasible domain, rather than claiming finite testing proves an arbitrary case.
+\end{itemize}
+No mechanized Lean declarations or independent review are asserted. The closed-choice comparison and sharpness are proved at the specified representation in the text, not inferred from finite computation.
+\end{document}

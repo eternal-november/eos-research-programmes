@@ -19,3 +19,5 @@ The [virtual-equipment background note](foundations/virtual-equipment-background
 The final written review accepts the contract obligations only at their named model classes, hypotheses and evidence levels. It does not establish a universal decomposition theorem, novelty, practical usefulness, or full Lean formalization of every claim. The earlier negative review and subsequent unit-boundary repair remain mathematically relevant.
 
 The files combine written proofs, finite examples, independent checks and partial formal developments. Finite diagnostics do not prove the unrestricted claims. See [verification](VERIFICATION.md) for the supported check route. Lean packages retain their module identities and pins; no fresh Lean replay is claimed here.
+
+For later connections between typed occurrence comparisons and exact finite world and observation boundaries, see the [December 10–11 native boundary studies](comparison/dec10-11-native-boundaries/README.md). Their evidence grades and timing assumptions are distinct from the inherited equipment contracts.

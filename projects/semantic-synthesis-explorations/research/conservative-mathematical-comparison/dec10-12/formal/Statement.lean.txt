@@ -1,0 +1,2795 @@
+import Mathlib
+
+namespace DemandPolar
+
+noncomputable section
+open Module
+
+variable {k K V Z : Type*} [Field k]
+  [AddCommGroup K] [Module k K]
+  [AddCommGroup V] [Module k V]
+  [AddCommGroup Z] [Module k Z]
+
+variable (β : K →ₗ[k] V →ₗ[k] Z)
+
+def Sufficient (L : Submodule k K) (M : Submodule k V) : Prop :=
+  ∀ x ∈ L, ∀ y ∈ M, β x y = 0
+
+def leftPolar (M : Submodule k V) : Submodule k K :=
+  ⨅ y : M, LinearMap.ker (β.flip y)
+
+def rightPolar (L : Submodule k K) : Submodule k V :=
+  ⨅ x : L, LinearMap.ker (β x)
+
+theorem mem_leftPolar (M : Submodule k V) (x : K) :
+    x ∈ leftPolar β M ↔ ∀ y ∈ M, β x y = 0 := by sorry
+
+theorem mem_rightPolar (L : Submodule k K) (y : V) :
+    y ∈ rightPolar β L ↔ ∀ x ∈ L, β x y = 0 := by sorry
+
+theorem sufficient_iff_left (L : Submodule k K) (M : Submodule k V) :
+    Sufficient β L M ↔ L ≤ leftPolar β M := by sorry
+
+theorem sufficient_iff_right (L : Submodule k K) (M : Submodule k V) :
+    Sufficient β L M ↔ M ≤ rightPolar β L := by sorry
+
+def MaximalPair (L : Submodule k K) (M : Submodule k V) : Prop :=
+  Sufficient β L M ∧ ∀ L' M', L ≤ L' → M ≤ M' →
+    Sufficient β L' M' → L' = L ∧ M' = M
+
+theorem maximal_iff_mutual_polar (L : Submodule k K) (M : Submodule k V) :
+    MaximalPair β L M ↔ L = leftPolar β M ∧ M = rightPolar β L := by sorry
+
+def matrixImage (L : Submodule k K) : Submodule k (Dual k V) :=
+  Submodule.span k {f | ∃ x ∈ L, ∃ ℓ : Dual k Z, f = ℓ.comp (β x)}
+
+theorem scalarComponent_mem (L : Submodule k K) (x : K) (hx : x ∈ L) (ℓ : Dual k Z) :
+    ℓ.comp (β x) ∈ matrixImage β L := by sorry
+
+theorem rightPolar_eq_coannihilator (L : Submodule k K) :
+    rightPolar β L = (matrixImage β L).dualCoannihilator := by sorry
+
+theorem sufficient_iff_matrix (L : Submodule k K) (M : Submodule k V) :
+    Sufficient β L M ↔ matrixImage β L ≤ M.dualAnnihilator := by sorry
+
+theorem matrixImage_mono {L L' : Submodule k K} (h : L ≤ L') :
+    matrixImage β L ≤ matrixImage β L' := by sorry
+
+theorem matrixImage_sup (L L' : Submodule k K) :
+    matrixImage β (L ⊔ L') = matrixImage β L ⊔ matrixImage β L' := by sorry
+
+theorem matrixImage_inf_le (L L' : Submodule k K) :
+    matrixImage β (L ⊓ L') ≤ matrixImage β L ⊓ matrixImage β L' := by sorry
+
+section finite
+
+variable [FiniteDimensional k K] [FiniteDimensional k V]
+
+def markCost (u v : ℕ) (L : Submodule k K) (M : Submodule k V) : ℕ :=
+  u * (finrank k K - finrank k L) + v * (finrank k V - finrank k M)
+
+def rankCost (u v : ℕ) (L : Submodule k K) : ℕ :=
+  u * (finrank k K - finrank k L) + v * finrank k (matrixImage β L)
+
+omit [FiniteDimensional k K] in
+theorem rightPolar_codim (L : Submodule k K) :
+    finrank k V - finrank k (rightPolar β L) = finrank k (matrixImage β L) := by sorry
+
+theorem markCost_polar (u v : ℕ) (L : Submodule k K) :
+    markCost u v L (rightPolar β L) = rankCost β u v L := by sorry
+
+theorem rankCost_le_markCost (u v : ℕ) (L : Submodule k K) (M : Submodule k V)
+    (h : Sufficient β L M) : rankCost β u v L ≤ markCost u v L M := by sorry
+
+theorem rankCost_eq_markCost_iff (u v : ℕ) (hv : 0 < v)
+    (L : Submodule k K) (M : Submodule k V) (h : Sufficient β L M) :
+    rankCost β u v L = markCost u v L M ↔ M = rightPolar β L := by sorry
+
+def IsRankMin (u v : ℕ) (L : Submodule k K) : Prop :=
+  ∀ L' : Submodule k K, rankCost β u v L ≤ rankCost β u v L'
+
+def IsRefinementMin (u v : ℕ) (L : Submodule k K) (M : Submodule k V) : Prop :=
+  Sufficient β L M ∧ ∀ L' M', Sufficient β L' M' →
+    markCost u v L M ≤ markCost u v L' M'
+
+omit [FiniteDimensional k K] [FiniteDimensional k V] in
+theorem exists_rankMin (u v : ℕ) :
+    ∃ L : Submodule k K, IsRankMin β u v L := by sorry
+
+theorem minimizer_iff (u v : ℕ) (hv : 0 < v)
+    (L : Submodule k K) (M : Submodule k V) :
+    IsRefinementMin β u v L M ↔ IsRankMin β u v L ∧ M = rightPolar β L := by sorry
+
+/-- Equality of exact optimum values, with an actually attaining refinement. -/
+theorem exact_minimum_budget (u v : ℕ) (hv : 0 < v) :
+    ∃ L : Submodule k K,
+      IsLeast (Set.range (rankCost β u v)) (rankCost β u v L) ∧
+      IsLeast {n : ℕ | ∃ L' : Submodule k K, ∃ M' : Submodule k V,
+        Sufficient β L' M' ∧ markCost u v L' M' = n} (rankCost β u v L) ∧
+      IsRefinementMin β u v L (rightPolar β L) := by sorry
+
+omit [FiniteDimensional k K] [FiniteDimensional k V] in
+theorem rightPolar_antitone {L L' : Submodule k K} (h : L ≤ L') :
+    rightPolar β L' ≤ rightPolar β L := by sorry
+
+theorem rankCost_submodular (u v : ℕ) (L L' : Submodule k K) :
+    rankCost β u v (L ⊔ L') + rankCost β u v (L ⊓ L') ≤
+    rankCost β u v L + rankCost β u v L' := by sorry
+
+theorem rankMin_closed_sup_inf (u v : ℕ) (L L' : Submodule k K)
+    (hL : IsRankMin β u v L) (hL' : IsRankMin β u v L') :
+    IsRankMin β u v (L ⊔ L') ∧ IsRankMin β u v (L ⊓ L') := by sorry
+
+/-- The minimum rank-cost family has canonical bottom and top members. -/
+theorem canonical_extreme_minimizers (u v : ℕ) :
+    ∃ Lmin Lmax : Submodule k K,
+      IsLeast {L | IsRankMin β u v L} Lmin ∧
+      IsGreatest {L | IsRankMin β u v L} Lmax := by sorry
+
+def weightedShrink (u v : ℕ) (L : Submodule k K) : ℤ :=
+  (u : ℤ) * (finrank k L : ℤ) - (v : ℤ) * (finrank k (matrixImage β L) : ℤ)
+
+omit [FiniteDimensional k V] in
+theorem weighted_shrink_identity (u v : ℕ) (L : Submodule k K) :
+    (rankCost β u v L : ℤ) =
+      (u : ℤ) * (finrank k K : ℤ) - weightedShrink β u v L := by sorry
+
+theorem rankMin_iff_maximum_shrink (u v : ℕ) (L : Submodule k K) :
+    IsRankMin β u v L ↔ IsGreatest (Set.range (weightedShrink β u v)) (weightedShrink β u v L) := by sorry
+
+theorem exact_minimum_shrink_formula (u v : ℕ) (hv : 0 < v) :
+    ∃ L : Submodule k K,
+      IsGreatest (Set.range (weightedShrink β u v)) (weightedShrink β u v L) ∧
+      IsRefinementMin β u v L (rightPolar β L) ∧
+      (markCost u v L (rightPolar β L) : ℤ) =
+        (u : ℤ) * (finrank k K : ℤ) - weightedShrink β u v L := by sorry
+
+end finite
+
+end
+end DemandPolar
+
+namespace DemandGauge
+
+noncomputable section
+open Module
+
+variable {k X Z : Type*} [Field k]
+  [AddCommGroup X] [Module k X]
+  [AddCommGroup Z] [Module k Z]
+
+def Allowed (A K : Submodule k X) (D : X →ₗ[k] X) : Prop :=
+  (∀ a ∈ A, D a = 0) ∧ (∀ x, D x ∈ K)
+
+def Gauge (A K : Submodule k X) (g : X ≃ₗ[k] X) : Prop :=
+  (∀ a ∈ A, g a = a) ∧ (∀ x, g x - x ∈ K)
+
+def derivative (B : X →ₗ[k] X →ₗ[k] Z) :
+    (X →ₗ[k] X) →ₗ[k] (X →ₗ[k] X →ₗ[k] Z) where
+  toFun D := B.comp D + (B.flip.comp D).flip
+  map_add' D E := by
+    ext x y
+    simp [LinearMap.comp_apply, LinearMap.flip_apply, map_add]
+    abel
+  map_smul' c D := by
+    ext x y
+    simp [LinearMap.comp_apply, LinearMap.flip_apply, map_smul]
+
+theorem derivative_apply (B : X →ₗ[k] X →ₗ[k] Z)
+    (D : X →ₗ[k] X) (x y : X) :
+    derivative B D x y = B (D x) y + B x (D y) := by sorry
+
+def rankOne : X →ₗ[k] Dual k X →ₗ[k] (X →ₗ[k] X) :=
+  (LinearMap.smulRightₗ (R := k) (M := X) (M₂ := X)).flip
+
+theorem rankOne_apply (v : X) (l : Dual k X) (x : X) :
+    rankOne v l x = l x • v := by sorry
+
+def obstruction (B : X →ₗ[k] X →ₗ[k] Z) :
+    X →ₗ[k] Dual k X →ₗ[k] (X →ₗ[k] X →ₗ[k] Z) :=
+  rankOne.compr₂ (derivative B)
+
+theorem obstruction_apply (B : X →ₗ[k] X →ₗ[k] Z)
+    (v : X) (l : Dual k X) (x y : X) :
+    obstruction B v l x y = l x • B v y + l y • B x v := by sorry
+
+theorem rankOne_allowed (A K : Submodule k X) (v : X) (hv : v ∈ K)
+    (l : Dual k X) (hl : l ∈ A.dualAnnihilator) :
+    Allowed A K (rankOne v l) := by sorry
+
+theorem allowed_comp (A K : Submodule k X) (D E : X →ₗ[k] X)
+    (hD : Allowed A K D) (hE : Allowed A K E) :
+    Allowed A K (D.comp E) := by sorry
+
+theorem gauge_diff_allowed (A K : Submodule k X) (g : X ≃ₗ[k] X)
+    (hg : Gauge A K g) :
+    Allowed A K (g.toLinearMap - LinearMap.id) := by sorry
+
+theorem allowed_rankOne_span [FiniteDimensional k X] (A K : Submodule k X)
+    (D : X →ₗ[k] X) (hD : Allowed A K D) :
+    ∃ (v : Fin (finrank k K) → X) (l : Fin (finrank k K) → Dual k X),
+      (∀ i, v i ∈ K) ∧ (∀ i, l i ∈ A.dualAnnihilator) ∧
+      D = ∑ i, rankOne (v i) (l i) := by sorry
+
+theorem sufficient_iff_all_derivatives [FiniteDimensional k X]
+    (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X) :
+    DemandPolar.Sufficient (obstruction B) K A.dualAnnihilator ↔
+      ∀ D : X →ₗ[k] X, Allowed A K D → derivative B D = 0 := by sorry
+
+def Invariant (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X) : Prop :=
+  ∀ g : X ≃ₗ[k] X, Gauge A K g → ∀ x y, B (g x) (g y) = B x y
+
+theorem directional_eval_zero (B : X →ₗ[k] X →ₗ[k] Z)
+    (D : X →ₗ[k] X) (h : derivative B D = 0) (x y : X) :
+    B (D x) y + B x (D y) = 0 := by sorry
+
+theorem invariant_of_derivatives [CharZero k] (B : X →ₗ[k] X →ₗ[k] Z)
+    (A K : Submodule k X)
+    (h : ∀ D : X →ₗ[k] X, Allowed A K D → derivative B D = 0) :
+    Invariant B A K := by sorry
+
+def shearMap (t : k) (v : X) (l : Dual k X) : X →ₗ[k] X :=
+  LinearMap.id + t • rankOne v l
+
+theorem shearMap_apply (t : k) (v : X) (l : Dual k X) (x : X) :
+    shearMap t v l x = x + (t * l x) • v := by sorry
+
+theorem shearMap_injective (t : k) (v : X) (l : Dual k X)
+    (ht : 1 + t * l v ≠ 0) : Function.Injective (shearMap t v l) := by sorry
+
+def shear [FiniteDimensional k X] (t : k) (v : X) (l : Dual k X)
+    (ht : 1 + t * l v ≠ 0) : X ≃ₗ[k] X :=
+  LinearEquiv.ofBijective (shearMap t v l)
+    ⟨shearMap_injective t v l ht, LinearMap.injective_iff_surjective.mp
+       (shearMap_injective t v l ht)⟩
+
+theorem shear_apply [FiniteDimensional k X] (t : k) (v : X) (l : Dual k X)
+    (ht : 1 + t * l v ≠ 0) (x : X) :
+    shear t v l ht x = x + (t * l x) • v := by sorry
+
+theorem shear_gauge [FiniteDimensional k X] (A K : Submodule k X)
+    (t : k) (v : X) (hv : v ∈ K) (l : Dual k X) (hl : l ∈ A.dualAnnihilator)
+    (ht : 1 + t * l v ≠ 0) : Gauge A K (shear t v l ht) := by sorry
+
+theorem opposite_admissible_scalars [Infinite k] (c : k) :
+    ∃ t : k, t ≠ 0 ∧ 1 + t * c ≠ 0 ∧ 1 + (-t) * c ≠ 0 := by sorry
+
+theorem shear_pair_difference (B : X →ₗ[k] X →ₗ[k] Z)
+    (t : k) (v : X) (l : Dual k X) (x y : X) :
+    B (x + (t * l x) • v) (y + (t * l y) • v) -
+      B (x + ((-t) * l x) • v) (y + ((-t) * l y) • v) =
+    (2 * t) • obstruction B v l x y := by sorry
+
+theorem sufficient_of_invariant [FiniteDimensional k X] [CharZero k]
+    (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X)
+    (h : Invariant B A K) :
+    DemandPolar.Sufficient (obstruction B) K A.dualAnnihilator := by sorry
+
+theorem invariant_iff_bilinear_polar [FiniteDimensional k X] [CharZero k]
+    (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X) :
+    Invariant B A K ↔ DemandPolar.Sufficient (obstruction B) K A.dualAnnihilator := by sorry
+
+theorem refined_invariant_iff_polar [FiniteDimensional k X] [CharZero k]
+    (B : X →ₗ[k] X →ₗ[k] Z) (L : Submodule k X) (M : Submodule k (Dual k X)) :
+    Invariant B M.dualCoannihilator L ↔ DemandPolar.Sufficient (obstruction B) L M := by sorry
+
+section Readings
+
+variable {U C W : Type*}
+  [AddCommGroup U] [Module k U]
+  [AddCommGroup C] [Module k C]
+  [AddCommGroup W] [Module k W]
+
+def Admitted (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W) (φ : U ≃ₗ[k] X) : Prop :=
+  (∀ c, φ (iU c) = iX c) ∧ ∀ u, pX (φ u) = pU u
+
+theorem admitted_iff_relative_gauge
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ φ : U ≃ₗ[k] X) (h₀ : Admitted iU iX pU pX φ₀) :
+    Admitted iU iX pU pX φ ↔
+      Gauge (LinearMap.range iX) (LinearMap.ker pX) (φ₀.symm.trans φ) := by sorry
+
+def LiteralAgreement (B : X →ₗ[k] X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W) (φ₀ : U ≃ₗ[k] X) : Prop :=
+  ∀ φ : U ≃ₗ[k] X, Admitted iU iX pU pX φ →
+    ∀ x y : U, B (φ x) (φ y) = B (φ₀ x) (φ₀ y)
+
+theorem literal_agreement_iff_invariant
+    (B : X →ₗ[k] X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : Admitted iU iX pU pX φ₀) :
+    LiteralAgreement B iU iX pU pX φ₀ ↔
+      Invariant B (LinearMap.range iX) (LinearMap.ker pX) := by sorry
+
+theorem literal_agreement_iff_source_polar [FiniteDimensional k X] [CharZero k]
+    (B : X →ₗ[k] X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : Admitted iU iX pU pX φ₀) :
+    LiteralAgreement B iU iX pU pX φ₀ ↔
+      DemandPolar.Sufficient (obstruction B) (LinearMap.ker pX)
+        (LinearMap.range iX).dualAnnihilator := by sorry
+
+end Readings
+
+
+section StructuralRefinement
+
+def residualObstruction (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X) :
+    K →ₗ[k] A.dualAnnihilator →ₗ[k] (X →ₗ[k] X →ₗ[k] Z) :=
+  LinearMap.mk₂ k (fun v l => obstruction B (v : X) (l : Dual k X))
+    (by intros; simp [map_add, LinearMap.add_apply])
+    (by intros; simp [map_smul, LinearMap.smul_apply])
+    (by intros; simp)
+    (by intros; simp)
+
+theorem residualObstruction_apply (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X)
+    (v : K) (l : A.dualAnnihilator) :
+    residualObstruction B A K v l = obstruction B (v : X) (l : Dual k X) := by sorry
+
+def refinedAnchor (A : Submodule k X) (M : Submodule k A.dualAnnihilator) :
+    Submodule k X :=
+  (M.map A.dualAnnihilator.subtype).dualCoannihilator
+
+def refinedKernel (K : Submodule k X) (L : Submodule k K) : Submodule k X :=
+  L.map K.subtype
+
+theorem anchor_le_refinement (A : Submodule k X) (M : Submodule k A.dualAnnihilator) :
+    A ≤ refinedAnchor A M := by sorry
+
+theorem kernel_refinement_le (K : Submodule k X) (L : Submodule k K) :
+    refinedKernel K L ≤ K := by sorry
+
+theorem residual_sufficient_iff_refined_invariance [FiniteDimensional k X] [CharZero k]
+    (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X)
+    (L : Submodule k K) (M : Submodule k A.dualAnnihilator) :
+    DemandPolar.Sufficient (K := ↥K) (V := ↥(A.dualAnnihilator)) (residualObstruction B A K) L M ↔
+      Invariant B (refinedAnchor A M) (refinedKernel K L) := by sorry
+
+theorem structural_refinement_bijection [FiniteDimensional k X]
+    (A K A' K' : Submodule k X) (ha : A ≤ A') (hk : K' ≤ K) :
+    ∃! p : Submodule k K × Submodule k A.dualAnnihilator,
+      refinedAnchor A p.2 = A' ∧ refinedKernel K p.1 = K' := by sorry
+
+def nativeMarkCost (u v : ℕ) (A K A' K' : Submodule k X) : ℕ :=
+  u * (finrank k K - finrank k K') + v * (finrank k A' - finrank k A)
+
+theorem nativeMarkCost_eq_residual [FiniteDimensional k X]
+    (u v : ℕ) (A K : Submodule k X)
+    (L : Submodule k K) (M : Submodule k A.dualAnnihilator) :
+    nativeMarkCost u v A K (refinedAnchor A M) (refinedKernel K L) =
+      DemandPolar.markCost (K := ↥K) (V := ↥(A.dualAnnihilator)) u v L M := by sorry
+
+theorem native_minimal_of_residual_minimal [FiniteDimensional k X] [CharZero k]
+    (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X) (u v : ℕ)
+    (L : Submodule k K) (M : Submodule k A.dualAnnihilator)
+    (hmin : DemandPolar.IsRefinementMin (K := ↥K) (V := ↥(A.dualAnnihilator))
+        (residualObstruction B A K) u v L M) :
+    ∀ A' K' : Submodule k X, A ≤ A' → K' ≤ K → Invariant B A' K' →
+      nativeMarkCost u v A K (refinedAnchor A M) (refinedKernel K L) ≤
+        nativeMarkCost u v A K A' K' := by sorry
+
+theorem exists_actual_residual_optimum [FiniteDimensional k X]
+    (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X) (u v : ℕ) (hv : 0 < v) :
+    ∃ (L : Submodule k K) (M : Submodule k A.dualAnnihilator),
+      DemandPolar.IsRefinementMin (K := ↥K) (V := ↥(A.dualAnnihilator))
+        (residualObstruction B A K) u v L M := by sorry
+
+theorem native_optimum_rank_profile [FiniteDimensional k X]
+    (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X) (u v : ℕ) (hv : 0 < v)
+    (L : Submodule k K) (M : Submodule k A.dualAnnihilator)
+    (hmin : DemandPolar.IsRefinementMin (K := ↥K) (V := ↥(A.dualAnnihilator))
+        (residualObstruction B A K) u v L M) :
+    DemandPolar.IsRankMin (K := ↥K) (V := ↥(A.dualAnnihilator)) (residualObstruction B A K) u v L ∧
+    M = DemandPolar.rightPolar (K := ↥K) (V := ↥(A.dualAnnihilator)) (residualObstruction B A K) L ∧
+    nativeMarkCost u v A K (refinedAnchor A M) (refinedKernel K L) =
+      DemandPolar.rankCost (K := ↥K) (V := ↥(A.dualAnnihilator)) (residualObstruction B A K) u v L := by sorry
+
+theorem exact_native_minimum_mark_budget [FiniteDimensional k X] [CharZero k]
+    (B : X →ₗ[k] X →ₗ[k] Z) (A K : Submodule k X) (u v : ℕ) (hv : 0 < v) :
+    ∃ (L : Submodule k K) (M : Submodule k A.dualAnnihilator),
+      M = DemandPolar.rightPolar (K := ↥K) (V := ↥(A.dualAnnihilator)) (residualObstruction B A K) L ∧
+      Invariant B (refinedAnchor A M) (refinedKernel K L) ∧
+      DemandPolar.IsRankMin (K := ↥K) (V := ↥(A.dualAnnihilator)) (residualObstruction B A K) u v L ∧
+      nativeMarkCost u v A K (refinedAnchor A M) (refinedKernel K L) =
+        DemandPolar.rankCost (K := ↥K) (V := ↥(A.dualAnnihilator)) (residualObstruction B A K) u v L ∧
+      ∀ A' K' : Submodule k X, A ≤ A' → K' ≤ K → Invariant B A' K' →
+        nativeMarkCost u v A K (refinedAnchor A M) (refinedKernel K L) ≤
+          nativeMarkCost u v A K A' K' := by sorry
+
+end StructuralRefinement
+
+
+section RealizingDeclarations
+
+variable {U C W : Type*}
+  [AddCommGroup U] [Module k U]
+  [AddCommGroup C] [Module k C]
+  [AddCommGroup W] [Module k W]
+
+def refinementSourceAnchor (φ₀ : U ≃ₗ[k] X) (A' : Submodule k X) : A' →ₗ[k] U :=
+  φ₀.symm.toLinearMap.comp A'.subtype
+
+def refinementSourceReadout (φ₀ : U ≃ₗ[k] X) (K' : Submodule k X) :
+    U →ₗ[k] (X ⧸ K') :=
+  K'.mkQ.comp φ₀.toLinearMap
+
+theorem canonical_refinement_consistent (φ₀ : U ≃ₗ[k] X) (A' K' : Submodule k X) :
+    Admitted (refinementSourceAnchor φ₀ A') A'.subtype
+      (refinementSourceReadout φ₀ K') K'.mkQ φ₀ := by sorry
+
+theorem canonical_refinement_agreement_iff (B : X →ₗ[k] X →ₗ[k] Z)
+    (φ₀ : U ≃ₗ[k] X) (A' K' : Submodule k X) :
+    LiteralAgreement B (refinementSourceAnchor φ₀ A') A'.subtype
+      (refinementSourceReadout φ₀ K') K'.mkQ φ₀ ↔ Invariant B A' K' := by sorry
+
+theorem chosen_refinement_implies_old_reading
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ φ : U ≃ₗ[k] X) (h₀ : Admitted iU iX pU pX φ₀)
+    (A' K' : Submodule k X) (ha : LinearMap.range iX ≤ A') (hk : K' ≤ LinearMap.ker pX)
+    (h : Admitted (refinementSourceAnchor φ₀ A') A'.subtype
+      (refinementSourceReadout φ₀ K') K'.mkQ φ) :
+    Admitted iU iX pU pX φ := by sorry
+
+theorem chosen_refinement_polar_exact [FiniteDimensional k X] [CharZero k]
+    (B : X →ₗ[k] X →ₗ[k] Z) (φ₀ : U ≃ₗ[k] X) (A K : Submodule k X)
+    (L : Submodule k K) (M : Submodule k A.dualAnnihilator) :
+    LiteralAgreement B (refinementSourceAnchor φ₀ (refinedAnchor A M))
+      (refinedAnchor A M).subtype (refinementSourceReadout φ₀ (refinedKernel K L))
+      (refinedKernel K L).mkQ φ₀ ↔
+    DemandPolar.Sufficient (K := ↥K) (V := ↥(A.dualAnnihilator))
+      (residualObstruction B A K) L M := by sorry
+
+end RealizingDeclarations
+
+end
+end DemandGauge
+
+
+namespace NativeDiagonal
+
+variable {k ι : Type*} [Field k]
+
+def Agreement (B : Subalgebra k (ι → k)) (i j : ι) : Prop :=
+  ∀ b : ι → k, b ∈ B → b i = b j
+
+theorem agreement_refl (B : Subalgebra k (ι → k)) (i : ι) :
+    Agreement B i i := by sorry
+
+theorem agreement_symm (B : Subalgebra k (ι → k)) {i j : ι}
+    (h : Agreement B i j) : Agreement B j i := by sorry
+
+theorem agreement_trans (B : Subalgebra k (ι → k)) {i j m : ι}
+    (h : Agreement B i j) (h' : Agreement B j m) :
+    Agreement B i m := by sorry
+
+noncomputable def indicator (S : Set ι) : ι → k := by
+  classical
+  exact fun j => if j ∈ S then 1 else 0
+
+section FiniteLabels
+variable [Fintype ι]
+
+theorem class_indicator_mem (B : Subalgebra k (ι → k)) (i : ι) :
+    indicator (k := k) {j | Agreement B i j} ∈ B := by sorry
+
+theorem mem_iff_class_constant (B : Subalgebra k (ι → k)) (f : ι → k) :
+    f ∈ B ↔ ∀ i j, Agreement B i j → f i = f j := by sorry
+
+theorem indicator_mem_iff_saturated (B : Subalgebra k (ι → k)) (S : Set ι) :
+    indicator (k := k) S ∈ B ↔
+      ∀ i j, Agreement B i j → (i ∈ S ↔ j ∈ S) := by sorry
+
+theorem admissible_partition_iff_coarser (B : Subalgebra k (ι → k)) (P : Setoid ι) :
+    (∀ i, indicator (k := k) {j | P.r i j} ∈ B) ↔
+      ∀ i j, Agreement B i j → P.r i j := by sorry
+
+def agreementSetoid (B : Subalgebra k (ι → k)) : Setoid ι where
+  r := Agreement B
+  iseqv := ⟨agreement_refl B, agreement_symm B, agreement_trans B⟩
+
+theorem principal_admissible_partition (B : Subalgebra k (ι → k)) :
+    (∀ i, indicator (k := k) {j | (agreementSetoid B).r i j} ∈ B) ∧
+    ∀ P : Setoid ι,
+      (∀ i, indicator (k := k) {j | P.r i j} ∈ B) →
+      ∀ i j, (agreementSetoid B).r i j → P.r i j := by sorry
+
+
+theorem unique_finest_partition (B : Subalgebra k (ι → k)) (P : Setoid ι)
+    (hadm : ∀ i, indicator (k := k) {j | P.r i j} ∈ B)
+    (hfin : ∀ Q : Setoid ι, (∀ i, indicator (k := k) {j | Q.r i j} ∈ B) →
+      ∀ i j, P.r i j → Q.r i j) :
+    P = agreementSetoid B := by sorry
+
+end FiniteLabels
+
+noncomputable def blockFunctionEquiv [Fintype ι] (B : Subalgebra k (ι → k)) :
+    B ≃ₗ[k] (Quotient (agreementSetoid B) → k) := by sorry
+
+variable [Fintype ι]
+
+theorem finrank_eq_class_count (B : Subalgebra k (ι → k))
+    [Fintype (Quotient (agreementSetoid B))] :
+    Module.finrank k B = Fintype.card (Quotient (agreementSetoid B)) := by sorry
+
+theorem blockFunctionEquiv_apply (B : Subalgebra k (ι → k)) (b : B) (i : ι) :
+    blockFunctionEquiv B b (Quotient.mk _ i) = (b : ι → k) i := by sorry
+
+theorem blockFunctionEquiv_symm_apply (B : Subalgebra k (ι → k))
+    (g : Quotient (agreementSetoid B) → k) (i : ι) :
+    ((blockFunctionEquiv B).symm g : ι → k) i = g (Quotient.mk _ i) := by sorry
+
+theorem range_rank_add_class_count (B : Subalgebra k (ι → k))
+    {W : Type*} [AddCommGroup W] [Module k W]
+    (d : (ι → k) →ₗ[k] W) (h : LinearMap.ker d = B.toSubmodule)
+    [Fintype (Quotient (agreementSetoid B))] :
+    Module.finrank k (LinearMap.range d) +
+      Fintype.card (Quotient (agreementSetoid B)) = Fintype.card ι := by sorry
+
+theorem finrank_eq_natCard_class_count (B : Subalgebra k (ι → k)) :
+    Module.finrank k B = Nat.card (Quotient (agreementSetoid B)) := by sorry
+
+theorem range_rank_eq_labels_sub_classes (B : Subalgebra k (ι → k))
+    {W : Type*} [AddCommGroup W] [Module k W]
+    (d : (ι → k) →ₗ[k] W) (h : LinearMap.ker d = B.toSubmodule) :
+    Module.finrank k (LinearMap.range d) =
+      Fintype.card ι - Nat.card (Quotient (agreementSetoid B)) := by sorry
+
+end NativeDiagonal
+
+namespace NativeIdempotents
+
+open scoped BigOperators
+open NativeDiagonal
+variable {k ι E : Type*} [fk : Field k] [Fintype ι] [Ring E] [ak : Algebra k E]
+variable (e : ι → E)
+variable (he : ∀ i, e i * e i = e i)
+variable (ho : ∀ i j, i ≠ j → e i * e j = 0)
+variable (hu : ∑ i, e i = 1)
+
+/-- The literal coefficient-sum algebra map associated with a complete orthogonal family. -/
+noncomputable def coefficientMap : (ι → k) →ₐ[k] E where
+  toFun f := ∑ i, f i • e i
+  map_zero' := by simp
+  map_one' := by simpa using hu
+  map_add' f g := by simp [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+  map_mul' f g := by
+    classical
+    change ∑ i, (f i * g i) • e i =
+      (∑ i, f i • e i) * (∑ j, g j • e j)
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [Finset.mul_sum, Finset.sum_eq_single i]
+    · rw [smul_mul_smul_comm, he i]
+    · intro j hj hij
+      rw [smul_mul_smul_comm, ho i j hij.symm, smul_zero]
+    · intro h
+      exact (h hi).elim
+  commutes' a := by
+    change ∑ i, a • e i = algebraMap k E a
+    rw [← Finset.smul_sum, hu, Algebra.smul_def, mul_one]
+
+theorem coefficientMap_apply (f : ι → k) :
+    coefficientMap e he ho hu f = ∑ i, f i • e i := by sorry
+
+theorem coefficientMap_mul_label (f : ι → k) (i : ι) :
+    coefficientMap e he ho hu f * e i = f i • e i := by sorry
+
+/-- Nonzero actual labels make the coefficient-sum map injective. -/
+theorem coefficientMap_injective (hn : ∀ i, e i ≠ 0) :
+    Function.Injective (coefficientMap (k := k) e he ho hu) := by sorry
+
+/-- The actual sum of the labeled idempotents in a subset. -/
+noncomputable def groupedSum (S : Set ι) : E := by
+  classical
+  exact ∑ i ∈ Finset.univ.filter (fun i => i ∈ S), e i
+
+theorem coefficientMap_indicator (S : Set ι) :
+    coefficientMap e he ho hu (indicator (k := k) S) = groupedSum e S := by sorry
+
+include fk ak he ho hu in
+theorem groupedSum_idempotent (S : Set ι) :
+    groupedSum e S * groupedSum e S = groupedSum e S := by sorry
+
+include fk ak he ho hu in
+theorem groupedSum_orthogonal (S T : Set ι) (hst : Disjoint S T) :
+    groupedSum e S * groupedSum e T = 0 := by sorry
+
+variable {H : Type*} [Ring H] [Algebra k H]
+
+/-- Coefficients whose actual literal diagonal sum lies in the admissible image. -/
+noncomputable def liftableCoefficients (r : H →ₐ[k] E) (A : Subalgebra k H) :
+    Subalgebra k (ι → k) :=
+  (A.map r).comap (coefficientMap e he ho hu)
+
+theorem coefficient_lift_iff (r : H →ₐ[k] E) (A : Subalgebra k H) (f : ι → k) :
+    (∃ x ∈ A, r x = ∑ i, f i • e i) ↔
+    f ∈ liftableCoefficients e he ho hu r A := by sorry
+
+theorem literal_coefficient_lift_iff_agreement (r : H →ₐ[k] E) (A : Subalgebra k H)
+    (f : ι → k) :
+    (∃ x ∈ A, r x = ∑ i, f i • e i) ↔
+      ∀ i j, Agreement (liftableCoefficients e he ho hu r A) i j → f i = f j := by sorry
+
+/-- Exact membership of the actual grouped idempotent in the admissible image. -/
+theorem grouped_lift_iff_saturated (r : H →ₐ[k] E) (A : Subalgebra k H) (S : Set ι) :
+    (∃ x ∈ A, r x = groupedSum e S) ↔
+      ∀ i j, Agreement (liftableCoefficients e he ho hu r A) i j → (i ∈ S ↔ j ∈ S) := by sorry
+
+/-- The grouped projection is in the actual image iff its subset is saturated. -/
+theorem grouped_mem_image_iff_saturated (r : H →ₐ[k] E) (A : Subalgebra k H) (S : Set ι) :
+    groupedSum e S ∈ A.map r ↔
+      ∀ i j, Agreement (liftableCoefficients e he ho hu r A) i j → (i ∈ S ↔ j ∈ S) := by sorry
+
+theorem partition_lift_iff_coarsens (r : H →ₐ[k] E) (A : Subalgebra k H) (P : Setoid ι) :
+    (∀ i, ∃ x ∈ A, r x = groupedSum e {j | P.r i j}) ↔
+      ∀ i j, Agreement (liftableCoefficients e he ho hu r A) i j → P.r i j := by sorry
+
+/-- Lift a single idempotent through a specified square-zero kernel, inside the
+actual admissible high-law subalgebra. This proves literal element lifting,
+not arbitrary simultaneous lifting by itself. -/
+theorem square_zero_idempotent_lift (r : H →ₐ[k] E) (A : Subalgebra k H)
+    (hsq : ∀ z : H, r z = 0 → z * z = 0) (a : E) (hai : a * a = a)
+    (ha : ∃ x ∈ A, r x = a) :
+    ∃ y ∈ A, r y = a ∧ y * y = y := by sorry
+
+/-- The grouped idempotent itself, not only some element with the same
+image, has an admissible idempotent lift in the square-zero case. -/
+theorem grouped_idempotent_lift_iff_saturated (r : H →ₐ[k] E) (A : Subalgebra k H)
+    (hsq : ∀ z : H, r z = 0 → z * z = 0) (S : Set ι) :
+    (∃ x ∈ A, r x = groupedSum e S ∧ x * x = x) ↔
+      ∀ i j, Agreement (liftableCoefficients e he ho hu r A) i j → (i ∈ S ↔ j ∈ S) := by sorry
+
+/-- The admissible image gives the uniquely finest partition at individual
+grouped-projector membership grade. -/
+theorem principal_image_partition (r : H →ₐ[k] E) (A : Subalgebra k H) :
+    (∀ i, ∃ x ∈ A, r x =
+      groupedSum e {j | Agreement (liftableCoefficients e he ho hu r A) i j}) ∧
+    ∀ P : Setoid ι, (∀ i, ∃ x ∈ A, r x = groupedSum e {j | P.r i j}) →
+      ∀ i j, Agreement (liftableCoefficients e he ho hu r A) i j → P.r i j := by sorry
+
+/-- Square-zero repair within an actual specified idempotent corner. -/
+theorem square_zero_corner_lift (r : H →ₐ[k] E) (A : Subalgebra k H)
+    (hsq : ∀ z : H, r z = 0 → z * z = 0) (q : H) (hqA : q ∈ A)
+    (hqi : q * q = q) (a : E) (hai : a * a = a)
+    (hqla : r q * a = a) (hqra : a * r q = a)
+    (ha : ∃ x ∈ A, r x = a) :
+    ∃ y ∈ A, r y = a ∧ y * y = y ∧ q * y = y ∧ y * q = y := by sorry
+
+section SumLaws
+variable {R : Type*} [Ring R] (f : ι → R) (s : Finset ι)
+variable (hi : ∀ i ∈ s, f i * f i = f i)
+variable (ho' : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i * f j = 0)
+
+omit [Fintype ι] in
+include hi ho' in
+theorem partial_sum_mul_member (i : ι) (his : i ∈ s) :
+    (∑ j ∈ s, f j) * f i = f i := by sorry
+
+omit [Fintype ι] in
+include hi ho' in
+theorem member_mul_partial_sum (i : ι) (his : i ∈ s) :
+    f i * (∑ j ∈ s, f j) = f i := by sorry
+
+omit [Fintype ι] in
+include hi ho' in
+theorem partial_sum_idempotent :
+    (∑ i ∈ s, f i) * (∑ i ∈ s, f i) = ∑ i ∈ s, f i := by sorry
+
+end SumLaws
+
+include he ho hu in
+/-- Complete finite systems lift simultaneously across a square-zero kernel,
+provided that each specified actual lower label occurs in the admissible image. -/
+theorem square_zero_complete_system_lift (r : H →ₐ[k] E) (A : Subalgebra k H)
+    (hsq : ∀ z : H, r z = 0 → z * z = 0) (hmem : ∀ i, ∃ x ∈ A, r x = e i) :
+    ∃ x : ι → H,
+      (∀ i, x i ∈ A ∧ r (x i) = e i ∧ x i * x i = x i) ∧
+      (∀ i j, i ≠ j → x i * x j = 0) ∧
+      ∑ i, x i = 1 := by sorry
+
+section GroupPartition
+variable {J : Type*} [Fintype J]
+
+include fk ak he ho hu in
+theorem grouped_partition_complete (C : J → Set ι)
+    (hpart : ∀ i, ∃! j, i ∈ C j) :
+    ∑ j, groupedSum e (C j) = 1 := by sorry
+
+/-- Precisely the saturated blocks admit one actual complete orthogonal lift
+under the stipulated square-zero reduction hypothesis. -/
+theorem square_zero_grouped_system_iff (r : H →ₐ[k] E) (A : Subalgebra k H)
+    (hsq : ∀ z : H, r z = 0 → z * z = 0)
+    (C : J → Set ι) (hpart : ∀ i, ∃! j, i ∈ C j) :
+    (∃ x : J → H, (∀ j, x j ∈ A ∧ r (x j) = groupedSum e (C j) ∧ x j * x j = x j) ∧
+      (∀ i j, i ≠ j → x i * x j = 0) ∧ ∑ j, x j = 1) ↔
+      ∀ j i i', Agreement (liftableCoefficients e he ho hu r A) i i' →
+        (i ∈ C j ↔ i' ∈ C j) := by sorry
+
+end GroupPartition
+
+
+section QuotientReduction
+variable (I : Ideal H) [I.IsTwoSided]
+
+/-- The abstract square-zero hypothesis holds for an actual quotient by a
+specified square-zero two-sided ideal. -/
+theorem square_zero_kernel_of_quotient (hI : I * I = ⊥) :
+    ∀ z : H, (Ideal.Quotient.mkₐ k I) z = 0 → z*z=0 := by sorry
+
+/-- Every actual complete orthogonal system modulo a square-zero ideal
+lifts to one complete orthogonal system in the ring. -/
+theorem square_zero_quotient_complete_lift (hI : I*I=⊥)
+    (q : ι → H ⧸ I) (qi : ∀ i, q i * q i = q i)
+    (qo : ∀ i j, i ≠ j → q i*q j=0) (qu : ∑ i, q i = 1) :
+    ∃ x : ι → H, (∀ i, (Ideal.Quotient.mkₐ k I) (x i)=q i ∧ x i*x i=x i) ∧
+      (∀ i j, i ≠ j → x i*x j=0) ∧ ∑ i, x i=1 := by sorry
+
+/-- The same actual grouping criterion for a quotient with a specified
+admissible high-law subalgebra, not assumed surjective onto the full quotient. -/
+theorem square_zero_quotient_grouped_system_iff (hI : I*I=⊥)
+    (q : ι → H ⧸ I) (qi : ∀ i, q i * q i = q i)
+    (qo : ∀ i j, i ≠ j → q i*q j=0) (qu : ∑ i, q i = 1)
+    (A : Subalgebra k H) {J : Type*} [Fintype J]
+    (C : J → Set ι) (hpart : ∀ i, ∃! j, i ∈ C j) :
+    (∃ x : J → H,
+      (∀ j, x j ∈ A ∧ (Ideal.Quotient.mkₐ k I) (x j) = groupedSum q (C j) ∧ x j*x j=x j) ∧
+      (∀ i j, i ≠ j → x i*x j=0) ∧ ∑ j, x j=1) ↔
+      ∀ j i i', Agreement (liftableCoefficients q qi qo qu (Ideal.Quotient.mkₐ k I) A) i i' →
+      (i ∈ C j ↔ i' ∈ C j) := by sorry
+
+end QuotientReduction
+
+end NativeIdempotents
+
+namespace DependentPSD
+
+noncomputable section
+open Matrix
+
+variable {m p q : Type*} [Fintype m] [Fintype p] [Fintype q]
+
+theorem zero_diagonal_zero_column {n : Type*} [Fintype n]
+    (M : Matrix n n ℝ) (hM : M.PosSemidef) (j : n) (hj : M j j = 0) :
+    ∀ i, M i j = 0 := by sorry
+
+theorem posSemidef_block_zero_iff (C : Matrix p p ℝ) (D : Matrix p q ℝ) :
+    (Matrix.fromBlocks C D Dᵀ (0 : Matrix q q ℝ)).PosSemidef ↔
+      C.PosSemidef ∧ D = 0 := by sorry
+
+def blockA (B : Matrix m p ℝ) : Matrix m (p ⊕ q) ℝ :=
+  Matrix.fromCols B (0 : Matrix m q ℝ)
+
+def blockQ (b : Matrix p q ℝ) : Matrix (p ⊕ q) (p ⊕ q) ℝ :=
+  Matrix.fromBlocks 0 (-b) (-bᵀ) 0
+
+def nativeMultiplier (A : Matrix m (p ⊕ q) ℝ)
+    (Q : Matrix (p ⊕ q) (p ⊕ q) ℝ) (X : Matrix m (p ⊕ q) ℝ) :
+      Matrix (p ⊕ q) (p ⊕ q) ℝ :=
+  Q + Aᵀ * X + Xᵀ * A
+
+theorem multiplier_block_identity (B : Matrix m p ℝ) (b : Matrix p q ℝ)
+    (Y : Matrix m p ℝ) (Z : Matrix m q ℝ) :
+    nativeMultiplier (blockA B) (blockQ b) (Matrix.fromCols Y Z) =
+      Matrix.fromBlocks (Bᵀ * Y + Yᵀ * B) (Bᵀ * Z - b)
+        (Bᵀ * Z - b)ᵀ (0 : Matrix q q ℝ) := by sorry
+
+def Feasible (B : Matrix m p ℝ) (b : Matrix p q ℝ) (X : Matrix m (p ⊕ q) ℝ) : Prop :=
+  (nativeMultiplier (blockA B) (blockQ b) X).PosSemidef
+
+def Affine (B : Matrix m p ℝ) (b : Matrix p q ℝ) (Z : Matrix m q ℝ) : Prop :=
+  Bᵀ * Z = b
+
+def Homogeneous (B : Matrix m p ℝ) (Y : Matrix m p ℝ) : Prop :=
+  (Bᵀ * Y + Yᵀ * B).PosSemidef
+
+theorem affine_embedding_iff (B : Matrix m p ℝ) (b : Matrix p q ℝ)
+    (Y : Matrix m p ℝ) (Z : Matrix m q ℝ) :
+    Feasible B b (Matrix.fromCols Y Z) ↔ Homogeneous B Y ∧ Affine B b Z := by sorry
+
+def leftCoeff (X : Matrix m (p ⊕ q) ℝ) : Matrix m p ℝ :=
+  X.submatrix id Sum.inl
+
+def rightCoeff (X : Matrix m (p ⊕ q) ℝ) : Matrix m q ℝ :=
+  X.submatrix id Sum.inr
+
+theorem leftCoeff_fromCols (Y : Matrix m p ℝ) (Z : Matrix m q ℝ) :
+    leftCoeff (Matrix.fromCols Y Z) = Y := by sorry
+
+theorem rightCoeff_fromCols (Y : Matrix m p ℝ) (Z : Matrix m q ℝ) :
+    rightCoeff (Matrix.fromCols Y Z) = Z := by sorry
+
+theorem fromCols_split (X : Matrix m (p ⊕ q) ℝ) :
+    Matrix.fromCols (leftCoeff X) (rightCoeff X) = X := by sorry
+
+theorem affine_exact_for_literal_X (B : Matrix m p ℝ) (b : Matrix p q ℝ)
+    (X : Matrix m (p ⊕ q) ℝ) :
+    Feasible B b X ↔ Homogeneous B (leftCoeff X) ∧ Affine B b (rightCoeff X) := by sorry
+
+theorem homogeneous_zero (B : Matrix m p ℝ) :
+    Homogeneous B (0 : Matrix m p ℝ) := by sorry
+
+def liftAffine (Z : Matrix m q ℝ) : Matrix m (p ⊕ q) ℝ :=
+  Matrix.fromCols (0 : Matrix m p ℝ) Z
+
+theorem liftAffine_feasible (B : Matrix m p ℝ) (b : Matrix p q ℝ)
+    (Z : Matrix m q ℝ) (hz : Affine B b Z) :
+    Feasible B b (liftAffine (p := p) Z) := by sorry
+
+theorem liftAffine_right_inverse (Z : Matrix m q ℝ) :
+    rightCoeff (liftAffine (p := p) Z) = Z := by sorry
+
+theorem affine_of_feasible (B : Matrix m p ℝ) (b : Matrix p q ℝ)
+    (X : Matrix m (p ⊕ q) ℝ) (h : Feasible B b X) :
+    Affine B b (rightCoeff X) := by sorry
+
+theorem feasible_iff_affine_nonempty (B : Matrix m p ℝ) (b : Matrix p q ℝ) :
+    (∃ X : Matrix m (p ⊕ q) ℝ, Feasible B b X) ↔
+      ∃ Z : Matrix m q ℝ, Affine B b Z := by sorry
+
+theorem zero_ambient_from_affine (B : Matrix m p ℝ) (b : Matrix p q ℝ)
+    (Z : Matrix m q ℝ) (h : Affine B b Z) :
+    nativeMultiplier (blockA B) (blockQ b) (liftAffine (p := p) Z) = 0 := by sorry
+
+theorem blockA_kernel (B : Matrix m p ℝ) (x : p ⊕ q → ℝ) :
+    blockA (q := q) B *ᵥ x = 0 ↔ B *ᵥ (x ∘ Sum.inl) = 0 := by sorry
+
+theorem quadratic_restriction_zero_of_affine (B : Matrix m p ℝ) (b : Matrix p q ℝ)
+    (Z : Matrix m q ℝ) (hz : Affine B b Z)
+    (x : p ⊕ q → ℝ) (hx : blockA (q := q) B *ᵥ x = 0) :
+    x ⬝ᵥ (blockQ b *ᵥ x) = 0 := by sorry
+
+/-- The squared Frobenius norm in the actual entries. -/
+def frobSq {i j : Type*} [Fintype i] [Fintype j] (M : Matrix i j ℝ) : ℝ :=
+  ∑ a, ∑ b, (M a b)^2
+
+theorem frobSq_nonneg {i j : Type*} [Fintype i] [Fintype j] (M : Matrix i j ℝ) :
+    0 ≤ frobSq M := by sorry
+
+theorem frobSq_eq_zero_iff {i j : Type*} [Fintype i] [Fintype j] (M : Matrix i j ℝ) :
+    frobSq M = 0 ↔ M = 0 := by sorry
+
+theorem frobSq_fromCols (Y : Matrix m p ℝ) (Z : Matrix m q ℝ) :
+    frobSq (Matrix.fromCols Y Z) = frobSq Y + frobSq Z := by sorry
+
+theorem frobSq_split (X : Matrix m (p ⊕ q) ℝ) :
+    frobSq X = frobSq (leftCoeff X) + frobSq (rightCoeff X) := by sorry
+
+theorem frobSq_liftAffine (Z : Matrix m q ℝ) :
+    frobSq (liftAffine (p := p) Z) = frobSq Z := by sorry
+
+theorem frobSq_rightCoeff_le (X : Matrix m (p ⊕ q) ℝ) :
+    frobSq (rightCoeff X) ≤ frobSq X := by sorry
+
+def fibNormValues (B : Matrix m p ℝ) (b : Matrix p q ℝ) : Set ℝ :=
+  {r | ∃ X : Matrix m (p ⊕ q) ℝ, Feasible B b X ∧ frobSq X = r}
+
+def affineNormValues (B : Matrix m p ℝ) (b : Matrix p q ℝ) : Set ℝ :=
+  {r | ∃ Z : Matrix m q ℝ, Affine B b Z ∧ frobSq Z = r}
+
+theorem minimum_sqnorm_iff (B : Matrix m p ℝ) (b : Matrix p q ℝ) (r : ℝ) :
+    IsLeast (fibNormValues B b) r ↔ IsLeast (affineNormValues B b) r := by sorry
+
+theorem minimum_literal_tuple_iff (B : Matrix m p ℝ) (b : Matrix p q ℝ)
+    (Y : Matrix m p ℝ) (Z : Matrix m q ℝ) :
+    (Feasible B b (Matrix.fromCols Y Z) ∧
+      IsLeast (fibNormValues B b) (frobSq (Matrix.fromCols Y Z))) ↔
+    (Y = 0 ∧ Affine B b Z ∧ IsLeast (affineNormValues B b) (frobSq Z)) := by sorry
+
+section Refinement
+
+open Filter Topology
+
+variable {T E F : Type*} [TopologicalSpace T] [TopologicalSpace E] [TopologicalSpace F]
+
+/-- An actual value survives one Glaeser refinement if it belongs to the
+    current fibre and all its neighborhoods meet every sufficiently nearby fibre. -/
+def glaeser (H : T → Set E) (s : T) : Set E :=
+  {x | x ∈ H s ∧ ∀ U : Set E, U ∈ 𝓝 x →
+    ∀ᶠ t in 𝓝 s, ∃ y ∈ H t, y ∈ U}
+
+def glaeserIter (j : ℕ) (H : T → Set E) : T → Set E :=
+  match j with
+  | 0 => H
+  | n + 1 => glaeser (glaeserIter n H)
+
+theorem glaeser_prod (H : T → Set E) (J : T → Set F) (s : T) :
+    glaeser (fun t => H t ×ˢ J t) s = glaeser H s ×ˢ glaeser J s := by sorry
+
+theorem glaeser_iter_prod (j : ℕ) (H : T → Set E) (J : T → Set F) :
+    glaeserIter j (fun t => H t ×ˢ J t) =
+      fun t => glaeserIter j H t ×ˢ glaeserIter j J t := by sorry
+
+theorem glaeser_preimage_homeomorph (e : E ≃ₜ F) (J : T → Set F) (s : T) :
+    glaeser (fun t => e ⁻¹' J t) s = e ⁻¹' glaeser J s := by sorry
+
+theorem glaeser_iter_preimage_homeomorph (j : ℕ) (e : E ≃ₜ F) (J : T → Set F) :
+    glaeserIter j (fun t => e ⁻¹' J t) = fun t => e ⁻¹' glaeserIter j J t := by sorry
+
+theorem common_value_survives (H : T → Set E) (x : E) (hx : ∀ t, x ∈ H t) (j : ℕ) :
+    ∀ t, x ∈ glaeserIter j H t := by sorry
+
+theorem glaeser_iff_metric {V : Type*} [MetricSpace V] (H : T → Set V) (s : T) (x : V) :
+    x ∈ glaeser H s ↔ x ∈ H s ∧
+      ∀ ε : ℝ, 0 < ε → ∀ᶠ t in 𝓝 s,
+        (H t).Nonempty ∧ Metric.infDist x (H t) < ε := by sorry
+
+end Refinement
+
+
+section MatrixTopology
+
+open Filter Topology
+
+theorem continuous_leftCoeff :
+    Continuous (fun X : Matrix m (p ⊕ q) ℝ => leftCoeff X) := by sorry
+
+theorem continuous_rightCoeff :
+    Continuous (fun X : Matrix m (p ⊕ q) ℝ => rightCoeff X) := by sorry
+
+theorem continuous_liftAffine :
+    Continuous (fun Z : Matrix m q ℝ => liftAffine (p := p) Z) := by sorry
+
+def coefficientSplitHomeomorph :
+    Matrix m (p ⊕ q) ℝ ≃ₜ (Matrix m p ℝ × Matrix m q ℝ) where
+  toEquiv := {
+    toFun := fun X => (leftCoeff X, rightCoeff X)
+    invFun := fun P => Matrix.fromCols P.1 P.2
+    left_inv := fromCols_split
+    right_inv := fun P => Prod.ext (leftCoeff_fromCols P.1 P.2) (rightCoeff_fromCols P.1 P.2)
+  }
+  continuous_toFun := continuous_leftCoeff.prodMk continuous_rightCoeff
+  continuous_invFun := by
+    apply continuous_matrix
+    intro i j
+    cases j with
+    | inl j => exact continuous_fst.matrix_elem i j
+    | inr j => exact continuous_snd.matrix_elem i j
+
+variable {T : Type*} [TopologicalSpace T]
+
+def certificateFibres (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) :
+    T → Set (Matrix m (p ⊕ q) ℝ) :=
+  fun t => {X | Feasible (B t) (b t) X}
+
+def affineFibres (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) :
+    T → Set (Matrix m q ℝ) :=
+  fun t => {Z | Affine (B t) (b t) Z}
+
+def homogeneousFibres (B : T → Matrix m p ℝ) : T → Set (Matrix m p ℝ) :=
+  fun t => {Y | Homogeneous (B t) Y}
+
+theorem certificateFibres_split (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) :
+    certificateFibres B b =
+      fun t => coefficientSplitHomeomorph ⁻¹' (homogeneousFibres B t ×ˢ affineFibres B b t) := by sorry
+
+theorem refined_affine_fibre_exact (j : ℕ) (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) (s : T) :
+    glaeserIter j (certificateFibres B b) s =
+      coefficientSplitHomeomorph ⁻¹' (glaeserIter j (homogeneousFibres B) s ×ˢ
+        glaeserIter j (affineFibres B b) s) := by sorry
+
+theorem refined_affine_literal_exact (j : ℕ) (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) (s : T)
+    (X : Matrix m (p ⊕ q) ℝ) :
+    X ∈ glaeserIter j (certificateFibres B b) s ↔
+      leftCoeff X ∈ glaeserIter j (homogeneousFibres B) s ∧
+      rightCoeff X ∈ glaeserIter j (affineFibres B b) s := by sorry
+
+theorem zero_homogeneous_survives (j : ℕ) (B : T → Matrix m p ℝ) (s : T) :
+    (0 : Matrix m p ℝ) ∈ glaeserIter j (homogeneousFibres B) s := by sorry
+
+theorem refined_liftAffine (j : ℕ) (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) (s : T)
+    (Z : Matrix m q ℝ) (h : Z ∈ glaeserIter j (affineFibres B b) s) :
+    liftAffine (p := p) Z ∈ glaeserIter j (certificateFibres B b) s := by sorry
+
+theorem refined_project_affine (j : ℕ) (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) (s : T)
+    (X : Matrix m (p ⊕ q) ℝ) (h : X ∈ glaeserIter j (certificateFibres B b) s) :
+    rightCoeff X ∈ glaeserIter j (affineFibres B b) s := by sorry
+
+theorem refined_nonempty_iff_affine (j : ℕ) (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) (s : T) :
+    (glaeserIter j (certificateFibres B b) s).Nonempty ↔
+      (glaeserIter j (affineFibres B b) s).Nonempty := by sorry
+
+theorem continuous_literal_iff_affine (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) :
+    (∃ X : T → Matrix m (p ⊕ q) ℝ, Continuous X ∧ ∀ t, Feasible (B t) (b t) (X t)) ↔
+      ∃ Z : T → Matrix m q ℝ, Continuous Z ∧ ∀ t, Affine (B t) (b t) (Z t) := by sorry
+
+end MatrixTopology
+
+
+section FrobeniusGrade
+
+open scoped ENNReal
+
+def frobNorm {i j : Type*} [Fintype i] [Fintype j] (M : Matrix i j ℝ) : ℝ :=
+  Real.sqrt (frobSq M)
+
+theorem frobNorm_liftAffine (Z : Matrix m q ℝ) :
+    frobNorm (liftAffine (p := p) Z) = frobNorm Z := by sorry
+
+theorem frobNorm_rightCoeff_le (X : Matrix m (p ⊕ q) ℝ) :
+    frobNorm (rightCoeff X) ≤ frobNorm X := by sorry
+
+/-- Infimum of actual Frobenius norms, with infinity assigned to the empty fibre. -/
+def fibreDistance {i j : Type*} [Fintype i] [Fintype j] (S : Set (Matrix i j ℝ)) : ℝ≥0∞ :=
+  sInf ((fun M => ENNReal.ofReal (frobNorm M)) '' S)
+
+theorem fibreDistance_empty {i j : Type*} [Fintype i] [Fintype j] :
+    fibreDistance (∅ : Set (Matrix i j ℝ)) = ⊤ := by sorry
+
+variable {T : Type*} [TopologicalSpace T]
+
+theorem refined_frobenius_distance_exact (j : ℕ)
+    (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) (s : T) :
+    fibreDistance (glaeserIter j (certificateFibres B b) s) =
+      fibreDistance (glaeserIter j (affineFibres B b) s) := by sorry
+
+end FrobeniusGrade
+
+theorem affine_one_column_iff (B : Matrix m p ℝ) (b : p → ℝ) (z : m → ℝ) :
+    Affine B (Matrix.replicateCol Unit b) (Matrix.replicateCol Unit z) ↔ Bᵀ *ᵥ z = b := by sorry
+
+section FrobeniusMetric
+
+open Filter Topology
+open scoped ENNReal Matrix.Norms.Frobenius
+
+theorem frobNorm_eq_norm {i j : Type*} [Fintype i] [Fintype j] (X : Matrix i j ℝ) :
+    frobNorm X = ‖X‖ := by sorry
+
+theorem fibreDistance_eq_extended_metric {i j : Type*} [Fintype i] [Fintype j]
+    (S : Set (Matrix i j ℝ)) :
+    fibreDistance S = Metric.infEDist 0 S := by sorry
+
+theorem glaeser_iff_extended_limit {T V : Type*} [TopologicalSpace T] [PseudoEMetricSpace V]
+    (H : T → Set V) (s : T) (x : V) :
+    x ∈ glaeser H s ↔ x ∈ H s ∧
+      Tendsto (fun t => Metric.infEDist x (H t)) (𝓝 s) (𝓝 0) := by sorry
+
+theorem refined_native_metric_distance_exact {T : Type*} [TopologicalSpace T]
+    (j : ℕ) (B : T → Matrix m p ℝ) (b : T → Matrix p q ℝ) (s : T) :
+    Metric.infEDist 0 (glaeserIter j (certificateFibres B b) s) =
+      Metric.infEDist 0 (glaeserIter j (affineFibres B b) s) := by sorry
+
+end FrobeniusMetric
+
+end
+end DependentPSD
+
+
+namespace DeferredMarks
+open scoped BigOperators
+
+section LinearDemand
+variable {k K Z : Type*} [Field k] [AddCommGroup K] [Module k K]
+    [AddCommGroup Z] [Module k Z]
+
+/-- Actual covector support determined by a supplied linear coefficient demand. -/
+def support (D : K →ₗ[k] Z) : Submodule k (Module.Dual k K) :=
+  D.dualMap.range
+
+/-- Equality of all the named readout evaluations, without choosing coordinates. -/
+def ReadoutEqual (M : Submodule k (Module.Dual k K)) (x y : K) : Prop :=
+  ∀ m ∈ M, m x = m y
+
+/-- Literal linear-demand equality on every readout fibre. -/
+def Sufficient (D : K →ₗ[k] Z) (M : Submodule k (Module.Dual k K)) : Prop :=
+  ∀ x y : K, ReadoutEqual M x y → D x = D y
+
+theorem support_eq_ker_ann (D : K →ₗ[k] Z) :
+    support D = D.ker.dualAnnihilator := by sorry
+
+theorem readoutEqual_iff_difference (M : Submodule k (Module.Dual k K)) (x y : K) :
+    ReadoutEqual M x y ↔ x-y ∈ M.dualCoannihilator := by sorry
+
+theorem sufficient_iff_kernel (D : K →ₗ[k] Z) (M : Submodule k (Module.Dual k K)) :
+    Sufficient D M ↔ M.dualCoannihilator ≤ D.ker := by sorry
+
+variable [FiniteDimensional k K]
+
+/-- Sufficiency for all readout fibres is equivalent to retaining the actual
+dual support. This is also the derivative-kernel criterion whenever supplied
+coefficient derivative maps have already been justified. -/
+theorem sufficient_iff_support_le (D : K →ₗ[k] Z)
+    (M : Submodule k (Module.Dual k K)) :
+    Sufficient D M ↔ support D ≤ M := by sorry
+
+theorem support_is_least (D : K →ₗ[k] Z) :
+    Sufficient D (support D) ∧
+      ∀ M, Sufficient D M → support D ≤ M := by sorry
+
+end LinearDemand
+
+
+section Family
+variable {k K Z B : Type*} [Field k] [AddCommGroup K] [Module k K]
+  [AddCommGroup Z] [Module k Z] [FiniteDimensional k K]
+
+def fixedSupport (D : B → K →ₗ[k] Z) : Submodule k (Module.Dual k K) :=
+  ⨆ b, support (D b)
+
+/-- Exactly the fixed readouts containing every contingent support suffice. -/
+theorem uniform_sufficient_iff_fixedSupport_le (D : B → K →ₗ[k] Z)
+    (M : Submodule k (Module.Dual k K)) :
+    (∀ b, Sufficient (D b) M) ↔ fixedSupport D ≤ M := by sorry
+
+theorem fixedSupport_least (D : B → K →ₗ[k] Z) :
+    (∀ b, Sufficient (D b) (fixedSupport D)) ∧
+      ∀ M, (∀ b, Sufficient (D b) M) → fixedSupport D ≤ M := by sorry
+
+/-- The common invisible space is the intersection of every actual kernel. -/
+theorem fixedSupport_eq_ann_iInf (D : B → K →ₗ[k] Z) :
+    fixedSupport D = (⨅ b, (D b).ker).dualAnnihilator := by sorry
+
+theorem fixed_budget_iff (D : B → K →ₗ[k] Z) (c : ℕ) :
+    (∃ M : Submodule k (Module.Dual k K),
+      (∀ b, Sufficient (D b) M) ∧ Module.finrank k M ≤ c) ↔
+      Module.finrank k (fixedSupport D) ≤ c := by sorry
+
+theorem contingent_budget_iff (D : B → K →ₗ[k] Z) (c : ℕ) :
+    (∀ b, ∃ M : Submodule k (Module.Dual k K),
+      Sufficient (D b) M ∧ Module.finrank k M ≤ c) ↔
+      ∀ b, Module.finrank k (support (D b)) ≤ c := by sorry
+
+/-- This maximum is an attained dimension, even for an infinite nonempty
+parameter family; no regularity in the parameter is assumed. -/
+noncomputable def contingentRank (D : B → K →ₗ[k] Z) : ℕ :=
+  sSup (Set.range (fun b => Module.finrank k (support (D b))))
+
+theorem rank_set_bounded (D : B → K →ₗ[k] Z) :
+    BddAbove (Set.range (fun b => Module.finrank k (support (D b)))) := by sorry
+
+theorem rank_le_contingentRank (D : B → K →ₗ[k] Z) (b : B) :
+    Module.finrank k (support (D b)) ≤ contingentRank D := by sorry
+
+variable [Nonempty B]
+
+theorem contingentRank_attained (D : B → K →ₗ[k] Z) :
+    ∃ b, Module.finrank k (support (D b)) = contingentRank D := by sorry
+
+theorem contingent_budget_iff_max (D : B → K →ₗ[k] Z) (c : ℕ) :
+    (∀ b, ∃ M : Submodule k (Module.Dual k K),
+      Sufficient (D b) M ∧ Module.finrank k M ≤ c) ↔
+      contingentRank D ≤ c := by sorry
+
+theorem contingentRank_le_fixed (D : B → K →ₗ[k] Z) :
+    contingentRank D ≤ Module.finrank k (fixedSupport D) := by sorry
+
+/-- Equality of optimal costs is exact dominance by one actual contingent support. -/
+theorem max_eq_fixed_iff_dominating_parameter (D : B → K →ₗ[k] Z) :
+    contingentRank D = Module.finrank k (fixedSupport D) ↔
+    ∃ b, ∀ b', support (D b') ≤ support (D b) := by sorry
+
+end Family
+
+
+section DimensionGeometry
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+  [FiniteDimensional k V]
+
+/-- Exact loss of dimensions when an existing readout is quotiented out. -/
+theorem quotient_image_rank_add_intersection (S M : Submodule k V) :
+    Module.finrank k (S.map M.mkQ) + Module.finrank k (S ⊓ M : Submodule k V) =
+      Module.finrank k S := by sorry
+
+theorem relative_dimension_formula (S M : Submodule k V) :
+    Module.finrank k (S ⊔ M : Submodule k V) - Module.finrank k M =
+      Module.finrank k S - Module.finrank k (S ⊓ M : Submodule k V) := by sorry
+
+theorem relative_dimension_eq_quotient_image (S M : Submodule k V) :
+    Module.finrank k (S ⊔ M : Submodule k V) - Module.finrank k M =
+      Module.finrank k (S.map M.mkQ) := by sorry
+
+/-- The least possible additional dimension among all joint readout extensions. -/
+theorem relative_budget_iff_join (S M : Submodule k V) (c : ℕ) :
+    (∃ T : Submodule k V, S ≤ T ∧ M ≤ T ∧
+      Module.finrank k T - Module.finrank k M ≤ c) ↔
+      Module.finrank k (S ⊔ M : Submodule k V) - Module.finrank k M ≤ c := by sorry
+
+theorem relative_budget_iff_intersection (S M : Submodule k V) (c : ℕ) :
+    (∃ T : Submodule k V, S ≤ T ∧ M ≤ T ∧
+      Module.finrank k T - Module.finrank k M ≤ c) ↔
+      Module.finrank k S ≤ Module.finrank k (S ⊓ M : Submodule k V) + c := by sorry
+
+end DimensionGeometry
+
+section Mixed
+variable {k K Z B : Type*} [Field k] [AddCommGroup K] [Module k K]
+  [AddCommGroup Z] [Module k Z] [FiniteDimensional k K]
+
+noncomputable def lateCost (D : K →ₗ[k] Z) (M : Submodule k (Module.Dual k K)) : ℕ :=
+  Module.finrank k (support D ⊔ M : Submodule k (Module.Dual k K)) - Module.finrank k M
+
+theorem lateCost_quotient_rank (D : K →ₗ[k] Z)
+    (M : Submodule k (Module.Dual k K)) :
+    lateCost D M = Module.finrank k (M.mkQ.comp D.dualMap).range := by sorry
+
+theorem lateCost_intersection (D : K →ₗ[k] Z)
+    (M : Submodule k (Module.Dual k K)) :
+    lateCost D M = Module.finrank k (support D) -
+      Module.finrank k (support D ⊓ M : Submodule k (Module.Dual k K)) := by sorry
+
+theorem lateCost_attained (D : K →ₗ[k] Z)
+    (M : Submodule k (Module.Dual k K)) :
+    M ≤ support D ⊔ M ∧ Sufficient D (support D ⊔ M) ∧
+    Module.finrank k (support D ⊔ M : Submodule k (Module.Dual k K)) -
+      Module.finrank k M = lateCost D M ∧
+    ∀ T, M ≤ T → Sufficient D T → lateCost D M ≤ Module.finrank k T - Module.finrank k M := by sorry
+
+/-- Exact mixed early/readout bound for all actual parameters, with additional
+readouts allowed to vary with the parameter but not with old mark values. -/
+theorem mixed_budget_iff_quotient_rank (D : B → K →ₗ[k] Z)
+    (M : Submodule k (Module.Dual k K)) (c : ℕ) :
+    (∀ b, ∃ T : Submodule k (Module.Dual k K), M ≤ T ∧ Sufficient (D b) T ∧
+      Module.finrank k T - Module.finrank k M ≤ c) ↔
+      ∀ b, Module.finrank k (M.mkQ.comp (D b).dualMap).range ≤ c := by sorry
+
+theorem mixed_budget_iff_intersection (D : B → K →ₗ[k] Z)
+    (M : Submodule k (Module.Dual k K)) (c : ℕ) :
+    (∀ b, ∃ T : Submodule k (Module.Dual k K), M ≤ T ∧ Sufficient (D b) T ∧
+      Module.finrank k T - Module.finrank k M ≤ c) ↔
+      ∀ b, Module.finrank k (support (D b)) ≤
+        Module.finrank k (support (D b) ⊓ M : Submodule k (Module.Dual k K)) + c := by sorry
+
+end Mixed
+
+
+section FiniteTests
+variable {k V C B I : Type*} [Field k] [AddCommGroup V] [Module k V]
+  [AddCommGroup C] [Module k C]
+
+/-- If the actual family of native linear maps lies in the span of a chosen
+test family, then those same tests determine the full support. No polynomial
+interpolation premise is built into this statement. -/
+theorem range_join_eq_test_family (A : B → C →ₗ[k] V) (t : I → B)
+    (h : ∀ b, A b ∈ Submodule.span k (Set.range (fun i => A (t i)))) :
+    (⨆ b, (A b).range) = ⨆ i, (A (t i)).range := by sorry
+
+variable [FiniteDimensional k V]
+
+theorem finrank_finset_sup_bound (S : I → Submodule k V) (s : Finset I) :
+    Module.finrank k (s.sup S : Submodule k V) ≤ ∑ i ∈ s, Module.finrank k (S i) := by sorry
+
+theorem finrank_iSup_bound [Fintype I] (S : I → Submodule k V) :
+    Module.finrank k (⨆ i, S i : Submodule k V) ≤ ∑ i, Module.finrank k (S i) := by sorry
+
+/-- A finite common linear test family gives the exact support span and the
+h-times-rank upper bound used by the evaluation-degree argument. -/
+theorem fixed_rank_bound_of_test_span [Fintype I]
+    (A : B → C →ₗ[k] V) (t : I → B)
+    (h : ∀ b, A b ∈ Submodule.span k (Set.range (fun i => A (t i))))
+    (r : ℕ) (hr : ∀ b, Module.finrank k (A b).range ≤ r) :
+    Module.finrank k (⨆ b, (A b).range : Submodule k V) ≤
+      min (Module.finrank k V) (Fintype.card I * r) := by sorry
+
+end FiniteTests
+
+
+section ValueFibres
+variable {k K C L Z : Type*} [Field k] [AddCommGroup K] [Module k K]
+  [AddCommGroup C] [Module k C] [AddCommGroup L] [Module k L]
+
+/-- Equality on all translations by a direction, on the entire original carrier. -/
+def TranslationInvisible (q : K → Z) (v : K) : Prop :=
+  ∀ x, q (x+v) = q x
+
+/-- The analogue on an actual affine fibre of the earlier readout. -/
+def FibreInvisible (q : K → Z) (N : Submodule k K) (x₀ : K) (v : N) : Prop :=
+  ∀ x : K, x-x₀ ∈ N → q (x+(v : K)) = q x
+
+/-- Representatives of the same actual earlier readout value determine the
+same affine fibre, hence the same translation-equality predicate. -/
+theorem fibreInvisible_congr (q : K → Z) (N : Submodule k K) (x₀ x₁ : K)
+    (h : x₁-x₀ ∈ N) (v : N) :
+    FibreInvisible q N x₀ v ↔ FibreInvisible q N x₁ v := by sorry
+
+/-- A direction is invisible globally exactly when it is invisible on every
+actual affine fibre (using all representatives of earlier values). -/
+theorem all_fibreInvisible_iff (q : K → Z) (N : Submodule k K) (v : N) :
+    (∀ x₀, FibreInvisible q N x₀ v) ↔ TranslationInvisible q (v : K) := by sorry
+
+/-- Native coefficient kernels on actual value-conditioned fibres. The
+mathematical theorem relating a particular coefficient map to translation
+invisibility is supplied as hD; it is not presumed of arbitrary maps. -/
+theorem local_kernel_agrees_on_equal_value
+    (q : K → Z) (M : Submodule k (Module.Dual k K))
+    (D : K → M.dualCoannihilator →ₗ[k] L)
+    (hD : ∀ x₀ v, D x₀ v = 0 ↔ FibreInvisible q M.dualCoannihilator x₀ v)
+    (x₀ x₁ : K) (h : ReadoutEqual M x₀ x₁) :
+    (D x₀).ker = (D x₁).ker := by sorry
+
+theorem local_support_agrees_on_equal_value
+    (q : K → Z) (M : Submodule k (Module.Dual k K))
+    (D : K → M.dualCoannihilator →ₗ[k] L)
+    (hD : ∀ x₀ v, D x₀ v = 0 ↔ FibreInvisible q M.dualCoannihilator x₀ v)
+    (x₀ x₁ : K) (h : ReadoutEqual M x₀ x₁) :
+    support (D x₀) = support (D x₁) := by sorry
+
+/-- Intersection of actual local coefficient kernels on all earlier-value
+fibres equals the restriction of the global kernel. -/
+theorem local_kernels_intersect_to_global_restriction
+    (q : K → Z) (N : Submodule k K) (D : K →ₗ[k] C)
+    (Dloc : K → N →ₗ[k] L)
+    (hD : ∀ v, D v = 0 ↔ TranslationInvisible q v)
+    (hLoc : ∀ x₀ v, Dloc x₀ v = 0 ↔ FibreInvisible q N x₀ v) :
+    (⨅ x₀, (Dloc x₀).ker) = (D.comp N.subtype).ker := by sorry
+
+variable [FiniteDimensional k K]
+
+/-- The minimum value-independent late support is the sum of all
+value-dependent supports, exactly the restricted global covector support. -/
+theorem value_support_join_eq_global_restriction
+    (q : K → Z) (N : Submodule k K) (D : K →ₗ[k] C)
+    (Dloc : K → N →ₗ[k] L)
+    (hD : ∀ v, D v = 0 ↔ TranslationInvisible q v)
+    (hLoc : ∀ x₀ v, Dloc x₀ v = 0 ↔ FibreInvisible q N x₀ v) :
+    fixedSupport Dloc = (support D).map N.subtype.dualMap := by sorry
+
+end ValueFibres
+
+
+section FibreSufficiency
+variable {k K L C Z : Type*} [Field k] [AddCommGroup K] [Module k K]
+  [AddCommGroup L] [Module k L] [AddCommGroup C] [Module k C]
+
+/-- Literal equality of the original demanded map throughout one established
+earlier-value affine fibre, at all new readout values. -/
+def FibreSufficient (q : K → Z) (N : Submodule k K) (a : K)
+    (T : Submodule k (Module.Dual k N)) : Prop :=
+  ∀ y z : N, ReadoutEqual T y z → q (a+(y : K)) = q (a+(z : K))
+
+/-- Exact sufficiency from a justified coefficient-kernel interpretation of a
+possibly nonlinear demanded graph on an actual affine fibre. -/
+theorem fibre_sufficient_iff_kernel
+    (q : K → Z) (N : Submodule k K) (a : K)
+    (D : N →ₗ[k] L)
+    (hD : ∀ v, D v = 0 ↔ FibreInvisible q N a v)
+    (T : Submodule k (Module.Dual k N)) :
+    FibreSufficient q N a T ↔ T.dualCoannihilator ≤ D.ker := by sorry
+
+variable [FiniteDimensional k K]
+
+theorem fibre_sufficient_iff_support_le
+    (q : K → Z) (N : Submodule k K) (a : K)
+    (D : N →ₗ[k] L)
+    (hD : ∀ v, D v = 0 ↔ FibreInvisible q N a v)
+    (T : Submodule k (Module.Dual k N)) :
+    FibreSufficient q N a T ↔ support D ≤ T := by sorry
+
+/-- When new marks may use the actual old value, pointwise minimum support
+dimensions are the exact attained budget. -/
+theorem value_contingent_budget_iff
+    (q : K → Z) (N : Submodule k K)
+    (Dloc : K → N →ₗ[k] L)
+    (hLoc : ∀ a v, Dloc a v = 0 ↔ FibreInvisible q N a v)
+    (c : ℕ) :
+    (∀ a, ∃ T : Submodule k (Module.Dual k N), FibreSufficient q N a T ∧
+      Module.finrank k T ≤ c) ↔
+      ∀ a, Module.finrank k (support (Dloc a)) ≤ c := by sorry
+
+/-- When new marks may not use the actual old value, their exact minimum
+support is the restricted global support, even for a nonlinear demanded map
+with separately justified global and local translation kernels. -/
+theorem value_independent_budget_iff_restriction
+    (q : K → Z) (N : Submodule k K) (D : K →ₗ[k] C)
+    (Dloc : K → N →ₗ[k] L)
+    (hD : ∀ v, D v = 0 ↔ TranslationInvisible q v)
+    (hLoc : ∀ a v, Dloc a v = 0 ↔ FibreInvisible q N a v)
+    (c : ℕ) :
+    (∃ T : Submodule k (Module.Dual k N), (∀ a, FibreSufficient q N a T) ∧
+      Module.finrank k T ≤ c) ↔
+      Module.finrank k ((support D).map N.subtype.dualMap) ≤ c := by sorry
+
+end FibreSufficiency
+
+
+section ActualStrictGap
+variable {k : Type*} [Field k]
+
+/-- Actual two-coordinate fibre demand q(z,(y₁,y₂)) = y₁ + z*y₂. -/
+def pairDemand (z : k) : k × k →ₗ[k] k :=
+  LinearMap.fst k k k + z • LinearMap.snd k k k
+
+theorem pairDemand_apply (z : k) (y : k × k) :
+    pairDemand z y = y.1 + z*y.2 := by sorry
+
+theorem pairDemand_surjective (z : k) : Function.Surjective (pairDemand z) := by sorry
+
+/-- Every actual supplied early value z requires exactly one independently
+retained residual covector. -/
+theorem pairDemand_contingent_rank (z : k) :
+    Module.finrank k (support (pairDemand z)) = 1 := by sorry
+
+/-- No nonzero direction is invisible for every value of z. -/
+theorem pairDemand_joint_kernel :
+    (⨅ z : k, (pairDemand z).ker) = (⊥ : Submodule k (k × k)) := by sorry
+
+theorem pairDemand_fixed_rank :
+    Module.finrank k (fixedSupport (pairDemand (k := k))) = 2 := by sorry
+
+/-- Strictly more independent marks are needed when the later type may not
+use the actual early coordinate, even for the displayed elementary bilinear
+scalar demand. Both budgets are exact, not merely bounds. -/
+theorem pairDemand_strict_budget :
+    (∀ z : k, ∃ M : Submodule k (Module.Dual k (k × k)),
+      Sufficient (pairDemand z) M ∧ Module.finrank k M ≤ 1) ∧
+    ¬ (∃ M : Submodule k (Module.Dual k (k × k)),
+      (∀ z : k, Sufficient (pairDemand z) M) ∧ Module.finrank k M ≤ 1) := by sorry
+
+end ActualStrictGap
+
+end DeferredMarks
+
+namespace LinkedQuadratic
+
+section Readings
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+abbrev Form (V : Type*) [AddCommGroup V] [Module ℝ V] :=
+  V →ₗ[ℝ] Module.Dual ℝ V
+
+/-- Actual residual reading law: the invertible comparison fixes anchors
+pointwise and its differences lie in the declared readout kernel. -/
+def Admitted (H K : Submodule ℝ V) (g : V ≃ₗ[ℝ] V) : Prop :=
+  (∀ x ∈ H, g x = x) ∧ ∀ x, g x - x ∈ K
+
+theorem admitted_refl (H K : Submodule ℝ V) :
+    Admitted H K (LinearEquiv.refl ℝ V) := by sorry
+
+/-- The actual rank-one difference family, as a linear map on the supplied
+native carrier. -/
+def rankOne (v : V) (ell : Module.Dual ℝ V) (t : ℝ) : V →ₗ[ℝ] V :=
+  LinearMap.id + t • ell.smulRight v
+
+theorem rankOne_apply (v : V) (ell : Module.Dual ℝ V) (t : ℝ) (x : V) :
+    rankOne v ell t x = x + (t * ell x) • v := by sorry
+
+theorem rankOne_composition_inverse (v : V) (ell : Module.Dual ℝ V) (t u : ℝ)
+    (h : t + u + t*u*ell v = 0) :
+    (rankOne v ell t).comp (rankOne v ell u) = LinearMap.id := by sorry
+
+/-- Except at the one possible scalar determinant root, the rank-one map
+is a literal linear equivalence. Its inverse is the explicit rank-one map. -/
+noncomputable def rankOneEquiv (v : V) (ell : Module.Dual ℝ V) (t : ℝ)
+    (ht : 1+t*ell v ≠ 0) : V ≃ₗ[ℝ] V :=
+  LinearEquiv.ofLinearMap (rankOne v ell t) (rankOne v ell (-t/(1+t*ell v)))
+    (rankOne_composition_inverse v ell t _ (by field_simp; ring))
+    (rankOne_composition_inverse v ell _ t (by field_simp; ring))
+
+theorem rankOneEquiv_apply (v : V) (ell : Module.Dual ℝ V) (t : ℝ)
+    (ht : 1+t*ell v ≠ 0) (x : V) :
+    rankOneEquiv v ell t ht x = x+(t*ell x) • v := by sorry
+
+theorem rankOneEquiv_admitted (H K : Submodule ℝ V)
+    (v : V) (hv : v ∈ K) (ell : Module.Dual ℝ V) (hell : ell ∈ H.dualAnnihilator)
+    (t : ℝ) (ht : 1+t*ell v ≠ 0) :
+    Admitted H K (rankOneEquiv v ell t ht) := by sorry
+
+theorem separating_covector (H : Submodule ℝ V) (x : V) (hx : x ∉ H) :
+    ∃ ell : Module.Dual ℝ V, ell ∈ H.dualAnnihilator ∧ ell x = 1 := by sorry
+
+theorem exists_unanchored (H L : Submodule ℝ V) (h : ¬ L ≤ H) :
+    ∃ v : V, v ∈ L ∧ v ∉ H := by sorry
+
+end Readings
+
+
+section ScalarLaws
+
+/-- An affine real pencil that is nonnegative in both unbounded directions
+outside at most one excluded value has zero slope. -/
+theorem affine_nonnegative_off_root (a b d : ℝ)
+    (h : ∀ t : ℝ, 1+t*d ≠ 0 → 0 ≤ a+t*b) : b = 0 := by sorry
+
+/-- Exact coefficient comparison for a real quadratic on every admissible
+rank-one parameter, allowing the single excluded invertibility root. -/
+theorem quadratic_constant_off_root (a b c d z : ℝ)
+    (h : ∀ t : ℝ, 1+t*z ≠ 0 → a+t*b+t^2*c=d) :
+    a=d ∧ b=0 ∧ c=0 := by sorry
+
+end ScalarLaws
+
+
+section Forms
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+def PSD (M : Form V) : Prop :=
+  (∀ x y, M x y = M y x) ∧ ∀ x, 0 ≤ M x x
+
+theorem diagonal_add_smul (M : Form V) (x y : V) (t : ℝ) :
+    M (x+t • y) (x+t • y) =
+      M x x + t*(M x y+M y x)+t^2*M y y := by sorry
+
+/-- A zero diagonal direction of a symmetric PSD form is in its full
+native kernel, not merely invisible on the old restriction. -/
+theorem PSD.zero_diagonal_mem_kernel (M : Form V) (hM : PSD M)
+    (x : V) (hx : M x x = 0) : x ∈ M.ker := by sorry
+
+section KernelInvariance
+variable {W : Type*} [AddCommGroup W] [Module ℝ W]
+
+theorem map_invariant_of_kill_kernel (D : V →ₗ[ℝ] W)
+    (H K : Submodule ℝ V) (g : V ≃ₗ[ℝ] V)
+    (hg : Admitted H K g) (hK : K ≤ D.ker) (x : V) :
+    D (g x) = D x := by sorry
+
+end KernelInvariance
+
+theorem form_invariant_of_kill_kernel (M : Form V) (hM : PSD M)
+    (H K : Submodule ℝ V) (g : V ≃ₗ[ℝ] V) (hg : Admitted H K g)
+    (hK : K ≤ M.ker) (u v : V) :
+    M (g u) (g v) = M u v := by sorry
+
+/-- The stipulated dependent carrier L is compared using the same actual
+reading on both occurrences. The protected ambient form M itself is fixed. -/
+def CommonAmbient (H K L : Submodule ℝ V) (Q M : Form V) : Prop :=
+  PSD M ∧ ∀ g : V ≃ₗ[ℝ] V, Admitted H K g →
+    ∀ u ∈ L, ∀ v ∈ L, M (g u) (g v) = Q u v
+
+/-- Exact common ambient record law (th:M): either the entire dependent
+carrier is anchored, or the entire shared difference kernel is radical. -/
+theorem commonAmbient_iff (H K L : Submodule ℝ V) (Q M : Form V) :
+    CommonAmbient H K L Q M ↔ PSD M ∧
+      (∀ u ∈ L, ∀ v ∈ L, M u v = Q u v) ∧ (L ≤ H ∨ K ≤ M.ker) := by sorry
+
+/-- The source statement with its actual dependent carrier coming from
+the supplied linear map A, not an unconnected subspace label. -/
+theorem commonAmbient_kernel_iff {W : Type*} [AddCommGroup W] [Module ℝ W]
+    (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q M : Form V) :
+    CommonAmbient H K A.ker Q M ↔ PSD M ∧
+      (∀ u v, A u = 0 → A v = 0 → M u v = Q u v) ∧
+      (A.ker ≤ H ∨ K ≤ M.ker) := by sorry
+
+end Forms
+
+
+section NativeTransport
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+
+/-- Actual bilinear pullback in the supplied reading, without choosing
+an inner product or identifying a dual with its carrier. -/
+def pullback (Q : Form V) (g : V ≃ₗ[ℝ] V) : Form V :=
+  g.toLinearMap.dualMap.comp (Q.comp g.toLinearMap)
+
+theorem pullback_apply (Q : Form V) (g : V ≃ₗ[ℝ] V) (u v : V) :
+    pullback Q g u v = Q (g u) (g v) := by sorry
+
+theorem psd_pullback_iff (Q : Form V) (g : V ≃ₗ[ℝ] V) :
+    PSD (pullback Q g) ↔ PSD Q := by sorry
+
+/-- The actual earlier map in protected common coordinates. -/
+def transportMap (A : V →ₗ[ℝ] W) (g : V ≃ₗ[ℝ] V) : V →ₗ[ℝ] W :=
+  A.comp g.symm.toLinearMap
+
+/-- The actual interpreted quadratic form in protected common coordinates. -/
+def transportForm (Q : Form V) (g : V ≃ₗ[ℝ] V) : Form V :=
+  pullback Q g.symm
+
+theorem transportMap_apply (A : V →ₗ[ℝ] W) (g : V ≃ₗ[ℝ] V) (v : V) :
+    transportMap A g v = A (g.symm v) := by sorry
+
+theorem transportForm_apply (Q : Form V) (g : V ≃ₗ[ℝ] V) (u v : V) :
+    transportForm Q g u v = Q (g.symm u) (g.symm v) := by sorry
+
+/-- The dependent actual carrier really is the image of the old kernel
+under the same reading. -/
+theorem transported_kernel_eq_image (A : V →ₗ[ℝ] W) (g : V ≃ₗ[ℝ] V) :
+    (transportMap A g).ker = A.ker.map g.toLinearMap := by sorry
+
+def InterpretedAmbient (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q M : Form V) : Prop :=
+  PSD M ∧ ∀ g : V ≃ₗ[ℝ] V, Admitted H K g →
+    ∀ u v, transportMap A g u = 0 → transportMap A g v = 0 →
+      M u v = transportForm Q g u v
+
+/-- Equality on the actually moving dependent carrier is exactly the
+pulled-back comparison law already proved. -/
+theorem interpretedAmbient_iff_commonAmbient
+    (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q M : Form V) :
+    InterpretedAmbient H K A Q M ↔ CommonAmbient H K A.ker Q M := by sorry
+
+/-- Exact theorem for the source's actual interpreted map and restricted form. -/
+theorem interpretedAmbient_iff
+    (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q M : Form V) :
+    InterpretedAmbient H K A Q M ↔ PSD M ∧
+      (∀ u v, A u=0 → A v=0 → M u v=Q u v) ∧
+      (A.ker ≤ H ∨ K ≤ M.ker) := by sorry
+
+end NativeTransport
+
+
+section LiteralPencils
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+/-- The actual affine pullback pencil with one protected coefficient map.
+The first slot of S is the slot transformed by the shared reading. -/
+def pencil (Q S : Form V) (g : V ≃ₗ[ℝ] V) : Form V :=
+  Q + S.comp g.toLinearMap + (S.comp g.toLinearMap).flip
+
+theorem pencil_apply (Q S : Form V) (g : V ≃ₗ[ℝ] V) (u v : V) :
+    pencil Q S g u v = Q u v + S (g u) v + S (g v) u := by sorry
+
+theorem pencil_rankOne_diagonal (Q S : Form V) (k : V) (ell : Module.Dual ℝ V)
+    (t : ℝ) (ht : 1+t*ell k ≠ 0) (v : V) :
+    pencil Q S (rankOneEquiv k ell t ht) v v =
+      pencil Q S (LinearEquiv.refl ℝ V) v v + t*(2*ell v*S k v) := by sorry
+
+theorem pencil_constant_of_anchored (H K : Submodule ℝ V) (Q S : Form V)
+    (g : V ≃ₗ[ℝ] V) (hg : Admitted H K g) (hH : H=⊤) :
+    pencil Q S g = pencil Q S (LinearEquiv.refl ℝ V) := by sorry
+
+theorem pencil_constant_of_kill_kernel (H K : Submodule ℝ V) (Q S : Form V)
+    (g : V ≃ₗ[ℝ] V) (hg : Admitted H K g) (hK : K ≤ S.ker) :
+    pencil Q S g = pencil Q S (LinearEquiv.refl ℝ V) := by sorry
+
+/-- All readings must have PSD outputs, but these literal outputs are
+not required to be the same actual ambient form. -/
+def CommonPencil (H K : Submodule ℝ V) (Q S : Form V) : Prop :=
+  ∀ g : V ≃ₗ[ℝ] V, Admitted H K g → PSD (pencil Q S g)
+
+/-- Exact common-literal record law for the affine pencil: the shared kernel
+must be annihilated by the actual coefficient map unless every direction
+is already anchored. -/
+theorem commonPencil_iff (H K : Submodule ℝ V) (Q S : Form V) :
+    CommonPencil H K Q S ↔
+      PSD (pencil Q S (LinearEquiv.refl ℝ V)) ∧ (H=⊤ ∨ K ≤ S.ker) := by sorry
+
+end LiteralPencils
+
+
+section NativeLiteral
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+
+/-- A*X with the native dual retained, not a metric or basis identification. -/
+def correction (A : V →ₗ[ℝ] W) (X : V →ₗ[ℝ] Module.Dual ℝ W) : Form V :=
+  A.dualMap.comp X
+
+theorem correction_apply (A : V →ₗ[ℝ] W) (X : V →ₗ[ℝ] Module.Dual ℝ W) (u v : V) :
+    correction A X u v = X u (A v) := by sorry
+
+/-- The actual output form Q_g + A_g*X + X*A_g in common coordinates,
+with the same protected literal X at every reading. -/
+def literalOutput (A : V →ₗ[ℝ] W) (Q : Form V) (X : V →ₗ[ℝ] Module.Dual ℝ W)
+    (g : V ≃ₗ[ℝ] V) : Form V :=
+  pencil (transportForm Q g) (correction (transportMap A g) X) (LinearEquiv.refl ℝ V)
+
+/-- Pulling the actual output back gives exactly the affine pencil from the
+source theorem. This is an identity of bilinear forms. -/
+theorem pullback_literalOutput_eq_pencil (A : V →ₗ[ℝ] W) (Q : Form V)
+    (X : V →ₗ[ℝ] Module.Dual ℝ W) (g : V ≃ₗ[ℝ] V) :
+    pullback (literalOutput A Q X g) g = pencil Q (correction A X) g := by sorry
+
+/-- Pullback along an actual isomorphism is injective on protected forms. -/
+theorem pullback_injective (g : V ≃ₗ[ℝ] V) :
+    Function.Injective (fun M : Form V => pullback M g) := by sorry
+
+theorem pullback_refl (M : Form V) :
+    pullback M (LinearEquiv.refl ℝ V) = M := by sorry
+
+theorem literal_output_is_base_congruence
+    (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q : Form V) (X : V →ₗ[ℝ] Module.Dual ℝ W)
+    (g : V ≃ₗ[ℝ] V) (hg : Admitted H K g) (hK : K ≤ (correction A X).ker) :
+    literalOutput A Q X g = transportForm (pencil Q (correction A X) (LinearEquiv.refl ℝ V)) g := by sorry
+
+def InterpretedLiteral (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q : Form V)
+    (X : V →ₗ[ℝ] Module.Dual ℝ W) : Prop :=
+  ∀ g : V ≃ₗ[ℝ] V, Admitted H K g → PSD (literalOutput A Q X g)
+
+theorem interpretedLiteral_iff_commonPencil
+    (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q : Form V) (X : V →ₗ[ℝ] Module.Dual ℝ W) :
+    InterpretedLiteral H K A Q X ↔ CommonPencil H K Q (correction A X) := by sorry
+
+/-- Exact interpreted common literal record criterion (th:X), including
+the actual A*X kernel rather than the kernel of X itself. -/
+theorem interpretedLiteral_iff
+    (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q : Form V) (X : V →ₗ[ℝ] Module.Dual ℝ W) :
+    InterpretedLiteral H K A Q X ↔
+      PSD (pencil Q (correction A X) (LinearEquiv.refl ℝ V)) ∧
+      (H=⊤ ∨ K ≤ (correction A X).ker) := by sorry
+
+end NativeLiteral
+
+
+section Tied
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+theorem pullback_constant_of_anchored (H K : Submodule ℝ V) (M : Form V)
+    (g : V ≃ₗ[ℝ] V) (hg : Admitted H K g) (hH : H=⊤) :
+    pullback M g = M := by sorry
+
+theorem pullback_constant_of_kill_kernel (H K : Submodule ℝ V) (M : Form V)
+    (hM : PSD M) (g : V ≃ₗ[ℝ] V) (hg : Admitted H K g) (hK : K ≤ M.ker) :
+    pullback M g = M := by sorry
+
+/-- Both actual records must be retained and tied by the form equality. -/
+def CommonTied (H K : Submodule ℝ V) (Q S M : Form V) : Prop :=
+  PSD M ∧ ∀ g : V ≃ₗ[ℝ] V, Admitted H K g → pullback M g = pencil Q S g
+
+theorem commonTied_implies_commonPencil (H K : Submodule ℝ V) (Q S M : Form V)
+    (h : CommonTied H K Q S M) : CommonPencil H K Q S := by sorry
+
+/-- Exact tied common record law: requires both actual annihilation
+obligations unless the reading is fully anchored. -/
+theorem commonTied_iff (H K : Submodule ℝ V) (Q S M : Form V) :
+    CommonTied H K Q S M ↔
+      PSD M ∧ M = pencil Q S (LinearEquiv.refl ℝ V) ∧
+      (H=⊤ ∨ K ≤ M.ker ∧ K ≤ S.ker) := by sorry
+
+variable {W : Type*} [AddCommGroup W] [Module ℝ W]
+
+def InterpretedTied (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W)
+    (Q : Form V) (X : V →ₗ[ℝ] Module.Dual ℝ W) (M : Form V) : Prop :=
+  PSD M ∧ ∀ g : V ≃ₗ[ℝ] V, Admitted H K g → M = literalOutput A Q X g
+
+theorem interpretedTied_iff_commonTied (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W)
+    (Q : Form V) (X : V →ₗ[ℝ] Module.Dual ℝ W) (M : Form V) :
+    InterpretedTied H K A Q X M ↔ CommonTied H K Q (correction A X) M := by sorry
+
+theorem interpretedTied_iff (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W)
+    (Q : Form V) (X : V →ₗ[ℝ] Module.Dual ℝ W) (M : Form V) :
+    InterpretedTied H K A Q X M ↔
+      PSD M ∧ M = pencil Q (correction A X) (LinearEquiv.refl ℝ V) ∧
+      (H=⊤ ∨ K ≤ M.ker ∧ K ≤ (correction A X).ker) := by sorry
+
+end Tied
+
+
+section MixedGraph
+variable {V W Z : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+    [AddCommGroup Z] [Module ℝ Z]
+
+/-- Actual full linear graph equality using the identical admitted reading law. -/
+def InterpretedGraph (H K : Submodule ℝ V) (F : V →ₗ[ℝ] Z) : Prop :=
+  ∀ g : V ≃ₗ[ℝ] V, Admitted H K g → transportMap F g = F
+
+theorem interpretedGraph_iff (H K : Submodule ℝ V) (F : V →ₗ[ℝ] Z) :
+    InterpretedGraph H K F ↔ H=⊤ ∨ K ≤ F.ker := by sorry
+
+/-- In a genuinely common literal graph+quadratic demand, the residual
+kernel must lie in the actual intersection of both native kernels. -/
+theorem joint_graph_literal_iff (H K : Submodule ℝ V)
+    (F : V →ₗ[ℝ] Z) (A : V →ₗ[ℝ] W) (Q : Form V)
+    (X : V →ₗ[ℝ] Module.Dual ℝ W) :
+    InterpretedGraph H K F ∧ InterpretedLiteral H K A Q X ↔
+    PSD (pencil Q (correction A X) (LinearEquiv.refl ℝ V)) ∧
+      (H=⊤ ∨ K ≤ (F.ker ⊓ (correction A X).ker : Submodule ℝ V)) := by sorry
+
+/-- Tied actual forms add a further independently consumed annihilation
+requirement to the same common residual kernel. -/
+theorem joint_graph_tied_iff (H K : Submodule ℝ V)
+    (F : V →ₗ[ℝ] Z) (A : V →ₗ[ℝ] W) (Q : Form V)
+    (X : V →ₗ[ℝ] Module.Dual ℝ W) (M : Form V) :
+    InterpretedGraph H K F ∧ InterpretedTied H K A Q X M ↔
+    PSD M ∧ M = pencil Q (correction A X) (LinearEquiv.refl ℝ V) ∧
+      (H=⊤ ∨ K ≤ (F.ker ⊓ M.ker ⊓ (correction A X).ker : Submodule ℝ V)) := by sorry
+
+theorem correction_vanishes_on_dependent_kernel (A : V →ₗ[ℝ] W)
+    (X : V →ₗ[ℝ] Module.Dual ℝ W) (u v : V) (hv : A v=0) :
+    correction A X u v=0 := by sorry
+
+/-- Literal proof evidence implies the underlying dependent quadratic truth;
+the extra common-record condition is not needed to infer the root truth. -/
+theorem interpretedLiteral_implies_root_truth (H K : Submodule ℝ V)
+    (A : V →ₗ[ℝ] W) (Q : Form V) (X : V →ₗ[ℝ] Module.Dual ℝ W)
+    (h : InterpretedLiteral H K A Q X) :
+    ∀ v, A v=0 → 0 ≤ Q v v := by sorry
+
+end MixedGraph
+
+
+section NecessaryExistence
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+
+/-- The excluded rank-one parameter is genuinely singular. -/
+theorem rankOne_not_injective_at_root (k : V) (ell : Module.Dual ℝ V) (t : ℝ)
+    (h : 1+t*ell k=0) : ¬ Function.Injective (rankOne k ell t) := by sorry
+
+theorem rankOne_bijective_iff (k : V) (ell : Module.Dual ℝ V) (t : ℝ) :
+    Function.Bijective (rankOne k ell t) ↔ 1+t*ell k≠0 := by sorry
+
+/-- Necessary obstruction for existence of a common ambient extension:
+a shared old direction must have zero restricted form in the unanchored case. -/
+theorem commonAmbient_overlap_necessary
+    (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q M : Form V)
+    (h : InterpretedAmbient H K A Q M) (hna : ¬ A.ker ≤ H) :
+    ∀ u ∈ (A.ker ⊓ K : Submodule ℝ V), ∀ v ∈ A.ker, Q u v=0 := by sorry
+
+/-- Necessary half of the two-kernel positivity/existence law. All shared
+zero-square directions must be globally radical in Q, not just on the old
+dependent subspace. No sufficiency or rank-minimum conclusion is used. -/
+theorem literal_nonfullyanchored_necessary
+    (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q : Form V)
+    (X : V →ₗ[ℝ] Module.Dual ℝ W) (h : InterpretedLiteral H K A Q X) (hH : H≠⊤) :
+    (∀ k ∈ K, 0 ≤ Q k k) ∧
+    ∀ j ∈ (A.ker ⊓ K : Submodule ℝ V), Q j j=0 → j ∈ Q.ker := by sorry
+
+/-- Necessary half of the tied common existence condition: the entire
+shared difference restriction vanishes and the overlap is globally radical. -/
+theorem tied_nonfullyanchored_necessary
+    (H K : Submodule ℝ V) (A : V →ₗ[ℝ] W) (Q : Form V)
+    (X : V →ₗ[ℝ] Module.Dual ℝ W) (M : Form V)
+    (h : InterpretedTied H K A Q X M) (hH : H≠⊤) :
+    (∀ u ∈ K, ∀ v ∈ K, Q u v=0) ∧ (A.ker ⊓ K : Submodule ℝ V) ≤ Q.ker := by sorry
+
+end NecessaryExistence
+
+end LinkedQuadratic
+
+
+namespace CommonSection
+
+noncomputable section
+open Module
+
+variable {k X Z Y : Type*} [Field k]
+  [AddCommGroup X] [Module k X] [AddCommGroup Z] [Module k Z]
+  [AddCommGroup Y] [Module k Y]
+
+/-- The actual gauge-invariant value carrier, not a global graph claim. -/
+def CommonValues (F : X →ₗ[k] Z) (A K : Submodule k X) : Submodule k X where
+  carrier := {x | ∀ g : X ≃ₗ[k] X, DemandGauge.Gauge A K g → F (g x) = F x}
+  zero_mem' := by simp
+  add_mem' := by
+    intro x y hx hy g hg
+    simp [map_add, hx g hg, hy g hg]
+  smul_mem' := by
+    intro a x hx g hg
+    simp [map_smul, hx g hg]
+
+theorem mem_commonValues_iff (F : X →ₗ[k] Z) (A K : Submodule k X) (x : X) :
+    x ∈ CommonValues F A K ↔
+      ∀ g : X ≃ₗ[k] X, DemandGauge.Gauge A K g → F (g x) = F x := by sorry
+
+theorem exists_shear_scalar (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1) (c : k) :
+    ∃ t : k, t ≠ 0 ∧ 1 + t * c ≠ 0 := by sorry
+
+theorem charZero_three [CharZero k] : ∃ a : k, a ≠ 0 ∧ a ≠ 1 := by sorry
+
+theorem exists_separating_covector [FiniteDimensional k X]
+    (A : Submodule k X) (x : X) (hx : x ∉ A) :
+    ∃ l : Dual k X, l ∈ A.dualAnnihilator ∧ l x ≠ 0 := by sorry
+
+theorem mem_commonValues_classification [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z) (A K : Submodule k X) (x : X) :
+    x ∈ CommonValues F A K ↔ K ≤ F.ker ∨ x ∈ A := by sorry
+
+def ExpectedCarrier (F : X →ₗ[k] Z) (A K : Submodule k X) : Submodule k X := by
+  classical
+  exact if K ≤ F.ker then ⊤ else A
+
+theorem commonValues_eq [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z) (A K : Submodule k X) :
+    CommonValues F A K = ExpectedCarrier F A K := by sorry
+
+theorem graph_agreement_iff [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z) (A K : Submodule k X) :
+    (∀ g : X ≃ₗ[k] X, DemandGauge.Gauge A K g → F.comp g.toLinearMap = F) ↔
+      K ≤ F.ker ∨ A = ⊤ := by sorry
+
+section LinearLift
+
+/-- An actual linear lift of a prescribed linear output exists exactly by range containment. -/
+theorem lift_iff_range_le (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z) :
+    (∃ s : Y →ₗ[k] X, F.comp s = J) ↔ J.range ≤ F.range := by sorry
+
+/-- Retain a supplied previous lift on an actual subspace, not just a previous existence status. -/
+theorem lift_extend_iff (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z)
+    (Y₀ : Submodule k Y) (s₀ : Y₀ →ₗ[k] X) (h₀ : F.comp s₀ = J.comp Y₀.subtype) :
+    (∃ s : Y →ₗ[k] X, F.comp s = J ∧ s.comp Y₀.subtype = s₀) ↔ J.range ≤ F.range := by sorry
+
+end LinearLift
+
+
+section ActualReadings
+
+variable {U C W : Type*} [AddCommGroup U] [Module k U]
+  [AddCommGroup C] [Module k C] [AddCommGroup W] [Module k W]
+
+def sourceCarrier (F : X →ₗ[k] Z) (iX : C →ₗ[k] X)
+    (pX : X →ₗ[k] W) (φ₀ : U ≃ₗ[k] X) : Submodule k U :=
+  (CommonValues F iX.range pX.ker).comap φ₀.toLinearMap
+
+def sourceValue (F : X →ₗ[k] Z) (iX : C →ₗ[k] X)
+    (pX : X →ₗ[k] W) (φ₀ : U ≃ₗ[k] X) :
+    sourceCarrier F iX pX φ₀ →ₗ[k] Z :=
+  F.comp (φ₀.toLinearMap.comp (sourceCarrier F iX pX φ₀).subtype)
+
+def CommonLift (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (J : Y →ₗ[k] Z) (s : Y →ₗ[k] U) : Prop :=
+  ∀ φ : U ≃ₗ[k] X, DemandGauge.Admitted iU iX pU pX φ →
+    F.comp (φ.toLinearMap.comp s) = J
+
+theorem sourceCarrier_mem_iff
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀) (u : U) :
+    u ∈ sourceCarrier F iX pX φ₀ ↔
+    ∀ φ : U ≃ₗ[k] X, DemandGauge.Admitted iU iX pU pX φ → F (φ u) = F (φ₀ u) := by sorry
+
+theorem anchor_mem_iff
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀) (u : U) :
+    φ₀ u ∈ iX.range ↔ u ∈ iU.range := by sorry
+
+theorem sourceCarrier_mem_classification [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀) (u : U) :
+    u ∈ sourceCarrier F iX pX φ₀ ↔ pX.ker ≤ F.ker ∨ u ∈ iU.range := by sorry
+
+theorem sourceCarrier_neutralized [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (hK : pX.ker ≤ F.ker) :
+    sourceCarrier F iX pX φ₀ = ⊤ := by sorry
+
+theorem sourceCarrier_anchored [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (hK : ¬ pX.ker ≤ F.ker) :
+    sourceCarrier F iX pX φ₀ = iU.range := by sorry
+
+theorem sourceValue_comp_reading
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ φ : U ≃ₗ[k] X)
+    (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (hφ : DemandGauge.Admitted iU iX pU pX φ) :
+    F.comp (φ.toLinearMap.comp (sourceCarrier F iX pX φ₀).subtype) =
+      sourceValue F iX pX φ₀ := by sorry
+
+theorem sourceCarrier_independent
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ φ₁ : U ≃ₗ[k] X)
+    (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (h₁ : DemandGauge.Admitted iU iX pU pX φ₁) :
+    sourceCarrier F iX pX φ₀ = sourceCarrier F iX pX φ₁ := by sorry
+
+theorem sourceValue_range
+    (F : X →ₗ[k] Z) (iX : C →ₗ[k] X) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) :
+    (sourceValue F iX pX φ₀).range = (CommonValues F iX.range pX.ker).map F := by sorry
+
+theorem commonLift_iff_reference_and_carrier
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (J : Y →ₗ[k] Z) (s : Y →ₗ[k] U) :
+    CommonLift F iU iX pU pX J s ↔
+     F.comp (φ₀.toLinearMap.comp s) = J ∧ s.range ≤ sourceCarrier F iX pX φ₀ := by sorry
+
+theorem commonLift_iff_unique_typed_lift
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (J : Y →ₗ[k] Z) (s : Y →ₗ[k] U) :
+    CommonLift F iU iX pU pX J s ↔
+      ∃! t : Y →ₗ[k] sourceCarrier F iX pX φ₀,
+        (sourceCarrier F iX pX φ₀).subtype.comp t = s ∧
+        (sourceValue F iX pX φ₀).comp t = J := by sorry
+
+theorem exists_commonLift_iff_image
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (J : Y →ₗ[k] Z) :
+    (∃ s : Y →ₗ[k] U, CommonLift F iU iX pU pX J s) ↔
+       J.range ≤ (CommonValues F iX.range pX.ker).map F := by sorry
+
+theorem exists_commonLift_iff_native [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (J : Y →ₗ[k] Z) :
+    (∃ s : Y →ₗ[k] U, CommonLift F iU iX pU pX J s) ↔
+     (pX.ker ≤ F.ker ∧ J.range ≤ F.range) ∨ J.range ≤ iX.range.map F := by sorry
+
+theorem extend_commonLift_iff_image
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (J : Y →ₗ[k] Z) (Y₀ : Submodule k Y) (s₀ : Y₀ →ₗ[k] U)
+    (hs₀ : CommonLift F iU iX pU pX (J.comp Y₀.subtype) s₀) :
+    (∃ s : Y →ₗ[k] U, CommonLift F iU iX pU pX J s ∧
+         s.comp Y₀.subtype = s₀) ↔
+       J.range ≤ (CommonValues F iX.range pX.ker).map F := by sorry
+
+end ActualReadings
+
+
+section ActualValuesAndCandidates
+
+variable {U C W : Type*} [AddCommGroup U] [Module k U]
+  [AddCommGroup C] [Module k C] [AddCommGroup W] [Module k W]
+
+theorem neutralized_factorization
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W) (hpX : Function.Surjective pX)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (hK : pX.ker ≤ F.ker) :
+    ∃! fbar : W →ₗ[k] Z, fbar.comp pX = F ∧
+      ∀ φ : U ≃ₗ[k] X, DemandGauge.Admitted iU iX pU pX φ →
+        fbar.comp pU = F.comp φ.toLinearMap := by sorry
+
+theorem anchored_source_value
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ : U ≃ₗ[k] X) (hφ : DemandGauge.Admitted iU iX pU pX φ) (c : C) :
+    F (φ (iU c)) = F (iX c) := by sorry
+
+def anchoredValue (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X) (hi : Function.Injective iU) :
+    iU.range →ₗ[k] Z :=
+  (F.comp iX).comp (LinearEquiv.ofInjective iU hi).symm.toLinearMap
+
+theorem anchoredValue_comp_reading
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X) (hi : Function.Injective iU)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ : U ≃ₗ[k] X) (hφ : DemandGauge.Admitted iU iX pU pX φ) :
+    F.comp (φ.toLinearMap.comp iU.range.subtype) = anchoredValue F iU iX hi := by sorry
+
+/-- Pair the given target map with the actual quotient testing candidate membership. -/
+def combinedMap (T : X →ₗ[k] Z) (S : Submodule k X) :
+    X →ₗ[k] (Z × (X ⧸ S)) := T.prod S.mkQ
+
+theorem combinedMap_equality_iff (T : X →ₗ[k] Z) (S : Submodule k X)
+    (x : X) (z : Z) : combinedMap T S x = (z, 0) ↔ T x = z ∧ x ∈ S := by sorry
+
+theorem combined_commonLift_iff
+    (T : X →ₗ[k] Z) (S : Submodule k X)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (J : Y →ₗ[k] Z) (s : Y →ₗ[k] U) :
+    CommonLift (combinedMap T S) iU iX pU pX
+      (J.prod (0 : Y →ₗ[k] X ⧸ S)) s ↔
+      ∀ φ : U ≃ₗ[k] X, DemandGauge.Admitted iU iX pU pX φ →
+        ∀ y, T (φ (s y)) = J y ∧ φ (s y) ∈ S := by sorry
+
+theorem exists_commonPreimage_iff_image
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (z : Z) :
+    (∃ u : U, ∀ φ : U ≃ₗ[k] X, DemandGauge.Admitted iU iX pU pX φ → F (φ u) = z) ↔
+      z ∈ (CommonValues F iX.range pX.ker).map F := by sorry
+
+theorem source_graph_agreement_iff [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀) :
+    (∀ φ : U ≃ₗ[k] X, DemandGauge.Admitted iU iX pU pX φ →
+       F.comp φ.toLinearMap = F.comp φ₀.toLinearMap) ↔
+       pX.ker ≤ F.ker ∨ iU.range = ⊤ := by sorry
+
+theorem commonLift_without_graph [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (J : Y →ₗ[k] Z)
+    (hK : ¬ pX.ker ≤ F.ker) (hA : iU.range ≠ ⊤)
+    (hJ : J.range ≤ iX.range.map F) :
+    (∃ s : Y →ₗ[k] U, CommonLift F iU iX pU pX J s) ∧
+    ¬ (∀ φ : U ≃ₗ[k] X, DemandGauge.Admitted iU iX pU pX φ →
+       F.comp φ.toLinearMap = F.comp φ₀.toLinearMap) := by sorry
+
+end ActualValuesAndCandidates
+
+
+section AffineFamilies
+
+theorem lift_affine_parameterization (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z)
+    (s₀ s : Y →ₗ[k] X) (h₀ : F.comp s₀ = J) :
+    F.comp s = J ↔ ∃! t : Y →ₗ[k] F.ker, s = s₀ + F.ker.subtype.comp t := by sorry
+
+theorem retained_lift_affine_parameterization (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z)
+    (Y₀ : Submodule k Y) (s₀ s : Y →ₗ[k] X) (h₀ : F.comp s₀ = J) :
+    (F.comp s = J ∧ s.comp Y₀.subtype = s₀.comp Y₀.subtype) ↔
+    ∃! t : (Y ⧸ Y₀) →ₗ[k] F.ker, s = s₀ + F.ker.subtype.comp (t.comp Y₀.mkQ) := by sorry
+
+end AffineFamilies
+
+
+section NativeBudgets
+
+def neutralKernel (F : X →ₗ[k] Z) (K : Submodule k X) : Submodule k X :=
+  K ⊓ F.ker
+
+theorem neutralKernel_characterization (F : X →ₗ[k] Z) (K L : Submodule k X) :
+    L ≤ neutralKernel F K ↔ L ≤ K ∧ L ≤ F.ker := by sorry
+
+theorem neutralKernel_image (F : X →ₗ[k] Z) (K : Submodule k X) :
+    (F.comp K.subtype).ker.map K.subtype = neutralKernel F K := by sorry
+
+theorem neutralKernel_rank_cost [FiniteDimensional k X]
+    (F : X →ₗ[k] Z) (K : Submodule k X) :
+    finrank k K - finrank k (neutralKernel F K) = finrank k (F.comp K.subtype).range := by sorry
+
+theorem neutralKernel_minimum [FiniteDimensional k X]
+    (F : X →ₗ[k] Z) (K : Submodule k X) :
+    ∃ L : Submodule k X, L ≤ K ∧ L ≤ F.ker ∧
+      finrank k K - finrank k L = finrank k (F.comp K.subtype).range ∧
+      ∀ L' : Submodule k X, L' ≤ K → L' ≤ F.ker →
+        finrank k (F.comp K.subtype).range ≤ finrank k K - finrank k L' := by sorry
+
+/-- The dimension of the actual demanded image remaining after projecting out
+    the already anchored target image. -/
+def unanchoredDemand (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z) (A : Submodule k X) :
+    Submodule k (Z ⧸ A.map F) := J.range.map (A.map F).mkQ
+
+theorem anchor_cost_lower [FiniteDimensional k X] [FiniteDimensional k Z]
+    (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z) (A A' : Submodule k X)
+    (hA : A ≤ A') (hJ : J.range ≤ A'.map F) :
+    finrank k (unanchoredDemand F J A) ≤ finrank k A' - finrank k A := by sorry
+
+theorem anchor_cost_minimum [FiniteDimensional k X] [FiniteDimensional k Z]
+    (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z) (A : Submodule k X)
+    (hJ : J.range ≤ F.range) :
+    ∃ A' : Submodule k X, A ≤ A' ∧ J.range ≤ A'.map F ∧
+      finrank k A' - finrank k A = finrank k (unanchoredDemand F J A) ∧
+      ∀ A'' : Submodule k X, A ≤ A'' → J.range ≤ A''.map F →
+        finrank k (unanchoredDemand F J A) ≤ finrank k A'' - finrank k A := by sorry
+
+end NativeBudgets
+
+
+section ActualRefinementBudget
+
+variable {U : Type*} [AddCommGroup U] [Module k U]
+
+/-- The canonical actual refinement is a matching declaration along a supplied
+    reference reading; these are still actual source linear maps. -/
+def RefinedCommonExists (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z)
+    (φ₀ : U ≃ₗ[k] X) (A K : Submodule k X) : Prop :=
+  ∃ s : Y →ₗ[k] U, CommonLift F
+    (DemandGauge.refinementSourceAnchor φ₀ A) A.subtype
+    (DemandGauge.refinementSourceReadout φ₀ K) K.mkQ J s
+
+theorem refinedCommonExists_iff [FiniteDimensional k X]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z)
+    (φ₀ : U ≃ₗ[k] X) (A K : Submodule k X) :
+    RefinedCommonExists F J φ₀ A K ↔
+      (K ≤ F.ker ∧ J.range ≤ F.range) ∨ J.range ≤ A.map F := by sorry
+
+/-- Sharp at-most anchor/readout dimension budgets for one actual section demand.
+    All proposed refinements are realized by the canonical matched declarations,
+    not merely arbitrary dimension numbers. The reference is supplied. -/
+theorem one_demand_budget [FiniteDimensional k X] [FiniteDimensional k Z]
+    (hfield : ∃ a : k, a ≠ 0 ∧ a ≠ 1)
+    (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z)
+    (φ₀ : U ≃ₗ[k] X) (A K : Submodule k X)
+    (hJ : J.range ≤ F.range) (u v : ℕ) :
+    (∃ A' K' : Submodule k X, A ≤ A' ∧ K' ≤ K ∧
+      finrank k A' - finrank k A ≤ u ∧ finrank k K - finrank k K' ≤ v ∧
+      RefinedCommonExists F J φ₀ A' K') ↔
+    finrank k (unanchoredDemand F J A) ≤ u ∨
+      finrank k (F.comp K.subtype).range ≤ v := by sorry
+
+theorem old_common_lift_retained_under_refinement
+    {C W : Type*} [AddCommGroup C] [Module k C] [AddCommGroup W] [Module k W]
+    (F : X →ₗ[k] Z) (J : Y →ₗ[k] Z)
+    (iU : C →ₗ[k] U) (iX : C →ₗ[k] X)
+    (pU : U →ₗ[k] W) (pX : X →ₗ[k] W)
+    (φ₀ : U ≃ₗ[k] X) (h₀ : DemandGauge.Admitted iU iX pU pX φ₀)
+    (A' K' : Submodule k X) (ha : iX.range ≤ A') (hk : K' ≤ pX.ker)
+    (s : Y →ₗ[k] U) (hs : CommonLift F iU iX pU pX J s) :
+    CommonLift F (DemandGauge.refinementSourceAnchor φ₀ A') A'.subtype
+      (DemandGauge.refinementSourceReadout φ₀ K') K'.mkQ J s := by sorry
+
+end ActualRefinementBudget
+
+end
+end CommonSection
+
+
+open scoped BigOperators
+namespace NativeLaw
+
+section Structure
+variable {X Y A B W : Type*} [AddCommGroup W]
+
+def interaction (f : X → Y → W) (x₀ : X) (y₀ : Y) (x : X) (y : Y) : W :=
+  f x y - f x y₀ - f x₀ y + f x₀ y₀
+
+def RowEq (f : X → Y → W) (x x' : X) : Prop :=
+  ∀ y y', f x y - f x' y = f x y' - f x' y'
+
+def ColEq (f : X → Y → W) (y y' : Y) : Prop :=
+  ∀ x x', f x y - f x y' = f x' y - f x' y'
+
+theorem row_refl (f : X → Y → W) (x : X) : RowEq f x x := by
+  sorry
+
+theorem row_symm (f : X → Y → W) {x x' : X} (h : RowEq f x x') : RowEq f x' x := by
+  sorry
+
+theorem row_trans (f : X → Y → W) {x x' x'' : X}
+    (h : RowEq f x x') (h' : RowEq f x' x'') : RowEq f x x'' := by
+  sorry
+
+def rowSetoid (f : X → Y → W) : Setoid X where
+  r := RowEq f
+  iseqv := ⟨row_refl f, row_symm f, row_trans f⟩
+
+def colSetoid (f : X → Y → W) : Setoid Y := rowSetoid (fun y x => f x y)
+
+def rowLabel (f : X → Y → W) : X → Quotient (rowSetoid f) :=
+  Quotient.mk (rowSetoid f)
+
+def colLabel (f : X → Y → W) : Y → Quotient (colSetoid f) :=
+  Quotient.mk (colSetoid f)
+
+theorem rowLabel_eq_iff (f : X → Y → W) (x x' : X) :
+    rowLabel f x = rowLabel f x' ↔ RowEq f x x' := by
+  sorry
+
+theorem colLabel_eq_iff (f : X → Y → W) (y y' : Y) :
+    colLabel f y = colLabel f y' ↔ ColEq f y y' := by
+  sorry
+
+theorem rowLabel_surjective (f : X → Y → W) : Function.Surjective (rowLabel f) := by
+  sorry
+
+theorem colLabel_surjective (f : X → Y → W) : Function.Surjective (colLabel f) := by
+  sorry
+
+theorem rowEq_iff_interaction (f : X → Y → W) (x₀ : X) (y₀ : Y) (x x' : X) :
+    RowEq f x x' ↔ ∀ y, interaction f x₀ y₀ x y = interaction f x₀ y₀ x' y := by
+  sorry
+
+theorem colEq_iff_interaction (f : X → Y → W) (x₀ : X) (y₀ : Y) (y y' : Y) :
+    ColEq f y y' ↔ ∀ x, interaction f x₀ y₀ x y = interaction f x₀ y₀ x y' := by
+  sorry
+
+theorem interaction_potentials (f : X → Y → W) (u : X → W) (v : Y → W) (x₀ : X) (y₀ : Y)
+    (x : X) (y : Y) :
+    interaction (fun i j => f i j + u i + v j) x₀ y₀ x y = interaction f x₀ y₀ x y := by
+  sorry
+
+theorem rowEq_potentials (f : X → Y → W) (u : X → W) (v : Y → W) (x₀ : X) (y₀ : Y)
+    (x x' : X) :
+    RowEq (fun i j => f i j + u i + v j) x x' ↔ RowEq f x x' := by
+  sorry
+
+theorem colEq_potentials (f : X → Y → W) (u : X → W) (v : Y → W) (x₀ : X) (y₀ : Y)
+    (y y' : Y) :
+    ColEq (fun i j => f i j + u i + v j) y y' ↔ ColEq f y y' := by
+  sorry
+
+def HasPotentials (f : X → Y → W) (p : X → A) (q : Y → B) : Prop :=
+  ∃ (u : X → W) (v : Y → W) (h : A → B → W),
+    ∀ x y, f x y = u x + v y + h (p x) (q y)
+
+def Refines {T C D : Type*} (p : T → C) (p' : T → D) : Prop :=
+  ∀ ⦃t t'⦄, p t = p t' → p' t = p' t'
+
+theorem refines_iff_factor {T C D : Type*} (p : T → C) (p' : T → D)
+    (hp : Function.Surjective p) :
+    Refines p p' ↔ ∃ g : C → D, p' = g ∘ p := by
+  sorry
+
+theorem potentials_imply_refinement (f : X → Y → W) (p : X → A) (q : Y → B)
+    (h : HasPotentials f p q) :
+    Refines p (rowLabel f) ∧ Refines q (colLabel f) := by
+  sorry
+
+theorem interaction_constant_on_labels (f : X → Y → W) (p : X → A) (q : Y → B)
+    (x₀ : X) (y₀ : Y) (hp : Refines p (rowLabel f)) (hq : Refines q (colLabel f))
+    {x x' : X} {y y' : Y} (hx : p x = p x') (hy : q y = q y') :
+    interaction f x₀ y₀ x y = interaction f x₀ y₀ x' y' := by
+  sorry
+
+theorem potentials_iff_refinement (f : X → Y → W) (p : X → A) (q : Y → B) (x₀ : X) (y₀ : Y) :
+    HasPotentials f p q ↔ Refines p (rowLabel f) ∧ Refines q (colLabel f) := by
+  sorry
+
+theorem canonical_potentials (f : X → Y → W) (x₀ : X) (y₀ : Y) :
+    HasPotentials f (rowLabel f) (colLabel f) := by
+  sorry
+
+theorem protected_principal {A₀ B₀ : Type*} (f : X → Y → W) (p₀ : X → A₀) (q₀ : Y → B₀)
+    (p : X → A) (q : Y → B) (x₀ : X) (y₀ : Y) :
+    (HasPotentials f p q ∧ Refines p p₀ ∧ Refines q q₀) ↔
+      Refines p (fun x => (rowLabel f x, p₀ x)) ∧
+      Refines q (fun y => (colLabel f y, q₀ y)) := by
+  sorry
+
+theorem canonical_unique_coarsest (f : X → Y → W) (p : X → A) (q : Y → B) (x₀ : X) (y₀ : Y)
+    (h : HasPotentials f p q)
+    (hg : ∀ (p' : X → Quotient (rowSetoid f)) (q' : Y → Quotient (colSetoid f)),
+      HasPotentials f p' q' → Refines p' p ∧ Refines q' q) :
+    (Refines p (rowLabel f) ∧ Refines (rowLabel f) p) ∧
+    (Refines q (colLabel f) ∧ Refines (colLabel f) q) := by
+  sorry
+
+end Structure
+
+section Signed
+open Classical
+
+variable {X Y A B W : Type*} [Fintype X] [Fintype Y]
+variable [AddCommGroup W] [Module ℝ W]
+
+abbrev Table (X Y : Type*) := X → Y → ℝ
+
+def rowSum : Table X Y →ₗ[ℝ] (X → ℝ) where
+  toFun z x := ∑ y, z x y
+  map_add' z w := by ext x; simp only [Pi.add_apply, Finset.sum_add_distrib]
+  map_smul' c z := by ext x; simp only [Pi.smul_apply, Finset.smul_sum, RingHom.id_apply]
+
+def colSum : Table X Y →ₗ[ℝ] (Y → ℝ) where
+  toFun z y := ∑ x, z x y
+  map_add' z w := by ext y; simp only [Pi.add_apply, Finset.sum_add_distrib]
+  map_smul' c z := by ext y; simp only [Pi.smul_apply, Finset.smul_sum, RingHom.id_apply]
+
+noncomputable def coarse (p : X → A) (q : Y → B) : Table X Y →ₗ[ℝ] Table A B where
+  toFun z a b := by
+    classical
+    exact ∑ w : X × Y, if (p w.1, q w.2) = (a,b) then z w.1 w.2 else 0
+  map_add' z w := by
+    classical
+    ext a b
+    simp only [Pi.add_apply, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro r _
+    split_ifs <;> simp
+  map_smul' c z := by
+    classical
+    ext a b
+    simp only [Pi.smul_apply, RingHom.id_apply, Finset.smul_sum]
+    apply Finset.sum_congr rfl
+    intro r _
+    split_ifs <;> simp
+
+def demand (f : X → Y → W) : Table X Y →ₗ[ℝ] W where
+  toFun z := ∑ w : X × Y, z w.1 w.2 • f w.1 w.2
+  map_add' z w := by simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+  map_smul' c z := by simp only [Pi.smul_apply, smul_assoc, Finset.smul_sum, RingHom.id_apply]
+
+def ZeroMarginal (z : Table X Y) : Prop :=
+  rowSum z = 0 ∧ colSum z = 0
+
+def zeroMarginalSubmodule : Submodule ℝ (Table X Y) :=
+  rowSum.ker ⊓ colSum.ker
+
+theorem mem_zeroMarginalSubmodule (z : Table X Y) :
+    z ∈ zeroMarginalSubmodule ↔ ZeroMarginal z := by
+  sorry
+
+noncomputable def cell (x : X) (y : Y) : Table X Y := fun i j => by
+  classical
+  exact if (i,j) = (x,y) then 1 else 0
+
+omit [Fintype X] [Fintype Y] in
+theorem cell_apply (x i : X) (y j : Y) :
+    cell x y i j = if (i,j) = (x,y) then 1 else 0 := by
+  sorry
+
+omit [Fintype X] [Fintype Y] in
+theorem cell_apply_of_eq (x : X) (y : Y) : cell x y x y = 1 := by
+  sorry
+
+omit [Fintype X] in
+theorem rowSum_cell (x : X) (y : Y) (i : X) :
+    rowSum (cell x y) i = if i = x then 1 else 0 := by
+  sorry
+
+omit [Fintype Y] in
+theorem colSum_cell (x : X) (y : Y) (j : Y) :
+    colSum (cell x y) j = if j = y then 1 else 0 := by
+  sorry
+
+theorem coarse_cell (p : X → A) (q : Y → B) (x : X) (y : Y) :
+    coarse p q (cell x y) = cell (p x) (q y) := by
+  sorry
+
+theorem demand_cell (f : X → Y → W) (x : X) (y : Y) :
+    demand f (cell x y) = f x y := by
+  sorry
+
+noncomputable def switch (x x' : X) (y y' : Y) : Table X Y :=
+  cell x y - cell x y' - cell x' y + cell x' y'
+
+theorem switch_zeroMarginal (x x' : X) (y y' : Y) : ZeroMarginal (switch x x' y y') := by
+  sorry
+
+theorem coarse_switch (p : X → A) (q : Y → B) (x x' : X) (y y' : Y) :
+    coarse p q (switch x x' y y') = switch (p x) (p x') (q y) (q y') := by
+  sorry
+
+theorem coarse_switch_row_collapsed (p : X → A) (q : Y → B)
+    {x x' : X} (y y' : Y) (h : p x = p x') :
+    coarse p q (switch x x' y y') = 0 := by
+  sorry
+
+theorem coarse_switch_col_collapsed (p : X → A) (q : Y → B)
+    (x x' : X) {y y' : Y} (h : q y = q y') :
+    coarse p q (switch x x' y y') = 0 := by
+  sorry
+
+theorem demand_switch (f : X → Y → W) (x x' : X) (y y' : Y) :
+    demand f (switch x x' y y') = f x y - f x y' - f x' y + f x' y' := by
+  sorry
+
+def SignedAdequate (f : X → Y → W) (p : X → A) (q : Y → B) : Prop :=
+  ∀ z, ZeroMarginal z → coarse p q z = 0 → demand f z = 0
+
+theorem signed_implies_refinement (f : X → Y → W) (p : X → A) (q : Y → B)
+    (h : SignedAdequate f p q) :
+    Refines p (rowLabel f) ∧ Refines q (colLabel f) := by
+  sorry
+
+theorem demand_row_potential (u : X → W) (z : Table X Y) :
+    demand (fun x (_ : Y) => u x) z = ∑ x, rowSum z x • u x := by
+  sorry
+
+theorem demand_col_potential (v : Y → W) (z : Table X Y) :
+    demand (fun (_ : X) y => v y) z = ∑ y, colSum z y • v y := by
+  sorry
+
+theorem demand_coarse_pullback [Fintype A] [Fintype B] (p : X → A) (q : Y → B)
+    (h : A → B → W) (z : Table X Y) :
+    demand (fun x y => h (p x) (q y)) z = demand h (coarse p q z) := by
+  sorry
+
+theorem potentials_exact_readout [Fintype A] [Fintype B]
+    (f : X → Y → W) (p : X → A) (q : Y → B)
+    (u : X → W) (v : Y → W) (h : A → B → W)
+    (hf : ∀ x y, f x y = u x + v y + h (p x) (q y)) (z : Table X Y) :
+    demand f z = (∑ x, rowSum z x • u x) + (∑ y, colSum z y • v y) +
+      demand h (coarse p q z) := by
+  sorry
+
+theorem potentials_imply_signed [Fintype A] [Fintype B]
+    (f : X → Y → W) (p : X → A) (q : Y → B) (hf : HasPotentials f p q) :
+    SignedAdequate f p q := by
+  sorry
+
+theorem signed_iff_potentials [Fintype A] [Fintype B]
+    (f : X → Y → W) (p : X → A) (q : Y → B) (x₀ : X) (y₀ : Y) :
+    SignedAdequate f p q ↔ HasPotentials f p q := by
+  sorry
+
+theorem signed_iff_canonical [Fintype A] [Fintype B]
+    (f : X → Y → W) (p : X → A) (q : Y → B) (x₀ : X) (y₀ : Y) :
+    SignedAdequate f p q ↔ Refines p (rowLabel f) ∧ Refines q (colLabel f) := by
+  sorry
+
+end Signed
+
+section ActualFibre
+open Classical
+variable {X Y A B W V : Type*} [Fintype X] [Fintype Y]
+variable [AddCommGroup W] [Module ℝ W] [AddCommGroup V] [Module ℝ V]
+
+def Law (μ : X → ℝ) (ν : Y → ℝ) (L₀ : Table X Y) : Prop :=
+  (∀ x y, 0 ≤ L₀ x y) ∧ rowSum L₀ = μ ∧ colSum L₀ = ν
+
+def PositiveBase (μ : X → ℝ) (ν : Y → ℝ) : Prop :=
+  ∃ L₀ : Table X Y, Law μ ν L₀ ∧ ∀ x y, 0 < L₀ x y
+
+def FibreDetermines (μ : X → ℝ) (ν : Y → ℝ)
+    (L : Table X Y →ₗ[ℝ] V) (M : Table X Y →ₗ[ℝ] W) : Prop :=
+  ∀ L₀ L₀', Law μ ν L₀ → Law μ ν L₀' → L L₀ = L L₀' → M L₀ = M L₀'
+
+theorem law_difference_zeroMarginal (μ : X → ℝ) (ν : Y → ℝ) {L₀ L₀' : Table X Y}
+    (h : Law μ ν L₀) (h' : Law μ ν L₀') : ZeroMarginal (L₀ - L₀') := by
+  sorry
+
+theorem exists_positive_perturbation (μ : X → ℝ) (ν : Y → ℝ)
+    (x₀ : X) (y₀ : Y) (L₀ z : Table X Y) (hL₀ : Law μ ν L₀)
+    (hpos : ∀ x y, 0 < L₀ x y) (hz : ZeroMarginal z) :
+    ∃ t : ℝ, 0 < t ∧ Law μ ν (L₀ + t • z) := by
+  sorry
+
+theorem fibreDetermines_iff_signed (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (hbase : PositiveBase μ ν) (L : Table X Y →ₗ[ℝ] V) (M : Table X Y →ₗ[ℝ] W) :
+    FibreDetermines μ ν L M ↔
+      ∀ z, ZeroMarginal z → L z = 0 → M z = 0 := by
+  sorry
+
+def Sufficient (μ : X → ℝ) (ν : Y → ℝ) (f : X → Y → W) (p : X → A) (q : Y → B) : Prop :=
+  FibreDetermines μ ν (coarse p q) (demand f)
+
+theorem actual_sufficient_iff_canonical [Fintype A] [Fintype B]
+    (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (hbase : PositiveBase μ ν) (f : X → Y → W) (p : X → A) (q : Y → B) :
+    Sufficient μ ν f p q ↔ Refines p (rowLabel f) ∧ Refines q (colLabel f) := by
+  sorry
+
+theorem actual_sufficient_iff_potentials [Fintype A] [Fintype B]
+    (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (hbase : PositiveBase μ ν) (f : X → Y → W) (p : X → A) (q : Y → B) :
+    Sufficient μ ν f p q ↔ HasPotentials f p q := by
+  sorry
+
+theorem actual_joint_readout_formula [Fintype A] [Fintype B]
+    (μ : X → ℝ) (ν : Y → ℝ) (L₀ : Table X Y) (hL₀ : Law μ ν L₀)
+    (f : X → Y → W) (p : X → A) (q : Y → B)
+    (u : X → W) (v : Y → W) (h : A → B → W)
+    (hf : ∀ x y, f x y = u x + v y + h (p x) (q y)) :
+    demand f L₀ = (∑ x, μ x • u x) + (∑ y, ν y • v y) + demand h (coarse p q L₀) := by
+  sorry
+
+theorem canonical_actual_sufficient (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (hbase : PositiveBase μ ν) (f : X → Y → W) :
+    Sufficient μ ν f (rowLabel f) (colLabel f) := by
+  sorry
+
+theorem protected_actual_principal [Fintype A] [Fintype B] {A₀ B₀ : Type*}
+    (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (hbase : PositiveBase μ ν) (f : X → Y → W) (p₀ : X → A₀) (q₀ : Y → B₀)
+    (p : X → A) (q : Y → B) :
+    (Sufficient μ ν f p q ∧ Refines p p₀ ∧ Refines q q₀) ↔
+      Refines p (fun x => (rowLabel f x, p₀ x)) ∧
+      Refines q (fun y => (colLabel f y, q₀ y)) := by
+  sorry
+
+def restrictedKernel (L : Table X Y →ₗ[ℝ] V) : Submodule ℝ (Table X Y) :=
+  zeroMarginalSubmodule ⊓ L.ker
+
+theorem fibreDetermines_iff_kernel_le (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (hbase : PositiveBase μ ν) (L : Table X Y →ₗ[ℝ] V) (M : Table X Y →ₗ[ℝ] W) :
+    FibreDetermines μ ν L M ↔ restrictedKernel L ≤ restrictedKernel M := by
+  sorry
+
+theorem whole_law_determined_iff (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (hbase : PositiveBase μ ν) (L : Table X Y →ₗ[ℝ] V) :
+    FibreDetermines μ ν L (LinearMap.id : Table X Y →ₗ[ℝ] Table X Y) ↔
+      restrictedKernel L = ⊥ := by
+  sorry
+
+end ActualFibre
+
+section Dimension
+open Classical
+variable {X Y A B C D : Type*} [Fintype X] [Fintype Y]
+
+theorem table_cell_expansion (z : Table X Y) :
+    (∑ r : X × Y, z r.1 r.2 • cell r.1 r.2) = z := by
+  sorry
+
+theorem coarse_comp [Fintype A] [Fintype B] (p : X → A) (q : Y → B)
+    (p' : A → C) (q' : B → D) (z : Table X Y) :
+    coarse p' q' (coarse p q z) = coarse (p' ∘ p) (q' ∘ q) z := by
+  sorry
+
+theorem coarse_id (z : Table X Y) : coarse id id z = z := by
+  sorry
+
+theorem rowSum_coarse [Fintype A] [Fintype B] (p : X → A) (q : Y → B)
+    (z : Table X Y) (a : A) :
+    rowSum (coarse p q z) a = ∑ x, if p x = a then rowSum z x else 0 := by
+  sorry
+
+theorem colSum_coarse [Fintype A] [Fintype B] (p : X → A) (q : Y → B)
+    (z : Table X Y) (b : B) :
+    colSum (coarse p q z) b = ∑ y, if q y = b then colSum z y else 0 := by
+  sorry
+
+theorem coarse_preserves_zeroMarginal [Fintype A] [Fintype B]
+    (p : X → A) (q : Y → B) (z : Table X Y) (hz : ZeroMarginal z) :
+    ZeroMarginal (coarse p q z) := by
+  sorry
+
+theorem coarse_onto_zeroMarginal [Fintype A] [Fintype B]
+    (p : X → A) (q : Y → B) (hp : Function.Surjective p) (hq : Function.Surjective q)
+    (w : Table A B) (hw : ZeroMarginal w) :
+    ∃ z : Table X Y, ZeroMarginal z ∧ coarse p q z = w := by
+  sorry
+
+theorem coarse_image_zeroMarginal [Fintype A] [Fintype B]
+    (p : X → A) (q : Y → B) (hp : Function.Surjective p) (hq : Function.Surjective q) :
+    zeroMarginalSubmodule.map (coarse p q) = zeroMarginalSubmodule := by
+  sorry
+
+theorem zeroMarginal_interior_unique (x₀ : X) (y₀ : Y) (z : Table X Y)
+    (hz : ZeroMarginal z) (h : ∀ x y, x ≠ x₀ → y ≠ y₀ → z x y = 0) :
+    z = 0 := by
+  sorry
+
+abbrev Interior (x₀ : X) (y₀ : Y) := {x : X // x ≠ x₀} × {y : Y // y ≠ y₀}
+
+def interiorMap (x₀ : X) (y₀ : Y) : (zeroMarginalSubmodule : Submodule ℝ (Table X Y)) →ₗ[ℝ]
+    (Interior x₀ y₀ → ℝ) where
+  toFun z r := z.1 r.1.1 r.2.1
+  map_add' z w := by rfl
+  map_smul' c z := by rfl
+
+theorem interiorMap_injective (x₀ : X) (y₀ : Y) :
+    Function.Injective (interiorMap x₀ y₀) := by
+  sorry
+
+omit [Fintype X] [Fintype Y] in
+theorem switch_interior (x₀ : X) (y₀ : Y) (r s : Interior x₀ y₀) :
+    switch r.1.1 x₀ r.2.1 y₀ s.1.1 s.2.1 = if s = r then 1 else 0 := by
+  sorry
+
+theorem interiorMap_surjective (x₀ : X) (y₀ : Y) :
+    Function.Surjective (interiorMap x₀ y₀) := by
+  sorry
+
+noncomputable def interiorEquiv (x₀ : X) (y₀ : Y) :
+    (zeroMarginalSubmodule : Submodule ℝ (Table X Y)) ≃ₗ[ℝ] (Interior x₀ y₀ → ℝ) :=
+  LinearEquiv.ofBijective (interiorMap x₀ y₀) ⟨interiorMap_injective x₀ y₀, interiorMap_surjective x₀ y₀⟩
+
+theorem zeroMarginal_dimension (x₀ : X) (y₀ : Y) :
+    Module.finrank ℝ (zeroMarginalSubmodule : Submodule ℝ (Table X Y)) =
+      (Fintype.card X - 1) * (Fintype.card Y - 1) := by
+  sorry
+
+theorem coarse_image_dimension [Fintype A] [Fintype B]
+    (p : X → A) (q : Y → B) (hp : Function.Surjective p) (hq : Function.Surjective q)
+    (x₀ : X) (y₀ : Y) :
+    Module.finrank ℝ (zeroMarginalSubmodule.map (coarse p q)) =
+      (Fintype.card A - 1) * (Fintype.card B - 1) := by
+  sorry
+
+end Dimension
+
+section RetainedGrade
+open Classical
+variable {X Y A B A' B' V W : Type*} [Fintype X] [Fintype Y]
+variable [AddCommGroup V] [Module ℝ V]
+
+def actualDifferenceSpan (μ : X → ℝ) (ν : Y → ℝ) (L : Table X Y →ₗ[ℝ] V) : Submodule ℝ V :=
+  Submodule.span ℝ {v | ∃ P Q, Law μ ν P ∧ Law μ ν Q ∧ v = L P - L Q}
+
+theorem actualDifferenceSpan_eq_image (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (hbase : PositiveBase μ ν) (L : Table X Y →ₗ[ℝ] V) :
+    actualDifferenceSpan μ ν L = zeroMarginalSubmodule.map L := by
+  sorry
+
+theorem actual_table_dimension [Fintype A] [Fintype B]
+    (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y) (hbase : PositiveBase μ ν)
+    (p : X → A) (q : Y → B) (hp : Function.Surjective p) (hq : Function.Surjective q) :
+    Module.finrank ℝ (actualDifferenceSpan μ ν (coarse p q)) =
+      (Fintype.card A - 1) * (Fintype.card B - 1) := by
+  sorry
+
+omit [Fintype X] [Fintype Y] in
+theorem switch_ne_zero {x x' : X} {y y' : Y} (hx : x ≠ x') (hy : y ≠ y') :
+    switch x x' y y' ≠ (0 : Table X Y) := by
+  sorry
+
+theorem grade_implies_row_refinement (p : X → A) (q : Y → B) (p' : X → A') (q' : Y → B')
+    (h : restrictedKernel (coarse p q) ≤ restrictedKernel (coarse p' q'))
+    (hq' : ∃ y y', q' y ≠ q' y') :
+    Refines p p' := by
+  sorry
+
+theorem grade_implies_col_refinement (p : X → A) (q : Y → B) (p' : X → A') (q' : Y → B')
+    (h : restrictedKernel (coarse p q) ≤ restrictedKernel (coarse p' q'))
+    (hp' : ∃ x x', p' x ≠ p' x') :
+    Refines q q' := by
+  sorry
+
+theorem refinement_implies_grade [Fintype A] [Fintype B]
+    (p : X → A) (q : Y → B) (p' : X → A') (q' : Y → B')
+    (hp : Function.Surjective p) (hq : Function.Surjective q)
+    (hr : Refines p p') (hc : Refines q q') :
+    restrictedKernel (coarse p q) ≤ restrictedKernel (coarse p' q') := by
+  sorry
+
+theorem nonzero_grade_iff_refinement [Fintype A] [Fintype B]
+    (p : X → A) (q : Y → B) (p' : X → A') (q' : Y → B')
+    (hp : Function.Surjective p) (hq : Function.Surjective q)
+    (hp' : ∃ x x', p' x ≠ p' x') (hq' : ∃ y y', q' y ≠ q' y') :
+    restrictedKernel (coarse p q) ≤ restrictedKernel (coarse p' q') ↔
+      Refines p p' ∧ Refines q q' := by
+  sorry
+
+theorem actual_nonzero_grade_iff_refinement [Fintype A] [Fintype B]
+    (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y) (hbase : PositiveBase μ ν)
+    (p : X → A) (q : Y → B) (p' : X → A') (q' : Y → B')
+    (hp : Function.Surjective p) (hq : Function.Surjective q)
+    (hp' : ∃ x x', p' x ≠ p' x') (hq' : ∃ y y', q' y ≠ q' y') :
+    FibreDetermines μ ν (coarse p q) (coarse p' q') ↔
+      Refines p p' ∧ Refines q q' := by
+  sorry
+
+theorem class_count_le_of_refinement {T C D : Type*} [Fintype C] [Fintype D]
+    (p : T → C) (p' : T → D) (hp : Function.Surjective p) (hp' : Function.Surjective p')
+    (h : Refines p p') : Fintype.card D ≤ Fintype.card C := by
+  sorry
+
+variable [AddCommGroup W] [Module ℝ W]
+
+theorem canonical_minimal_class_counts [Fintype A] [Fintype B]
+    (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y) (hbase : PositiveBase μ ν)
+    (f : X → Y → W) [Fintype (Quotient (rowSetoid f))] [Fintype (Quotient (colSetoid f))]
+    (p : X → A) (q : Y → B) (hp : Function.Surjective p) (hq : Function.Surjective q)
+    (hs : Sufficient μ ν f p q) :
+    Fintype.card (Quotient (rowSetoid f)) ≤ Fintype.card A ∧
+      Fintype.card (Quotient (colSetoid f)) ≤ Fintype.card B := by
+  sorry
+
+theorem canonical_minimal_actual_dimension [Fintype A] [Fintype B]
+    (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y) (hbase : PositiveBase μ ν)
+    (f : X → Y → W) [Fintype (Quotient (rowSetoid f))] [Fintype (Quotient (colSetoid f))]
+    (p : X → A) (q : Y → B) (hp : Function.Surjective p) (hq : Function.Surjective q)
+    (hs : Sufficient μ ν f p q) :
+    Module.finrank ℝ (actualDifferenceSpan μ ν (coarse (rowLabel f) (colLabel f))) ≤
+      Module.finrank ℝ (actualDifferenceSpan μ ν (coarse p q)) := by
+  sorry
+
+end RetainedGrade
+
+section ProtectedFibre
+open Classical
+variable {X Y V W : Type*} [Fintype X] [Fintype Y]
+variable [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+
+theorem positiveBase_product (μ : X → ℝ) (ν : Y → ℝ)
+    (hμ : ∀ x, 0 < μ x) (hν : ∀ y, 0 < ν y)
+    (hμsum : ∑ x, μ x = 1) (hνsum : ∑ y, ν y = 1) :
+    PositiveBase μ ν := by
+  sorry
+
+def protectedDifferenceSpan (μ : X → ℝ) (ν : Y → ℝ) (L : Table X Y →ₗ[ℝ] V) (v : V)
+    (M : Table X Y →ₗ[ℝ] W) : Submodule ℝ W :=
+  Submodule.span ℝ {w | ∃ P Q, Law μ ν P ∧ Law μ ν Q ∧ L P = v ∧ L Q = v ∧ w = M P - M Q}
+
+theorem protectedDifferenceSpan_eq_image (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (L : Table X Y →ₗ[ℝ] V) (v : V) (M : Table X Y →ₗ[ℝ] W)
+    (hbase : ∃ P : Table X Y, Law μ ν P ∧ L P = v ∧ ∀ x y, 0 < P x y) :
+    protectedDifferenceSpan μ ν L v M = (restrictedKernel L).map M := by
+  sorry
+
+theorem map_restrictedKernel_factored (N : W →ₗ[ℝ] V) (M : Table X Y →ₗ[ℝ] W) :
+    (restrictedKernel (N.comp M)).map M = zeroMarginalSubmodule.map M ⊓ N.ker := by
+  sorry
+
+theorem protected_dimension_factored (N : W →ₗ[ℝ] V) (M : Table X Y →ₗ[ℝ] W) :
+    Module.finrank ℝ ((restrictedKernel (N.comp M)).map M) +
+      Module.finrank ℝ (zeroMarginalSubmodule.map (N.comp M)) =
+        Module.finrank ℝ (zeroMarginalSubmodule.map M) := by
+  sorry
+
+theorem actual_protected_dimension_factored
+    (μ : X → ℝ) (ν : Y → ℝ) (x₀ : X) (y₀ : Y)
+    (N : W →ₗ[ℝ] V) (M : Table X Y →ₗ[ℝ] W) (v : V)
+    (hbase : ∃ P : Table X Y, Law μ ν P ∧ N (M P) = v ∧ ∀ x y, 0 < P x y) :
+    Module.finrank ℝ (protectedDifferenceSpan μ ν (N.comp M) v M) +
+      Module.finrank ℝ (actualDifferenceSpan μ ν (N.comp M)) =
+        Module.finrank ℝ (actualDifferenceSpan μ ν M) := by
+  sorry
+
+end ProtectedFibre
+end NativeLaw

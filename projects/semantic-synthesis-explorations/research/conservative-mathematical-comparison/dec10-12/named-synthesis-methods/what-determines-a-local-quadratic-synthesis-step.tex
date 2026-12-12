@@ -1,0 +1,292 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools,hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\sym}{\operatorname{Sym}}
+\title{What Determines a Local Quadratic Synthesis Step?}
+\date{11 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A finite-horizon nominal path determines different reusable quadratic records for Gauss--Newton/iLQR, exact stagewise Newton, and full differential dynamic programming (DDP). We recover their actual feedforward, affine feedback, and rollout grades, and identify sharp differences in the data determining them. Independently tilted Newton steps identify exactly the dynamics curvature on first-order attainable pairs; a fixed condensed comparison admits a telescoping ambiguity. Full DDP additionally consumes mixed derivatives outside that first-order carrier. An exact mixed-support theorem identifies sufficient stage data, and a ladder of examples shows that no horizon-independent finite jet of the reduced objective determines even the first full-DDP move. Nor does the entire reduced objective suffice: a single nonlinear interior-state rechart tangent to the identity leaves that objective and Newton unchanged but adds an explicit curvature defect to the preceding DDP stage. We classify exactly when this defect is invisible to the adjacent step, feedback gains and affine-tilt probes. The shared stationarity and local convergence results are recovered under the appropriate full-step assumptions without identifying the respective iteration maps.
+\end{abstract}
+
+\section{Instances, comparisons and actual recursions}
+
+Consider a finite horizon \(t=0,\ldots,N-1\), with Euclidean state and decision carriers \(X_t,U_t\), \(C^3\) maps \(f_t:X_t\times U_t\to X_{t+1}\), costs \(l_t:X_t\times U_t\to\R\) and \(\phi:X_N\to\R\), and a fixed initial state. The purely mathematical reduced function \(J\) is the sum of the costs on the trajectory obtained from a literal decision tuple. The nominal tuple \(\bar u\) and its feasible trajectory \(\bar x\) are fixed when comparing one sweep. All derivatives below are evaluated there. Use \(A_t=f_{t,x}\), \(B_t=f_{t,u}\),
+\[
+ D_t=[A_t\ B_t],\quad F_t=D^2 f_t,\qquad
+ C_t(q)(z,z')=q\,F_t(z,z')\quad (q\in X_{t+1}^*).
+\]
+We use derivative covectors applied to vectors, and matrix notation with column vectors for gradients and transposes where convenient. A perturbation of state and choice is \(z=(x,u)\) in tangent coordinates about the nominal point, not a new independent feasible state trajectory.
+
+Define the frozen nominal adjoints \(p_N=\phi_x\), \(p_t=l_{t,x}+A_t^{\mathsf T}p_{t+1}\). A quadratic value jet at a subsequent stage is \({\cal V}_{t+1}(x)=c+v_{t+1}^{\mathsf T}x+\frac12 x^{\mathsf T}P_{t+1}x\). Initialize it with the terminal Taylor jet. At step \(t\) form the quadratic \(Q_t\) having linear part
+\(l_t'+D_t^{\mathsf T}v_{t+1}\) and Hessian
+\begin{equation}\label{eq:Q}
+      Q_t''=l_t''+D_t^{\mathsf T}P_{t+1}D_t+C_t(\omega_{t+1}).
+\end{equation}
+Write \(M_t=Q_{t,uu}\), and assume the pivots of the selected mathematical method are positive definite. Minimizing in the actual \(u\) gives
+\begin{align}
+       k_t&=-M_t^{-1}Q_{t,u},\qquad
+       K_t=-M_t^{-1}Q_{t,ux}, \label{eq:policy}\\
+       v_t&=Q_{t,x}+Q_{t,xu}k_t,\qquad
+       P_t=Q_{t,xx}-Q_{t,xu}M_t^{-1}Q_{t,ux}. \label{eq:Schur}
+\end{align}
+Unimportant scalar jet constants are suppressed. Different choices of \(\omega\) in \eqref{eq:Q} are the \emph{actual} named constructions, as opposed to a claim that a shared formal template implies equal outputs:
+\begin{enumerate}
+\item \(\omega=0\): the generalized Gauss--Newton model obtained by linearizing the trajectory and keeping the cost quadratic; the linear rollout gives the reduced Gauss--Newton oracle (ILQR in \cite[Section~2]{Rconv}). With the same backward policies but nonlinear rollout it gives the Gauss--Newton IDDP variant of that paper, widely called iLQR. The two rollouts are explicitly distinguished below.
+\item \(\omega=p_{t+1}\): the exact stagewise Newton model on the linearized trajectory. The nominal adjoints do not change when one eliminates the downstream quadratic. Its actual Newton increment is the linear rollout of \eqref{eq:policy}.
+\item \(\omega=v_{t+1}\): the full DDP backward law. It is the Taylor jet of \(l_t(x,u)+{\cal V}_{t+1}(f_t(x,u))\), then reduced by \eqref{eq:Schur}; the classical successor rolls out its policy along the nonlinear trajectory. In particular the substituted continuation is an approximate value jet, not in general the Taylor jet of the optimal nonlinear tail.
+\end{enumerate}
+These instances are present in Roulet et al.\ \cite[Lemma~4, Sections~3--4, and Eq.~(28)]{Rtemp}. They refine the earlier theorem-level comparisons of named quadratic families \cite{Named} by testing the nonlinear local output and its representation dependence. For fixed quadratic stages, Schur/Riccati equality, all original dual witnesses and regime boundaries have already been studied in \cite{Riccati}; no novelty is asserted in the algebra of \eqref{eq:policy}.
+
+The literal feedforward \(k_t\), affine law \(u=k_t+K_t x\) on a declared tangent carrier, entire stack of linear-rollout choices, and actual nonlinear successor are different readings of the output. A comparison on a state subspace need not preserve the law on the ambient state chart, nor the nonlinear forward pass outside that subspace. The convergence results below require full steps of the explicitly named map, not a bare equality of backward equations. No line-search rule, regularization strategy, implementation, or application is specified.
+
+\section{Exact Newton and equality-SQP: recovered model and quotient}
+
+For a literal input perturbation \(h=(h_t)\), let \(x_0^{(1)}=0\),
+\(x_{t+1}^{(1)}=A_tx_t^{(1)}+B_th_t\), and set \(E_th=(x_t^{(1)},h_t)\). Its image is \(R_t\times U_t\), with \(R_0=0\) and \(R_{t+1}=A_tR_t+B_tU_t\). Let \(G\) denote the Gauss--Newton condensed Hessian, obtained by keeping only the \(l_t''\) and \(\phi''\) on this tangent trajectory. The frozen-adjoint curvature identity is
+\begin{equation}\label{eq:condense}
+       H:=D^2 J(\bar u)=G+\sum_{t=0}^{N-1}E_t^{\mathsf T}C_t(p_{t+1})E_t .
+\end{equation}
+Indeed a second trajectory variation is \(A_t\) times the preceding second variation plus \(F_t(E_th,E_t h')\). The terms involving second variations in \(D^2J\) telescope against the adjoint recursion and leave \eqref{eq:condense}. The first derivative block is \(g_t=l_{t,u}+B_t^{\mathsf T}p_{t+1}\). This is the precise whole-model recovery of exact Newton by the fixed stage law, rather than only equality of terminal scalar objective values \cite[Lemma~4]{Rtemp}.
+
+\begin{proposition}[The exact equality-SQP specialization]\label{prop:sqp}
+On a feasible nominal path, impose the literal equality residual \(c_t=f_t(x_t,u_t)-x_{t+1}\) and take the exact Lagrangian Hessian with the nominal adjoints \(p_{t+1}\) as multipliers. The primal equality-SQP subproblem on the linearized constraints recovers the same increment and the same linearized trajectory as stagewise Newton for the reduced objective, under the positive-definite condensed Hessian pin. If another multiplier array \(\tilde p\) is used, its condensed Hessian differs by the sum in \eqref{eq:condense} with \(p_{t+1}\) replaced by \(\tilde p_{t+1}-p_{t+1}\). Equality of all regular primal step responses to independent linear tilts in the tangent objective holds exactly when this sum is zero.
+\end{proposition}
+\begin{proof}
+The dynamics constraint Jacobian is surjective because the state columns along the horizon have invertible diagonal blocks \(-I\); its nullspace at fixed initial state is the graph of \(h\mapsto(x_t^{(1)})_t\). Pulling the exact Lagrangian Hessian back along that graph gives \eqref{eq:condense}. A multiplier in the linear part contributes zero on the nullspace. With a fixed different array only the displayed contractions change. For positive-definite \(H,\tilde H\), equality of \(-H^{-1}(g+b)\) and \(-\tilde H^{-1}(g+b)\) on an open family of independent \(b\)'s is equivalent to equality of their coefficient maps and hence \(H=\tilde H\).
+\end{proof}
+
+This is equality of one regular primal step on one feasible carrier. An infeasible shooting iterate has a nonzero affine residual; additional equality rows restrict the tangent carrier; replacing the Lagrangian Hessian by another approximation is a different law. Even exact primal-dual SQP need not reinitialize multipliers to the feasible-path adjoint at its next iterate. No conjugacy of full SQP iterations is deduced here. Wright's original structured SQP paper \cite{Wright} treats that wider setting. A genuine primal-dual Newton convergence statement uses a nonsingular KKT Jacobian, for example LICQ and positive definiteness on its tangent kernel, together with locally Lipschitz first derivative of the KKT map. Indeed a vector in the kernel of the KKT matrix has tangent primal part; multiplying its stationarity row by that part makes the positive quadratic form zero, so the primal part vanishes, and then full row rank gives zero multiplier part. Classical Newton remainder gives a quadratic local bound for that full primal-dual map under these pins; this is a statement about the full KKT map, not about a different multiplier reset. In this no-extra-row instance LICQ follows from the triangular state columns; it does not follow automatically after adding more equality constraints.
+
+For fixed local curvature defects \(\Delta_t\) in the stage quadratic forms and \(\Delta_N\) terminal, the exact nullspace of condensation on the attainable tangent paths has a useful explicit description. Equality of all such full-trajectory quadratic values holds exactly when a potential family \(\psi_t\) on \(R_t\) satisfies
+\[
+ \Delta_t(x,u)=\psi_t(x)-\psi_{t+1}(A_t x+B_t u),\qquad
+             \Delta_N=\psi_N,\quad \psi_0=0\text{ on }R_0 .
+\]
+The forward implication follows by comparing all suffixes from each reachable \(x\) against a single prefix reaching it: their accumulated remaining defect is constant and equals the defect of the zero-input suffix. The latter is a quadratic \(\psi_t\), and splitting off one step gives the identity. The converse is telescoping. It is a fixed-condensed-model ambiguity, not evidence that each individual contracted tensor is zero. Such a telescoping freedom is closely related to inverse optimality/potential shaping \cite{Shaping}; it is not the main novelty here.
+
+\begin{theorem}[Exact reachable-curvature recovery with independent affine probes]\label{thm:newtonprobe}
+Hold the linearized chain and all cost Hessians fixed, and assume the zero-probe Gauss--Newton condensed Hessian is positive definite (or include a fixed common positive quadratic shift for this probe comparison). Allow independent affine tilts in all stage costs and the terminal cost, sufficiently small about a choice of gradients with \(p=0,g=0\). Compare the whole regular Newton step response, under the same tilts, for two sets of dynamics second jets with the same nominal first-order chain. The responses coincide for all such probes if and only if
+\[
+      F_t|_{(R_t\times U_t)\times(R_t\times U_t)}
+        =\widetilde F_t|_{(R_t\times U_t)\times(R_t\times U_t)}
+                              \quad\text{for every }t .
+\]
+In particular exact equality of a single frozen condensed model, or one literal Newton step, is a strictly weaker test in general.
+\end{theorem}
+\begin{proof}
+The tilts can prescribe independently the causal arrays \(p,g\): choose terminal gradient \(p_N\), and stage gradients \(l_{t,x}=p_t-A_t^{\mathsf T}p_{t+1}\), \(l_{t,u}=g_t-B_t^{\mathsf T}p_{t+1}\). All cost Hessians are unchanged. With \(p\) fixed, the independent \(g\)-probes identify \(H^{-1}\) on an open set and therefore \(H\). With only \(p_{t+1}\) varied, \eqref{eq:condense} recovers every scalar contraction \(E_t^{\mathsf T}C_t(p_{t+1})E_t\), and \(E_t\) is onto \(R_t\times U_t\). Polarization and varying the output covector recover precisely the displayed restriction. Conversely equality of those restrictions gives equality of the Hessians and all step maps. Smallness preserves regularity by the positive-definite pin. A fixed \(p\) may annihilate an entire nonzero curvature tensor (e.g.\ \(p=0\)); more generally the telescoping ambiguity may cancel contributions at that fixed \(p\). Thus a single frozen comparison cannot replace the independently supplied probe family.
+\end{proof}
+
+\section{The mixed carrier needed by the DDP sweep}
+
+The first-order attainable carrier \(R_t\) determines the condensed Newton directions, once the required costate contractions are given. For full DDP, value gradients also act on outputs of the mixed curvature terms in earlier stages. To see how far this propagates, let \(S_0=R_0\) and define
+\begin{equation}\label{eq:closure}
+       S_{t+1}=A_t S_t+B_tU_t+
+         \operatorname{span}F_t(R_t\times U_t,\ S_t\times U_t).
+\end{equation}
+The notation means the span of vector values of the symmetric bilinear map with one argument in each indicated space. These are algebraically derived subspaces of the given state carriers, not extra reachable states. In particular \(R_t\subseteq S_t\). In contrast to taking the span of actual second variations of the original trajectory map, \eqref{eq:closure} can repeatedly use one mixed argument outside \(R_t\).
+
+\begin{theorem}[Sufficient support for the native full-DDP sweep]\label{thm:support}
+Fix the linearized chain, the \(R_t,S_t\) of \eqref{eq:closure}, and regular positive pivots. The following data determine all full-DDP feedforwards, gains on \(S_t\) (hence on \(R_t\)), value gradients on \(S_t\), value Hessians on \(R_t\times S_t\), and the actual \emph{linearized} rollout:
+\begin{enumerate}
+\item \(l'_t\) on \(S_t\times U_t\) and \(l_t''\) on \((R_t\times U_t)\times(S_t\times U_t)\);
+\item \(\phi'\) on \(S_N\) and \(\phi''\) on \(R_N\times S_N\);
+\item the actual vector-valued restrictions \(F_t((R_t\times U_t),(S_t\times U_t))\) in \(S_{t+1}\).
+\end{enumerate}
+If two sources have these same literal data on common spaces satisfying \eqref{eq:closure}, they agree at these grades. No equality of the full nonlinear successor follows from them alone. This is a sufficient mixed support, not a pointwise minimal-observability claim.
+\end{theorem}
+\begin{proof}
+Induct backward from the terminal jet. The map \(D_t\) sends \(R_t\times U_t\) into \(R_{t+1}\), \(S_t\times U_t\) into \(S_{t+1}\), and the vector curvature in the specified mixed block also lies in \(S_{t+1}\). Thus the known downstream value data give precisely the needed terms of \(Q_t\) in \eqref{eq:Q}. The control block \(M_t\) and \(Q_{t,u}\) are determined, as is \(Q_{t,ux}|_{S_t}\), since a control vector is a valid argument in \(R_t\times U_t\). This gives \(k_t,K_t|_{S_t}\). Formula \eqref{eq:Schur} then determines \(v_t|_{S_t}\) and \(P_t|_{R_t\times S_t}\), using only the same mixed blocks. The linear rollout uses only \(R_t\). A nonlinear rollout can visit different states and requires the actual maps there, not just these jets.
+\end{proof}
+
+The fact that DDP uses second derivatives absent from ordinary condensed Newton is classical (Murray--Yakowitz \cite[Section~4, conclusion (iii)]{MY}). The following comparison pin is stronger than identifying one missing entry of a tensor: the discrepancy cannot be repaired by simply taking a horizon-independent higher jet of the reduced objective, or by retaining only first and actual second state variations.
+
+\begin{theorem}[An arbitrary-depth dependence invisible to reduced jets]\label{thm:ladder}
+For every \(N\ge2\) there is a scalar finite-horizon mathematical family with identical nominal reduced objective derivatives through order \(N\) for all members, identical actual trajectory variations of orders one and two and identical nominal costate contractions on the reachable arguments used in the reduced Newton Hessian, and different first full-DDP moves in the same regular chart. In particular no bound on the required order of reduced objective jet, independent of horizon, determines even that first move.
+\end{theorem}
+\begin{proof}
+At the zero nominal trajectory, take
+\[
+          x_1=u_0^2,\qquad x_{t+1}=x_tu_t\quad(1\le t<N).
+\]
+Let \(l_t=\frac12 u_t^2+g_t u_t\), \(\phi(x_N)=\kappa x_N\). The entire reduced function is therefore
+\begin{equation}\label{eq:ladderJ}
+       J_\kappa(u)=\sum_{t=0}^{N-1}(\tfrac12u_t^2+g_t u_t)
+                   +\kappa u_0^2\prod_{t=1}^{N-1}u_t.
+\end{equation}
+The difference of any two members is homogeneous of degree \(N+1\), and the state trajectory itself is the same in all members. Every \(R_t=0\). Beyond \(x_1\), even actual degree-two variations are zero. The nominal costates \(p_t\) for \(1\le t<N\) are zero, and the only differing terminal costate contracts with a mixed state/choice derivative that is zero on \(R_{N-1}\times U_{N-1}\) in both arguments. Consequently the entire Newton Hessian and Gauss--Newton Hessian are identity and their steps are \(-g\).
+
+For full DDP, \(v_N=\kappa\). At each \(1\le t<N\), \(A_t=B_t=0\), \(M_t=1\), \(k_t=-g_t\), \(Q_{t,x}=0\) and \(Q_{t,xu}=v_{t+1}\) from the mixed derivative of \(x_tu_t\). The exact recursion is
+\[
+                  v_t=-g_t v_{t+1},\qquad
+                  v_1=\kappa\prod_{t=1}^{N-1}(-g_t).
+\]
+At \(t=0\), \(M_0=1+2v_1\), and the first move is \(k_0=-g_0/(1+2v_1)\), which is also the first actual nonlinear-rollout move because the initial state is fixed. Take all \(g_t\) small and nonzero and compare, for example, \(\kappa=0\) and a fixed nonzero \(\kappa\), keeping \(1+2v_1>0\). Both sweeps are regular and their first moves differ. Here \(S_1\) is the scalar output of \(u_0^2\) and successive mixed terms in \eqref{eq:closure} carry \(S_t\) forward at every step, despite the vanishing true order-two trajectory variation after stage one. This demonstrates the depth of the additional dependence, not an implementation complexity statement.
+\end{proof}
+
+The two members in the proof do not have identical terminal adjoints. What agrees is their effective nominal curvature for every attainable Hessian argument of the condensed problem, with intermediate adjoints and all first and second trajectory variations identical. The terminal degree-one data become visible to DDP only through the intervening backwards mixed derivatives. A separate chart comparison below leaves the entire reduced function identical.
+
+\section{One state rechart: exact law, kernels and probes}
+
+Fix an interior state stage \(1\le s\le N-1\). Change only its state coordinate via a \(C^3\) local diffeomorphism \(x_s=h(y_s)\) in translated nominal variables, with \(h(0)=0\), \(Dh(0)=I\), and \(T=D^2h(0)\). Keep every choice coordinate fixed. Replace \(f_{s-1}\) by \(h^{-1}\circ f_{s-1}\), \(f_s\) by \(f_s\circ(h,\mathrm{id})\) and \(l_s\) by \(l_s\circ(h,\mathrm{id})\). If an initial chart is also changed the fixed initial state is represented by its inverse image, not reselected; the comparison here keeps that chart fixed. If a terminal chart is changed only its incoming map and terminal cost need the corresponding changes. These literal coordinate replacements leave \(J(u)\) identical for every \(u\) in the common neighborhood: each new trajectory is the old one with the one state coordinate changed by \(h^{-1}\), and the actual costs then agree term by term. Thus \(DJ,D^2J\), and exact reduced Newton increments are identical. The tangent-to-identity pin means that state gains at stage \(s\) can be compared literally, without silently identifying different directions.
+
+\begin{theorem}[The unmatched jet from full-DDP reduction]\label{thm:chart}
+For the specified single-state rechart, the full DDP \(k_s,K_s,v_s\) are unchanged and its reduced state Hessian at \(s\) changes by \(Q_{s,x}\cdot T\), not by \(v_s\cdot T\). At stage \(s-1\), all linear parts of the local \(Q\)-jet agree, while its Hessian changes by
+\begin{equation}\label{eq:chart}
+       D_{s-1}^{\mathsf T} W D_{s-1},\qquad
+       W=(Q_{s,x}-v_s)\cdot T=-(Q_{s,xu}k_s)\cdot T .
+\end{equation}
+This is an exact identity at the same nominal path for regular sweeps, not a comparison up to third order in a step size. Here \(W\) is a symmetric form on the intermediate state. In exact Newton the analogous unmatched term is zero after condensation; its objective is actually the same function. In the trajectory-linearized Gauss--Newton model the entire condensed Hessian shift from a single chart (interior or terminal) is the pullback of \(l_{s,x}\cdot T\) along the first-order reachable state map at \(s\), with \(\phi_x\) in place of \(l_{s,x}\) at the terminal chart.
+\end{theorem}
+\begin{proof}
+The downstream full-DDP jet at \(s+1\) is unchanged. The step-\(s\) \(Q\)-jet is the Taylor jet of the old expression composed with \((h,\mathrm{id})\), so its only change is the pure state Hessian addition \(Q_{s,x}\cdot T\). Control pivot, mixed block, and linear parts are unchanged. The Schur formulas give unchanged \(k_s,K_s,v_s\) and the exact Hessian addition stated. If one instead pulled back the \emph{already minimized quadratic value jet}, the addition would be \(v_s\cdot T\). At \(s-1\) the inverse chart in the dynamics has second derivative \(-T\) at the nominal point. By the chain rule this changes the dynamics curvature by \(-T(D_{s-1}\cdot,D_{s-1}\cdot)\); it contracts with unchanged \(v_s\). Adding the two changes in \eqref{eq:Q} gives \eqref{eq:chart}. Earlier steps, if present, may then respond to the changed value jet. Newton's exact condensed identity follows from equality of the whole reduced function, not from a claim that each stagewise native quadratic jet is invariant. For Gauss--Newton the linearized trajectory is identical in all coordinates under the tangent-to-identity pin; only the pure state cost Hessian at the affected chart changes, by the first derivative contraction. This gives the stated condensed pullback.
+\end{proof}
+
+\begin{theorem}[Exact adjacent policy and what its probes identify]\label{thm:policy}
+At stage \(s-1\) omit the stage index and write \(A,B,M,k,K\) for the original linearized dynamics, positive pivot and affine law. Let \(L\subseteq X_{s-1}\) be a declared state tangent subspace, for instance the first-order reachable \(R_{s-1}\). Assume the changed pivot \(M'=M+B^{\mathsf T}WB\) is positive. Then:
+\begin{enumerate}
+\item The nominal feedforward agrees exactly iff \(B^{\mathsf T}WBk=0\). The affine law agrees on \(L\) exactly iff, in addition,
+                       \(B^{\mathsf T}W(A+BK)|_L=0\).
+\item Under those equal-law conditions the changed reduced value on \(L\) differs by the quadratic
+  \(\frac12(Ax+B(k+Kx))^{\mathsf T}W(Ax+B(k+Kx))\).
+  Thus equality of the local action law need not retain even its next continuation jet. It also need not imply equality of all earlier policies.
+\item With independent affine control tilts at this preceding stage (leaving the tail fixed), the feedforward response identifies precisely \(B^{\mathsf T}WB\). If the gains on \(L\) are also read, they additionally identify \(B^{\mathsf T}WA|_L\), equivalently the mixed part of \(W\) on \(\im B\times(\im B+A L)\). In particular surjective \(B\) makes the feedforward response already sufficient to recover \(W\); without it arbitrary parts of \(W\) need not be recoverable.
+\item If \(Q_{s,x}-v_s\ne0\), every sufficiently small symmetric \(W\) occurs from a local chart of this type. At fixed other nominal data, invariance of the feedforward under all such charts is equivalent to \(Bk=0\); invariance of the whole affine law on \(L\) is equivalent to \(B=0\), or to \(Bk=0\) and \((A+BK)|_L=0\). If \(Q_{s,x}=v_s\), the chart defect is identically zero.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Let the original control derivative be \(Q_u+M u+Q_{ux}x\). The chart adds \(B^{\mathsf T}W(Ax+Bu)\). Evaluating the sum on \(u=k+Kx\) yields the two necessary conditions, and their sufficiency follows from uniqueness of the strictly convex control minimizer. The value difference at a shared minimizer is the added quadratic there. This proves the first two statements.
+
+An affine control tilt of size \(b\) at stage \(s-1\) affects \(Q_u\) by \(b\) but leaves the entire subsequent \(s\)-jet and \(W\) fixed. The two feedforward maps are \(-M^{-1}(Q_u+b)\) and \(-{M'}^{-1}(Q_u+b)\). Reading their responses on an open neighborhood identifies the pivots, hence their difference \(B^{\mathsf T}WB\), with no further dependence on \(W\). Given the gain comparison on \(L\), \(M'K'-MK=-B^{\mathsf T}WA\) there, so this identifies the other stated mixed block and nothing additional at the specified policy grade. Explicitly, keeping both blocks fixed keeps all the responses in question fixed.
+
+For the fourth statement pick a vector \(q\) where \((Q_{s,x}-v_s)(q)=1\). Any symmetric bilinear \(W\) is realized by \(T(z,z')=W(z,z')q\) and a local shear \(h(y)=y+\frac12 T(y,y)\), which has invertible derivative at zero. Small \(W\)'s preserve positive pivots. If \(B\ne0\), a condition \(B^{\mathsf T}W z=0\) for all sufficiently small symmetric \(W\) implies \(z=0\): some \(b\in\im B\) is nonzero, and the symmetric tensor of \(b\) and a nonzero \(z\) is nonzero. Apply this to \(Bk\) and all \((A+BK)x\) with \(x\in L\). When \(B=0\) both control tests vanish, though pure value curvature may remain. This exhausts the local alternatives.
+\end{proof}
+
+\begin{example}[Identical reduced problem, different first full-DDP move]\label{ex:chart}
+Take two scalar stages \(x_1=u_0\),
+\(l_0=\frac12 u_0^2+g_0u_0\), \(l_1=\frac12u_1^2+g_1u_1+\beta x_1u_1\), with terminal cost zero, nominal choices zero, and \(|\beta|<1\). In the original chart \(k_1=-g_1\), \(K_1=-\beta\), \(v_1=-\beta g_1\), and \(P_1=-\beta^2\), so the preceding control pivot is \(1-\beta^2\) and first move is
+\[
+                 -\frac{g_0-\beta g_1}{1-\beta^2}.
+\]
+With \(x_1=h(y_1)=y_1+\alpha y_1^2/2\) locally, the reduced function remains exactly
+\(\frac12(u_0^2+u_1^2)+\beta u_0u_1+g_0u_0+g_1u_1\).
+The chart gives \(W=\alpha\beta g_1\) in \eqref{eq:chart}, hence first full-DDP move
+\[
+                 -\frac{g_0-\beta g_1}{1-\beta^2+\alpha\beta g_1}.
+\]
+Choose nonzero sufficiently small \(g_1\) with \(\alpha\beta\ne0\), both denominators positive and \(g_0\ne\beta g_1\). The first move in the actual nonlinear rollout already differs. The stage-one gain at the nominal tangent is the same; exact Newton is unchanged in both charts. The change is a genuine failure of intrinsic determination by the reduced function, not a proposal to change the mathematical problem. It concerns ordinary coordinate Taylor sweeps; a manifold version with a specified geometric trivialization has additional data.
+\end{example}
+
+\section{Precisely which convergence result is shared}
+
+The comparison so far concerned actual local output. It gives an exact separation between that output and the object that controls the local full-step rate. For the following theorem assume a stationary literal input \(u_*\) with \(H_*:=D^2J(u_*)\succ0\). The model family uses unshifted full steps and the same fixed initial condition. \(G_*\) denotes the Gauss--Newton condensed Hessian there. All functions are \(C^3\) locally; it is enough to have the bounded local remainder and Lipschitz second derivatives used below. For Gauss--Newton additionally assume \(G_*\succ0\). A full-step Gauss--Newton iteration can use either its linear rollout or its nonlinear-rollout variant; they need not be the same iterate.
+
+\begin{theorem}[Quadratic consistency and the Gauss--Newton derivative]\label{thm:rate}
+Near \(u_*\) the exact Newton map and the full-DDP map with actual nonlinear rollout both have a uniform local one-step error bound \(O(\|u-u_*\|^2)\), and their updates differ by \(O(\|u-u_*\|^2)\). The derivative of either Gauss--Newton rollout map at the same point is
+\begin{equation}\label{eq:derivative}
+                      I-G_*^{-1}H_* .
+\end{equation}
+It is \(G_*\)-self-adjoint. If all eigenvalues of \(G_*^{-1}H_*\) lie in \((0,2)\), either such map is a local contraction in the \(G_*\)-norm, with every bound strictly above its derivative norm and below \(1\) valid on a small enough neighborhood. Either map has a uniform quadratic one-step bound exactly when \(G_*=H_*\). Derivative spectral radius \(>1\) gives local instability, while equality to \(1\) is not decided by this test. None of these undamped conclusions applies to a modified update unless its modification is shown to preserve the corresponding local derivative or order of remainder.
+\end{theorem}
+\begin{proof}
+At the stationary nominal path each reduced component gradient \(g_t=l_{t,u}+B_t^{\mathsf T}p_{t+1}\) is zero. In full DDP, backwards induction gives \(k_t=0,v_t=p_t\): start from \(v_N=p_N\), then \(Q_{t,u}=g_t=0\) and \eqref{eq:Schur} gives the claimed \(v_t\). Because \(H_*\succ0\), all the control pivots of the exact fixed-Hessian quadratic reduction are positive definite. At the stationary point DDP has those same pivots, so the recursion is regular by continuity on a neighborhood. The same assertion for Gauss--Newton follows from \(G_*\succ0\).
+
+At any such nominal tuple, freeze the multipliers \(v_{t+1}\) \emph{after} the full-DDP backwards reduction. The linearized rollout is then exactly the minimizer of the fixed-chain quadratic whose stages have Hessians \(l_t''+C_t(v_{t+1})\); reversing the reduction shows these fixed coefficients give the same entire backwards law. Consequently its condensed Hessian is
+\(\widehat H=H+\sum E_t^{\mathsf T}C_t(v_{t+1}-p_{t+1})E_t\) and its condensed gradient is \(g=DJ(u)\). The regular backward maps are locally Lipschitz in the supplied jets; hence \(v-p=O(\|u-u_*\|)\) and \(\widehat H-H=O(\|u-u_*\|)\), while \(g=O(\|u-u_*\|)\). The two regular linearized moves \(-\widehat H^{-1}g\) and \(-H^{-1}g\) therefore differ by \(O(\|u-u_*\|^2)\). The affine feedforwards are \(O(\|u-u_*\|)\), the gains stay bounded, and a finite induction using the local Taylor remainder of each actual stage map shows that nonlinear rollout changes the linearized move only by \(O(\|u-u_*\|^2)\). Standard Newton remainder at a positive-definite stationary point gives the two stated quadratic bounds.
+
+The Gauss--Newton linearized move is \(-G(u)^{-1}g\), and the nonlinear rollout again changes it by only a quadratic remainder. With \(e=u-u_*\), \(g=H_*e+O(\|e\|^2)\) and \(G(u)=G_*+O(\|e\|)\), giving \eqref{eq:derivative} with quadratic remainder. Similarity to \(I-G_*^{-1/2}H_*G_*^{-1/2}\) proves the metric assertion, and a contraction follows by continuity of the derivative. Zero derivative is necessary for a uniform quadratic bound, by evaluating all directions to first order, and the expansion proves sufficiency. The instability assertion for a derivative eigenvalue outside the unit circle is the usual differentiable-map instability criterion, not a conclusion about every starting direction.
+\end{proof}
+
+When the dynamics are actually affine in a neighborhood, all three reduction laws and both rollout laws coincide on that neighborhood for regular positive pivots; in particular this specializes the linear-dynamics comparison in \cite[Corollary~4.1]{MY}. Vanishing curvature jets at a single nominal point yields the same backwards laws there, but does not force equality after a nonlinear rollout from that point. Murray--Yakowitz \cite[Theorem~4.1]{MY} prove the classical local full-DDP quadratic result under their stated smoothness and nonsingular stationary Hessian, with positive pivots for minimization as in their Section~2. The present theorem pins a positive-definite stationary reduced Hessian, giving all required pivots, and recovers the comparison in the same notation as the actual chart and witness results. This is not a new quadratic convergence claim in isolation.
+
+For the Gauss--Newton family, Baumg\"artner--Messerer--Diehl \cite{BMD} show equal local contraction factors for generalized Gauss--Newton single shooting, multiple shooting and DDP-type realizations; \eqref{eq:derivative} is the reduced full-step instance and is not new general convergence theory. Roulet et al.\ \cite[Theorems~2--3 and Remark~4]{Rconv} bound stationarity and recover local linear convergence of the two regularized \emph{first-dynamics-jet} ILQR/IDDP variants: the stationary-point bound uses globally Lipschitz dynamics and Lipschitz Jacobians, costs and their derivatives with the stated smoothness, and a sufficiently large positive regularization; the local linear result additionally works near a positive-definite minimizer with their smoothness hypotheses and sufficiently large regularization. Their Section~4 faster or global-minimum regimes for state-only objectives add gradient domination or self-concordance, smoothness and surjective linearizations, and specific schedules for regularization. Those names and rates are not automatically statements about the undamped exact-curvature law \eqref{eq:Q}.
+
+\begin{example}[Same reduced optimum, different Gauss--Newton rate test]\label{ex:gn}
+Take \(x_1=u\), \(l_0(u)=\tfrac12u^2-pu\), and \(\phi(x_1)=p x_1\), \(p\ne0\). Then \(J(u)=\tfrac12u^2\), the zero tuple is stationary, and \(G_*=H_*=1\). Replace the terminal coordinate by \(x_1=h(y_1)=y_1+\alpha y_1^2/2\) locally, with incoming map \(h^{-1}(u)\) and cost \(p h(y_1)\). Exact \(J\) and \(H_*\) are unchanged, but \(G_*'=1+p\alpha\). For \(p\alpha=-3/4\) it is positive and the derivative of the undamped Gauss--Newton iteration is \(1-4=-3\); the scalar fixed point is locally repelling. This example is not a counterexample to the regularized or state-only global hypotheses of \cite{Rconv}. It shows why even the rate test for a named quadratic construction is a property of its actual presentation, not of the reduced objective alone.
+\end{example}
+
+\paragraph{Classification and stopping boundary.}
+The fixed-coefficient Gauss--Newton and exact Newton quadratic models, the latter's equality-SQP specialization, and the feedback-dependent curvature of full DDP can be compared by one Schur law without collapsing them into one method. The precise materially different data are the attainable second-derivative contractions for frozen Newton, the mixed propagated carriers for DDP, and the separate choice of an actual rollout and step rule. Neither a reusable affine policy nor an exact one-step map follows from a convergence rate. The rechart defect in \eqref{eq:chart} is proportional to a nonzero nominal feedforward: at a regular stationary point every \(Q_{t,u}=0\), hence \(k_t=0\) and the defect vanishes. The depth ladder likewise uses nonzero nominal feedforwards. It tests what determines a fixed finite sweep, not whether Newton's local quadratic consistency survives. The new claims are the support/probe comparison, the arbitrarily high reduced-jet obstruction and same-function chart obstruction, and the exact defect kernel on the native feedforward/gain grades. They are deliberately not an all-purpose equivalence classification for arbitrary nonlinear paths or constrained variants.
+
+Pantoja's modified DDP \cite{Pantoja}, distinct from original DDP, is explicitly proven in that paper to be a stagewise implementation of ordinary Newton. It is compatible with our recovery using frozen adjoints. Liao--Shoemaker \cite{LS} give detailed distinctions between DDP and Newton, including their same quadratic order, the effect of second-order terms and convergence comparisons; these are close antecedents, not claims of this work. Boutselis--Theodorou \cite{BT} formulate a geometric, Lie-theoretic DDP with a chosen trivialization. Our coordinate obstructions concern the standard \emph{ordinary chart Taylor} law, not an invariance claim about that supplied geometric construction. Likewise the identity of the reduced Newton function here assumes the literal choice carrier and its coordinates are not themselves changed nonlinearly.
+
+\paragraph{Checks.}
+The chart and depth-ladder algebra uses exact derivatives of the displayed polynomials. At the author side, \(1{,}575\) exact rational comparisons of the two-stage chart Schur outputs used \(\alpha=-4,\ldots,4\), \(\beta\in\{-3,\ldots,3\}/4\), and \(g_i\in\{-2,\ldots,2\}/16\). A further \(832\) fixed rational ladder checks for horizons two through fourteen compared the covector recursion to the product formula, and \(3{,}125\) scalar comparisons checked both adjacency equality conditions against the exact shifted control law. All checked pivots were positive and all comparisons agreed. These are bounded algebra checks, not substitutes for the proofs. No method was implemented for an application or simulated.
+
+\begin{thebibliography}{14}
+
+\bibitem{Riccati}
+\emph{Exact Riccati and Block KKT Comparisons}, internal mathematical study.
+{Source};
+{independent audit}.
+
+\bibitem{Named}
+\emph{Mathematical Families of Named Synthesis Methods}, internal mathematical study.
+{Source}.
+
+\bibitem{Rtemp}
+V. Roulet, S. Srinivasa, M. Fazel, and Z. Harchaoui,
+Iterative linear quadratic optimization for nonlinear control: differentiable programming algorithmic templates,
+\emph{Open Journal of Mathematical Optimization} 5 (2024), article 8.
+\href{https://doi.org/10.5802/ojmo.32}{Publisher};
+\href{https://arxiv.org/abs/2207.06362}{author preprint}.
+
+\bibitem{Rconv}
+V. Roulet, S. Srinivasa, M. Fazel, and Z. Harchaoui,
+On global and local convergence of iterative linear quadratic optimization algorithms for discrete time nonlinear control,
+\emph{Journal of Machine Learning Research} 26(107) (2025), 1--85.
+\href{https://www.jmlr.org/papers/v26/22-1271.html}{Journal}.
+
+\bibitem{MY}
+D. M. Murray and S. J. Yakowitz,
+Differential dynamic programming and Newton's method for discrete optimal control problems,
+\emph{Journal of Optimization Theory and Applications} 43 (1984), 395--414.
+\href{https://doi.org/10.1007/BF00934463}{Publisher};
+\href{https://www.snn.ru.nl/~bertk/control/murray_yakowitz1984.pdf}{article copy}.
+
+\bibitem{Pantoja}
+J. F. A. de O. Pantoja,
+Differential dynamic programming and Newton's method,
+\emph{International Journal of Control} 47 (1988), 1539--1553.
+\href{https://doi.org/10.1080/00207178808906114}{Publisher}.
+
+\bibitem{LS}
+L.-z. Liao and C. A. Shoemaker,
+Advantages of differential dynamic programming over Newton's method for discrete-time optimal control problems,
+Cornell Theory Center technical report CTC92 TR97, 1992.
+\href{https://ecommons.cornell.edu/entities/publication/2e4fec06-1f95-4576-b269-7660105605c8}{Author report}.
+
+\bibitem{BMD}
+K. Baumg\"artner, F. Messerer, and M. Diehl,
+Local convergence behaviour of generalized Gauss--Newton multiple shooting, single shooting and differential dynamic programming, 2023.
+\href{https://arxiv.org/abs/2301.04047}{Author paper}.
+
+\bibitem{BT}
+G. I. Boutselis and E. A. Theodorou,
+Differential dynamic programming on Lie groups: derivation, convergence analysis and numerical results.
+\href{https://arxiv.org/abs/1809.07883}{Author paper}.
+
+\bibitem{Wright}
+S. J. Wright,
+Partitioned dynamic programming for optimal control,
+\emph{SIAM Journal on Optimization} 1 (1991), 620--642.
+\href{https://doi.org/10.1137/0801037}{Publisher}.
+
+\bibitem{Shaping}
+A. Y. Ng, D. Harada, and S. J. Russell,
+Policy invariance under reward transformations: theory and application to reward shaping,
+\emph{Proceedings of ICML}, 1999, 278--287.
+\href{https://people.eecs.berkeley.edu/~russell/papers/icml99-shaping.pdf}{Author copy}.
+
+\end{thebibliography}
+\end{document}
