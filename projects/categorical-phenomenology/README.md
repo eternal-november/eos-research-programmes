@@ -11,6 +11,8 @@ How observations warrant structure, and how that structure is realized, compared
 
 The [proposal](contracts/proposal/proposal.tex), [revised contract](contracts/revised/contract.tex), and [parametric amendment](contracts/parametric-amendment/contract.tex) specify distinct formulations and their boundaries. The relationship to [Contextual Composition](../contextual-composition/) is a bridge to test, not a requirement that all phenomenology reduce to that framework.
 
+[Factorization, independent variation, and the emergence of admissibility](contracts/independent-variation/contract.tex) asks when interventions reveal independently usable parts and when a judgment can stand in for an encounter. This proposed study starts with finite deterministic systems and compares repeatable experiments with destructive probes on a single subject.
+
 ## Checks and scope
 
 Python scripts next to each development provide finite exact checks and source checks. Run them with Python 3 from their own directory; use a disposable copy because some write outputs. The fixed-budget checks also use their adjacent `native_encoding.py` and `exact_polynomial.py` modules. TeX checks are not compilation or mathematical proof checks.
