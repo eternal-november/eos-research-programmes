@@ -6,7 +6,7 @@ Which structures describe a whole in terms of its parts? Which ones also explain
 
 Two starting problems illustrate the scope. Can a category of refinement arrows be recovered from a [decomposition category](INVENTORY.md#p3-decomposition-categories-and-indexed-decomposition-categories)? When does interface transport support a [double fibration](INVENTORY.md#p7-decomposition-double-fibrations), and what additional compositions and cubes would a [decomposition intercategory](INVENTORY.md#p8-decomposition-intercategories) require?
 
-**Status.** The agenda is exploratory. The [working note](active-refinements.md) supplies elementary set-level arguments. The project has no completion contract.
+**Status.** The agenda is exploratory. The [working note](active-refinements.md) supplies elementary set-level arguments. Five [research contract drafts](contracts/README.md) propose separate investigations and acceptance tests. None has been adopted.
 
 ## What can a refinement remember?
 

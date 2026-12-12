@@ -200,7 +200,7 @@ Each row specifies a different place for the base or for the second composition.
 | E9. [Discrete double fibrations](https://arxiv.org/abs/2101.06734) | Discrete lift data over a double base admit a description by span-valued data. | Introduce a nonidentity vertical comparison over a base identity. Does the discrete lift hypothesis still hold? Compare E3 and E10. |
 | E10. [Double fibrations](https://arxiv.org/abs/2205.15240) | Fibrations at the object and arrow levels are coupled by the double structure. Horizontal base arrows may have nontrivial data over them. | Compare an ordinary index with only horizontal identities to a base with genuine horizontal arrows. Test horizontal composition and units independently in P7. |
 | E11. Duoidal categories | Two monoidal structures with directed interchange and mixed unit maps. This supplies a small case of [intercategory structure](https://arxiv.org/abs/1412.0144). | Compare a common branch choice with two independent choices. Test nullary cases before trying to reverse interchange. |
-| E12. [Intercategories](https://arxiv.org/abs/1412.0144) | Two weak compositions and a strict transversal one, connected by comparison cubes. | Compare [spans of cospans and iterated spans](https://arxiv.org/abs/1412.0212) (§§6.4–6.5). Which pastings force an orientation on morphisms? See P8. |
+| E12. [Intercategories](https://arxiv.org/abs/1412.0144) | Two weak compositions and a strict transversal one, connected by comparison cubes. | Compare [spans of cospans and iterated spans](https://arxiv.org/abs/1412.0212) (§§6.4 and 6.2 respectively). Which pastings force an orientation on morphisms? See P8. |
 | E13. Strict double and higher fold categories | Iterating internal category structure introduces independent directions with strict interchange. | In a square of operations compare the two composites literally. If only a noninvertible comparison exists, identify precisely what strict interchange would equate. |
 | E14. [Cartesian bicategories and elementary existential doctrines](https://arxiv.org/abs/2106.08142) | In the relational setting a doctrine records predicates and substitution with logical operations subject to specific laws. | Start with one endpoint fixed in a virtual equipment. Which hypotheses supply finite meets, existential adjoints, Frobenius and base change? Which parallel witnesses disappear on passage to a poset? |
 
@@ -304,6 +304,8 @@ For maps of evidence, compare the identity and swap on the functor $X\mapsto X^2
 Now let the search for $B(0)$ diverge in individually terminating steps. A fallback that waits for reported failure will never try one. Fair interleaving reaches a finite successful second branch if both branches remain enabled and independently resumable. Neither observation follows from soundness of substitution.
 
 ## First investigations
+
+The [draft contracts](contracts/README.md) give each of the following investigations its own scope, mathematical obligations and tests. All five remain proposals.
 
 | Starting point | Mathematical output to seek | What would change the direction |
 | --- | --- | --- |
