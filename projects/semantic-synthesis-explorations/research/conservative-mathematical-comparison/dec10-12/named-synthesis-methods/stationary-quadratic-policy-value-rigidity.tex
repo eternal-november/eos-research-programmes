@@ -1,0 +1,291 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools,hyperref,geometry}
+\geometry{margin=1.05in}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\I}{\mathrm{Id}}
+\title{What exact policy values determine\\
+\large Stationary quadratic rigidity and a finite-state separation}
+\date{11 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Exact policy evaluation and finite evaluation sweeps are generally different mathematical records. For stationary discrete linear--quadratic forms, they become equivalent at an exact open-policy comparison under a structural hypothesis: one supplied input map is onto and its positive-semidefinite joint cost is nonzero. Equality of exact policy-value matrices on just a common open stable policy set forces the second input map to be onto, the joint costs to agree, and the normalized transition pairs to differ at most by one common sign. This identifies all homogeneous quadratic VI, Hewer/PI and MPI records on their declared domains, but not raw state trajectories. The proof does not presume a shared stable region or a uniformly positive state cost. A strictly positive finite-state counterpart has identical exact evaluations of every labelled stationary policy, identical unmarked Bellman and marked greedy laws, and different two-sweep MPI. Controllable rank-one examples separate the stable-region argument from actual value nonidentifiability.
+\end{abstract}
+
+\section{Comparison interface and previous results}
+
+Work on finite-dimensional real state and input spaces of dimensions \(n,m\ge1\), with fixed matching coordinates and the same labelled gain \(K\in\R^{m\times n}\) in the two comparisons. A stationary quadratic model is a tuple \((A,B,H,\beta)\), with one-step position \(y=Ax+Bu\) and stage form
+\[
+ \ell(x,u)=
+ \begin{pmatrix}x\\u\end{pmatrix}^{\!*}
+ H\begin{pmatrix}x\\u\end{pmatrix},\qquad
+ H=\begin{pmatrix}Q&S\\S^*&R\end{pmatrix}=H^*\succeq0,
+ \qquad 0<\beta\le1 .
+\]
+There are no affine terms, constraints on \(u\), or coordinate relabellings in the default comparison. The normalized maps \(\bar A=\sqrt\beta A,\ \bar B=\sqrt\beta B\) enter the homogeneous quadratic comparison, while the literal next position is still \(Ax+Bu\). The positive parameter range includes \(\beta=1\), the ordinary steady-state LQ case, and can include different discounts in the compared models if that ambiguity is explicitly retained.
+
+For the supplied linear policy \(u=Kx\) put
+\[
+ M_K=\bar A+\bar B K,\qquad
+ H_K=\binom{\I}{K}^{\!*}H\binom{\I}{K},\qquad
+ \mathscr L_K(P)=M_K^*P M_K,\qquad
+ \Omega=\{K:\rho(M_K)<1\}.
+\]
+The exact stable-policy value is the symmetric matrix solving
+\begin{equation}\label{eq:stein}
+ P_K=H_K+\mathscr L_K(P_K),\qquad K\in\Omega .
+\end{equation}
+For a stable gain it exists uniquely and is semidefinite, being the convergent sum \(\sum_{j\ge0}(M_K^*)^jH_K M_K^j\); convergence follows from geometric decay with a possibly larger rate than the spectral radius. We compare the \emph{full} matrix for the same protected \(K\), not one scalar average over initial states, an optimum, an unlabelled list, or one realized iterate sequence. The design convention \(\rho(M_K)<1\) is the domain of this evaluation; finite costs for an invisible unstable mode would not silently enlarge it.
+
+The named connection is classical: Hewer \cite{Hewer} for discrete LQ, Puterman--Brumelle \cite{PB} for stationary policy iteration/Newton--Kantorovich, and Puterman--Shin \cite{PS} for finite fixed-policy sweeps. Fazel--Ge--Kakade--Mesbahi \cite[\S2.1 and (7)]{FGKM} use the Stein matrix as policy value and compare LQ policy improvement with a Gauss--Newton step on a differently indexed objective. The {finite-horizon Riccati/KKT comparison} treats a sequence of exact stagewise eliminations, not this stable policy-value surface. The {finite-state iteration comparison}, particularly its Proposition 4 and Example 5, establishes concrete distinctions between exact evaluations and actual finite sweeps. The reverse question here is whether the full exact-evaluation family \emph{determines} those affine sweep laws when a common quadratic model relates all its policies. All work is at the level of mathematical forms and exact records.
+
+\section{Exact named update laws and guarantee scope}
+
+Define \(F_K(P)=H_K+\mathscr L_K(P)\) on \(\Sym_n\). For \(P\succeq0\), set
+\[
+ G_P=R+\bar B^*P\bar B,\qquad L_P=S^*+\bar B^*P\bar A.
+\]
+The full greedy set of linear matrices and one-step minimum are
+\[
+ \mathcal G(P)=\{K:G_P K=-L_P\},\qquad
+ T(P)=Q+\bar A^*P\bar A-L_P^*G_P^\dagger L_P .
+\]
+The coordinate pseudoinverse describes the value, not a rule for forgetting tied gains when a pivot is singular.
+
+\begin{proposition}[Actual finite and exact stationary records]\label{prop:steps}
+The map \(T\) is the one-step quadratic minimum over the same action variable \(u\). The set \(\mathcal G(P)\) consists exactly of linear choices giving that pointwise minimum at every \(x\). For a fixed selected \(K\in\mathcal G(P)\) put \(r_P=T(P)-P\). The exact sweep and evaluation laws are
+\[
+ F_K^j(P)-P=\sum_{t=0}^{j-1}\mathscr L_K^t r_P,\qquad
+ P_K-P=(\I-\mathscr L_K)^{-1}r_P \quad (K\in\Omega).
+\]
+Thus one step is Riccati value iteration; the finite-depth record with a fixed greedy branch and all intermediate sweeps is the corresponding quadratic MPI law; exact evaluation on a stable selected branch is PI. With regular \(G_P\) and a stable selected branch, the exact value update is Newton's step for \(T(P)-P=0\). In the classical undiscounted definite pin, start from a stable supplied \(K_0\), evaluate \(P_{K_0}\), and alternate greedy matrix and exact Stein evaluation: this is Hewer's stationary iteration, up to the sign convention on \(K\). The value-first description does not identify an arbitrary greedy start with a stable supplied gain.
+\end{proposition}
+\begin{proof}
+The joint one-step quadratic matrix \(H+(\bar A\ \bar B)^*P(\bar A\ \bar B)\) is semidefinite. Its \(u\)-block has \(G_P\succeq0\); for any \(z\in\ker G_P\), the whole semidefinite form annihilates \((0,z)\), so \(L_Px\in\im G_P\). Minimizing gives the displayed generalized Schur form and the actual minimizing relation \(G_P u=-L_Px\). Thus \(T(P)=F_K(P)\) exactly at every linear greedy mark. The finite formula telescopes the successive increments of this fixed affine map, and the stable inverse is the convergent Neumann series of its linear part. With regular \(G_P\), the greedy matrix is locally smooth; differentiating \(F_{K(P)}(P)\) along a symmetric variation gives \(DT(P)=\mathscr L_{K(P)}\), because the variations of \(K\) multiply zero greedy first-order terms. This yields the Newton value step where the stable inverse exists. The two steady-state equations specialize to the classical Hewer update at \(\beta=1\).
+\end{proof}
+
+The corresponding finite state specialization uses \(F_\pi(v)=c^\pi+\gamma P^\pi v\) on the value-vector space, with \(\mathscr L_\pi(v)=\gamma P^\pi v\) and the declared greedy labels. For \(0<\gamma<1\) each such affine branch is a sup-norm contraction. In LQ, the spectral radius of the selected position law governs the existence of the same inverse, not a general global contraction on all candidate quadratic values. The residual identity is a genuine forward specialization but does not itself infer that equality of exact policy-value families identifies affine evaluation branches. The following reverse theorem supplies that implication by using structure of the policy carrier.
+
+\begin{proposition}[Definite LQ guarantees with their own initialization conditions]\label{prop:guarantee}
+Suppose \(H\succ0\) and some stable labelled policy exists. Then \(T\) has a unique positive-semidefinite fixed point \(P_*\), it gives the optimum, and its greedy policy is stable. VI from any positive-semidefinite seed converges. Exact Hewer/PI from a stable supplied gain converges, and finite-depth MPI with any positive integer sweep lengths converges from a semidefinite supersolution \(P_0\succeq T(P_0)\), in particular from an exact evaluation of a stable supplied gain. All branches chosen from such a supersolution are stable. Exact PI has local quadratic value convergence near \(P_*\). These guarantees are not inferred for arbitrary semidefinite \(H\) from mere equality of step records.
+\end{proposition}
+\begin{proof}
+The map \(T\) is monotone by pointwise minimization of ordered quadratic forms. An exact stable-policy value is a supersolution and bounds monotone VI from zero, hence those iterates converge to a fixed point by finite dimensionality and continuity. A semidefinite fixed point \(P\) obeys \(P-M_K^*P M_K=H_K\succ0\) for its greedy \(K\); testing over complex eigenvectors proves stability. Bellman inequalities along any feasible sequence telescope to
+\[
+ x_0^*P x_0\le\sum_{t=0}^{N-1}\beta^t\ell(x_t,u_t)+\beta^N x_N^*P x_N .
+\]
+For any finite-cost sequence the last term tends to zero, since \(\beta^t\|x_t\|^2\) is bounded by a constant times the stage-cost summand and thus tends to zero. The stable greedy choice attains equality in the limit, establishing the optimum and uniqueness. VI from any semidefinite seed is bounded below by VI from zero and above by repeated evaluation of the stable optimal branch from the same seed, both converging to this fixed point.
+
+If \(P\succeq T(P)\), the greedy matrix similarly satisfies \(P-M_K^*PM_K\succeq H_K\succ0\). Hence it is stable, its successive sweeps are monotone decreasing by positivity of \(\mathscr L_K\), and any finite-depth endpoint \(P'\) satisfies \(T(P')\preceq F_K(P')\preceq P'\); its exact limit is also a supersolution. At every positive depth or exact evaluation, \(P'\preceq T(P)\preceq P\). Thus subsequent sweeps stay in the positive cone, their outer sequence has a limit, and \(P_\infty\preceq T(P_\infty)\preceq P_\infty\) by continuity, giving convergence to \(P_*\). Exact PI from a stable supplied gain begins by producing just such a \(P\). Finally \(T\) is twice continuously differentiable around \(P_*\) and \(\I-DT(P_*)\) is invertible by stability; the ordinary Newton Taylor estimate yields the stated local rate. This does not claim the same rate for finite-depth MPI.
+\end{proof}
+
+\section{Reverse comparison from exact labelled evaluations}
+
+The usual sufficient condition for step equivalence is equality of fixed-policy affine maps in value coordinates. The next reverse result is stronger: in a fully actuated quadratic class, equality of the \emph{endpoints} of all these maps forces equality of the maps themselves. Full actuation is assumed on just one model, and strict positivity of the full stage quadratic is not required here.
+
+\begin{lemma}[Rational comparison across the other model's stable set]\label{lem:rational}
+On \(\Omega\), every entry of \(P_K\) is rational in the \(mn\) entries of \(K\), with a denominator nonzero at every \(K\in\Omega\). If the exact policies of models 1 and 2 agree in an open nonempty common stable set, then on \emph{all} of \(\Omega_2\),
+\[
+ P_{2,K}=H_{1,K}+M_{1,K}^*P_{2,K}M_{1,K},
+\]
+and symmetrically with the models reversed on \(\Omega_1\). This extends a stationary identity, not the existence of a convergent sum for the other model outside its own stable set.
+\end{lemma}
+\begin{proof}
+Write \eqref{eq:stein} as a square linear system on \(\Sym_n\). The coefficients and right-hand side are polynomials of degree at most two in \(K\), and its matrix is invertible on \(\Omega\) by stability. Cramer's rule gives the rational entries. Substituting the rational expression for model 2 into the residual of model 1 gives a polynomial numerator that vanishes on the given open common set. It therefore vanishes identically, and the model-2 denominator is nonzero throughout \(\Omega_2\). The other direction is identical. No topological connection between components of the stable sets is needed.
+\end{proof}
+
+\begin{lemma}[Generic cost visibility from onto actuation]\label{lem:observe}
+If \(\bar B\) is onto and \(H\succeq0\) is nonzero, the policies for which \(H_K\) sees \emph{every} eigenvector of \(M_K\) contain an open dense subset of \(\R^{m\times n}\). Here seeing a nonzero complex eigenvector \(v\) means \(v^*H_K v>0\), with \({}^*\) the Hermitian transpose after complexification. This does not assume \(H_K\) is positive definite for all \(K\).
+\end{lemma}
+\begin{proof}
+Choose a real factor \(H=(C\ D)^*(C\ D)\) and a right inverse \(J\) of \(\bar B\). In the representation \(K=J(M-\bar A)+N\) with \(\bar B N=0\), a \(M\)-eigenvector \(v\) of eigenvalue \(\xi\) gives
+\[
+ (C+D K)v=(C-DJ\bar A+DN+\xi DJ)v.
+\]
+For some admissible \(N\) the matrix polynomial on the right is not identically zero: otherwise \(DJ=0\), and varying \(N\) would force \(D\) to annihilate \(\ker\bar B\). Together these imply \(D=0\) and then \(C=0\), contrary to \(H\ne0\). Choose \(n\) distinct real \(\xi_j\) at which that matrix polynomial is not zero. Successively choose independent \(v_j\) outside its kernel at \(\xi_j\); the union of that proper kernel and the already spanned proper subspace is not all of \(\R^n\). Let \(M\) have this eigenbasis and eigenvalues. Then \(C+DK\) is nonzero on each \(v_j\). Its stack with \((C+DK)M,\ldots,(C+DK)M^{n-1}\) has full column rank: the assertion follows by applying a Vandermonde matrix for the distinct \(\xi_j\)'s to any purported common kernel vector decomposed in the basis. Entries of the same stack for general \(K\) are polynomial, hence its full-rank locus is open dense since at least one minor is not identically zero. This real-rank assertion remains full rank on complexification. A complex eigenvector killed by \(C+DK\) would be killed by the whole stack, impossible.
+\end{proof}
+
+\begin{lemma}[Affine left-multiplication preservers of the Schur region]\label{lem:preserver}
+Let \(C\) be invertible and \(D\) real \(n\)-by-\(n\). If
+\[
+ \rho(M)<1\quad\Longleftrightarrow\quad \rho(D+CM)<1
+ \qquad(M\in\R^{n\times n}),
+\]
+then \(D=0\), \(C=\I\) or \(C=-\I\). Conversely each of these two forms preserves the Schur region.
+\end{lemma}
+\begin{proof}
+Let \(N=uv^*\) with \(v^*u=0\), so \(tN\) is nilpotent for every real \(t\). Thus \(\tr(D+tCN)\) stays bounded by \(n\), whence \(\tr(CN)=v^*Cu=0\). For nonzero \(u\) this puts \(Cu\) in \(\R u\); applying linearity to sums of independent vectors proves \(C=c\I\) with \(c\ne0\). In dimension one this conclusion holds without using nilpotents. Next \(\tr((D+ctN)^2)=\tr(D^2)+2ct\tr(DN)\) since \(N^2=0\). The left side is still bounded by \(n\), because it is the sum of squared complex eigenvalues, counted with multiplicities. This similarly gives \(D=d\I\) (automatic in dimension one). Apply the original equivalence to \(M=z\I\): \(z\in(-1,1)\) iff \(d+cz\in(-1,1)\). The interval equality gives \(d=0, |c|=1\). The converse follows since changing all eigenvalue signs doesn't change their moduli.
+\end{proof}
+
+\begin{theorem}[One-sided onto stationary LQ rigidity]\label{thm:rigid}
+Let two models on the same labelled spaces have \(H_i\succeq0\), and suppose \(H_1\ne0\) and \(\bar B_1\) is onto. If \(P_{1,K}=P_{2,K}\) throughout a nonempty open subset of \(\Omega_1\cap\Omega_2\), then \(\bar B_2\) is onto, \(\Omega_1=\Omega_2\), and
+\[
+ H_2=H_1,\qquad (\bar A_2,\bar B_2)=\sigma(\bar A_1,\bar B_1)
+           \quad\text{for one }\sigma\in\{1,-1\}.
+\]
+These conditions are also sufficient for equality on the entire common stable set. For equal declared discounts this determines the original \(A,B\) up to the same common sign. If discounts are not declared equal it determines only the normalized pairs, not the discounts separately.
+\end{theorem}
+\begin{proof}
+\textbf{First cross-identity, excluding strict instability.}
+For \(K\in\Omega_2\), use model 1's Stein residual with model 2's positive-semidefinite \(P_{2,K}\), justified by Lemma \ref{lem:rational}. If \(\Omega_2\) meets \(\{\rho(M_{1,K})>1\}\), this intersection is open and contains a full-visibility \(K\) by Lemma \ref{lem:observe}. Pick a unit complex eigenvector \(v\) with eigenvalue \(\xi\) of modulus greater than one. The cross-identity gives
+\[
+ (1-|\xi|^2)v^*P_{2,K}v=v^*H_{1,K}v>0,
+\]
+contrary to semidefiniteness. Thus \(\rho(M_{1,K})\le1\) for every \(K\in\Omega_2\). In fact the inequality is strict there: if \(\rho(M_{1,K_0})=1\) with \(K_0\in\Omega_2\), an onto right inverse \(J_1\) permits the nearby labelled gains \(K_0+tJ_1M_{1,K_0}\), whose model-1 matrices are \((1+t)M_{1,K_0}\). For small positive \(t\) they remain in the open \(\Omega_2\), contradicting the exclusion of strict instability. Hence \(\Omega_2\subseteq\Omega_1\).
+
+\textbf{Rank and nonzero cost of the second model.}
+Fix one \(K_0\in\Omega_2\). If \(u\in\ker\bar B_2\), then \(K_0+tuv^*\in\Omega_2\) for every \(v,t\). Consequently \(\tr M_{1,K_0+tuv^*}=\tr M_{1,K_0}+t\,v^*\bar B_1u\) stays bounded. Varying \(v\) shows \(\ker\bar B_2\subseteq\ker\bar B_1\), so \(\bar B_2\) is onto. If \(H_2=0\), then \(P_{2,K}=0\) and hence \(H_{1,K}=0\) on the open comparison set by \eqref{eq:stein}. The entries of \(H_{1,K}\) are polynomial, so this holds for every \(K\). The graphs \(u=Kx\), as \(K\) varies, contain every pair \((x,u)\) with \(x\ne0\), and continuity includes \(x=0\). Thus \(H_1=0\), contradiction. Therefore model 2 now also satisfies Lemma \ref{lem:observe}.
+
+\textbf{Reverse identity and exact region equality.}
+The reversed cross-Stein identity rules out all strictly unstable \(M_{2,K}\) for \(K\in\Omega_1\) by the same generic visibility argument. The right inverse of \(\bar B_2\) rules out its spectral boundary in \(\Omega_1\) in the same way. Thus \(\Omega_1=\Omega_2\). Now both \(\bar B_i\) have the same kernel: inclusion above and equal full row ranks already suffice. There is an invertible \(C\) with \(\bar B_2=C\bar B_1\), so
+\[
+ M_{2,K}=D+CM_{1,K},\qquad D=\bar A_2-C\bar A_1.
+\]
+As \(M_{1,K}\) ranges over the whole matrix carrier, exact stable-region equality supplies Lemma \ref{lem:preserver}. It follows that \(D=0\) and \(C=\sigma\I\). In particular there are no unexamined connectedness or boundary-continuation assumptions.
+
+\textbf{Cost and converse.}
+With the same congruence \(P\mapsto M_{i,K}^*P M_{i,K}\), the two Stein equations give \(H_{1,K}=H_{2,K}\) on the open comparison set. Polynomial extension and the same graph test now give \(H_1=H_2\). Conversely the common sign leaves every congruence and every stability test unchanged and the equal joint cost leaves \(H_K\) unchanged, so the unique exact values agree on their whole stable set.
+\end{proof}
+
+This is not ordinary inverse LQ from a supplied optimum. For example Priess et al.\ \cite[\S II, including their discrete inverse equations]{Priess} take a known model and an optimal gain and characterize compatible costs; Zhang--Umenberger--Hu \cite[Theorem 2.1]{ZUH} recover a state weight from observed \emph{optimal} finite-horizon closed-loop matrices with the dynamics and an input weight fixed. Here the data are instead a full matrix for each \emph{independently supplied, labelled} policy in an open set, and both the stage form and the normalized dynamics vary. On the spectral-preserver side Arumugasamy--Jayaraman \cite[Theorem 2.15 and Corollary 2.16]{AJ} recover spectral-radius and nilpotence preservation from the Schur-stable set for real linear maps; the restricted affine form needed here follows directly from Lemma \ref{lem:preserver}. The additional implication is reconstruction of the region and of the allowed affine form from evaluation alone. Neither an abstract spectral-preserver theorem applied to an already supplied region, nor the classical Hewer/PI equality, gives that reconstruction by itself.
+
+\begin{corollary}[A finite exact comparison certificate, not a sample guarantee]\label{cor:finite}
+Let \(d=n(n+1)/2\), \(p=mn\), and suppose a common open stable neighborhood is \emph{given}. It suffices to compare exact evaluation matrices on a sufficiently small affine copy within it of the total-degree simplex lattice
+\[
+ \{\alpha\in\mathbb Z_{\ge0}^p:|\alpha|\le4d\}
+\]
+with \(p\) independent coordinate directions. There are \(\binom{p+4d}{p}\) marked points. Agreement there gives the same conclusion as Theorem \ref{thm:rigid} under its other hypotheses. This is a sufficient exact algebraic test, not a minimal requirement or a noisy estimate.
+\end{corollary}
+\begin{proof}
+On the \(d\)-dimensional symmetric carrier the Stein system and its right-hand side have entries of degree at most two in \(K\). Cramer's rule gives numerator and denominator of degree at most \(2d\) for each entry. Equality after cross-multiplication is therefore a polynomial test of total degree at most \(4d\). Such a polynomial vanishes identically if it vanishes on the indicated simplex lattice: in the basis \(\prod_j\binom{z_j}{\alpha_j}\) for total degree at most \(4d\), evaluations ordered by increasing total degree give a triangular test (a term with some \(\alpha_j>z_j\) vanishes and at equal degrees the only nonzero one has \(\alpha=z\)). A small affine copy in the open neighborhood is valid and denominators there are nonzero. All rational identities then hold on the common open set.
+\end{proof}
+
+\section{What the rigidity result transports, and what it cannot}
+
+\begin{corollary}[Exact step records versus literal next positions]\label{cor:record}
+Under Theorem \ref{thm:rigid}, all fixed-policy one-step maps \(F_K\) agree on the symmetric value carrier and hence so do every finite sweep and every admissible exact evaluation. All homogeneous quadratic Bellman maps and the full greedy sets of labelled linear gains agree wherever defined. This transports the named finite and exact update records with the same seeds, labels and stability convention. It need not transport literal next positions or raw trajectories. In particular, at a fixed common \(\beta\) the two sign-related position sequences under a matched linear policy have \(x'_t=(-1)^t x_t\); a nonzero protected linear continuation readout of the next position distinguishes the negative sign when \(B\) is onto. With distinct unknown discounts the normalized sign identification permits an additional positive scale in the literal dynamics.
+\end{corollary}
+\begin{proof}
+Identical \(H\) and common normalized sign give identical \(F_K\) for all labelled \(K\) and all \(P\). More directly, the one-step form \(\ell(x,u)+(\bar A x+\bar B u)^*P(\bar A x+\bar B u)\) agrees pointwise for all \(x,u\), so minimizers, ties and resulting quadratic form agree without requiring a chosen tie rule. By Proposition \ref{prop:steps} and Theorem \ref{thm:rigid} every admitted record then agrees. Common sign is invisible here exactly because the continuation forms are homogeneous and even. With the literal negative sign and equal discount, the position recursion under \(u_t=K_t x_t\) gives \(x'_t=(-1)^t x_t\) for any matched sequence of linear gains, and the same sign change for \(u_t\). If \(\ell_0\) is a nonzero linear functional of the next position, then \(\ell_0\circ B\ne0\) by onto actuation; some \(x,u\) distinguish \(\ell_0(Ax+Bu)\) from its negative. If gains and probe readouts are relabelled by a declared change of coordinates, compare after that pullback; this corollary fixes the literal labels.
+\end{proof}
+
+\begin{example}[Strict limitations of the hypotheses]\label{ex:bounds}
+The nonzero-cost condition cannot simply be dropped even when both input maps are onto: choose zero costs and two distinct scalar normalized pairs with a nonempty common stable gain interval. Every supplied stable policy then has zero value but its evaluation sweep on a nonzero seed can differ. If the two costs are not required semidefinite, even nonzero costs and full actuation do not repair this: at discount one choose \(\ell(x,u)=p_0(x^2-(Ax+Bu)^2)\) with \(p_0>0\) and \(B\ne0\). For every stable \(K\) its telescoping exact policy value is the same \(p_0\), while the stage form has a negative \(u^2\) coefficient and the dynamics can vary. This is actual failure of the claimed reverse implication when a standing hypothesis is changed, not a failure of existence of the stable policy evaluation.
+
+There is also actual exact-value nonidentifiability with positive \emph{definite} stage forms if neither input map need be onto. Let the scalar discount-one pairs be \(A=a,\ B=0\) for different magnitudes \(0<|a|<1\), and
+\[
+ \ell_a(x,u)=(1-a^2)(q x^2+r u^2),\qquad q,r>0 .
+\]
+Every labelled gain is stable and \(P_{a,K}=q+rK^2\), nonconstant in \(K\) but independent of \(a\). The one-sweep values at \(P=0\) differ and the dynamics are not even common-sign equivalent. This is a rank-zero obstruction with definite stage cost.
+
+With nonzero but non-onto \(B=e_1\) on a two-dimensional state space, take \(A_i=\operatorname{diag}(0,b_i)\) for distinct \(b_i\in(0,1)\), and stage cost \((1-b_i^2)x_2^2\). Now the joint costs are nonzero semidefinite; both models have the exact same labelled stable region \(\{|k_1|<1\}\) and the same \(P_{i,K}=\operatorname{diag}(0,1)\) at every such gain, because the second coordinate is autonomous. Their one-sweep maps at zero differ, and their transition pairs are not common-sign equivalent. This is a nonzero rank-deficient actual-value obstruction in the stabilizable, noncontrollable case. These examples do not decide general exact-value rigidity for controllable rank-deficient pairs.
+\end{example}
+
+\begin{example}[Controllable rank-one pairs with the same stable region]\label{ex:triangle}
+Even controllability does not preserve the \emph{region preserver} step of Theorem \ref{thm:rigid} when its onto hypothesis is dropped. Take \(n=2,m=1,\beta=1\) and \(K=(k_1,k_2)\). Consider
+\[
+ A_1=\begin{pmatrix}0&1\\0&0\end{pmatrix},\quad
+ B_1=\binom01,\qquad
+ A_2=\begin{pmatrix}1/2&-1\\1/2&0\end{pmatrix},\quad
+ B_2=\binom{3/2}{1/2}.
+\]
+Both pairs are controllable: the two columns \(B_i,A_i B_i\) are independent. If \((a_1,a_2)=(-k_2,-k_1)\) denote the coefficients of the first characteristic polynomial \(z^2+a_1z+a_2\), the second has coefficients
+\begin{equation}\label{eq:triangle}
+ (\tilde a_1,\tilde a_2)
+ =
+ \left(-\tfrac12+\tfrac12 a_1+\tfrac32 a_2,\quad
+       \tfrac12+\tfrac12 a_1-\tfrac12 a_2\right).
+\end{equation}
+The quadratic Schur region is the interior of the triangle with vertices \((-2,1),(2,1),(0,-1)\). For conjugate roots \(\alpha,\bar\alpha\), \(|a_2|<1\) is precisely \(|\alpha|<1\); both values of the polynomial at \(1,-1\) are positive there. For real roots, \(|a_2|<1\) means both cannot have modulus at least one, and the positivity of the polynomial at \(1\) and \(-1\) excludes either single real root outside \((-1,1)\). These three scalar inequalities give the triangle. Map \eqref{eq:triangle} exchanges the first and third vertices and fixes the second, so the two pairs have exactly the same stabilizing region in labelled \(K\), even though \(B_2\ne\pm B_1\).
+
+This example does \emph{not} assert equality of exact policy values. Indeed with the same \(H=\operatorname{diag}(\I_2,1)\), at \(K=0\) model 1 has \(P=\operatorname{diag}(1,2)\); direct substitution into model 2's Stein equation gives its right side
+\(\begin{psmallmatrix}7/4&-1/2\\-1/2&2\end{psmallmatrix}\), not \(P\). Thus even recovering the whole stable region would not suffice for the preserver proof in this rank-deficient class, but exact values carry genuinely more information than that region. The controllable rank-deficient exact-value case is not decided by this example or by the preceding theorem.
+\end{example}
+
+\section{The finite-state contrast holds with positive rows and costs}
+
+Example 5 of the {earlier finite-state iteration manuscript} already does assert equality of every exact policy-evaluation vector and every associated marked PI step, not just equality of terminal optima or one-step minima. Its two-sweep separation has some deterministic rows and zero costs. The following strengthens that exact contrast to a strictly positive finite model and to every randomized stationary policy with the same labels.
+
+\begin{theorem}[Strictly positive finite VI and exact PI without MPI equality]\label{thm:finiteMDP}
+There are two four-state, common-mark finite discounted models with all stochastic entries strictly positive and strictly positive stage costs such that:
+(i) every labelled stationary policy, including every fixed randomized mixture, has the same exact value vector in the two models; (ii) the unmarked Bellman maps and all marked greedy sets agree for every value vector; but (iii) two-sweep MPI from a common seed and a common admissible labelled greedy choice gives different endpoints. The example has genuinely different exact values for different policies, and the separating mark is not dormant.
+\end{theorem}
+\begin{proof}
+Let \(0<\gamma<1\) be the actual discount, \(0<\theta<1\), and \(\delta=\gamma\theta\). Start with a base model with states \(s,x,y,z\). At \(x\) the only row loops to \(x\) at cost 1; at \(y\) it goes to \(z\) at cost \(1/(1-\delta)\); at \(z\) it loops at zero cost. At \(s\) the protected rows \(a,b,m,d\) have respective next-state rows
+\[
+ \delta_x,\quad \delta_y,\quad \alpha\delta_x+(1-\alpha)\delta_y,\quad
+ \delta_z
+\]
+and costs \(0,0,0,2\), where \(\delta_x,\delta_y,\delta_z\) in this display are unit point masses. Use \(0<\alpha_1\ne\alpha_2<1\) for the two models. At discount \(\delta\), every policy in the base model has exact \(x,y,z\) values \(1/(1-\delta),1/(1-\delta),0\), independently of its row at \(s\). Thus every stationary randomized mixture at \(s\) yields the same base \(s\) value in both models; for example the values of pure \(a\) and \(d\) differ if \(\delta/(1-\delta)\ne2\). Choose \(\gamma=\theta=1/2\), so \(\delta=1/4\), for the numerical instance.
+
+Now replace every row \(P\) by \(\theta P+(1-\theta)\nu^*\) for a common strictly positive probability row \(\nu^*\), and add a uniform constant \(k>0\) to every stage cost. This is a new exact model, not an arbitrary perturbation for which exact values are only approximated. For any matched stationary policy with base exact value \(u\) at discount \(\delta\), its actual exact value at discount \(\gamma\) is
+\[
+ u+\zeta\mathbf1,\qquad
+ \zeta=\frac{k+\gamma(1-\theta)\nu^*u}{1-\gamma}.
+\]
+Indeed substitution into the fixed-policy equations gives this formula, because \(P^\pi\mathbf1=\mathbf1\) and \(\nu^*\mathbf1=1\), also for randomized policies. Thus all exact evaluations agree and are not constant as functions of policy: the base difference at \(s\) persists at least as a contrast between \(s\) and \(z\). Every row is strictly positive and every cost at least \(k\). The action \(m\) is a strict convex combination of \(a,b\) in its affine value row, both before and after the transformation; it attains the Bellman minimum precisely when these two rows tie for the minimum. The other rows are unchanged across the models. Hence the unmarked minimum and every protected greedy set agree on all vectors.
+
+From zero, \(m\) is one of the greedy marks at \(s\), so use it to evaluate both models for two steps. The first sweep yields \(x,y\) entries \(1+k,1/(1-\delta)+k\), which differ. The discrepancy in the \(s\) entry of the second sweep is
+\[
+ \delta(\alpha_1-\alpha_2)\bigl(1-1/(1-\delta)\bigr)\ne0.
+\]
+The common teleportation offset contributes identically on the shared first sweep and cannot hide this contrast. With \(\gamma=\theta=1/2,\alpha_1=1/3,\alpha_2=2/3\), the difference is exactly \(1/36\). Thus the separation persists with full stochastic support, positive costs, a common tied greedy mark, and the higher grade of exact evaluations even for all stationary mixtures.
+\end{proof}
+
+This makes the comparison nonvacuous. Under the structural hypotheses of Theorem \ref{thm:rigid}, the very same type of stationary evaluation equality would identify the underlying quadratic sweep law. In a finite model, even strengthening the recorded evaluation to every stationary randomized policy and adding Bellman and greedy equality does not buy that implication. The failure is not only an unstable initialization, an omitted mark, or failure to compare the two methods at corresponding seeds.
+
+\section{Scope and independent arithmetic pins}
+
+The proof uses the exact stable-domain evaluation surface, polynomial continuation of the stationary residual, positive-semidefinite value, generic cost visibility, and a bounded real-matrix-preserver restriction. It does not infer derivatives or dynamics from one trajectory, a realized PI sequence, a scalar cost from a prescribed initial distribution, approximate equality, or only selected optimal gains. The sign kernel is a genuine loss at homogeneous quadratic grade, not a retitling of a literal state history. The positive conclusion does not need a nonzero lower bound on \(H_K\) uniformly in \(K\); the open-set visibility step replaces that stronger hypothesis. Where the second input rank is unknown the rank implication precedes the reverse inequality and is essential.
+
+The explicit checks in the score and matrix examples are exact arithmetic. In Example \ref{ex:triangle}, the normalized coefficients are obtained from the trace and determinant of the two displayed matrices, and \(B_2,A_2B_2\) have determinant one as columns. In Theorem \ref{thm:finiteMDP}, the same transformation holds policy by policy by direct substitution, including probabilistic mixtures, and the specified sweep difference is \(1/36\). In the rank-zero and semi-definite noncontrollable examples the Stein sums are geometric and the different one-sweep forces occur already at the zero value. All of the main results are algebraic proofs; these checks are author verification, not independent review.
+
+The classification consequence is conditional, not a universal equivalence of named methods: exact stationary evaluation can force finite-step equality in one family, while even exact values, greedy equality and strict positivity leave genuine freedom in another. Regular forward guarantees are already classical under their native assumptions; the reverse rigidity test neither imports finite-state contraction into LQ nor replaces the separate stable-start condition of Hewer/PI. The finite exact certificate provides one comparison at \emph{known} stable points; quantitative conditioning of that test and classification below full row rank are distinct open boundary questions of this note.
+
+\begin{thebibliography}{9}
+\bibitem{Hewer}
+G.~A. Hewer.
+\href{https://doi.org/10.1109/TAC.1971.1099755}{An iterative technique for the computation of the steady state gains for the discrete optimal regulator}.
+IEEE Transactions on Automatic Control 16(4):382--384, 1971.
+
+\bibitem{PB}
+M.~L. Puterman and S.~L. Brumelle.
+\href{https://doi.org/10.1287/moor.4.1.60}{On the convergence of policy iteration in stationary dynamic programming}.
+Mathematics of Operations Research 4(1):60--69, 1979.
+
+\bibitem{PS}
+M.~L. Puterman and M.~C. Shin.
+\href{https://doi.org/10.1287/mnsc.24.11.1127}{Modified policy iteration algorithms for discounted Markov decision problems}.
+Management Science 24(11):1127--1137, 1978.
+
+\bibitem{FGKM}
+M. Fazel, R. Ge, S.~M. Kakade and M. Mesbahi.
+\href{https://arxiv.org/abs/1801.05039}{Global convergence of policy gradient methods for the linear quadratic regulator}.
+ICML, 2018. Author version, \S2.1 and Eq.~(7).
+
+\bibitem{AJ}
+C. Arumugasamy and S. Jayaraman.
+\href{https://arxiv.org/abs/1802.05531}{Linear maps on \(M_n(\R)\) preserving Schur stable matrices}.
+arXiv:1802.05531, 2018.
+
+\bibitem{Priess}
+M.~C. Priess, R. Conway, J. Choi, J.~M. Popovich Jr.\ and C. Radcliffe.
+\href{https://pmc.ncbi.nlm.nih.gov/articles/PMC4666686/}{Solutions to the inverse LQR problem with application to biological systems analysis}.
+IEEE Transactions on Control Systems Technology 23(2):770--777, 2015. Only the inverse mathematical comparison is used.
+
+\bibitem{ZUH}
+H. Zhang, J. Umenberger and X. Hu.
+\href{https://arxiv.org/abs/1810.12590}{Inverse quadratic optimal control for discrete-time linear systems}.
+Author version, Theorem 2.1; corresponding journal study in Automatica 110, 2019, 108593.
+\end{thebibliography}
+\end{document}

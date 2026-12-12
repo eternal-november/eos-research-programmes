@@ -7,3 +7,5 @@ Start with the [result index](RESULTS.md) for precise results, hypotheses, writt
 Written proofs and the [formal-check scope](formal/README.md) are distinct evidence. No implementation or full contract completion is claimed.
 
 For the next static mathematical research tranche, see [warranted heterogeneous mathematical decomposition](typed-decomposition/README.md): a second synthesis chapter across sixteen reviewed native recognition, exactness, and comparison results and the separate integrated structural relative theorem.
+
+The [December 10–11 native optimization evidence](heterogeneous-evaluation/dec10-11-native-evidence/README.md) continues the static work on actual optimizer records, contextual comparisons, shared constraints and certificate scope.

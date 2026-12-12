@@ -1,0 +1,120 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,hyperref}
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}{Proposition}
+\newtheorem{example}{Example}
+\begin{document}
+\section*{Which Obligations Are Forced by a Realization Problem?}
+\paragraph{Finding.}
+A reach-and-maintain goal can force a subsidiary question before anyone chooses a method: at the handoff, does the information actually available to the tool admit one lawful continuation that keeps the condition true? It does not force a particular invariant, monitor, proof format, or order of computation. The distinction can be made exact in two quite different classes. In a partially observed finite system the handoff obligation concerns a set of jointly possible states; failure can require several compatible executions, not one bad trace. In sampled continuous control the same question can force a check on a whole held trajectory, not only its endpoints. In both classes there are legitimate synthesis routes that disagree about what intermediate problem to materialize but not about what the original controller must accomplish.
+
+\section{What is being decomposed}
+Fix an interpreted controlled law, actual causal observation and action rules, a safe condition $S$, and a condition $M\subseteq S$ to be reached and then maintained. The main comparison fixes an original handoff date $\tau$: avoid failure before it and remain in $M$ at and after it, against every permitted disturbance. A prefix is the restriction of an original controller up to that date. It induces actual conditional future contexts at the possible tool histories at $\tau$. A context carries sufficient information to interpret future law and future legal observations, including actual earlier commitments where they matter. It is not necessarily an observed world state. In the two model classes below the needed tail carriers are derived explicitly.
+
+For a reachable context, the question is whether there exists a single allowed suffix law that maintains $M$ on every continuation compatible with that context. This is a problem in the sense of a typed hole, with an actual suffix controller as answer. The prefix has to be safe and land only in contexts admitting such a suffix. Conversely, sufficiency needs a lawful join: local choices have to respect the original readouts, shared entries, and any analytical regularity such as measurability. This is not an assumption that independently acceptable suffixes always assemble. The examples below state why assembly works in their pinned carriers. A solver can discharge the same condition in a combined proof and never construct a separate set of viable contexts. The semantic dependence does not dictate computational sequencing.
+
+\begin{example}[A handoff is not forced by every temporal formula]
+Compare per-execution eventual permanent membership, $\forall \rho\,\exists t_\rho\,\forall s\ge t_\rho,\ M(\rho_s)$, with a finite declaration time chosen from the actual observation history after which $M$ must remain true on all compatible continuations. In a finite autonomous example there is a hidden state $w\in M$ with a self-loop and an optional one-time move to $b\notin M$, followed by an absorbing $m\in M$. The readout is constant along every execution. Every execution eventually stays in $M$, even one that stays forever in $w$. But any finite declaration on that constant history can be followed by a later excursion through $b$; there is no correct such declaration. Nor is there a common finite date after which the objective holds uniformly. A monitor or certificate may witness the first temporal reading without an observable reached phase. Introducing a stopping-time subsidiary problem here would change the original goal, not expose an implicit dependency.
+\end{example}
+
+\section{Finite partial observation: the handoff is not pointwise}
+Use a finite supported plant with actual observation labels, perfect recall of one persistent authorized history (including past controller actions as applicable), independent causal choices on genuinely different future histories, and a stationary maintenance law. At the handoff, from the same actual history collect the nonempty set $B$ of possible states. States may include needed verifier or world memory; they are not granted as observations. For an actual common action $a$, let $\operatorname{Post}_o(B,a)$ be the set of successor states with observation $o$. Ignore empty successor cells; an action unavailable in some possible state is not a common lawful action.
+
+\begin{thm}[The exact finite handoff]
+The maintainable beliefs are the greatest fixed point $V_M$ of
+\[
+ {\cal T}(V)=
+ \{ B\ne\varnothing : B\subseteq M,\ 
+  \exists a\ \text{lawful on }B,\ 
+  \forall o\ (\operatorname{Post}_o(B,a)\ne\varnothing
+       \Longrightarrow \operatorname{Post}_o(B,a)\in V)\}.
+\]
+It is downward closed on nonempty beliefs within an actual cell. A finite safe prefix with fixed handoff is extendible if and only if each of its reachable final beliefs lies in $V_M$. Each original winning policy is obtained by respecting the same original prefix and suffix action obligations at its reached histories; equal analysis beliefs need not identify two different original histories.
+\end{thm}
+\begin{proof}
+A viable original tail yields a legal first action common to its actual belief. Every possible next observation must leave a viable suffix. Thus the set of viable beliefs is post-fixed. Conversely on the greatest fixed point take an available witnessing action at each belief; its repeated use via actual observations is a lawful causal strategy and keeps the reached beliefs inside $M$. A smaller initial belief can use the policy for the larger, ignoring its extra knowledge. This proves downward closure. At a fixed finite handoff, actual observed histories have separately addressable future continuations, so selecting suffixes on attained histories assembles a causal original law. Every winning law provides the action at every reached history and therefore meets the same test; entries at genuinely unreachable histories are not constrained by this temporal judgment. With literal reuse or memory imposed across histories, independent assembly requires a separate joint condition and cannot be inferred from the fixed point alone.
+\end{proof}
+
+\paragraph{First actual fault line: one value per belief, not one per state.}
+Put $p_1,\ldots,p_m$ in $M$ with identical observations. For each $j$ provide an action $a_j$ that leaves every $p_i$ with $i\ne j$ where it is, but leaves $M$ from $p_j$. Every proper nonempty subset of the $p_i$ has one maintaining action; the whole set has none. Every individual world can continue, but one controller cannot maintain from the common reading. This gives minimal losing beliefs of arbitrary size. The distinction is caused by one tool action that must work in all indistinguishable worlds, not by choosing a subset-game notation.
+
+\paragraph{Route F1: explicit belief predecessors.}
+Compute $V_M$ by descending safety iteration from the nonempty subsets of $M$ in observation cells. Work backward through the prefix: at each step require current safety and choose one lawful common action whose occupied next observation cells all pass the next obligation. At the last step the target is $V_M$, not merely $B\subseteq M$. This is standard finite safety and reachability dynamic programming with the actual observation carrier. Its proof exposes all successful old history-indexed choices, not just one memoryless representative in the belief graph. Hidden world state never becomes an extra tool input.
+
+\paragraph{Route F2: constraint formation from compatible executions.}
+The prefix can instead be solved on the original finite literal slots. This route is exact at the same grade and does not need to list every winning prefix. Take the inclusion-minimal losing beliefs in each actual handoff observation cell; they exist by finiteness and downward closure. To forbid attainment of one such set $L$ at one actual terminal history, form a collection of potential executions, one ending at each state of $L$, all with that history. Combine their actual path guards on the \emph{same} original table. Inconsistent combinations impose nothing. Negating a consistent guard conjunction gives a clause forbidding that simultaneous attainment. Earlier safety failures use ordinary single-execution clauses.
+
+For necessity, a prefix satisfying all guards in one such collection reaches all states of $L$ at that same history, so its actual belief is losing. For sufficiency, a losing actual terminal belief contains some minimal losing $L$. The original table supplies simultaneously enabled executions to every $x\in L$ at the given history, witnessing one forbidden conjunction. Thus these constraints have exactly the extendible original prefix tables as models. Join each successful prefix with original lawful tail continuations as above. This supplies a finite constraint route, not a claim that its formula is always compact, Horn, or appropriate to enumerate. The {single-bad-trace Horn route} applies only when its additional source test is warranted. The example with $m$ hidden states shows why a pointwise terminal judgment or independently considered bad trajectory is not an exact replacement for these joint guards.
+
+With F1 one first forms a viable-set target and then propagates conditional knowledge. With F2 one first chooses the old-table constraint carrier for the prefix and exposes which simultaneous context failures it must block. Both respect the same terminal obligation. The original source fixes the equality of choices across compatible worlds; it does not require either prefix representation.
+
+\section{Continuous dynamics: elapsed time inside a control hold matters}
+In the second class, the tool reads the full state at a prescribed clock with period $\Delta>0$, chooses its input at that time, and holds that value until the next sample. The law and the specification concern continuous trajectories, including within holds. The date $\tau=N\Delta$ is fixed in the original demand. No mid-hold corrective action or observation is authorized. For a candidate target $C$ of an ensuing hold, the true predecessor in $S$ is
+\[
+ \{x\in S:\exists\text{ one held }u\
+    \forall d(\cdot)\ [\,x(t)\in S\ \text{for all }t\in[0,\Delta],
+                         \ x(\Delta)\in C\,]\}.
+\]
+The continuation set is a second judgment from the tube guarantee, not a replacement for it. For instance unforced rotation over one full period can have start and endpoint $(1,0)$ in a thin horizontal box while leaving it between samples. The necessity of validating the whole hold follows from the law and demand; representing it by endpoints must be proved or rejected for the actual class.
+
+\paragraph{A finite-dimensional continuous class with two exact constructions.}
+Take independent disturbed integrators
+\[
+ \dot x_i=u_i+d_i(t),\quad |u_i|\le a_i,\quad |d_i(t)|\le b_i,
+ \qquad
+ S=\prod_i[-s_i,s_i],\quad M=\prod_i[-m_i,m_i],\quad 0\le m_i\le s_i .
+\]
+Disturbances are arbitrary measurable functions within the boxes, there are no cross-coordinate actuation constraints, and bounded Borel causal feedback at the stated samples is allowed. This is an entire parameterized source class. It is not an assertion about arbitrary coupled dynamics or state estimates. The interval at elapsed time $t$ is exactly $x_i+t u_i+[-t b_i,t b_i]$. Both extreme signals are genuine disturbances. Between the sample endpoints the interval envelope is bounded by its endpoint extremes whenever the safe box contains both endpoint envelopes, by linear interpolation. Thus the exact one-hold safe predecessor into a centered box of half-width $r_i$ requires $r_i\ge b_i\Delta$ and
+\[
+ [-a_i,a_i]\cap
+ \left[\frac{-r_i+b_i\Delta-x_i}{\Delta},
+       \frac{ r_i-b_i\Delta-x_i}{\Delta}\right]\ne\varnothing
+\]
+for each coordinate. This is an \emph{exact} endpoint reduction in this class, not endpoint checking as a default modeling decision.
+
+\begin{thm}[Exact continuous handoff and prefix for boxes]
+The robust maintained set at a sample in $M$ is empty if some $a_i<b_i$ or $m_i<b_i\Delta$. Otherwise it is all of $M$. For each sample $k=0,\ldots,N$, the winning reach-and-maintain region is the box of radii
+\[
+ r_{k,i}=\min\{s_i,\ m_i+(N-k)\Delta(a_i-b_i)\}.
+\]
+A successful original controller must choose, at every genuinely reached prefix sample, an input in the displayed one-hold menu for $r_{k+1,i}$; from the handoff onward it must do so for $m_i$. Conversely every original Borel causal controller that does this from its fixed initial context succeeds. Thus a compact proof of existence and the exact family of permitted original reached choices are distinct deliverables.
+\end{thm}
+\begin{proof}
+If $a_i<b_i$ the constant disturbance $b_i$ drives that coordinate without bound against any legal input. If $m_i<b_i\Delta$, the endpoint spread under a single held input cannot fit in $M$. Otherwise the Borel feedback $u_i=-\operatorname{clip}(x_i/\Delta,-a_i,a_i)$ leaves each target interval invariant: its next absolute bound is $\max\{|x_i|-a_i\Delta,0\}+b_i\Delta\le m_i$. It also respects the full hold. This gives lawful maintenance, not just a pointwise existential choice.
+
+For robust prefix reach, the menu formula is feasible at a current safely held state precisely when $|x_i|\le r_{k+1,i}+\Delta(a_i-b_i)$, since $r_{k+1,i}\ge b_i\Delta$. Intersect with $S$. Induction gives the displayed radii and the exact reached menus. Every successful policy must reach the next winning region under all actual outcomes; conversely the menus enforce that for every sample and maintain the complete continuous tube. The clipping feedback gives a Borel witnessing selection, so no illicit arbitrary pointwise selection is used for existence.
+\end{proof}
+
+\paragraph{Route C1: exact robust predecessors.}
+Derive the available held action intervals from the current sampled state and the target box. Their feasibility yields the backward boxes and the full original menu characterization. This is a set-predecessor method. The actual continuous disturbance and observation timing are part of its input, not optional implementation details.
+
+\paragraph{Route C2: find a certificate tube by linear feasibility.}
+For a fixed initial $x_0$, introduce radii $R_{k,i}$, with
+\[
+ |x_{0,i}|\le R_{0,i},\quad m_i\le R_{k,i}\le s_i,\quad R_{N,i}=m_i,
+ \quad R_{k,i}\le R_{k+1,i}+\Delta(a_i-b_i).
+\]
+Handle the maintenance tests $a_i\ge b_i,\ m_i\ge b_i\Delta$ first. This is linear feasibility with a centered-box feedback certificate. Each feasible tube is realized by the same authorized clipping selection, which obeys the preceding endpoint-envelope proof on every step. Conversely if the original fixed-date problem is realizable, the exact predecessor radii themselves are feasible tube radii. This pins completeness of the template \emph{for existence in this class}; the original specification did not demand centered tubes or clipping, and the tube decision alone does not enumerate all successful original controllers. If the output grade demands every allowable original policy, use the exact menu judgment. The two routes first differ in whether they construct the attainable region and its action relation, or search a sufficient certificate template whose exactness can be proved here. No such exactness is asserted for other dynamics.
+
+\paragraph{The same observation obstruction can appear in continuous time.}
+If the first sampled reading merely says $x_i\in[l,r]\subseteq[-m_i,m_i]$, the same held action must work for both extremes: require $l+\Delta u_i-\Delta b_i\ge -m_i$ and $r+\Delta u_i+\Delta b_i\le m_i$. Even with full information afterward, the cell $[-m_i,m_i]$ at a required maintenance sample is impossible for $b_i>0$, although every state in it is viable under the full-state tool. This is the same logical failure as finite partial observation, with an interval proof rather than a finite losing-set proof. Choosing to replace the actual interval reading by full-state feedback would change the original realization problem.
+
+\section{What emerges, and what does not}
+A typed decomposition can distinguish at least five obligations here.
+\begin{enumerate}
+\item Interpret the temporal phase boundary, including whether a fixed or observed handoff exists in the original claim at all.
+\item Determine one compatible control choice per actual information context. This is forced even when every individual world is easy to control.
+\item Judge continuation admissibility at that context, with its actual prefix commitments and real available moves; a terminal state predicate alone can be inadequate.
+\item Establish safe realization of the transition between the interpreted phases, including the whole held flow when the original specification quantifies it.
+\item Return one lawful joined controller and the requested grade of evidence. A witness template for existence, exact original-policy return, and identity of a pre-existing certificate are different targets.
+\end{enumerate}
+These are dependencies, not a universal list of chronological solver stages. A temporal formula can lack a genuine handoff; an original tool model can force a shared choice that blocks a split; aligned data can allow different exact constructions after the same original obligation is understood. Belief sets, minimal losing guards, centered boxes and radii are forms of the subsidiary judgment or proof, not intrinsic vocabulary across all worlds. One route may avoid materializing any particular judgment as an intermediate object, provided its correctness gives the same semantic commitment.
+
+The strongest invariant across these classes is therefore not a finest decomposition. It is \emph{continuability through the original information boundary}: the prefix must leave one admissible future implementation for each actual context, with a lawful way of combining those implementations. This does not give a universal factorization when commitments persist across the boundary, a way to discover an unspecified sensor model, or a completeness theorem for expressive native certificates. Such conditions are real upstream mathematical questions rather than parameters to silently adjust.
+
+\paragraph{Prior scope.}
+The component mechanisms are classical. Compare \href{https://lmcs.episciences.org/1094}{Chatterjee--Doyen--Henzinger--Raskin} for imperfect-information games, \href{https://www.sciencedirect.com/science/article/pii/S0005109899001132}{Blanchini} for control invariance, and \href{https://people.eecs.berkeley.edu/~tomlin/papers/journals/mbt05_tac.pdf}{Mitchell--Bayen--Tomlin} for continuous dynamic games under their own strategy semantics. \href{https://raynadimitrova.github.io/publications/emsoft14.pdf}{Dimitrova--Majumdar} already makes the deductive connection from temporal goals to different certificate obligations, with explicit incompleteness. No novelty is claimed for safety iteration, robust predecessor calculus or the clipping policy. The comparison supplies sharp tests for what must survive the original handoff and what belongs to a selected proof route, including the multiple-execution failure grade and the source-relative completeness of the explicit tube. These two exact families do not establish a general synthesis calculus.
+
+\paragraph{Bounded checks.}
+Compared the finite viability test with minimal losing witnesses across 4,940 nonempty beliefs from 700 supported laws, and history-specific simultaneous witnesses with direct prefix evaluation for 11,851 literal prefixes (27,091 observed terminal cells). For the continuous class checked the formula against exact scalar interval membership at 1,077,720 half-integer test points across valid parameter and horizon cases. No discrepancies. The checks do not replace the proofs, and this is not independently reviewed.
+\end{document}
