@@ -9822,6 +9822,15 @@ import ContextualComposition
 #print axioms ContextualComposition.CocartesianBaseDay.binaryMap
 #print axioms ContextualComposition.CocartesianBaseDay.binaryIso_unit
 #print axioms ContextualComposition.CocartesianBaseDay.binaryIso_naturality
+#print axioms ContextualComposition.CocartesianBaseDay.associatorInvCopair
+#print axioms ContextualComposition.CocartesianBaseDay.binaryUnit_associator
+#print axioms ContextualComposition.CocartesianBaseDay.lawfulDay
+#print axioms ContextualComposition.CocartesianBaseDay.lawfulDay_binary
+#print axioms ContextualComposition.CocartesianBaseDay.lawfulDay_nullary
+#print axioms ContextualComposition.CocartesianBaseDay.braidingCopair
+#print axioms ContextualComposition.CocartesianBaseDay.binaryUnit_braiding
+#print axioms ContextualComposition.CocartesianBaseDay.binaryBraiding
+#print axioms ContextualComposition.CocartesianBaseDay.binaryIso_braiding
 #print axioms ContextualComposition.FiniteCoefficientFamilies.imageBase
 #print axioms ContextualComposition.FiniteCoefficientFamilies.imageArrow
 #print axioms ContextualComposition.FiniteCoefficientFamilies.imageSummand
