@@ -186,13 +186,13 @@ As for the fixed-output column, the base hom level is written as `max u v` for a
 
 [`Iterated.mixedLeftIdentityOnObjects`](ContextualComposition/RelativeTensorMixedLeftIdentity.lean) constructs an isomorphism from left multiplication by the actual mixed unit of the identity label to the original object of the quotient. At a native pair with intermediate endpoint `k`, the required input is the crossing contact with the second unit and the left-unit isomorphisms for the two native multiplications. The comparison decodes the actual exposed middle pair by the unit of the original reassociation equivalence; it does not replace that inverse with a chosen split.
 
-The result is objectwise. Naturality on native arrows and balances, compatibility with the endpoint actions, and the left unitor equation as a modification remain to be established.
+The objectwise statement supplies the chosen components of the [quotient-level comparison](#when-does-the-mixed-left-unit-extend-to-every-retained-arrow).
 
 ## Naturality of the mixed left unit on native products
 
 [Iterated.mixedLeftIdentityOnNativeProduct](ContextualComposition/RelativeTensorMixedLeftNativeNaturality.lean) gives a natural isomorphism between native insertion followed by the mixed left-identity composite and native insertion itself. Its inputs are a natural isomorphism for the crossing at the second unit and one for left absorption by each native multiplication. The proof computes the row transport, reassociation, crossing and contractions on native arrows, using the unit of the original reassociation equivalence to return to the paired quotient.
 
-This compares the functors on each native product before quotient descent. Agreement with the chosen objectwise comparison, naturality on balance generators, and compatibility with endpoint actions remain open.
+The [restriction theorem](#when-does-the-mixed-left-unit-extend-to-every-retained-arrow) recovers this native comparison from the quotient-level isomorphism.
 
 ## Which equations let a left unit pass a balance?
 
@@ -200,7 +200,7 @@ For an ordinary middle category and weak curried factors in the shared universes
 
 The proof tracks the junction of the two opposed pairs by [`exposeMiddle_pairBalance`](ContextualComposition/RelativeTensorExposedPairBalance.lean) and simultaneous native morphisms by [`exposeMiddle_pairNative`](ContextualComposition/RelativeTensorExposedPairNative.lean). [`exposeMiddle_rightBalance` and `crossingPayload_outerBalance`](ContextualComposition/RelativeTensorMixedLeftBalanceExposure.lean) compute the other slide and the correction from inverse naturality of the strong crossing. The crossing itself may be noninvertible. [`exposeMiddle_adjustedBalance`](ContextualComposition/RelativeTensorExposedAbsorption.lean) computes the right payload adjustment before the middle slide. [`contraction_balance`](ContextualComposition/RelativeTensorAbsorptionBalance.lean) then applies the two one-sided equations. [`decodeAbsorption_naturality`](ContextualComposition/RelativeTensorAbsorptionPasting.lean) pastes these calculations using the unit of the chosen equivalence.
 
-The square compares the explicitly exposed and decoded vertices. Its use for the original mixed composite requires identifying the images of its balance and its chosen native components. The higher unit laws of the mixed algebra are separate obligations. To rebuild the package and check each indexed declaration’s axioms, run `python -X utf8 verify.py` followed by `python -X utf8 audit.py` in this directory with the pinned dependencies available. [Build and import checks](verify.py) · [Ordered audit](audit.py) · [Named declarations](TheoremIndex.json).
+The next calculation identifies these decoded vertices and the balance image with the original mixed composite. The higher unit laws of the mixed algebra are separate obligations. To rebuild the package and check each indexed declaration’s axioms, run `python -X utf8 verify.py` followed by `python -X utf8 audit.py` in this directory with the pinned dependencies available. [Build and import checks](verify.py) · [Ordered audit](audit.py) · [Named declarations](TheoremIndex.json).
 
 ## Does the original mixed left-unit comparison commute with a balance?
 
@@ -209,3 +209,13 @@ The square compares the explicitly exposed and decoded vertices. Its use for the
 [`mixedLeft_exposedBalance`](ContextualComposition/RelativeTensorMixedLeftUnitExposure.lean) computes the balance after the actual mixed unit and the first change of bracketing. [`mixedLeft_crossedBalance`](ContextualComposition/RelativeTensorMixedLeftIdentityBalance.lean) inserts the inverse naturality component of the supplied crossing, and [`mixedLeftIdentityComposite_balance`](ContextualComposition/RelativeTensorMixedLeftContractedBalance.lean) carries the result through inverse reassociation and the original multiplications. These comparisons keep both endpoints with the arrow. [`mixedLeftIdentityAt_absorbed`](ContextualComposition/RelativeTensorAbsorptionVertex.lean) compares the original six-stage vertex isomorphism with its decoded formula. [`absorption_square_of_transport`](ContextualComposition/RelativeTensorAbsorptionTransport.lean) transports the computed arrow square to the original endpoints.
 
 To replay the named checks in this directory, run `python -X utf8 verify.py` and then `python -X utf8 audit.py`. [Build and source checks](verify.py) · [Ordered axiom audit](audit.py).
+
+## When does the mixed left unit extend to every retained arrow?
+
+For fixed outer endpoints a,d, [`Iterated.mixedLeftIdentityIso`](ContextualComposition/RelativeTensorMixedLeftDescent.lean) is a natural isomorphism from left multiplication by the mixed unit of the identity at a to the identity functor on the entire retained tensor. This covers arbitrary product arrows, forward and inverse balances, and composite quotient paths. For a base of object level u the base hom level and each of the factor Cat levels are `max u v`. The supplied crossing is strong and may be noninvertible.
+
+The inputs are natural isomorphisms for the crossing at the second unit and for left absorption by each one-sided multiplication, one at each middle object. [`LeftAbsorptionLaws`](ContextualComposition/RelativeTensorMixedLeftUnitLaws.lean) states their compatibility with changes of that object. The crossing equation contains the balancing arrow of the inner pair. The other two equations use the original one-sided multiplication and unit comparisons. The proof derives the mixed balance square from these three equations.
+
+[`mixedLeftIdentityAt_nativeProduct` and `mixedLeftIdentityOnObjects_native`](ContextualComposition/RelativeTensorMixedLeftNativeComparison.lean) identify the chosen components and establish naturality on every product arrow. [`mixedLeftIdentityOnObjects_balance`](ContextualComposition/RelativeTensorMixedLeftUnitLaws.lean) supplies the matching balance square. The [component, restriction and uniqueness theorems](ContextualComposition/RelativeTensorMixedLeftDescent.lean) recover the original objectwise comparison (`mixedLeftIdentityIso_app`) and its native-product restrictions (`mixedLeftIdentityIso_restrict`). Any natural isomorphism with those restrictions equals the constructed one (`mixedLeftIdentityIso_unique`).
+
+The statement concerns the identity label and fixed a,d. Extending to arbitrary pure labels, compatibility with changes of the outer endpoints, and the mixed pseudomonad laws require further arguments. For the [registered declarations](TheoremIndex.json), run `python -X utf8 verify.py` to [build and query axioms](verify.py), then `python -X utf8 audit.py` to [verify the ordered transcript](audit.py).
