@@ -1,0 +1,209 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{thm}{Theorem}
+\title{Continuity does not decide posterior decoding at one prior}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Scope.}
+This is a separate result on the question left open after Theorem 8 of
+\textit
+{\emph{When Learning Can Be Separated from Control}}.
+The source consists of finite, explicitly listed rational stochastic
+kernels. All live finite probe words count, including immediate
+stopping. A decoder sees the exact normalized reading posterior alone
+and returns the reading-indexed normalized continuation law.
+No hidden pooling or reuse after further probes is required.
+With one terminal bit and otherwise dummy continuation,
+the coordinates in reading $m$ can be taken to be its mass $p_m$
+and joint masses $p_m\Pr(b=i\mid m,w)$ for $i=0,1$.
+Deleting either redundant bit coordinate gives a basis. Use the
+supremum norm on inputs and on these output coordinates.
+
+\begin{thm}
+For two equiprobable readings with no loss of either reading on
+any live record and just one terminal bit, existence of a relatively
+continuous decoder at the fixed prior is undecidable.
+In fact, it is undecidable to distinguish the following promised cases:
+\begin{enumerate}
+\item No function on attained posteriors works.
+\item A $1$-Lipschitz decoder works on the entire simplex, with
+a total algorithm giving its exact values on rational inputs.
+\end{enumerate}
+Consequently a prescribed nonexpansive bound does not restore
+decidability either.
+\end{thm}
+
+\paragraph{Why the earlier reduction needs a change.}
+In the fixed-prior reduction of Theorem 8 the bit jumps at every
+nonempty finish. The tile $(1,11)$ alone has no correspondence,
+yet after $k$ repeats the two reversed ternary fractions both tend
+to $1/2$. The resulting plus posteriors approach the initial prior
+while the protected bit differs by one. Shrinking the signal alone
+is insufficient. The required answer must converge too, and two
+different lengths producing exactly the same posterior must never
+demand different answers.
+
+\section{A finite stochastic construction}
+
+Start from the binary nonempty-list
+\href{https://cburdine.github.io/files/Post_Correspondence_Paper_1946.pdf}
+{correspondence problem of Post, pp.~264 and 268} with digits
+$1,2$ and nonempty tile sides. Let $L\ge1$ bound the length of
+any one tile side, and put
+\[
+ C=3^L,\qquad B=C^4,\qquad H=C^2B^3.
+\]
+On a nonempty list of $k$ tiles let $s,t$ be its concatenated top
+and bottom strings. Write
+\[
+ c(d_1\cdots d_r)=3^{-r}\sum_{i=1}^r d_i 3^{i-1},
+ \qquad d=c(s)-c(t)=u/C^k,\qquad |u|<C^k,\quad u\in\mathbb Z.
+\]
+The reduced denominator recovers each nonempty string's length,
+since its numerator is not divisible by three. Hence $d=0$ exactly
+for a correspondence. A hidden Bernoulli variable of probability
+$x$ can be updated upon appending a tile side $v$ to probability
+$c(v)+3^{-|v|}x$ by sending old state $i$ to one with probability
+$c(v)+3^{-|v|}i$, which lies in $[0,1]$. This is the ternary
+variant of the familiar two-state construction; compare
+\href{https://page.mi.fu-berlin.de/rote/Papers/pdf/Probabilistic+Finite+Automaton+Emptiness+is+undecidable.pdf}
+{Rote, sections 5.1--5.2}. Use independent bits $S,T$ starting at
+zero for the two strings, so $\mathbb E(S-T)=d$.
+
+Tile probes emit a constant token. A finite flag remembers whether
+a tile has occurred. Two more independent bits $G,E$ have probabilities
+$2B^{-k}$ and $H^{-k}$ respectively after $k\ge1$ tiles. On the
+first tile draw these bits with probabilities $2/B$ and $1/H$.
+On subsequent tiles keep a one with probability $1/B$ or $1/H$
+respectively; zero stays zero. Take product transitions independently
+of $S,T$. No integer counter occurs in the source.
+
+Finish with no tiles silently freezes the default state.
+At a nonempty finish the sign is fair if $G=0$. If $G=1$, the plus
+probability in reading $m\in\{0,1\}$ is
+\[
+             \tfrac12+\tfrac14(1+m(S-T)).
+\]
+It lies in $[1/2,1]$ for each hidden state. Thus the marginal
+likelihoods for $\sigma\in\{+1,-1\}$ are
+\[
+ \ell_{m,\sigma}=\tfrac12\bigl(1+\sigma B^{-k}(1+m d)\bigr).
+\]
+Both signs are strictly possible in each reading. Freeze $E$ on
+either outcome. All probes after any finish emit a constant token
+and do nothing. Any continuation command is an identity move
+with constant observation and mark. The terminal bit has conditional
+one-probability $1/2$ before finishing or on the empty finish,
+and $1/2+E/74$ in the nonempty frozen states. Independence of $E$
+from the sign given the reading gives conditional one-probability
+\[
+ \tfrac12+h/74,\qquad
+ h=0\text{ at defaults},\qquad h=H^{-k}\text{ after a nonempty finish}.
+\]
+These definitions use only a constant number of hidden states per
+reading and polynomially many bits in the explicit tile input,
+taking $L$ equal to the maximum side length.
+
+For the fair prior $\pi=(1/2,1/2)$ write $a=p_1/p_0-1$. At defaults
+$a=0$; at a nonempty finish Bayes' rule gives
+\[
+ a=\frac{\ell_{1,\sigma}}{\ell_{0,\sigma}}-1
+   =\frac{\sigma d}{B^k+\sigma}.                       \tag{1}
+\]
+If a match exists, either sign on that list collides with the
+empty word at $\pi$, but $H^{-k}>0$ changes the terminal law.
+No set map works. Henceforth suppose there is no match.
+
+\section{Avoiding collisions and controlling near collisions}
+
+\paragraph{Distinct positive lengths have distinct posteriors.}
+Suppose (1) agrees at lengths $k>j\ge1$ and signs $\sigma,\tau$.
+Put $D=B^k+\sigma$, $D'=B^j+\tau$ and $g=\gcd(D,D')$.
+Equating the two fractions, $D/g$ must divide the nonzero
+integer $u$ of the length-$k$ list: it is coprime to $D'/g$ and
+to $C$ because $B$ is a power of $C$. But $g$ divides both $D'$
+and $D-B^{k-j}D'=\sigma-\tau B^{k-j}$, so
+\[
+ g\le \min(B^j+1,B^{k-j}+1)\le B^{k/2}+1,\qquad
+ D/g\ge B^{k/2}-1=C^{2k}-1>C^k .
+\]
+This contradicts $|u|<C^k$. Collisions within a length are harmless:
+only $k$ determines $h$. Defaults are disjoint because $d\ne0$.
+Thus the demanded value $h$ is single-valued without supplying
+the length to the decoder.
+
+\paragraph{Uniform separation estimate.}
+For each nonzero attained $a_k$ at length $k$,
+\[
+       \frac{1}{2(CB)^k}\le |a_k|\le \frac{2}{B^k}.    \tag{2}
+\]
+Against the default this already gives $H^{-k}\le 2|a_k|$.
+For $k>j\ge1$, if $k\ge2j$ then
+\[
+ |a_k|/|a_j|\le4(C/B)^j<1/2,
+ \qquad |a_k-a_j|\ge 1/(4(CB)^j).
+\]
+If $j<k<2j$, the difference is nonzero by the divisibility
+argument and has a common denominator at most
+\[
+ C^k(B^k+1)(B^j+1)\le4(C^2B^3)^j=4H^j .
+\]
+In either case $|H^{-k}-H^{-j}|\le4|a_k-a_j|$. Equal lengths
+have equal values. On the attained domain $|a|<1$, hence
+$p_0=1/(2+a)>1/3$. Therefore
+\[
+ |h(p)-h(q)|\le4|a(p)-a(q)|\le36\|p-q\|_\infty ,
+\]
+using $a=1/p_0-2$.
+
+\paragraph{Extension and exact evaluation.}
+Let $P$ denote the attained posterior set. On the entire simplex put
+\[
+ \widehat h(p)=\max\left\{0,\sup_{q\in P}
+           \bigl(h(q)-36\|p-q\|_\infty\bigr)\right\}.
+\]
+Every term is $36$-Lipschitz, so the bounded supremum is too,
+takes values in $[0,1]$ and agrees with $h$ on $P$. Output $p_m$
+and $p_m(1/2\pm\widehat h(p)/74)$ for each reading. These are
+valid normalized joint probabilities everywhere. Each latter
+coordinate has Lipschitz constant at most
+$1/2+(1+36)/74=1$ in the stated norm.
+
+For rational $p=\pi$ return $\widehat h=0$. Otherwise put
+$\delta=\|p-\pi\|_\infty>0$. By (2) a length-$k$ point obeys
+$\|q-\pi\|_\infty=|a|/(2|2+a|)\le B^{-k}$. Choose $K$ with
+$B^{-K}<\delta/2$ and $H^{-K}<18\delta$. Every term from a
+length at least $K$ is negative. Enumerate the shorter tile lists
+and both signs, together with the default, and take the indicated
+finite maximum by rational arithmetic. This gives a total exact
+algorithm on rational inputs in the no-match case, with no claim
+of efficient evaluation. The effective reduction proves the theorem.
+\hfill$\square$
+
+\paragraph{Boundary.}
+This proof changes the source used for the reduction, not the
+posterior interface. It uses a stochastic terminal law, with
+arbitrarily small but nonzero required differences. It is not a
+fixed-error hardness claim. At all positive priors together, the
+empty histories would pin every interior point to its default
+profile; a single nonempty finish would then refute a common rule.
+For a specified rational Lipschitz bound on the attained domain,
+failure is semidecidable by checking pairs of finite words against
+the bound. That observation does not give a semidecision for
+failure of continuity without a modulus.
+
+\paragraph{Arithmetic stress test.}
+For $(C,k_{\max})=(3,8),(9,4),(27,3)$, take every
+$1\le k\le k_{\max}$, every nonzero integer $|u|<C^k$ and both
+signs in (1), with one default per grid. This includes differences
+that need not come from any tile dictionary. Among $150{,}579$
+points sorted within their grids by exact rational $a$, all
+$150{,}576$ adjacent pairs satisfied both the $4$ and $36$ bounds
+by integer cross products; no cross-length tie occurred. The
+likelihood ratios also agreed with (1) with both signs live.
+The unbounded result uses the divisibility argument, not this test.
+\end{document}

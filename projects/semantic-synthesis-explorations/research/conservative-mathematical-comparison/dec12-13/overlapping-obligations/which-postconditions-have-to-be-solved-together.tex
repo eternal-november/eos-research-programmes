@@ -1,0 +1,1452 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newcommand{\NN}{\mathbb Z_{\ge0}}
+\newcommand{\Roles}{\mathcal I}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\BB}{\mathcal B}
+\newcommand{\GG}{\mathcal G}
+\newcommand{\LL}{\mathcal L}
+\newcommand{\pg}[2]{\textit{#2}}
+\DeclareMathOperator{\lca}{lca}
+\DeclareMathOperator{\dep}{dep}
+\title{Which Postconditions Have to Be Solved Together?\\
+\large Overlapping lifetimes, local information and a shared resource}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{The question.}
+Several conditions have to be established and kept true.
+They can start at different times, expire on different paths,
+refer to the same quantities, and draw on the same resource.
+The question is not just whether each can be met in isolation.
+Which obligations must be solved together? Does a list of
+independent requirements on time windows even describe the right
+problem? If it does, which choices in that description may be
+discarded when returning the original controllers?
+
+\paragraph{Answer in a finite language.}
+Start with an interpreted affine evolution, primitive integer
+changes, actual local observations, and band assertions with
+possibly hidden timing data. No grouping of assertions into jobs,
+resource calendars, handoff dates, matching graph, or component
+solutions is part of the input. In the cumulative-response
+fragment recognized below:
+\begin{enumerate}
+\item The joint obligation determines a latest lawful declaration
+line for each name. This forces a core of maintained assertions;
+earlier declarations are not erased from the answer. After
+unrolling the dynamics the core yields scalar commitments on
+actual observation trees. Opposite bounds on two different
+branches can force a service window invisible on every path
+examined separately.
+\item For each derived role there is a unique table of the least
+amount forced in every interval, allowing unlimited capacity
+elsewhere. A mixed difference of this table decides whether
+the role can be replaced, for resource purposes, by independent
+units with release and deadline windows. A negative difference
+gives a sharp obstruction: even one other ordinary window
+demand can make all aggregate subset tests pass while no joint
+controller exists.
+\item All regular roles and at most one exceptional role admit a
+polynomial feasibility and witness construction. Two roles
+need no regularity. Already three roles give NP-completeness
+without it, even under a promise that the aggregate tests pass.
+This hardness uses the known interval constrained three-coloring
+theorem, not a new coloring conjecture.
+\item With unit supply, or with tight total supply in the regular
+class, concrete tests identify the finest independently
+solvable groups of original role tables. A further test handles
+shared declarations, dormant declaration entries and every
+admitted assertion proof. The proof requirement alone can force
+a merger when the original actions and declaration tables would
+otherwise factor.
+\end{enumerate}
+Feasibility, an interchangeable resource description, and a
+product decomposition of the actual answer set have different
+criteria. The resource windows when they exist are mathematical
+accounting units. They need not identify physical occurrences,
+grant an observation, or partition the authored clauses.
+
+\section{Source declarations, not a proposed decomposition}
+
+\paragraph{Finite subject and causal choices.}
+There are dates $1,\ldots,T$, $T\ge1$, and a finite nonempty
+set $\Omega$ of possible exogenous paths. All paths are
+required. A path includes everything needed to interpret the
+given laws; it is not an observation. The subject has an initial
+vector and the rational evolution
+\[
+ X_t(\omega)=A_{\omega t}X_{t-1}(\omega)+b_{\omega t}
+          +\sum_{j\in J} B_{\omega t j}
+                               u_{j,h^j_t(\omega)} .            \tag{1}
+\]
+The primitive names form a finite nonempty set $J$. Each $h^j_t$ is a
+supplied partition label of $\Omega$ at its date, refining the
+preceding labels of the same name. Include the date in the
+label. Use a common root at date zero. Assign one nonnegative
+integer to each such table entry; two paths giving the same
+label must get the same choice. The shared resource law is
+\[
+              \sum_{j\in J}u_{j,h^j_t(\omega)}\le C_t
+              \quad(\omega\in\Omega,\ 1\le t\le T),             \tag{2}
+\]
+where $C_t\in\NN$. There is no other private rate bound.
+Every actual entry is bounded by $C_t$, since each label has
+a witness path. Thus the original input has only finitely
+many choices and outcomes, even though the resource comparison
+later allows different finite capacities. No path probability,
+extra coordination observation or randomization is posited.
+Observations and path support do not change with the choices.
+All occurrences of a primitive retain their literal names.
+
+\paragraph{Postconditions with lifetimes.}
+Each declaration name $\alpha$ has its own supplied refining
+history labels $k^\alpha_t$, which need not be the action labels,
+and three path-dependent dates
+\[
+      1\le r_\alpha(\omega)\le d_\alpha(\omega)
+                              \le e_\alpha(\omega)\le T .
+\]
+The controller supplies a raw bit at every declaration label.
+Its first one on the path determines $\tau_\alpha$; a path
+with no one-bit fails the declaration requirement. The timing and meaning are
+\[
+ \begin{gathered}
+        r_\alpha\le\tau_\alpha\le d_\alpha ,\\
+        l\ \le\ a^\top X_t(\omega)\ \le\ b
+        \quad\text{for every named row of }\alpha
+        \text{ at every }\tau_\alpha(\omega)\le t\le e_\alpha(\omega).
+ \end{gathered}                                                 \tag{3}
+\]
+Rows, endpoints and linear forms are interpreted from the
+path and date, not selected after seeing a controller. A side
+may be absent. A conjunction may use the same declaration
+name across several quantities. Different names need not
+have disjoint active times, even for identical quantities.
+The state is checked after that date's changes. Declaration
+certifies the condition now, not necessarily its first
+physical attainment. There is no penalty for delay within
+the allowed range. Earlier starts can only add checks up
+to the same exogenous expiry. Later raw declaration bits
+after the first one are dormant, not identified with each
+other. These are substantive semantics: a fixed duration
+\emph{from} establishment, a condition on first hitting,
+or a declaration that changes the dynamics would define
+different problems.
+
+\paragraph{The recognizable response class.}
+Substitute (1) into every potentially used row from
+$r_\alpha$ through $e_\alpha$. On a fixed path a linear
+readout at $t$ has a known uncontrolled term plus coefficients
+on the primitive changes at $s\le t$; explicitly the coefficient
+of name $j$ at $s$ is
+\[
+             a^\top A_{\omega t}\cdots A_{\omega,s+1}
+                                                B_{\omega s j}.
+\]
+The empty product is the identity. Test the following properties
+on these actual coefficients.
+\begin{enumerate}
+\item A nonconstant row has one nonzero common coefficient
+$\lambda$ on exactly $S\times\{1,\ldots,t\}$ for some
+nonempty $S\subseteq J$, and zero elsewhere. The sign and
+magnitude may change with row, date and path.
+\item Any two such supports in the primitive names are equal
+or disjoint. Within an equal support all primitive observation
+partitions at each date coincide, up to relabelling of their
+cells.
+\end{enumerate}
+These are tests for the fragment, not necessary conditions for
+arbitrary solutions of (1)--(3). They can hold even in mixed
+state coordinates with nontrivial evolution. For instance a
+time-dependent invertible change of state variables applied
+to cumulative counters need not leave visible counter names
+in (1). It preserves the tested readout coefficients when the
+readouts are transformed accordingly.
+
+Use the distinct supports and a singleton for each unused
+primitive as the set $\Roles$ of \emph{roles}. This is an
+incidence consequence of the response calculation, not one
+role per postcondition and not a decomposition theorem yet.
+The class of names contributing symmetrically to a tested
+row is forced by its coefficients if the row is to use
+one unweighted cumulative total on independent formal
+entries. That does not force a solver to materialize a
+counter or forbid another proof using different coordinates.
+
+Each role $i$ has an actual tree of history cells with levels
+$\HH_{it}$ and date-zero root $o$. A node $v$ at depth $t$
+has parent $v^-$ and one ancestor at each earlier date.
+Let
+\[
+ y_{iv}=\sum_{j\in i}u_{j,v},\qquad
+ z_{io}=0,\qquad z_{iv}=z_{i,v^-}+y_{iv}.                     \tag{4}
+\]
+Here $u_{j,v}$ uses the original name of that cell for $j$.
+Thus $z_{iv}$ is determined by actual earlier entries, not
+by observing the hidden state. Subtract the uncontrolled term
+from each row of (3), divide by its $\lambda$, reversing
+inequalities for a negative coefficient, and take ceilings
+or floors as appropriate. The result is a lower or upper
+integer bound, or both, on exactly one $z_{iv}$ on that
+path. A constant row is a truth test. All primitive lifts of
+a nonnegative integer $y_{iv}$ are exactly its weak compositions
+over the labelled members of $i$. In particular (4) does not
+erase the original degrees of freedom when its lift fibres
+are retained.
+
+\paragraph{Two return grades.}
+The first grade keeps all original primitive tables and all
+raw declaration tables satisfying (2)--(3). At the second
+grade the source also asks for actual \emph{assertion
+intervals} at the cumulative readouts: a pair of integers
+$P_{iv}=[p^-_{iv},p^+_{iv}]$ for every nonroot node, with
+\[
+ 0\le p^-_{iv}\le z_{iv}\le p^+_{iv}\le H_C,\qquad
+                        H_C=\sum_t C_t .                     \tag{5}
+\]
+For every active row translated to a bound on $z_{iv}$,
+the entire interval must imply that bound. In effect the
+proof exhibits a possibly loose assertion between the
+reached quantity and all its active uses. The check of
+attainment in (5) is by (1) and (4), not by propagating
+arbitrary values of a previous assertion. This is a
+pointwise assertion grade, not an inductive invariant under
+loss of history. The holder of a declaration bit need not
+observe the proof. A singleton interval always witnesses
+true rows, but the second grade retains every allowed
+interval, including at nodes with no active row. These
+fields are an explicit additional demand; they are not
+inferred from a closed postcondition.
+
+\section{Removing the choice of start times without losing it}
+
+For each name and path define
+\[
+ \tau_\alpha^+(\omega)=
+  \min\{t:\ \min_{\omega':\, k^\alpha_t(\omega')=k^\alpha_t(\omega)}
+                                       d_\alpha(\omega')\le t\}.
+                                                               \tag{6}
+\]
+The set is nonempty by the path's own deadline.
+
+\begin{lem}[Forced active core]
+Every lawful declaration is no later than (6) on every
+path. The times in (6) are actual stopping lines for their
+respective declaration histories. If one falls before a
+release on any path there is no controller. Otherwise
+these latest lines pass all timing tests, and the projection
+of the solution set onto the primitive choices, with the
+intervals if requested, is exactly the set passing (2),
+(5) when applicable, and the checks on the core
+$[\tau_\alpha^+(\omega),e_\alpha(\omega)]$.
+\end{lem}
+\begin{proof}
+At a triggering cell in (6) some path in that cell must have
+declared by the current date. All other paths there have
+identical declaration histories, including earlier bits.
+Thus no lawful declaration can be later. First triggering
+is decided at the given history because it also determines
+its ancestors. Each time in (6) is at most the path's
+deadline, so after checking releases the first-trigger rule
+itself is lawful. The core is contained in the lifetime of
+every successful declaration. Conversely declaring exactly
+at the latest lines needs only the core checks. This
+reasoning preserves the very same proposed interval
+proofs: dropping earlier uses can only relax their tests.
+\end{proof}
+
+A hidden deadline can start an obligation on paths on
+which its own deadline remains far away. For instance,
+two paths indistinguishable at date one with deadlines
+one and three must both declare at one. If the second
+path's release is two there is no timing solution, even
+when all the band tests are tautological. If its release
+is one, testing it only from date three can miss two
+mandatory dates.
+
+\paragraph{Exact return of earlier choices.}
+Call a declaration node $q$ at date $t$ a candidate if
+$t<\tau_\alpha^+$ throughout its cylinder of paths and
+every release there is at most $t$. The first condition
+is homogeneous on that cylinder by perfect recall.
+At such a $q$, collect the additional uses on its cylinder
+at dates
+\[
+                         t\le s<\tau_\alpha^+(\omega).         \tag{7}
+\]
+Since $\tau_\alpha^+\le d_\alpha\le e_\alpha$, none of
+these uses lies beyond expiry. For a given core record
+mark this node permitted precisely if every additional
+use passes at the required grade. Include constant checks.
+A raw bit table for $\alpha$ is valid exactly when each
+path's first one is at its latest date or at a permitted
+candidate. Test the first one, not every one. This returns
+all later dormant bits. Conversely any single permitted
+candidate can be realized as a first one on its cylinder
+by stopping there and using the latest rule elsewhere:
+the altered set is observed at that time and no earlier
+latest stop reaches it. These conclusions use neither the
+action reader's information at the declaration site nor
+the declaration reader's information at the action site.
+
+\paragraph{Forming local bounds.}
+Reject a false constant in the core. At each action history
+$v$ of role $i$, intersect all translated core bounds that
+use it, across paths and across overlapping assertions,
+and intersect with nonnegativity:
+\[
+               L_{iv}\le z_{iv}\le U_{iv}.                   \tag{8}
+\]
+Use $0,+\infty$ for missing sides and $L_{io}=U_{io}=0$.
+The occurrence labels are kept for (7) and proof return.
+In the interval grade take $P_{iv}$ inside (8) as well as
+(5). Do not insert $H_C$ as a permanent source upper bound
+in (8): it is derived from the current supply, not part of
+the local demand across other possible supplies. If two
+clauses use the same cumulative quantity, their bounds in
+(8) are simultaneous, not additive. A unit of change can
+support both maintained assertions. Summing their apparent
+requirements could already overcharge the problem before
+resource competition begins.
+
+\section{The resource a local observation tree actually needs}
+
+Define $p_{it}=\max_{v\in\HH_{it}} y_{iv}$, a mathematical
+peak of the table at date $t$. This number is not an
+observation. Maxima from different roles need not occur
+on a common path without an additional test.
+
+\begin{prop}[Sharp support condition for adding peaks]
+Fix date $t$. For arbitrary nonnegative integer candidate
+tables, (2) at that date is equivalent to
+\[
+                            \sum_i p_{it}\le C_t               \tag{9}
+\]
+if and only if every tuple of cells of each subfamily of
+at most $C_t+1$ distinct roles at that date occurs on a
+common path.
+When fewer roles exist take all of them. In particular
+unit capacity requires only pairwise coverage.
+\end{prop}
+\begin{proof}
+The sum of peaks always suffices. When it exceeds $C_t$,
+choose positive peaks one by one until their sum exceeds
+$C_t$. This takes at most $C_t+1$ of them by integrality.
+Simultaneous realization of these maximizing cells
+violates (2). Conversely a missing tuple of size
+$2\le k\le C_t+1$ permits $k$ strictly positive integers
+summing to $C_t+1$. Put those amounts on just those cells
+and zero elsewhere. No path sees the entire tuple, so no
+path exceeds $C_t$ although the sum of peaks does. The
+amounts can be assigned to one primitive in each role.
+Singletons cannot be missing by definition. At capacity
+zero the test is automatic.
+\end{proof}
+
+This is a source test for the resource law on arbitrary
+tables, not a necessity for accidental equivalence after
+all postconditions are applied. In what follows assume it
+at every date. Full Cartesian support of the action cells
+at each date is a convenient sufficient subclass; no
+product law of probabilities or of entire future paths
+is needed. The condition can be checked from the paths,
+in particular in polynomial time at bounded capacity or
+for the full Cartesian test by counting distinct tuples.
+The later polynomial bounds take the support condition
+as a promise when its order is variable.
+
+\subsection*{A pair of branches, not a path}
+
+For one role suppress $i$. A nonnegative integer calendar
+$R=(R_t)$ is an upper permission: require $y_v\le R_{\dep v}$.
+It is feasible if some one local table satisfies (8) and
+these limits. To support later tests, also allow
+$y_v\ge m_v$ for given nonnegative integer floors, normally
+zero. For nodes $a\preceq b$ let $m(a,b]$ be the sum
+of these floors along the path strictly after $a$ through
+$b$, and write $R(I)=\sum_{t\in I}R_t$.
+
+\begin{thm}[Exact local calendar from branch pairs]
+For every ordered pair of nodes $u,v$ with $U_u$ finite
+let $p=\lca(u,v)$ be their last common ancestor. Form
+the demand
+\[
+ R\big([\dep p+1,\dep v]\big)
+                    \ \ge\ L_v-U_u+m(p,u].                    \tag{10}
+\]
+An empty interval has sum zero. A positive demand on an
+empty interval is an intrinsic local contradiction.
+Include the singleton demands
+$R_t\ge\max_{\dep v=t}m_v$. In the absence of contradiction
+write $D(I)$ for the maximum of zero and the demands on
+each nonempty interval $I$. Then $R$ is feasible exactly
+when $R(I)\ge D(I)$ for every interval. All actual local
+tables under $R$ are recovered by the integer potentials
+\[
+ z_o=0,\quad L_v\le z_v\le U_v,\quad
+            m_v\le z_v-z_{v^-}\le R_{\dep v},                  \tag{11}
+\]
+and the primitive lifts in (4). All core interval proofs
+when requested are exactly the choices in (5) contained
+in (8) for that table and the current supply.
+\end{thm}
+\begin{proof}
+The upper at $u$ and the compulsory increments from $p$
+to $u$ bound $z_p$ above by $U_u-m(p,u]$. The increments
+from $p$ to $v$ can add at most the left side of (10).
+This proves necessity, even for nodes on different branches.
+
+For sufficiency give a tree edge going to a child $w$
+length $R_{\dep w}$ and its reverse length $-m_w$.
+Every backtrack has nonnegative length by the singleton
+demands. The shortest length $d_R(u,v)$ is therefore
+the length of the simple path, precisely the interval
+sum in (10) minus $m(p,u]$. Set
+\[
+                z_v=\min_{u:U_u<\infty}(U_u+d_R(u,v)).         \tag{12}
+\]
+The root ensures finiteness. The pair tests give $z_v\ge L_v$,
+the self choice gives $z_v\le U_v$ when finite, and
+$z_o=0$. The path inequalities in both directions give
+(11). All data here are integral. Conversely taking
+differences and distributing their totals recovers exactly
+the local choices. A point interval on each attained
+value suffices for existence of evidence when a global
+supply is respected.
+\end{proof}
+
+For example suppose two paths have a common action
+history at date one and separate at date two. One path
+requires $z_2\ge1$, the other $z_2\le0$. With permission
+$(1,0)$ each path in isolation passes. Together the second
+path forces $z_1=0$, and (10) requires $R_2\ge1$. No
+assertion about a terminal world's individual viability
+captures this competition between earlier indistinguishable
+choices.
+
+\paragraph{Resource assembly.}
+Reject any intrinsic contradiction. The original problem
+is now feasible exactly when there are calendars $R_i$
+satisfying
+\[
+             R_i(I)\ge D_i(I),\qquad
+                    \sum_i R_{it}\le C_t.                    \tag{13}
+\]
+Indeed choose $R_i=p_i$ for necessity. For sufficiency
+take any potentials from (11) in each role, lift all
+increments, use point intervals if needed, and choose the
+latest declarations. This is a statement about existence
+and a witness, not yet a bijection over arbitrary upper
+permissions. The same controller can be below many of them.
+
+\paragraph{Disjoint return with slack.}
+For a fixed supply let $\LL_i^{=}(R_i)$ be all the local
+core records in (11), including the requested proofs and
+primitive splits, whose peak is \emph{exactly} $R_i$.
+Then the full core record set is literally
+\[
+       \BB=\coprod_{R\text{ satisfying }(13)}
+                         \prod_{i\in\Roles}\LL_i^{=}(R_i).     \tag{14}
+\]
+An exact-peak fibre can be empty even when the upper
+permission is feasible. To form it fix any order of nodes
+at each date. For a positive peak select the first node
+attaining it, impose equality there and upper bound
+$R_{it}-1$ on earlier nodes at that date. For zero take
+all increments zero at that date. The choices of first
+nodes give a disjoint refinement. For fixed such choices
+(11)--(12) work with the individual downward edge lengths
+instead of one common length at the date, after checking
+each length against its floor. Thus no arbitrary peak
+equality or hidden identity of allocations is postulated.
+There is no claim that listing all pieces of (14) is
+polynomial.
+
+Finally apply (7) to each core record and return the
+product of valid raw declaration tables, one per name,
+over that record. Restricting an original solution gives
+its unique peaks, increments, primitive choices, intervals
+if requested and raw bits. The inverse uses exactly those
+data. Calendar witnesses introduced to find a solution
+are not an extra native proof type.
+
+\section{When windows really are independent obligations}
+
+The inequalities (10) are lower bounds, not automatically
+a list of independent tasks. One unit can meet several
+overlapping bounds. The next test determines exactly when
+an independent-unit reading is legitimate.
+
+\begin{lem}[Tightening the resource description]
+For a role without intrinsic contradiction put
+\[
+ f([a,b])=
+      \max_{\substack{\mathcal J\text{ disjoint nonempty intervals}\\
+                            J\subseteq[a,b]\ (J\in\mathcal J)}}
+                      \ \sum_{J\in\mathcal J} D(J),\qquad
+                                 f(\varnothing)=0,            \tag{15}
+\]
+allowing the empty collection. For an arbitrary date subset
+$A$ define $F(A)$ as the sum of $f$ on its maximal consecutive
+runs. These are exactly the respective minimum calendar
+totals on the indicated dates over the single-role problem
+with unrestricted finite permissions elsewhere. They are
+also the minima of actual peak totals in that comparison.
+One may replace $D$ by $f$ in (13).
+\end{lem}
+\begin{proof}
+Summing disjoint demands is necessary. For a fixed left
+end $a$ compute $s_{a-1}=0$ and in increasing $t$ set
+\[
+               s_t=\max\bigl(\{s_{t-1}\}\cup
+                    \{s_{j-1}+D([j,t]):a\le j\le t\}\bigr).
+                                                               \tag{16}
+\]
+The last chosen interval proves $s_t=f([a,t])$. The
+nonnegative increments of $s$ on $[a,b]$ meet every
+internal demand and have total $f([a,b])$. Do this on
+each run of $A$. Off $A$ give every date at least
+$\max_I D(I)$, so any interval not contained in $A$
+is covered. This proves the exact minimum and shows that
+tightening preserves (13). Every feasible calendar bounds
+an actual local table and that table's own peaks are
+feasible. Hence a minimizing calendar has a table attaining
+the same total on the tested subset.
+\end{proof}
+
+The last comparison varies the available upper permissions,
+not the local postconditions. It does not say that these
+minima can be attained simultaneously, or that unused
+external capacity is available in the original input.
+
+\paragraph{Independent window type.}
+A unit has a nonempty set of dates on one of which it must
+be counted once. Units are independently assignable subject
+to the per-date capacities; surplus capacity need not be
+used. An exact presentation of a role by such units means
+equality for \emph{every} nonnegative integer calendar of
+the two feasibility predicates. It says nothing about
+distinguishing different matchings that give the same original
+table. Define the integer differences
+\[
+ \begin{split}
+ w_{a,a}&=f([a,a]),\\
+ w_{a,b}&=f([a,b])-f([a+1,b])-f([a,b-1])+f([a+1,b-1])
+                                                  \quad(a<b).
+ \end{split}                                                   \tag{17}
+\]
+Use zero on empty intervals. Call the role \emph{regular}
+if all $w_{a,b}\ge0$.
+
+\begin{thm}[Exact window type and a one-competitor converse]
+For any local tree passing the empty-interval tests the
+following are equivalent.
+\begin{enumerate}
+\item The role is regular.
+\item $F$ is supermodular on subsets of dates.
+\item An exact independent-unit presentation exists, even
+allowing noninterval date sets. Its nonzero multiplicities
+are unique: $w_{a,b}$ units on $[a,b]$ and no others.
+\item Against every finite collection of regular peers
+with the additive peak resource law, and every finite
+supply, the aggregate inequalities
+\[
+                   \sum_i F_i(A)\le C(A)
+                          \quad\text{for all date subsets }A   \tag{18}
+\]
+suffice for joint feasibility. It is enough to require
+this against just one other role with one window and
+an arbitrary positive integer demand in that window.
+\end{enumerate}
+In (18) it suffices to check intervals. A negative
+coefficient of (17) identifies an explicit interval and
+a single competing demand refuting sufficiency, without
+solving a joint controller problem.
+\end{thm}
+\begin{proof}
+Telescoping (17) gives, including for signed coefficients,
+\[
+            F(A)=\sum_{[a,b]\subseteq A}w_{a,b}.              \tag{19}
+\]
+For sets with more than one run use additivity. Each
+containment indicator is supermodular. Conversely apply
+supermodularity to $[a+1,b]$ and $[a,b-1]$ to obtain the
+inequality in (17); singletons are nonnegative. This gives
+the first equivalence.
+
+For any independent-unit system, the least total needed
+inside $A$ when other dates are unrestricted is the
+number of units whose entire date set lies inside $A$.
+Every other unit can be placed outside. The coefficient
+of each nonempty subset is determined uniquely by
+subtracting those of its proper subsets in increasing
+order of size. Thus (19) proves necessity and uniqueness,
+even for arbitrary date sets. With nonnegative coefficients
+create exactly the stated units. An assignment into
+capacities $R$ exists precisely when $F(A)\le R(A)$
+for every $A$. Necessity is immediate; for sufficiency
+take any subfamily of units and its union of possible
+dates. The number of units in that subfamily is at most
+the count forced into the union, and the capacity there
+is at least that count. Hall's theorem on date copies
+applies. The run decomposition reduces this test to the
+calendar inequalities. The same proof with all roles'
+units proves sufficiency of (18) for regular roles.
+Taking one aggregate calendar per role from any matching
+and using (11) is indispensable; the matching itself
+is not the original controller.
+
+For the converse let $I=[a,b]$ have $w_{a,b}<0$, let
+$M=[a+1,b-1]$, $L=[a,b-1]$, $R=[a+1,b]$. A negative
+coefficient requires a nonempty $M$ by the disjoint
+lower bound. Then
+\[
+                 f(L)+f(R)-f(M)>f(I).                         \tag{20}
+\]
+Choose supply on $M$ attaining $f(M)$ and meeting its
+internal demands by (16); elsewhere put $F([1,T])$
+at each date. Call this supply $C$. It satisfies
+every single-role demand. In particular its two
+endpoints suffice for every subinterval of $I$ not
+internal to $M$. Put
+\[
+                              g=C(I)-f(I).
+\]
+By the inequalities on $L,R$ and $C(M)=f(M)$ this is
+strictly positive. Add one competitor needing $g$
+units in $I$. It can be realized by one cumulative
+counter kept zero before $a$ and at least $g$ from
+$b$ onward. It has a single action history per date,
+so it does not upset the support test.
+
+All aggregate tests pass. On $I$ there is equality;
+on every proper superinterval the capacity at one
+extra date suffices for any increase in the original
+demand; on other intervals the competitor contributes
+nothing. Arbitrary subsets follow by runs. But the first
+role has at most $f(M)$ available on $M$. Any of its
+feasible calendars within supply must spend at least
+$f(L)+f(R)-f(M)>f(I)$ on $I$. The competitor leaves
+only $f(I)$ there. This contradiction proves the
+assertion at the calendar interface.
+\end{proof}
+
+The universal quantifier in the last equivalence is
+over additive resource contexts. To realize the obstruction
+on actual paths for a source role (zero probe floors),
+retain its observation tree and place its derived bands
+on a scalar cumulative counter under a declaration
+active throughout. This preserves its calendar predicate
+without requiring that other original roles still be
+present. Combine it with the deterministic peer under
+the constructed supply. The peer has one observation cell at each date;
+every tuple of action cells is then present. No increase
+of observational authority is required. Comparisons
+that vary supply must recheck (9) if other local trees
+are retained.
+
+\section{How strong is the regularity test?}
+
+\paragraph{A positive class derived without any graph matching.}
+If a role has just one action history at each date, it is
+regular, even when many hidden paths generate overlapping
+bounds on that history. Here take the original floors zero.
+Let $\widehat L_t=\max_{s\le t}L_s$ and
+$\widehat U_t=\min_{s\ge t}U_s$. In the absence of an
+intrinsic contradiction $\widehat L_t\le\widehat U_t$:
+an earlier required level cannot exceed a later ceiling.
+For level $k=1,\ldots,\widehat L_T$ form the window
+\[
+ a_k=\min\{t\ge1:\widehat U_t\ge k\},\qquad
+ b_k=\min\{t\ge1:\widehat L_t\ge k\}.
+\]
+The deadline witnesses existence of the release and
+$a_k\le b_k$. From a feasible progression take the first
+unit reaching each level in order, allowing ties in time.
+It occurs in its window. Conversely place one unit of
+each level in its window. Every deadline at or before $t$
+contributes by $t$, so the lower bound holds. Only levels
+$k\le\widehat U_t$ can have been placed by $t$, so the
+upper bound holds. This gives an exact independent-unit
+presentation; (17) therefore recovers its multiplicities.
+The labels of levels do not impose an extra order on
+the assignments. The proof shows why multiple maintained
+levels on one counter should not simply be counted as
+independent requests.
+
+\paragraph{A branching role that fails the test.}
+At the first date observe one of two modes. In one mode
+the counter must have reached one by date two and keep
+that level through date three. In the other it must stay
+zero through date one and reach one by date three.
+All changes are nonnegative. The exact upper permissions
+are described by
+\[
+                R_1+R_2\ge1,\qquad R_2+R_3\ge1 .
+\]
+One unit at date two can serve either mode. Without
+that opportunity one needs both dates one and three
+available, even though on an individual path only one
+unit need be used. Thus $f([1,3])=1$,
+$f([2,2])=0$, $f([1,2])=f([2,3])=1$, and $w_{1,3}=-1$.
+An unconditional replacement by two independent units
+would lose the middle-only possibility. Replacement by
+one would lose the necessity of two distinct alternatives
+when the middle is unavailable.
+
+For a unit-supply witness let a second role require
+$R'_2\ge1$ and $R'_1+R'_2+R'_3\ge2$. This is regular:
+one singleton and one full-length unit. It can be
+formed by two modes observed at the start, one requiring
+a unit exactly in the middle and the other two units
+by the end. Include all mode combinations. Every
+aggregate inequality holds with $C=(1,1,1)$,
+yet the second role uses the middle and at least one
+end, leaving no way to meet both requirements of the
+first. This is an actual joint-observation obstruction,
+not a missing row of the subset test.
+
+\subsection*{One exceptional calendar and a sharp number of roles}
+
+\begin{thm}[A difference problem followed by an allocation problem]
+If all roles except possibly $j$ are regular, the entire
+existence question after (6) and the intrinsic tests is
+the feasibility of the following integer interval system:
+\[
+  f_j(I)\le R_j(I)\le C(I)-\sum_{i\ne j} f_i(I)
+                         \qquad\text{for every interval }I.    \tag{21}
+\]
+It has an integral solution if it has a real one. One
+solution and an original controller with evidence can
+be obtained in polynomial time on explicit path and
+date data with the support promise. If there are only
+two roles, neither has to be regular.
+\end{thm}
+\begin{proof}
+A solution to (13) implies (21). Conversely use the
+chosen $R_j$ and apply the independent-unit allocation
+test to the other roles under $C-R_j$, nonnegative
+by the singleton tests. If there is just one other
+role, no independent units are needed: that whole
+remaining calendar satisfies its exact demand tests
+by (21). In each case recover local choices by (12),
+lift the primitive entries, take point intervals and
+use (6).
+
+For integrality put $s_t=\sum_{h\le t}R_{jh}$,
+$s_0=0$. Every row bounds $s_b-s_{a-1}$ between two
+integers. A negative directed cycle in the corresponding
+difference constraints is a contradiction; otherwise
+shortest lengths from a new zero-edge source give
+integer potentials, translatable to $s_0=0$. Singleton
+lower bounds ensure nonnegative differences. These
+are genuine difference constraints, not a relaxation
+of a chosen fractional allocation.
+
+There are quadratically many date windows and at most
+quadratically many ordered node pairs per tree. Recursion
+(16), the mixed differences and finite matrix products
+in (1) have polynomial arithmetic and bit size in the
+explicit rational data. Multiplicities may be large:
+use an integral flow with one node per positive
+role-window type, arcs to its possible dates, and
+the date capacities, rather than expanding the units.
+For all regular roles the choice of exceptional index
+is unnecessary. If any local test fails, its offending
+bound pair, a deficient Hall interval in the all-regular
+case, or a negative cycle for (21), is a corresponding
+finite obstruction.
+\end{proof}
+
+The calendar of the exceptional role in (21) can be
+fixed before allocating the other roles. It need not
+be the actor's actual peak at every date; (14), not
+arbitrary choices of the order of this construction,
+is the disjoint return statement.
+
+\begin{prop}[Three unrestricted roles]
+Feasibility in this finite language is NP-complete already
+for three roles, unit supply, additive counters, local
+modes revealed at date one and no nontrivial declaration
+choice. Hardness persists with the promise that all
+aggregate inequalities (18) hold. There is no claim
+of hardness on the one-exception class.
+\end{prop}
+\begin{proof}
+Use the interval constrained three-coloring problem
+of Byrka, Karrenbauer and Sanit\`a, Theorem 1. On the
+ordered points $1,\ldots,T$ the input prescribes counts
+$b_{i,I}$ of each of three colors on specified intervals,
+summing to $|I|$. Inconsistent totals can be rejected
+in advance. The known hardness construction uses
+polynomially many explicit points.
+
+For each color use one counter. Its initially observed
+mode selects one specified interval $I=[a,b]$. In this
+mode require zero cumulative level before $a$, and
+level at least $b_{i,I}$ from $b$ through $T$. For
+example these are rows of a declaration at date one
+active through $T$, with the other inequality sides
+absent at the dates where they are not needed. These
+rows do not consume or remove the accumulated state.
+A mode of zero demand adds no lower bound; a trivial
+mode can be used for a missing list. Take the full
+Cartesian product of the three finite mode sets,
+retaining only the appropriate local observations.
+This is polynomial in the explicit input. At a
+calendar $R_i$ the mode is feasible precisely when
+$R_i(I)\ge b_{i,I}$. It may use less than its permission
+elsewhere. Hence the local problem over all its modes
+produces exactly those simultaneous calendar inequalities.
+
+Under supply one, a feasible coloring supplies three
+disjoint calendars and hence actual tables. Conversely
+from any feasible calendars color each occupied date by
+its role. On each specified interval the total required
+is its length, so every date there is occupied and no
+color count can exceed the prescribed count. Uncovered
+dates can be colored arbitrarily. This proves equivalence
+by a reduction to \emph{the original declarations},
+without input schedules or a prescribed assignment
+of demands to subsidiary solvers.
+
+For the promise, check (18) in polynomial time by runs.
+If a test fails the instance is a no instance; replace
+it by the fixed unit-supply obstruction above and add
+an idle third counter. Its zero demand can be given
+by a nonnegativity row. This has the promised aggregate
+property and still has no joint solution. Otherwise
+retain the instance. Membership follows by guessing
+the finite original tables in binary and checking every
+declared path, or directly from (13). The support
+condition in this reduction is immediate from the
+explicit product.
+\end{proof}
+
+The complexity assertion treats the support condition as
+a promise; hardness already uses explicit Cartesian paths.
+There is no conflict with the two-role result. There
+one can offer the entire unused calendar to the second
+role. With three unrestricted roles the leftover
+calendar can itself require a division not expressed
+by adding their individual lower bounds.
+
+\section{When the original roles can be solved separately}
+
+For a nonempty core record set $\BB$, take as a bundle
+the primitive tables of a derived role with its assertions
+when requested. An independent partition is one where
+\emph{every} selection of projected bundles from successful
+records, one projected block per part, concatenates to a
+successful record. Equivalently restriction is a bijection
+to the product of the projections; no surrogate tables
+are allowed. The full answer also contains declaration
+tables; those are treated in the next section. If $\BB$
+is empty, report the obstruction rather than a spurious
+partition inferred from empty projections.
+
+\subsection*{A general test, including slack dates}
+
+For a set of roles $B$ let
+\[
+       M_B(t)=\max_{\text{core records}}\ \sum_{i\in B}p_{it}.
+\]
+It is not necessary to take successful original controllers
+as given to compute this number. At a date $t$ choose for
+each $i\in B$ one actual node $v_i$ and a nonnegative
+integer test amount $k_i$ with $\sum_{i\in B} k_i\le C_t$.
+Insert $m_{v_i}=k_i$ in (10), leaving all other floors
+zero. Solve the resulting calendar test (13). The largest
+$\sum k_i$ passing this test is exactly $M_B(t)$: witnesses
+attain at least the tested amounts, and maximizing nodes
+of an actual record give the converse. In this general
+test, finite search over calendars bounded by $C$ may be
+necessary. It is not a polynomial bound or an enumeration
+of successful tables.
+
+\begin{prop}[Exact quotas for any proposed partition]
+A partition $\pi$ of the roles is independent on the core
+if and only if
+\[
+                    \sum_{B\in\pi}M_B(t)\le C_t
+                                    \quad\text{for every }t.   \tag{22}
+\]
+When this holds the actual local problem for a block
+$B$ is simply its core restrictions and its own resource
+law with quota $M_B(t)$, retaining the original proof
+bound $H_C$ in (5). A finest independent partition exists.
+\end{prop}
+\begin{proof}
+For necessity mix records maximizing the quantities at
+one date, independently by block. The support test makes
+a sum exceeding $C_t$ an actual resource violation.
+Conversely any concatenation under these quotas passes
+(2) and retains all the local checks. Every global record
+respects the quotas, so each described block problem
+really equals the global projection by completing it
+with arbitrary blocks of one feasible reference record.
+Use the sum of local peaks as the block quota test.
+Equivalently one may test it pathwise: the source
+coverage of tuples of size up to $C_t+1$ also covers the
+smaller order needed within a quota.
+
+For existence of a finest partition, a bipartition
+is valid precisely when either side can be replaced
+by that side of any other record. Valid replacement
+sets are closed under complement. If $B,D$ are valid,
+first replace $B$ of the first record with that of
+the second, then restore the complement of $D$ from
+the first; this replaces just $B\cap D$. Thus they
+form a finite Boolean algebra. Its atoms partition
+the roles and successive replacements give arbitrary
+independent products on them. Every valid partition
+has valid parts, so coarsens the atoms.
+\end{proof}
+
+The next two results extract the finest groups without
+a search over bipartitions. They concern different
+source regimes, not just two ways of checking a
+preselected split.
+
+\begin{thm}[Unit supply, including unused dates]
+Assume $C_t\in\{0,1\}$. Compute $A_i$, the dates on which
+role $i$ can use a unit in some successful core record.
+Join two roles when their $A_i$ intersect. The connected
+components are the finest independent core groups.
+Each component can use exactly the dates in the union
+of its $A_i$ as an upper permission. If all original
+roles are regular, discovering the graph and one
+witness for each positive incidence is polynomial.
+\end{thm}
+\begin{proof}
+For any block $B$, $M_B(t)$ is one precisely on that
+union and zero elsewhere. Hence (22) is exactly the
+stated no-crossing condition. To test $t\in A_i$ try
+each action node there with floor one by (10). This
+changes only role $i$; even if the new profile is not
+regular, (21) applies when every other role is regular.
+The number of probes is polynomial. No conclusion
+about one simultaneous witness for all these separate
+incidences is required.
+\end{proof}
+
+Two assertions can contend over intersecting nominal
+windows and yet not interact in the answer product.
+For example at unit supply let one role need a unit in
+$[1,2]$ and another a unit at date one. The first role
+can actually use only date two and the second only date
+one in any joint record. In contrast with two roles
+each needing a unit somewhere in $[1,2]$, the two
+assignments can be exchanged, but their opposite parts
+cannot be freely recombined. It is the attainable
+exchange, not intersection of authored windows, that
+matters.
+
+\paragraph{Feasibility profiles do not determine the split.}
+Take three unit-supply dates, two roles and just one
+history per role. Role one must reach one at date one.
+Role two must stay at zero through date one and reach
+one at date two. Maintain the achieved lower levels
+through date three. First give both a ceiling of one
+throughout. Then remove just those ceilings. The
+single-role calendar predicates in both sources are
+identical: one permission at date one for the first,
+one at date two for the second. Yet in the first
+source the two roles are independent, and in the
+second either can spend the spare unit at date three
+but they cannot both do so. Thus the resource
+description in (15) is complete for its stated
+interface but is insufficient for controller return.
+The individual node probes in the last theorem
+have a real purpose.
+
+\subsection*{Tight total supply and arbitrary multiplicities}
+
+Assume now that all roles are regular, the instance is
+feasible, and
+\[
+                   \sum_t C_t=\sum_i f_i([1,T]).               \tag{23}
+\]
+These are decidable source conditions. In any solution
+of (13) every role receives exactly its total minimum
+and every date is full. Every actual local table below
+such a calendar has peak \emph{equal} to its permission
+in each coordinate: a strict decrease somewhere would
+violate the total lower bound. Thus (14) needs no
+first-maximum test in this regime. Conversely every
+such calendar is exactly the role-by-date total of
+some placement of the units in (17): Hall gives
+a placement within it and total equality excludes
+slack. Different placements can have the same totals.
+Keep the totals, not the placement labels, for (14).
+
+Choose any one placement. Form a directed graph on
+dates. For each unit currently at $t$ of role $i$
+that can be assigned to $s\ne t$ in its window,
+put an arc $t\to s$ labelled $i$. Only presence of
+each labelled arc matters for the following test;
+a positive multiplicity suffices. In a second,
+undirected graph on roles join different labels
+$i,j$ if some simple directed cycle of dates has
+successive arcs with those labels. A two-cycle counts.
+
+\begin{thm}[The finest tight-supply decomposition]
+The connected components of this role graph are
+exactly the finest independent core groups. For each
+component its aggregate calendar is fixed across
+all successful records and equals its total in the
+one chosen placement. The result is independent
+of that placement and is computable in polynomial
+time, including for binary multiplicities.
+\end{thm}
+\begin{proof}
+A partition is independent if and only if at each
+date the total of each block is constant across
+placements. A failure of constancy allows the
+larger total of one block to be combined with the
+other blocks of a placement with the smaller total.
+Since the date was full, (9) rules out the combination.
+Each placement has actual local lifts with exactly
+its totals. Conversely constant totals imply (22).
+
+A simple cycle in the date graph moves one unit
+from each of its distinct tail dates to the next
+date. The moved units are therefore distinct and
+the move is feasible. At a date where incoming and
+outgoing roles belong to different blocks the
+corresponding block totals change. Such a partition
+cannot be independent.
+
+Conversely compare any other placement to the
+reference one, matching up labelled copies within
+each unit type if necessary. Draw an arc for every
+unit that moved, from its old to its new date.
+At every date incoming and outgoing multiplicities
+agree by (23). This finite balanced multigraph
+decomposes into simple directed cycles by repeatedly
+removing one. All arcs are present at the reference
+placement. If no cycle has adjacent labels crossing
+the partition, each such cycle moves units of a
+single block. Thus block totals are unchanged.
+It follows that all and only the coarsenings of
+the stated components work.
+
+There is no need to list the simple cycles. For
+arcs $a\to t$ and $t\to b$ with different labels,
+test reachability of $a$ from $b$ after deleting
+$t$, allowing the length-zero path. A simple
+return path closes exactly the required cycle.
+Positive arc types come directly from the compressed
+placement. This proves the complexity and also
+explains why the connected components, though not
+necessarily every drawn edge, are independent of
+the chosen placement.
+\end{proof}
+
+The proof does not assume that the entire controller
+is determined by a placement. When two primitive
+names contribute to the same role, their different
+weak compositions in (4) remain separate controllers.
+In the unit and tight regimes there is also a literal
+reason to keep used roles together. If role $i$ can
+have positive peak at a date then that date is full
+in the witnessing record. At a maximizing node of
+$i$, move its whole increment to one primitive or
+to a second, with all other entries fixed. Both
+tables have the same counters and are admissible.
+A split separating these two primitive names would
+allow both positive entries together and exceed
+capacity by (9). Thus at the action grade, even
+allowing a whole primitive table as the atom of
+partition, every used multi-name role is forced
+together. Never-used primitive tables are fixed
+zero and can be split off at that grade. This
+last argument would not be valid merely from
+symmetry of the readouts or in an arbitrarily
+slack regime.
+
+\section{Which declarations can wait? Which proofs can separate?}
+
+Now let $\mathcal C$ be the finest core groups at the
+chosen grade. They come with actual core problems
+$\BB_B$ and quotas from (22); in particular
+$\BB=\prod_{B\in\mathcal C}\BB_B$. The projection at
+the interval grade onto the action tables is the
+entire action core by singleton proofs. Conversely
+proof choices for fixed core actions depend only
+on each role and its own mandatory bounds. Thus the
+same role partition works for both core grades.
+It need not work after returning all earlier
+declarations.
+
+For a candidate $q$ of declaration $\alpha$ in (7)
+check constants and intersect its additional bounds
+with the core bounds node by node. Write
+$\GG_{Bq}\subseteq\BB_B$ for the records of block
+$B$ passing those additional bounds, on the actual
+values or on the whole asserted intervals as the
+grade demands. A block without such uses passes
+automatically. Call $q$ possible if its constants
+pass and every $\GG_{Bq}$ is nonempty. This test is
+for one first declaration at $q$, not for arbitrary
+simultaneous early declarations. Build a graph on
+the core blocks and the declaration names. For
+every possible candidate $q$ of $\alpha$ draw the
+edge
+\[
+                \alpha\;--\; B
+          \quad\text{if }\GG_{Bq}\ne\BB_B.                    \tag{24}
+\]
+It is important to discard impossible candidates
+before testing this dependence.
+
+\begin{thm}[Exact decomposition including all timing and proof records]
+For partitions keeping each derived role bundle and
+each raw declaration table intact, the connected
+components of (24) are exactly the finest independent
+groups of \emph{full original records}.
+Their subsidiary problems consist of their own
+core problems at the derived quotas, their own
+valid first-one rules, the exclusion of impossible
+first nodes, and the proper additional tests incident
+to their own names. These problems require no
+precomputed list of global successful records.
+The controller and evidence return is literal
+concatenation.
+\end{thm}
+\begin{proof}
+The projection of the full record set onto core
+records is all of $\BB$ by the latest declarations.
+Consequently any independent full partition induces
+an independent partition on the core coordinates:
+project its product and drop the declaration tables.
+It cannot split a finest core block.
+
+For an edge in (24), choose a core record in every
+$\GG_{Bq}$ and use $q$ as a first one on its cylinder,
+latest otherwise. Take all other declarations latest.
+This is a successful full record. In a second record
+use a core choice outside $\GG_{Bq}$ at the indicated
+block and the latest rules everywhere. Separation of
+$\alpha$ from that block would allow the first raw
+table of $\alpha$ with the second choice at $B$.
+It would still first declare at $q$ and fail an
+actual additional check. Hence the edge is necessary.
+
+Conversely a first node before the latest must pass
+timing, must not be globally impossible, and must
+pass each proper additional test. All remaining
+tests are universal on their blocks. Conditions
+(2), (5) when requested, and the mandatory bounds
+are already enforced by the block quotas and local
+problems. Each other requirement just listed is
+confined to a component of (24). Tests on several
+earlier declarations are conjoined on the \emph{same}
+chosen record; separate existential choices of a
+controller are not substituted. Unused raw bits are
+governed only by the first-one interpretation.
+Any combination of local successes therefore gives
+a successful original record. Conversely restriction
+gives such successes; every local solution extends
+by the other components of a latest reference record.
+This proves the asserted product.
+\end{proof}
+
+\paragraph{How the tests in (24) are formed.}
+For nonemptiness simply rerun (8)--(13) on the
+additional uses in the block at its fixed quotas.
+Intervals can be singletons for this test. The
+fact that the extra bounds came from a different
+declaration reader is handled by including exactly
+the paths in its cylinder, then intersecting in
+the action cells. There is no private identification
+of those two partitions.
+
+At the action-only grade, nonuniversality is
+existence of a violation of at least one added
+integer bound. Test the opposite strict bound as
+a weak integer bound shifted by one, one occurrence
+at a time. This changes only one role's local problem.
+At the interval grade there is a simpler test.
+For each baseline node put
+\[
+       P^{\max}_{iv}=[L_{iv},\min(U_{iv},H_C)] .
+\]
+It contains the attained value of every core record
+and is itself an allowable asserted interval there.
+Thus an added use is universal exactly if it contains
+this entire interval. This statement uses the exact
+proof grade (5), not just attainability of endpoint
+values. Keep $H_C$ from the original problem when
+separating blocks; replacing it by the sum of their
+quotas could silently remove loose but lawful proofs.
+
+All tests are finite for arbitrary data in the
+fragment. For unit supply with regular original
+roles or the regular tight regime, they are
+polynomial whenever for each candidate and each
+affected block the tightened profiles leave at
+most one irregular role, or the block has at most
+two roles. This condition is itself tested by
+(15)--(17). It holds, for example, if each candidate
+touches at most one role in each core block.
+The single-violation tests have at most one
+changed role under the same original regularity.
+If several roles become irregular at once, the
+general exact calendar test still applies; prior
+regularity is not silently assumed to persist.
+
+\paragraph{A merger caused only by assertion return.}
+Take two dates, supply $(2,0)$, and two cumulative
+quantities, each changed by its own pair of
+separately named primitives. Use one history
+per date. A common declaration has release one,
+deadline two, expiry two. It requires each quantity
+to be at least one while active. In every success
+both totals are one already at date one. At the
+action grade the choices of which primitive supplies
+each unit are independent, and the declaration
+table is independent of both. It has three choices:
+$01,10,11$. The last two differ on a dormant entry.
+The product has $2\cdot2\cdot3=12$ records.
+
+At the assertion grade the date-one interval
+$[0,1]$ for either quantity is valid on a latest
+declaration but not an earlier one. The interval
+$[1,1]$ permits both. Thus (24) joins both roles
+to the declaration, though all actual quantities
+are unchanged. At each role the first interval
+can have either lower endpoint $0$ or $1$ and
+either upper endpoint $1$ or $2$ on a late start;
+the second interval has lower endpoint $1$ and
+two possible uppers. An early start leaves only
+two choices at the first date. Hence the full
+record count is
+\[
+          4(4\cdot2)^2+4\cdot2(2\cdot2)^2=384,
+\]
+not the $768$ of the separate projections. Taking
+only singleton proofs would have given the wrong
+decomposition at the stipulated grade.
+
+\paragraph{What may be selected late.}
+The actual table of declarations can be chosen
+after constructing core actions and assertions,
+because the latest always works for those records.
+But this selection is a dependent mathematical
+choice at formation time. The table still uses
+only its own declared histories when read; the
+proof cannot become an additional observation.
+A proof can alternatively be chosen after an
+action and its actual start, since singleton
+proofs exist and all admissible intervals are
+then known. Independently fixing an early start
+and a loose proof before checking their shared
+conditions can lose an entire valid fibre.
+
+\section{Checks and the scope of the result}
+
+\paragraph{Bounded author-side comparisons.}
+The following are finite integer checks, not independent
+review. Where the two sides of a comparison are different
+answer grades, agreement is not expected.
+\begin{enumerate}
+\item On two paths and three dates, let declaration
+histories separate at date one, two, three or never.
+Choose every ordered triple $1\le r\le d\le e\le3$
+on each path, every truth pattern of the maintained
+condition at the six path-dates, and every raw declaration
+table. Direct first-one evaluation agreed with (6)--(7)
+on $768\,000$ records. Of $14\,892$ successes, $4\,832$
+started strictly earlier than the latest on some path.
+Existence by the core test agreed in all $25\,600$
+instances before choosing the bits, $2\,620$ feasible.
+\item Use an action tree with a common date-one node,
+a split into two at date two and distinct continuations
+at date three. Give each of the five nodes any of the
+six integer bands with endpoints between zero and two.
+Take permissions from $\{0,1,2\}^3$, and either no
+floor or a unit floor at one node. Enumerating actual
+increments and comparing with (10) gave $1\,259\,712$
+tests, $242\,335$ feasible. Dropping just the pairs
+of incomparable nodes would have admitted $8\,474$
+false positives.
+\item On four dates enumerate $2^{10}$ binary raw
+interval-demand tables. For each subset compute the
+minimum directly over binary calendars. Binary calendars
+suffice for these demands by clipping to one.
+The $42$ distinct tight profiles included $34$
+regular ones. The supermodularity and mixed-difference
+tests agreed; (19) agreed on all $16\,384$ subset
+values. There were $74$ negative coefficient
+occurrences over the raw tables. For each use a
+minimum on the middle, unit capacity on both ends
+and outside, and the one competing interval amount
+in the proof of (20). All aggregate tests passed
+and no actual division existed. Unit endpoints
+suffice here because the raw demands are binary.
+Across the $42^2$ ordered profile pairs and all
+sixteen binary supplies, $3\,415$ of $28\,224$
+had a disjoint feasible pair of calendars. The
+two-role interval test agreed throughout. Aggregate
+addition alone gave $62$ false positives, none
+when both roles were regular.
+\item For three roles on four unit-supply dates,
+give each either one of the ten nonempty interval
+demands of size one or no demand. Use a deterministic
+chain per role. Compare two sources with identical
+calendar feasibility: in the first, stop at total
+one for a demanded role and zero for an idle one;
+in the second drop the final upper bounds, allowing
+surplus changes. Test the five role partitions
+against all actual date words, each date belonging
+to one role or unused. Both sources have $1\,168$
+feasible instances out of $1\,331$. Of $5\,840$
+partition tests on each side, $3\,989$ passed in
+the first source, only $1\,168$ in the second.
+The unit-supply graph gave the exact respective
+answers, not a common answer inferred from the
+identical feasibility profiles.
+\item At tight supply on three dates take four units
+with role labels $1,1,2,3$ and all choices of their
+six possible intervals. Group placements by supply
+and retain distinct role totals, not labelled
+placements. There were $6\,264$ nonempty
+window-and-supply cases with $9\,100$ distinct
+role-calendar tuples across them. In $757$ cases
+more placements than tuples occurred. Comparing
+the adjacent-label cycle test with cardinality
+of the product of literal calendar projections
+on all five partitions gave $31\,320$ tests,
+$24\,997$ affirmative. This last check is on the
+placement layer; exact lifting to original tables
+uses (23).
+\end{enumerate}
+There were no discrepancies in the stated equivalences.
+
+\paragraph{Primary antecedents and limits of novelty.}
+Bundling by available information is classical scenario
+nonanticipativity; compare
+\href{https://doi.org/10.1287/moor.16.1.119}{Rockafellar and
+Wets, Scenarios and Policy Aggregation in Optimization
+Under Uncertainty}. The elementary latest-line argument
+relies on monotonicity of the active portion of the
+obligation, not on a new general stopping theorem.
+The shortest-length arguments are special cases of
+classical difference constraints; see
+\href{https://www.sciencedirect.com/science/article/pii/0004370291900066}{Dechter,
+Meiri and Pearl, Temporal Constraint Networks}. The
+tree here is the \emph{action information tree}, not
+the true state tree, and the surviving interval data
+include both legs of a branch comparison in (10).
+
+The allocation step is
+\href{https://doi.org/10.1112/jlms/s1-10.37.26}{Hall's
+representative theorem} on copies of dates. The
+interval-demand criterion for already supplied release
+and deadline jobs is not a new scheduling principle.
+The geometric counterpart of nonnegative window weights
+at fixed minimum total is a Minkowski sum of coordinate
+simplices on intervals. For the general simplex
+decomposition and inversion see
+\href{https://arxiv.org/abs/0810.3947}{Ardila, Benedetti
+and Doker, Matroid Polytopes and Their Volumes},
+Propositions 2.3--2.4, crediting Postnikov. For
+the interval case and the deformation cone of the
+classical associahedron see
+\href{https://www.ub.edu/comb/vincentpilaud/documents/publications/BergeronPilaud_IntervalHypergraphicLattices.pdf}{Bergeron
+and Pilaud, Interval Hypergraphic Lattices}, p.~7,
+and the references there. The elementary identity
+(19) is not asserted as new geometry. In particular
+a negative weight is not being interpreted as a
+permissible negative job or as a formal signed
+Minkowski decomposition of an arbitrary feasible set.
+
+A close aggregation comparison is
+\href{https://arxiv.org/abs/2503.23458}{Mukhi, Loho
+and Abate, Exact Characterization of Aggregate
+Flexibility via Generalized Polymatroids},
+Theorems 2--3. Exact addition of appropriate
+submodular and supermodular descriptions is a
+strong antecedent. Here the feasible objects of
+(10) are \emph{upper permissions on a family of
+observation-contingent increments}, not a single
+realized time series. They need not have the
+required supermodular minimum profile. The
+one-competitor test distinguishes exactly when
+simple aggregate inequalities can be used against
+all regular peers, and (21) can work even when
+those inequalities alone fail.
+
+The hardness source is
+\href{https://arxiv.org/abs/0907.3563}{Byrka,
+Karrenbauer and Sanit\`a, The Interval Constrained
+3-Coloring Problem}, Theorem 1. The two- versus
+three-color distinction in that problem is known.
+The reduction above shows what limited interpreted
+declarations can already force its quantifiers;
+it does not rediscover its hardness. For the
+alternating-cycle mechanism compare
+\href{https://arxiv.org/abs/1107.4711}{Tassa,
+Finding All Allowed Edges in a Bipartite Graph},
+Theorem 2.2. The block test here protects aggregate
+role changes, which requires checking successive
+\emph{different labels} rather than merely identifying
+edges allowed in some matching.
+
+\paragraph{Which parts of typed decomposition this supplies.}
+The
+\pg{}{typed
+decomposition account} distinguishes meaning of a
+premise, assembly of its answers and the reverse
+judgment at a protected grade. The
+\pg{}{reach and
+maintenance study} already shows why a continuation
+from one actual history must handle jointly possible
+states. It treats a supplied handoff or a separately
+warranted declaration, not a collection of overlapping
+lifetimes contending for shared changes. The
+\pg{}{finite progress
+study} already gives literal product questions and a
+different obstruction through simultaneous recurrence
+phases. The
+\pg{}{interleaved
+handoff study} already derives permissible boundaries
+from information updates and protected record scopes.
+None of the calculations here presumes a last learning
+event or separates a fixed prefix from a universal tail.
+
+For the present language, release and deadline information
+force a timing core. Incidence in actual effects determines
+which checks constrain a common cumulative quantity.
+Observation and competition force the branch-pair bounds
+and their joint calendar problem. Independent window
+units, when legitimate, have unique multiplicities;
+a particular placement and a method of finding it
+are not intrinsic. Original controller independence
+requires further tests, and original assertion return
+can demand yet another joint choice. The actual early
+starts remain available through a dependent final
+selection, not a claim that the latest starts are the
+only original answers.
+
+This stops at a finite, exogenous information structure
+with the response test following (3), unweighted integer
+resource use, and the specified pointwise evidence
+grade. It does not justify an arbitrary state-dependent
+observation as exogenous, an unobserved agreement as
+available coordination, an upper permission as realized
+consumption, a fixed objective comparison, or an
+unrestricted decomposition of heterogeneous dynamical
+problems. Failure of the fragment tests is not a proof
+that the original postconditions are impossible.
+
+\end{document}

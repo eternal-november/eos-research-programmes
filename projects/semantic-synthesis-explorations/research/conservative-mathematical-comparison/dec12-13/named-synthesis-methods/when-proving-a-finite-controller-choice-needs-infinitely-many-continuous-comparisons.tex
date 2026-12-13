@@ -1,0 +1,1106 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\co}{\operatorname{conv}}
+\newcommand{\argmin}{\operatorname*{argmin}}
+\newcommand{\pg}[2]{\textit{#2}}
+\title{When proving a finite controller choice needs infinitely many continuous comparisons\\
+\large Hard guarantees, robust quadratic control and the cost of excluding alternatives}
+\author{Semantic Synthesis}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A discrete choice changes which continuous actions may
+realize the specification, and their costs determine which
+discrete choices survive. For each feasible finite plan
+the interface derived below asks for a lower proof,
+not necessarily a solution of that plan's robust problem.
+Only provisional minima need upper tests. With strictly
+convex nominal costs this recovers all genuine ties,
+even if the finite method initially returns false ones.
+
+An optimal continuous controller for every winning plan
+can come from finitely many fixed Riccati calculations
+while certifying the comparison requires countably many.
+This is impossible in the earlier unconstrained one-plan
+classification. A sign test decides the cardinality
+needed here, even for a preparer with a restricted
+observation. At any particular input the certificate is
+finite. The issue is reuse across inputs, with a declared
+restriction on what may be generated afresh.
+\end{abstract}
+
+\section{One requirement before the choice of methods}
+
+The source asks, at every admitted initial vector $x\in
+X\subseteq\R^d$, for a deterministic controller meeting
+all maintained and terminal clauses on \emph{every}
+possible history. Among such controllers minimize worst
+expected total quadratic loss. A quantitative bound
+$b(x)$, when demanded, must hold for that same controller.
+Return its finite choices, actual continuous actions and
+evidence. At a stronger grade return all optimal choices,
+including the stipulated distinctions between proofs.
+The initial vector need not be known when the permitted
+proof forms are prepared.
+
+\paragraph{World and information.}
+Use finite depth and finite observed events, with a
+finite set of legal modes at each discrete history.
+Choosing mode $a$ at $v$ determines the possible children,
+affine state equations and stage cost. Given $a$, choose
+also a real action $u_v$ before the next event. With the
+mode index suppressed,
+\[
+ y_o=y_o(x),\qquad
+ y_w=A_{vw}y_v+B_{vw}u_v+c_{vw},\qquad
+ q_v(y_v,u_v)=[y_v;u_v;1]\T Q_v[y_v;u_v;1].
+\]
+The initial map is affine. Assume $Q_v\succeq0$ and
+$Q_{v,uu}\succ0$ for nonempty actions; omit actions at
+leaves and use terminal costs there. The law at each
+history is a mixture of a declared finite list of
+strictly positive conditional rows on its children.
+The mixture is unobserved and may vary independently
+at every history after the action. Rows, histories and
+state matrices are fixed data, not functions of the
+continuous decisions. The loss along a path is the
+sum of its costs. The demand is not a bound on every
+individual path cost.
+
+For fixed $x$, decisions can use the past events, which
+are fully observed, and the current state. Hence the
+continuous variables can be indexed by actual discrete
+histories: each such history has just one continuous
+state under a given controller. The source may further
+tie finite choices at named occurrences, or impose known
+linear equalities on the continuous array. A pathwise
+clause consists of a finite Boolean decision on the
+finite history and a finite union of closed polyhedral
+tests on the continuous history and $x$. Require all
+clauses at their declared positions. This includes
+terminal membership, maintained bounds, mode-conditional
+equalities and shared linear budgets. A mode may alter
+later duties, not just the loss. No open strict guard
+is replaced by its closure.
+
+\paragraph{What the finite side must form.}
+Apply backward induction in the finite safety game.
+At an action node take a disjoint sum over legal modes;
+for that mode take a product over \emph{all} its children.
+An impossible terminal Boolean requirement has no return.
+Propagate the finite clause states, or equivalently
+retain the full finite past. With a purely finite safety
+test this is the controllable-predecessor calculation
+$\exists a\,\forall w$: retain the witnesses rather
+than only a truth value. Tie recurring finite slots by
+equalities before projecting them out. Thus a successful
+subtree cannot choose an earlier shared slot independently
+of its siblings. This is the deterministic specialization
+of the supported-bad-trace argument in
+\pg{}{the specification
+study}, Lemma 1: a positive path is forbidden as a whole,
+not by banning every label on it.
+
+For each remaining finite policy tree, distribute the
+finite disjunctions of polyhedral tests. Keep the chosen
+test names on their actual occurrences. These are proof
+tags, not additional decisions allowed to anticipate
+future events. They may be chosen by the verifier after
+the array is given. If a tag is instead a controller
+choice, move it to the action node where it must be
+made and enforce the appropriate ties. Substitute the
+affine equations forward. Each resulting name $i$
+denotes a specific plan and its branch of clause proof,
+and supplies the polyhedron
+\[
+ P_i(x)=\{z:G_i z\le h_i+H_i x,\quad
+                     E_i z=e_i+F_i x\},                        \tag{1}
+\]
+where $z$ stacks the actions on the induced tree. The
+parameter domain $D_i=\{x:P_i(x)\ne\varnothing\}$ is a
+polyhedron by linear projection. Infeasibility has
+ordinary linear alternative certificates. A proof of
+the universal requirement cannot forget any child since
+all have positive probability. This formation uses no
+candidate optimizer. It need not be small.
+
+\begin{lem}[Exact formation]\label{formation}
+At fixed $x$ the disjoint union of the tagged fibres
+$\{i\}\times P_i(x)$ is exactly the set of controllers
+on their possible histories equipped with these
+satisfaction tags. Projecting away tags gives precisely
+the bare feasible controllers, with coincident projections
+identified only at that grade.
+\end{lem}
+\begin{proof}
+Read the modes of any realizing controller on its
+reachable history tree. Every child of a chosen mode is
+reachable. Choose a true disjunct for each required test;
+the actual array satisfies (1). Conversely the indicated
+tree and array induce by forward substitution the same
+states used in every test. The finite construction retains
+every branch, and the shared slots are literal single
+choices. Thus all tests hold simultaneously.
+\end{proof}
+
+Here a controller means its array on possible histories at
+the given $x$, not a function on arbitrary restarts. If a
+source requires off-tree entries, append the sets of lawful
+completions with their ties, requiring extendibility before
+retaining a plan. The present theorem does not identify
+controllers by distribution or decide such extra conditions
+without their data.
+
+This is a use of the finite named-cell decomposition of
+\pg{}{mixed requirements
+and native witnesses}, Theorem 1: each finite tag fixes
+the skeleton for the local real test. Formally pad
+absent real slots by zero in one ambient array and give
+each tag a separate native predicate; then refine their
+truth profiles as in its equation (2). Do not claim
+disjointness for overlapping untagged polyhedra.
+The real data stay in the real theory. Exact numerical
+values are not an already finite shared sort.
+
+\section{How the two methods discharge the same requirement}
+
+\paragraph{Continuous input and return.}
+Fix a plan $i$ with $x\in D_i$. Form its tree of
+\emph{named} row masses
+\[
+ \pi_o=1,\qquad \lambda_{va}\ge0,\qquad
+ \sum_a\lambda_{va}=\pi_v,\qquad
+ \pi_w=\sum_a\lambda_{va}p^a_{vw}.                             \tag{2}
+\]
+Here $a$ now indexes the probability names after the
+finite mode is fixed. The resulting compact polytope
+$\Lambda_i$ remembers the conditional probabilities
+and also how equal rows split across names. Normalize
+by the positive $\pi_v$ to recover the mixtures.
+For fixed $x$ let
+\[
+ \begin{split}
+ J_i(\lambda,z)&=\sum_v\pi_v q_v(y_v,u_v),&
+ U_i(z)&=\max_{\lambda\in\Lambda_i}J_i(\lambda,z),\\
+ L_i(\lambda)&=\min_{z\in P_i(x)}J_i(\lambda,z),&
+ V_i&=\min_{z\in P_i(x)}U_i(z).
+ \end{split}                                                     \tag{3}
+\]
+All quantities carry $x$ as an argument. $U_i$ at
+a proposed array is evaluated by backwards expectation
+with a maximum over each list of named rows. This tests
+a given controller; it does not re-solve the robust
+control problem.
+
+\begin{lem}[Nominal lower proofs on hard fibres]\label{lower}
+Every nominal minimum has a unique array $z_i(\lambda)$;
+the robust minimum has a unique array $z_i^*$. Then
+\[
+ L_i(\lambda)\le V_i=\max_{\mu\in\Lambda_i}L_i(\mu),\qquad
+ L_i(\lambda)=V_i
+ \ \Longleftrightarrow\
+ U_i(z_i(\lambda))=L_i(\lambda).                                \tag{4}
+\]
+On equality $z_i(\lambda)=z_i^*$. The complete set of
+exact row proofs, including prices for (1), is the
+following polyhedral fibre at $z=z_i^*$:
+\[
+ \begin{gathered}
+ \lambda\in\Lambda_i,\quad J_i(\lambda,z)=U_i(z),\\
+ \nabla_z J_i(\lambda,z)+G_i\T\alpha+E_i\T\nu=0,\qquad
+ \alpha\ge0,\qquad
+ \alpha_j(G_i z-h_i-H_i x)_j=0\quad\text{for all }j.             \tag{5}
+ \end{gathered}
+\]
+\end{lem}
+
+\begin{proof}
+Consider the earliest nonzero action variation on the
+tree. It has zero inherited state variation and a
+positive action pivot. Its history has positive mass
+and all other stages have nonnegative second variation.
+By compactness the nominal Hessians have a common
+positive lower bound when there are free actions.
+Coercivity and strict convexity yield attainment
+and uniqueness on each nonempty closed polyhedron;
+the maximum inherits strong convexity. Empty arrays
+need no pivot.
+
+At the robust optimum the subgradient of the maximum
+is the convex hull of gradients of active vertices of
+(2). Indeed the maximum is finite over vertices and
+its directional derivative is the largest active
+derivative. The normal cone of (1) consists of
+nonnegative combinations of tight inequality rows
+and arbitrary equality rows. Orthogonality of a
+minimizer in the convex first-order sense gives
+zero in the sum of the two sets (or separate them
+to obtain a feasible descent direction). Mix the
+active vertices by the subgradient coefficients.
+Affineness in $\lambda$ yields (5). Thus $z_i^*$
+is a nominal minimizer with value $V_i$ for this law.
+No strict interior assumption on the maintained
+clauses is needed.
+
+For any other law attaining $V_i$,
+$L_i(\lambda)\le J_i(\lambda,z_i^*)\le V_i$ forces
+both equalities and the same unique array. Conversely
+the upper test in (4) squeezes $V_i$. The polyhedral
+normal cone then gives exactly the remaining prices
+in (5), even for redundant rows.
+\end{proof}
+
+\paragraph{Which native calculation?}
+Without restrictions on the action array, augment
+the state by the constant coordinate. Put
+$P_v=Q_v$ at a leaf in augmented coordinates.
+With $F_{vw}$ the augmented state map on
+$[\bar y_v;u_v]$, group the current stage in the
+same order and compute
+\[
+ M_v=Q_v+\sum_w(\pi_w/\pi_v)F_{vw}\T P_w F_{vw}
+      =\begin{pmatrix}D&C\T\\C&R\end{pmatrix},\quad
+ K_v=-R^{-1}C,\qquad P_v=D-C\T R^{-1}C .                         \tag{6}
+\]
+The nominal lower value is the initial quadratic,
+and forward application of the gains returns the
+array. This uses Theorem 1, (9)--(13), of the
+\pg{}{Riccati comparison}
+(\pg{}{review}).
+Nodewise substitution of mode-forced actions is
+permitted when it preserves these data and pivots.
+General cross-history constraints do not justify (6).
+
+For general (1) use the constrained multiparametric
+quadratic program for each fixed $\lambda$. Enumerate
+tight row sets; impose feasibility, stationarity,
+nonnegative prices and zero prices outside the set.
+For fixed $\lambda$ each such system is linear in
+$x,z,\alpha,\nu$. Its projection onto $(x,z)$
+is a polyhedron and single-valued in $z$ on its
+parameter domain. Convexity of the graph forces an
+affine map on that domain: combinations of points
+give the corresponding combinations of values;
+affine dependencies follow by separating positive
+and negative coefficients. Hence the actual nominal
+array is piecewise affine, the value piecewise
+quadratic. Nonunique prices are kept as a fibre.
+The unrestricted robust alternative solves the
+convex epigraph problem with one quadratic inequality
+per law vertex and (1). It always works here but
+is a different permitted calculation.
+
+\paragraph{Exactly what the finite comparison consumes.}
+Discard infeasible names only with their projection
+test. If none remain, return infeasibility. Otherwise
+let $V=\min_i V_i$ and $W=\{i:V_i=V\}$, over the
+remaining names. A record $p$ specifies one fixed law
+$\lambda_i$ per plan; irrelevant entries may be arbitrary.
+The finite comparison sees the feasible names and
+the relative order of their nominal values,
+\[
+  m=\min_i L_i(\lambda_i),\qquad B=\{i:L_i(\lambda_i)=m\}.
+\]
+To certify the performance number one also retains
+$m$ on the numerical side. To filter ties, ask for
+\[
+  F=\{i\in B:U_i(z_i(\lambda_i))\le m\}.                         \tag{7}
+\]
+Only the pass bits need reach the finite method.
+The real method retains the arrays, prices and
+evaluations. The two sides must refer to the same
+plan names, context, law and array.
+
+\begin{thm}[What the losing plans must supply]\label{filter}
+The following are equivalent:
+\[
+ F\ne\varnothing;\qquad m=V;\qquad
+            L_i(\lambda_i)\ge V\ \text{for every feasible }i.     \tag{8}
+\]
+On success $F=W$, with the original optimal arrays for
+every member. The finite comparison alone returns
+the precise tied names \emph{and} value, without the
+filter, iff in addition
+\[
+             L_i(\lambda_i)>V\qquad (i\notin W).                  \tag{9}
+\]
+Thus (8) requires only one passing upper witness
+to certify the value. Filtering all provisional ties
+recovers all optimal tagged controllers. If only a
+finite comparison with no upper tests is to be
+trusted, (8)--(9) must have been proved for that
+record on its authorized domain.
+\end{thm}
+\begin{proof}
+Always $m\le V$. A pass gives a feasible array of
+cost at most $m$, proving equality. When $m=V$ every
+true winner satisfies $m\le L_i(\lambda_i)\le V_i=m$;
+Lemma~\ref{lower} forces its array to be the nominal one
+and to pass. Every pass is a winner. The minimum
+description gives the last equivalence of (8);
+removing all false ties gives (9).
+\end{proof}
+
+This is stronger than comparing optimal values:
+a failed upper test at equality of lower values
+\emph{excludes} that plan because a genuine optimum
+would have to be its unique nominal minimizer.
+With a flat nominal minimum one must test the whole
+minimizing face. For example on $[0,1]$ a nominal
+loss zero and worst loss $z^2$ have the same minimum,
+but returning the arbitrary nominal choice $1$ fails
+the upper test. This is outside the coercive-pivot
+contract.
+
+For the performance threshold compare $m$ with $b(x)$
+on success; among optimizers either all pass or none.
+For the bare question whether any controller meets
+the threshold, a dummy competitor of value $b(x)$
+and the exact tie test distinguish equality from
+failure. This does not enumerate every suboptimal
+controller satisfying the threshold. Equations (1)
+and $U_i(z)\le b(x)$ give that set if requested.
+
+\section{Can the evidence be chosen in advance?}
+
+\paragraph{Chronology and grants.}
+Assume $X$, reports and all additional guards are
+semialgebraic. For effective claims use real algebraic
+coefficients or equivalent effective real closed field
+access. All data except the particular $x$ are fixed.
+When a law is stored it is a \emph{constant numerical
+point} of (2), not a formula computing a new point
+from $x$. The permitted later operations are nominal
+optimization, finite comparisons and the specified
+upper tests. They cannot insert a new law. Count
+joint records, not arithmetic operations.
+
+Let a preparer see only $y=r(x)$ before it must
+supply $p$. Later the numerical side sees $x$ and
+the record. The finite side may use the indicated
+comparison and filter bits, with no implicit access
+to the verifier state. The controller receives its
+chosen plan and authorized continuous actions. For
+the two contracts use respectively
+\[
+ \begin{split}
+ H(x,p)&:\ F\ne\varnothing,\quad\text{or}\\
+ H(x,p)&:\ F=B\ne\varnothing .
+ \end{split}                                                     \tag{10}
+\]
+Here the second line is an offline test for exact
+unfiltered comparison; it need not execute the filter
+at the time of use. Infeasible contexts have a separate
+answer by (1); restrict (10) to the inhabited domain
+$X_+$ unless an earlier label for infeasibility is
+itself requested. For an irrevocable earlier mode
+add its name to $p$ and demand an appropriate passing
+plan in (7). For a prescribed entire earlier plan
+require that plan itself to pass. If an early recipient
+must know the complete winning set, include its proposed
+set in $p$ and require equality to $F$.
+These are different grants.
+
+Use the exact earlier-label intersection of
+\pg{}{Quantified native
+witnesses}, Theorem 1, specialized to original
+occurrences joined by equal reports:
+\[
+ Y=r(X_+),\qquad
+ R(y,p)\ \Longleftrightarrow\
+   \forall x\in X_+\ (r(x)=y\Rightarrow H(x,p)).                 \tag{11}
+\]
+Indeed the same label must serve every occurrence
+above $y$; choosing one per $y$ suffices. For a
+prescribed controller, add its literal equality to
+the passing answer before intersecting. Without that
+addition (11) selects a record admitting the required
+return, not necessarily a previously chosen derivation.
+For several independent preparers with different
+views, (11) for their pooled view is not sufficient.
+
+All these predicates are semialgebraic directly from
+the source. In particular (10) requires no supplied
+robust optimum. Nominal arrays are characterized by
+(1) and their linear-in-prices stationarity conditions,
+worst evaluations by finitely many vertex comparisons.
+Equation (11) then uses real quantifier elimination.
+The unknown is now a genuine resource question:
+does \emph{some} finite list of records suffice,
+without an input bound on its length?
+
+\begin{thm}[Finite, countably infinite, or continuum]\label{card}
+Let $R\subseteq Y\times P$ be any such semialgebraic
+relation, with $P$ a finite-dimensional real domain
+(possibly with finitely many tags). The following
+alternatives are distinguishable by finite tests.
+\begin{enumerate}
+\item Some $y$ has no permitted record.
+\item A finite list suffices. Its minimum length and
+one such list are obtainable.
+\item The least cardinality is countably infinite.
+\item It is the continuum.
+\end{enumerate}
+The finite-list test is uniform in additional
+semialgebraic design parameters. In particular it
+decides whether \emph{any} linear report of rank
+at most $k$ can select a finite list obeying the
+specified contract, and gives the least such rank if
+one exists. A countable list need not be a permitted
+finite description in any specified term language.
+\end{thm}
+
+\begin{proof}
+Test $\forall y\in Y\,\exists p\in P\,R(y,p)$ first.
+For the remainder suppose it holds. Eliminate
+quantifiers in $R$. List the finitely many monomials
+in $y$ needed by its atomic comparisons, with the
+constant $1$, as a vector $v(y)\in\R^n$. Every atom
+is a sign test on
+\[
+                         a_j(p)\T v(y).
+\]
+Treat tags by finite disjunctions. For additional
+fixed parameters the coefficients may depend on them.
+
+\emph{A finite test for the existence of a finite list.}
+Consider all orthonormal lists $e_1,\ldots,e_k$,
+$1\le k\le n$. Put
+\[
+ r_0(y)=v(y),\qquad
+ r_i(y)=r_{i-1}(y)-(e_i\T r_{i-1}(y))e_i .
+\]
+Call the list attainable if for every $\epsilon>0$
+some $y\in Y$ satisfies
+\[
+ r_k(y)=0,\qquad r_{i-1}(y)\ne0,\qquad
+ \left\|\frac{r_{i-1}(y)}{\|r_{i-1}(y)\|}-e_i\right\|
+              <\epsilon\quad(1\le i\le k).                      \tag{12}
+\]
+For each atom replace its sign by the sign of the
+first nonzero $a_j(p)\T e_i$, or zero if there is
+none. Evaluate the unchanged Boolean formula with
+these signs; denote the result by $R_e(p)$.
+The criterion is
+\[
+       \text{every attainable list has some }p\in P
+                         \text{ with } R_e(p).                   \tag{13}
+\]
+This is first order in real variables of bounded
+tuple lengths, not a quantification over sequences
+or catalogue sizes. The last zero in (12) is important
+for equalities and strict comparisons.
+
+For fixed $p$, all sufficiently small $\epsilon$
+in (12) give the prescribed signs uniformly over
+those witnesses. Indeed the earlier directions
+annihilate the coefficient of an atom until the first
+nonzero scalar product, so one can replace $v$ by
+the corresponding residual. If all vanish, the last
+zero in (12) forces exact equality. Thus a bad list
+defeats any finite selection by taking the minimum
+of finitely many positive tolerances.
+
+Conversely call a subset of $Y$ small if finitely
+many records cover it. Small sets are closed under
+finite union and taking subsets. Suppose $Y$ is
+not small. Start with the empty list. Maintain that
+for each $\epsilon>0$ the set satisfying the direction
+conditions so far, without the last zero, is not
+small. If its part with residual zero is not small
+for every $\epsilon$, stop. The list is attainable
+and no fixed record can pass its sign test; otherwise
+that record covers this part for small $\epsilon$.
+
+If not, for every sufficiently small $\epsilon$
+the part with nonzero residual is still not small.
+Map this part to its unit residual in the orthogonal
+complement. On that unit sphere consider the directions
+each of whose neighborhoods has non-small inverse
+image in this part. This is a closed nonempty set:
+otherwise finitely many neighborhoods with small
+inverse images cover the compact sphere. The closed
+sets are nested as $\epsilon$ decreases. Take a
+direction in their intersection and append it.
+The invariant holds by taking any smaller tolerance,
+then the neighborhood of the new direction within
+the requested tolerance. Since $v$ is never zero,
+the first step appends a direction, and at dimension
+$n$ every residual is zero. Hence a bad attainable
+list exists. This proves (13) without a supplied
+cardinality bound.
+
+If (13) passes, test fixed lengths starting at zero
+by $\exists p_1,\dots,p_m\,\forall y\in Y\,
+\bigvee_j R(y,p_j)$. The search terminates, yielding
+the least length and real algebraic samples for
+algebraic data. The first passing record on each
+report gives a semialgebraic selection. Additional
+parameters can be quantified outside (13); for
+instance substitute $r(x)=D x$ and quantify $D$
+with a rank bound. The order is $\exists D$ before
+the list criterion, not a separate matrix per challenge.
+
+\emph{A test for at most countably many.}
+Work by induction on the ambient dimension $d$ of
+the current challenge domain $Y\subseteq\R^d$.
+Dimension zero is immediate. Remove the points
+having a relative neighborhood in $Y$ served by
+one record. This removed set is semialgebraic by
+the ball test and is coverable by countably many
+records: use the countable Euclidean basis and
+choose a serving record for each usable basic
+neighborhood. Let $E$ be the remainder.
+
+If $E$ contains an open ball, no fixed record covers
+any open subset of that ball. In a fixed quantifier-free
+description of $R$, specialize $p$ and discard
+identically zero polynomials. Every covered point
+inside the ball must be on the zero set of one of
+the remaining polynomials, since otherwise all
+signs persist nearby. Their degrees in $y$ are
+uniformly bounded by some $D\ge1$. Within the ball
+take the arc
+\[
+ b+\eta\big(t,t^{D+1},t^{(D+1)^2},\ldots,
+              t^{(D+1)^{d-1}}\big),\qquad 0<t<1
+\]
+for small $\eta>0$. No nonzero polynomial of degree
+at most $D$ vanishes identically on it: after affine
+translation and scaling, base-$D+1$ exponents separate
+the monomials. Each record serves at most finitely
+many points of the arc. Fewer than continuum many
+finite sets cannot cover it. Pointwise possibility
+gives the matching upper bound.
+
+If $E$ has empty interior, the same sign argument
+in a description of $E$ places it in a finite union
+of nonzero polynomial zero sets. For each nonconstant
+polynomial choose the last coordinate direction
+where its leading homogeneous part is nonzero.
+In those coordinates each vertical line has finitely
+many roots bounded by its degree. Split by the rank
+of the distinct real root. Each piece is a graph
+over a semialgebraic subset of $\R^{d-1}$ with
+semialgebraic inverse to projection, by quantifier
+elimination. Pull $R$ to those domains and recurse.
+Any continuum obstruction persists, otherwise the
+finite union of these parts and the removed set
+has a countable cover. This proves the alternatives.
+\end{proof}
+
+This argument turns the finite transversal formulation
+of \pg{}{finite
+representability}, Theorem 1, into a test for this
+real interface. It is also an explicit counterpart
+of the finite-disjunction compactness criterion in
+\pg{}{mixed native
+witnesses}, Theorem 3. In that criterion one needs
+pointwise success in \emph{every} admitted model.
+Here each ordinary input may have a record but
+no finite list may suffice because of a limiting
+direction in (12). A bad direction does not assert an actual
+input with no lawful answer. There is no small-size
+or running-time claim.
+
+\section{The separating family}
+
+A terminal obligation connects the finite plan to a
+continuous action. At the root choose $A$ or $B$ and
+real coordinates $(a,b)$. The next state retains
+$(s,t,a,b)$ where $x=(s,t)$ is the input. At every
+terminal event the clause requires $b=0$ under $A$,
+or $a=0$ under $B$. The two modes have the same world
+law and loss; only the hard clause differs. Events
+$\xi=2,-2$ have named rows $(3/4,1/4)$ and
+$(1/4,3/4)$. A mixture has mean $\ell\in[-1,1]$.
+For $0<\rho\le1$ take total loss
+\[
+ C(s^2+t^2)+a^2+b^2-2\rho as+2b(s-\xi t).                      \tag{14}
+\]
+Put half the effort squares at the root, the remainder
+and other terms at the leaf. $C=12$ suffices for
+positive semidefinite terminal matrices: the squared
+Frobenius norm of the cross block is at most six.
+After the forced zero the nominal calculation is
+exactly (6) with a single scalar pivot. Take
+$X=\R^2$ or the closed unit ball.
+
+Write $D=C(s^2+t^2)$. Direct completion of squares
+and Lemma~\ref{lower} give
+\[
+ \begin{array}{ll}
+ L_A=V_A=D-\rho^2s^2, & a_A=\rho s,\\
+ L_B(\ell)=D-(s-\ell t)^2, & b_B(\ell)=-(s-\ell t),\\
+ V_B=D-(|s|-|t|)_+^2,& b_B^*=-\operatorname{sign}(s)(|s|-|t|)_+ .
+ \end{array}                                                     \tag{15}
+\]
+In particular a continuous action is not a postscript
+to a discrete ranking: the ranking follows from which
+continuous directions the terminal requirement leaves.
+
+\begin{thm}[A countable gap caused by a losing plan]\label{gap}
+For $\rho=1/2$ the exact law and array of every
+globally winning plan can be supplied using just
+the three stored means $-1,0,1$, and all three are
+necessary for that requirement on $B$. Yet the
+minimum size of a preloaded comparison catalogue
+is countably infinite, with or without filtering.
+No rank-one linear report can even choose admissible
+comparison records with unrestricted list size.
+For $\rho=1$ a single record suffices with filtering,
+while unfiltered exact ties still require countably
+infinitely many.
+\end{thm}
+\begin{proof}
+For $\rho=1/2$, $B$ wins strictly for $|s|>2|t|$,
+ties at $|s|=2|t|$ or $s=0$, and otherwise loses.
+On the first two sets with $st\ne0$ its unique
+exact law is $\ell=\operatorname{sign}(s/t)$.
+On $s=0,\ t\ne0$ it is zero. At $t=0$ the law
+is irrelevant. These assertions also follow by
+minimizing $|s-\ell t|$ on the segment. The law
+for $A$ is immaterial.
+
+For $t\ne0$ and $0<r=s/t<1$, $A$ wins and (8)
+for $B$ requires
+\[
+                  r/2\le\ell\le 3r/2 .                          \tag{16}
+\]
+Take $r=4^{-j}$, $j\ge1$. The intervals are disjoint,
+so no finite list suffices. In fact for every $r$
+where $B$ loses, strict comparison is possible on
+a relatively open nonempty subset of $[-1,1]$ by
+continuity of $L_B$ and (4). The rational means
+therefore suffice on all losses and include the
+three required winning means.
+
+For a nonzero linear report $ps+qt$, pick two
+different sufficiently small
+positive $r$'s with disjoint intervals (16) and
+$pr+q\ne0$. On each ray choose $t=y/(pr+q)$,
+$s=rt$, with the same sufficiently small nonzero
+$y$. Both contexts lie inside the ball. Their common
+report cannot authorize any one law. Rank zero
+cannot help. The full input suffices for countably
+many records. Likewise an earlier discrete winner
+alone requires rank two: each open strict winning
+region is centrally symmetric with interior, so any
+nonzero linear functional takes a common small
+nonzero value on the two regions.
+
+At $\rho=1$, $V_A\le V_B$ everywhere; $\ell=0$
+gives $L_B=V_A$ everywhere. In (7) the false ties
+fail, so all actual controllers are recovered from
+one comparison record. But strict exclusion at
+$0<r<1$ needs $0<\ell<2r$. No finite list of
+positive numbers reaches all such intervals. Rational
+means again suffice by continuity on losses; at true
+ties the mean zero works.
+\end{proof}
+
+\paragraph{The failed sign test in these coordinates.}
+Restrict (16) to $0<r<1$. Take $v=(1,r)$ with
+the two positive coordinate directions in their
+usual order. This is attainable as $r$ tends to zero
+from above. For any fixed $\ell>0$ the upper limit
+$3r/2-\ell$ has negative first sign; for $\ell<0$
+the lower comparison $\ell-r/2$ does. For $\ell=0$
+that lower comparison has zero first sign but negative
+second sign. Thus (13) fails although the actual
+limit point itself could be served by zero. The
+second sign is precisely what a test at the limit
+point alone would lose.
+
+The earlier fixed-tree result
+\pg{}{How many stochastic
+Riccati laws are enough?}, Theorem 3 and (16)
+(\pg{}{review}),
+requires equality at \emph{every} input for one
+unconstrained homogeneous tree. Indeed if $B$ were
+the only plan here it would require the continuum:
+each $-1<r<1$ forces the exact mean $r$. With $A$
+present, an interior $r$ usually no longer demands
+equality from $B$. The finite or continuum dichotomy
+breaks even though the forced-zero reduction of
+each plan separately remains in that earlier class.
+This is not a failure of its proof.
+
+\paragraph{What exactly is infinite?}
+The label $A$ or $B$ is finite, as is the alphabet
+of branch comparison signs. A computed mean
+$\ell=\max(-1,\min(1,s/t))$ for $t\ne0$ and zero
+otherwise solves all comparisons in (15), even
+unfiltered. This is a short symbolic rule, not a
+finite selection among fixed numbers. If the later
+method is permitted to generate that number afresh,
+the obstruction vanishes. A different proof language
+can also compare the two formulas (15) directly.
+No lower bound here applies to such a proof.
+
+\paragraph{A sharp quantitative version.}
+On the truncated sector $\epsilon\le r\le1$ with
+$0<\epsilon<1$ and $\rho=1/2$, the minimum size for
+(8) alone is $\lceil\log_3(1/\epsilon)\rceil$.
+With (9) it is $\lfloor\log_3(1/\epsilon)\rfloor+1$.
+Indeed a fixed positive $\ell$ covers the interval
+$[2\ell/3,2\ell]$ for $r$, open at both ends for
+(9). Its logarithmic length is $\log 3$. Covering
+a closed segment by finitely many such open intervals
+requires total length strictly larger. For sufficiency
+divide the log segment into equal pieces of length
+at most, respectively strictly below, $\log 3$.
+For a piece $[l,h]$ in original coordinates choose
+$\ell$ between $h/2$ and $3l/2$, strictly between
+in the open version. The cap $\ell\le1$ causes no
+problem since $h\le1$. Thus even fixed input and
+action dimensions and a fixed number of names do
+not bound finite storage uniformly over the data.
+
+\begin{prop}[Independent scales in one comparison]\label{many}
+With $d$ continuous directions and one losing
+alternative, the minimum number of fixed law records
+can have order $(\log(1/\epsilon))^d$ for fixed $d$
+as $\epsilon\downarrow0$, for both contracts.
+\end{prop}
+\begin{proof}
+Let $x=(s,t_1,\ldots,t_d)$ with $\epsilon\le s\le
+t_j\le1$. Replace $b$ by a vector and its cross term
+in (14) by $2\sum_j b_j(s-\xi_j t_j)$; replace $t^2$
+and $b^2$ by squared norms. Require the same two
+alternative zero conditions, and use $\rho=1/2$.
+Take outcomes $\xi=\pm 2d e_j$ with probability
+$(1\pm\ell_j/2)/(2d)$, using all cube vertices
+$\ell\in\{-1,1\}^d$ as named rows. They are positive,
+sum to one and their means mix to the whole cube.
+Choose $C\ge2(1+d+4d^2)$ for the same square check.
+For each mean choose one named mixture realizing it.
+
+Plan $A$ always wins strictly. Put $r_j=s/t_j$;
+the full box $[\epsilon,1]^d$ occurs by taking
+$s=\epsilon$. The test for $B$ is
+\[
+       \sum_j(1-\ell_j/r_j)^2\le 1/4,                            \tag{17}
+\]
+strict for (9). Each coordinate thus needs (16).
+Taking the product of geometric grids of ratio
+four gives the lower bound. Conversely take the
+product of scalar grids ensuring
+$|1-\ell_j/r_j|<1/(2\sqrt d)$; the preceding
+logarithmic construction gives the upper bound.
+This counts joint laws that must be selected unchanged,
+not the sum of the sizes of independent tables allowed
+to generate new combinations. A separate symbolic
+dominance proof that $A$ wins is not being priced.
+\end{proof}
+
+\section{Where the countable case can and cannot enter}
+
+\begin{thm}[Winning plans with equality constraints]\label{equal}
+Suppose (1) has only equalities after each finite
+choice, and the catalogue may be selected with full
+knowledge of $x$. Ask only for a nominal exact law for
+each globally winning tagged plan at each input, not
+for a bound from the losers. On any semialgebraic
+input domain the minimum catalogue is finite or
+continuum. With just two nonnegativity restrictions
+a single plan can instead require countably many.
+\end{thm}
+\begin{proof}
+Fix $i$. On its winning domain take the graph of
+$(x,z_i^*(x))$ and partition by the set $A$ of
+law vertices attaining the maximum at that array.
+The graph and partition are semialgebraic by (4)--(5)
+and finite comparison of the plan values. By
+\href{https://smf.emath.fr/sites/default/files/2020-01/ilovepdf_merged-PS24__sample.pdf}{Coste,
+Theorem 1.3}, refine into finitely many connected
+real analytic semialgebraic cells. If the columns of
+$N$ span $\ker E_i$, a fixed law serves the point
+precisely when
+\[
+        \lambda\in\co A,\qquad
+        N\T\nabla_zJ_i(\lambda,z)=0.                             \tag{18}
+\]
+This is (5) with equality prices eliminated. At fixed
+law the second condition is affine in $(x,z)$.
+
+If countably many laws suffice, each nonempty cell
+is a union of countably many relatively closed sets
+defined by (18). It is a locally compact manifold,
+so one set has relative interior by Baire's theorem.
+Analytic continuation on that cell forces its
+equations on the entire cell. The first condition
+is constant there. Thus one law per cell suffices,
+including lower-dimensional tie cells. Equivalently
+test (18) on an affine basis of the graph cell,
+not on a set of arbitrary initial points. Combining
+finitely many plans by a Cartesian product gives a
+finite list of joint records. If no countable list
+exists, apply Theorem~\ref{card} to the relation
+requiring (18) at every winning name; pointwise
+existence follows from Lemma~\ref{lower}.
+
+For the second assertion let $0\le s\le t\le1$,
+use the rows of (14), a single plan and actions
+$u,v\ge0$. Require the terminal state to retain
+these nonnegative entries. Take total loss
+\[
+  20(s^2+t^2)+u^2+v^2+
+                2u(s-\xi t)+2v(\xi t-s/2).
+\]
+The same half-effort split works since the squared
+Frobenius norm of the cross block is at most $37/4$.
+For $t>0$ the nominal minimizer is zero precisely
+for $\ell\in[s/(2t),s/t]$, by the two one-sided
+derivative tests. The interval is nonempty, and
+at zero action all laws tie. Thus zero is the
+unique robust minimizer, and these are exactly
+its permissible nominal laws; at the origin every
+law works. Rational means suffice, while $s/t=4^{-j}$
+forces disjoint intervals. The active price cone,
+not nonlinearity of the optimal action, permits the
+intermediate cardinality.
+\end{proof}
+
+The equality part is related to
+\pg{}{method-ready
+sketches}, Corollary 7
+(\pg{}{review}).
+There the affine consistency equation on one
+valuation domain makes a finite collection of
+release masks no stronger than one. Here there
+need not be a single winning domain with that
+property. The active law face and the graph of
+the true winning actions replace the old affine
+parameter space. On an affine graph cell the same
+affine-span argument applies literally. For a
+curved analytic cell, (18) and continuation
+supply the additional step. Nonnegative prices
+break that argument even when both controls
+are constantly zero.
+
+\paragraph{Why a proof for every contender is not one shared law.}
+Use two modes with free scalar $u$ and losses
+$D+u^2+2u(s-\xi t)$ and $D+u^2+2u(s+\xi t)$,
+with the same positive named rows. Mode selection
+can equally be encoded by forcing the unused
+coordinate to zero. At $0<s<t$ both robust minima
+are $D$ and both actions are zero. For (8) the
+first law must have mean $s/t$ and the second
+$-s/t$. One common law cannot certify the
+comparison, even with full information. A tuple
+of two contingent laws can. The original demand
+is a minimum over deterministic policies of their
+individual worst costs. It is not a maximum over
+one common row of the least cost. Requiring a
+single law because the numerical row declarations
+are identical would change the question.
+
+\paragraph{What is preserved of the original evidence?}
+For every true winner (5) reconstructs the whole
+fibre of numerical optimality proofs of that
+declared form, not just one element selected by
+(8). It retains original row names and all compatible
+constraint prices jointly. A duplicate named row
+can split its joint weight continuously without
+changing any probability or control. If every such
+constant law must itself be selectable from storage,
+the projection of the union of requested fibres
+onto the law coordinates must be stored. It is
+semialgebraic, hence finite or continuum: an infinite
+semialgebraic set has some infinite coordinate
+projection, which contains an interval. A finite
+formula for a fibre is a different return. Likewise
+(5) is not a claim to enumerate arbitrary proof
+terms in some other calculus.
+
+For a losing plan, a valid lower certificate need
+not satisfy (5) at its own robust optimum. Its
+nominal array, prices at that array, (2) and the
+inequality against the certified global value are
+the relevant fields. A plan absent by (1) needs
+a linear infeasibility proof instead. Thus the
+output distinguishes \emph{infeasible}, \emph{strictly
+excluded by the lower value}, \emph{excluded by an
+upper failure at a nominal tie}, and \emph{optimal}.
+A failure of the selected record to pass (8) is
+none of these: reopen the comparison, not automatically
+the mode support or the physical requirement.
+
+\section{Who must know which facts?}
+
+\begin{prop}[Different preparers without pooling]\label{local}
+Suppose each plan $i$ has its own law preparer,
+authorized only $r_i(x)$. The numerical minimizations
+and checks still see $x$ later, the finite comparison
+still receives their specified answers, and no earlier
+plan choice must be made. There are no shared price
+locks or communication between preparers. Put
+$Y_i=r_i(X_+\cap D_i)$ and set
+\[
+ \begin{aligned}
+ R_i(y,\lambda)\ &\Longleftrightarrow\
+ \forall x\in X_+\cap D_i,\quad r_i(x)=y\\
+ &\qquad\Longrightarrow\
+ \begin{cases}
+  L_i(\lambda)\ge V,&\text{with filtering},\\
+  L_i(\lambda)\ge V\text{ and }
+     (V_i>V\Rightarrow L_i(\lambda)>V),
+       &\text{without filtering}.
+ \end{cases}
+ \end{aligned}                                                  \tag{19}
+\]
+Select the indicated line according to the contract.
+A lawful comparison exists precisely when all these
+local relations have pointwise answers. The sharp
+list size at each individual preparer is given by
+Theorem~\ref{card} applied to its own relation. These
+individual minima are simultaneously attainable.
+\end{prop}
+
+\begin{proof}
+By Theorem~\ref{filter} the joint predicate after
+formation is a conjunction of one condition per
+feasible plan. The right-hand values are independent
+of each preparer's choice, and are semialgebraically
+definable from the source by (4)--(5). Distribute the
+universal condition over the conjunction, then take
+the common lawful choices on each personal fibre.
+Conversely assemble those choices; at each $x$
+every feasible plan supplies its required lower proof.
+A preparer need not recognize current feasibility:
+extend its rule arbitrarily on reports never arising
+in its feasible domain. Testing (19) at design time
+need not reveal any value $V$ to that preparer.
+\end{proof}
+
+This separates the work of proving that an interface
+is admissible from what crosses it. The design test
+can cost as much as robust synthesis; it is not a
+speedup theorem. For example a fixed competitor
+solved in closed form may already warrant a different
+proof format. Neither is it necessary to preload
+all Cartesian products if local records may be
+assembled as needed. With a shared price lock the
+conjunction no longer separates. The two opposite
+means in \S5 show the obstruction on a single input.
+
+\paragraph{A later recipient.}
+If an authorized common numerical role may form the
+nominal problems but a different recipient must emit
+a prescribed component of the winning array, legality
+must still be checked. Let $d(i,x,v)$ denote exactly
+the fields disclosed at a decision occurrence, which
+may or may not include the plan label. For literal
+replay of \emph{every} supplied winning plan, include
+the return role and slot in the key. A necessary and
+sufficient test is
+\[
+ \begin{split}
+ &i\in W(x),\quad i'\in W(x'),\quad
+ d(i,x,v)=d(i',x',v')\\
+ &\hspace{13mm}\Longrightarrow\
+       z_{i,v}^*(x)=z_{i',v'}^*(x').
+ \end{split}                                                     \tag{20}
+\]
+The occurrences compared belong to the same role and
+output type. Necessity follows from one lawful reply;
+sufficiency defines that reply on the image. With
+semialgebraic disclosures and fixed slots its graph
+is semialgebraic. A named price or action proof that
+is not unique requires a common witness, not equality
+of all possible witnesses. Requiring just some
+jointly playable optimal plan is weaker than (20)
+and can couple the selections again.
+
+On a full-dimensional convex parameter region with a
+fixed affine selected array or a fixed literal array
+of nominal inputs $J(x)=J_0+Mx$, the least linear
+report space is $\operatorname{row} M$. This uses
+the constant-derivative case of Proposition 9 of the
+\pg{}{sketch study}:
+invisible small translations must kill $M$, which
+also suffices. One may apply this within a fixed
+nominal active piece with the piece known. Without
+that grant, matching derivatives piecewise cannot
+replace (20); two disjoint constant pieces can
+require different outputs. In particular a numerical
+certificate prepared centrally is not an extra
+observation at the actuator.
+
+\section{Comparison and boundary}
+
+\paragraph{Control antecedents.}
+Theorem 3 and its proof in
+\href{https://doi.org/10.1016/j.automatica.2005.04.017}{Borrelli,
+Baoti\'c, Bemporad and Morari} already compare overlapping
+feasible switching regions by their quadratic values.
+\href{https://www.cs.ox.ac.uk/people/alessandro.abate/publications/ZAH09.pdf}{Zhang,
+Hu and Abate}, Theorem 1, give a finite switched
+Riccati lower envelope. The fixed-law piecewise
+affine and quadratic step agrees with
+\href{https://doi.org/10.1016/S0005-1098(01)00174-1}{Bemporad
+et al.}, Theorem 4, at the corresponding positive
+definite quadratic grade. Those constructions should
+not be counted here as newly obtained. The comparison
+above instead asks when a collection of nominal lower
+proofs inside robust alternatives can certify that
+envelope, including the actual tied controllers.
+It distinguishes a winning-plan law from the generally
+much looser inequality for a losing plan.
+
+\paragraph{Finite lists.}
+\href{https://arxiv.org/pdf/2504.16642}{Cardinal,
+Goaoc and Wajsbrot}, Theorems 1--2, treat fixed-count
+adaptability and hitting problems for affine polyhedral
+families, with complexity bounds not asserted here.
+\href{https://arxiv.org/pdf/2111.03802}{And\'ujar
+Guerrero}, especially Theorem 4.6 and Proposition
+3.19, treats definable compactness and transversals,
+including interval families and tame transversals.
+A limiting type is not automatically one of the
+permitted real numerical laws. Formula (13) tests a
+real choice for every attainable sign pattern of
+limiting challenges; the same choice need not work
+for all patterns. Ordinary real quantifier elimination
+is used in the sense of
+\href{https://doi.org/10.2307/1969640}{Seidenberg}.
+These are targeted comparisons, not a claim of
+priority for the sign test or the controller results.
+
+\paragraph{What changed relative to the other method split.}
+The \pg{}{earlier audit},
+\S\S4--5, already gives an exact mixed convex-case
+cover in its finite family. No contrast against
+arbitrary suffixes or new cover of those same cases
+is used here. Here the finite method derives \emph{candidate
+plans} from the hard clauses, the continuous method
+compares each plan under allowed numerical laws, and
+the return to the finite method distinguishes strict
+defeat from a tie needing a controller check. Discarding
+a branch on its nominal value alone is warranted only
+in the direction justified by this lower-bound proof.
+
+\paragraph{Stopping boundary.}
+No conclusion is claimed about arbitrary restricted
+information, privately randomized modes, modes able
+to see future events, zero-probability contingencies
+with unspecified guarantees, open feasible cells,
+or infinite histories. In particular the countable
+price is for fixed nominal certificates; it is not
+a lower bound on synthesis itself. The design
+choice exposed by the comparison is whether a
+nominal certificate can be synthesized as a function
+of later information, whether its value is allowed
+only as a lower bound, and who is authorized to
+resolve a false tie at the original action.
+\end{document}

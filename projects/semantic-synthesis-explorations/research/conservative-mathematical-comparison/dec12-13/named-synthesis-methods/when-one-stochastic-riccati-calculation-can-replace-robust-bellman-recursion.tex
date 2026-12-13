@@ -1,0 +1,1719 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{cor}[thm]{Corollary}
+\theoremstyle{definition}
+\newtheorem{ex}{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Sset}{\mathbb S}
+\newcommand{\Lset}{\mathcal L}
+\newcommand{\Aset}{\mathcal A}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\aff}{\operatorname{aff}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\spn}{\operatorname{span}}
+\title{When one stochastic Riccati calculation can replace robust Bellman recursion\\
+\large Common laws, exact feedback, and the minimum number of initial states that can refute the substitution}
+\author{}\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An observed finite history tree carries linear state equations,
+quadratic losses and, at each branch, a polytope of possible
+strictly positive conditional probability rows. A decision must
+be made without seeing the current row. Two familiar calculations
+arise. Robust dynamic programming minimizes the worst conditional
+cost. Fixing one stochastic law instead gives a conditional
+Riccati recursion and a lower bound. For every initial state
+\emph{some} law gives the exact optimum, controller and dual
+evidence. Does one law do so for all initial states?
+
+One convex calculation on a basis of initial states, with a
+single shared set of dual weights, gives a candidate. A finite
+list of matrix comparisons on the actual tree then decides
+uniform substitution. These comparisons must use the states
+induced by the candidate response, not freely restarted states.
+All laws passing the test and all pointwise dual records can
+be recovered, including ties.
+
+On failure, a rank reduction or a two-column rotation
+produces a short conflicting list with at most order $d^2$
+additional pointwise solves in initial dimension $d$.
+If every two initial states share an exact law, the robust
+value is quadratic and the entire optimal decision array is
+linear. Even together these properties need not give a common
+law. When the value is quadratic, the minimum size of a
+refuting family of initial states is exactly the minimum rank
+of a positive semidefinite separator. The triangular-number
+rank bound is sharp: for every $k\ge2$, any $k-1$ initial
+states can share a law while a basis of $k$ states cannot.
+The examples have rational data, strictly positive probability
+rows, scalar local decisions and at most two named rows per
+branch. In the same family a finite catalogue needs order
+$\epsilon^{-1/2}$ laws to approximate the lower value but
+order $\epsilon^{-1}$ to return actions with that loss tolerance.
+The robust controller itself has a single linear formula.
+A related sharp interpolation bound for convex families of
+operators yields a four-matrix counterexample to the finite-hull
+question posed by Bra\v{c}i\v{c} in 2023.
+\end{abstract}
+
+\section{The distinction to be classified}
+
+Consider a choice $u$ made before a probability row is known.
+If the two extreme conditional costs, at one fixed state, are
+$6+2u^2+u$ and $6+2u^2-u$, then the worst of their separately
+minimized values is $47/8$. The minimum of their worst cost
+is $6$ at zero. Replaying either of the two individual
+minimizers costs $51/8$ in the worst case. The midpoint law
+gives both the correct minimum and the correct decision.
+This example has an ordinary two-mode quadratic realization
+given in Section~\ref{sec:ecc}. The defect is not in completing
+a square. It is the order of the choices and which law the
+decision can depend on.
+
+There are three distinct questions.
+\begin{enumerate}
+\item \emph{Problem.} Does the source permit a risk-neutral
+calculation under an actual law, or require minimization against
+a family? What is the family after accounting for the time
+and scope of its choices?
+\item \emph{Construction.} Can one fixed law supply the
+Riccati pivots and action reconstruction for the entire
+requested initial domain? Or must the law, hence the calculation,
+be selected separately at different states?
+\item \emph{Guarantee and evidence.} Is the resulting quadratic
+a lower bound only, an attained robust guarantee, or also a
+description of every original numerical proof? If exact
+substitution fails, how many demands can be necessary to see it?
+\end{enumerate}
+These questions will be answered on one interpreted class.
+The two methods will be specializations of one family of
+problems indexed by which initial states must use the same
+probability evidence. Labels of methods alone do not impose
+that requirement.
+
+\subsection*{Original declarations and retained records}
+
+Use a finite rooted tree with root $o$ and children $w\in C_v$
+at each nonterminal vertex $v$. The vertices are observed
+histories, not cuts of a hidden-state space. The initial state
+$x\in\R^d$ is known and $d\ge1$. At $v$ the current state
+is $y_v$, the decision is $u_v\in\R^{m_v}$ and
+\[
+ y_o=x,\qquad y_w=A_{vw}y_v+B_{vw}u_v .
+ \tag{1}
+\]
+Dimensions can vary. The loss is
+\[
+ q_v(y_v,u_v)=[y_v;u_v]^\top Q_v[y_v;u_v],
+ \qquad Q_v\succeq0,\qquad Q_{v,uu}\succ0 .
+ \tag{2}
+\]
+At a leaf use $q_v(y_v)=y_v^\top Q_v y_v$ with $Q_v\succeq0$.
+A node with no decision can be treated as a zero-dimensional
+decision with the pivot omitted. Write $m=\sum_v m_v$.
+The path loss is the sum over its visited vertices.
+
+At a nonterminal vertex there is a finite nonempty list of named
+probability rows $p^a_{vw}$, $a\in A_v$, on its children.
+All entries are strictly positive. The permitted row is any
+convex combination of these rows. The names need not be
+irredundant. The row can be chosen separately at each history,
+after the current decision. No rule ties the choices on different
+branches. The decision maker observes the next child but not the
+chosen mixture. There is no privately randomized control, unknown
+initial point, common hidden parameter carried across rows or
+coupling between different decision occurrences. A single
+successor with probability one is allowed. The criterion at
+each given $x$ is the least \emph{worst expected} path loss.
+It is not a maximum of realized sample-path costs.
+
+A deterministic decision rule may use the initial state, the
+observed history and all preceding reports and actions.
+For fixed $x$, assigning an array $z=(u_v)_v\in\R^m$ of
+decisions to the nonterminal histories is both necessary and
+sufficient. In fact (1) propagates a unique state along each
+history given its predecessors, with no dependence on the
+unobserved probability rows. Conversely prescribe the indicated
+decision at each history. If a rule is required also on
+histories of deviations from its own earlier choices, all
+otherwise allowed extensions there are free. For a rule working
+at every $x$, the initial state remains available. Thus the
+family of arrays as a function of $x$ defines an actual
+history law without an extra observation assumption. Later the
+Riccati implementation will need only the current state and
+history vertex. A requirement to restart optimally at
+\emph{all} states of each subtree is stronger.
+
+The retained answer at $x$ is the value $V(x)$ and the
+original optimal decision array, with all unqueried extensions
+if requested. Numerical evidence here means the scalar
+epigraph bounds and the actual nonnegative multipliers on the
+named branch inequalities below. When states are kept explicitly,
+their equality multipliers will also be specified. This fixes
+one native certificate language. It is not a request for all
+possible mathematical proofs. Every claim about the cost of
+a catalogue will specify what its decoder may return.
+
+\subsection*{Deriving the law space}
+
+Give each nonterminal vertex variables $\lambda_{va}\ge0$ and
+each vertex its probability $\pi_v$. Define $\Lset$ by
+\[
+ \pi_o=1,\qquad
+ \sum_{a\in A_v}\lambda_{va}=\pi_v,\qquad
+ \pi_w=\sum_{a\in A_v}\lambda_{va}p^a_{vw}
+                         \quad(w\in C_v).
+ \tag{3}
+\]
+This is a compact polytope. A symbol $\lambda\in\Lset$
+includes the determined $\pi$. Every $\pi_v$ has a strictly
+positive lower bound on the polytope, by multiplying minimum
+edge probabilities along its path. Thus
+\[
+   \alpha_{va}=\lambda_{va}/\pi_v,\qquad
+   p^\lambda_{vw}=\pi_w/\pi_v=\sum_a\alpha_{va}p^a_{vw}
+ \tag{4}
+\]
+give actual conditional choices everywhere. Conversely conditional
+mixtures determine (3) uniquely. Distinct mixtures yielding the
+same row can be the same stochastic evolution but remain
+different named multiplier records.
+
+After (1) is substituted, there is a symmetric matrix $H_\lambda$
+such that
+\[
+ J_\lambda(x,z)=\sum_v\pi_v q_v
+  =[x;z]^\top H_\lambda[x;z],\qquad
+ H_\lambda=\begin{pmatrix}D_\lambda&C_\lambda^\top\\
+                           C_\lambda&R_\lambda\end{pmatrix}.
+ \tag{5}
+\]
+It is linear in the masses. In particular $\{H_\lambda\}$
+is a convex polytope, although the path probabilities written
+as products of conditional probabilities are not affine in
+those conditionals. The affine dimension of (3) is
+\[
+                  b=\sum_{v\ \mathrm{nonterminal}}(|A_v|-1).
+ \tag{6}
+\]
+Indeed the incoming mass determines one sum at each vertex,
+one coordinate may be eliminated there, and all named masses
+can simultaneously be strictly positive. No affine dependency
+of the numerical row vectors reduces this dimension of the
+\emph{named} records. It can reduce the affine dimension of
+the matrices in (5).
+
+For any nonzero variation in $z$ with initial state zero,
+take an earliest node where the variation is nonzero.
+That node's state variation is zero, its cost is strictly
+positive, its probability is positive and all other costs are
+nonnegative. Thus $R_\lambda\succ0$, uniformly by compactness.
+Consequently the nominal and the worst expected problems
+are coercive and strongly convex in the whole array. In
+particular they have unique minimizing arrays. For fixed $x,z$
+every response to the observed history induces (3), and every
+(3) can be used. This last equality of possibilities is a
+consequence of the particular information and independence
+laws. It gives the original problem
+\[
+                  V(x)=\min_z\max_{\lambda\in\Lset}J_\lambda(x,z).
+ \tag{7}
+\]
+
+\section{Three constructions on the same declarations}\label{sec:methods}
+
+\subsection*{Robust Bellman and conditional Riccati}
+
+\begin{thm}[Problem, construction and proof records]\label{thm:bell}
+The original problem has the robust Bellman equations
+\[
+ \begin{split}
+ V_v(y)&=q_v(y)\quad(v\ \text{a leaf}),\\
+ V_v(y)&=\min_u\left[
+       q_v(y,u)+\max_{a\in A_v}\sum_{w\in C_v}
+             p^a_{vw} V_w(A_{vw}y+B_{vw}u)\right].
+ \end{split}
+ \tag{8}
+\]
+The original value is $V_o(x)$. For a fixed choice
+$\lambda\in\Lset$ there is a conditional stochastic Riccati
+recursion: at the leaves $P_v^\lambda=Q_v$, and otherwise form
+\[
+ \begin{split}
+ M_v^\lambda
+   &=Q_v+\sum_w p^\lambda_{vw}
+              [A_{vw}\ B_{vw}]^\top P_w^\lambda[A_{vw}\ B_{vw}]
+        =\begin{pmatrix}D&C^\top\\ C&R\end{pmatrix},\\
+ K_v^\lambda&=-R^{-1}C,\qquad
+ P_v^\lambda=D-C^\top R^{-1}C .
+ \end{split}
+ \tag{9}
+\]
+All nonempty pivots are positive definite. The forward decisions
+$u_v=K_v^\lambda y_v$ form an array $K_\lambda x$; put
+$S_\lambda=P_o^\lambda$. In the coordinates of (5),
+\[
+ K_\lambda=-R_\lambda^{-1}C_\lambda,\qquad
+ S_\lambda=D_\lambda-C_\lambda^\top R_\lambda^{-1}C_\lambda .
+ \tag{10}
+\]
+One has
+\[
+ V(x)=\max_{\lambda\in\Lset} x^\top S_\lambda x .
+ \tag{11}
+\]
+Every maximizing $\lambda$ yields \emph{the} original optimum
+$z_*(x)=K_\lambda x$. Precisely these maximizing records are
+the branch multipliers for the following convex problem:
+\[
+ \begin{array}{ll}
+ \mathrm{minimize}& t_o\\
+ \mathrm{subject\ to}&\text{(1)},\\
+ &q_v(y_v,u_v)+\sum_w p^a_{vw}t_w\le t_v
+                                  \quad(v\ \text{nonterminal},a\in A_v),\\
+ &q_v(y_v)\le t_v\quad(v\ \text{a leaf}).
+ \end{array}
+ \tag{12}
+\]
+The leaf multipliers are $\pi_v$. At the optimum the bounds $t_v$
+are the actual worst continuation costs under the returned array
+and equal $V_v(y_v)$. With the equality at a nonroot node written
+$A_{vw}y_v+B_{vw}u_v-y_w=0$, the multiplier at $w$ is
+$2\pi_w P_w^\lambda y_w$.
+\end{thm}
+
+\begin{proof}
+After a decision the child arrays can be chosen independently.
+For each current probability row the best future values are
+simultaneously achievable at the children; all probabilities
+are nonnegative. With the choices of future rows independent
+as well, optimizing the parent thus gives (8). At fixed array
+the least admissible $t_v$ in (12) are its backward worst
+costs. Any positive slack above those costs at a node propagates
+a strict increase up to the root by positivity of \emph{every}
+row on the path. Moreover any suboptimal continuation could
+be replaced to lower the optimum strictly by the same argument.
+This proves the assertions about $t$ and shows that every
+decision in the array is required.
+
+For a fixed law, substitute the child quadratics and complete
+the square in $u$. This proves (9), with the Schur complement
+nonnegative and the pivot bounded below by the stage pivot.
+Multiplying by the incoming masses telescopes to the identity
+\[
+ J_\lambda(x,z)=x^\top S_\lambda x+
+       \sum_{v\ \mathrm{nonterminal}}\pi_v
+        (u_v-K_v^\lambda y_v)^\top M^\lambda_{v,uu}
+        (u_v-K_v^\lambda y_v).
+ \tag{13}
+\]
+Minimizing the one quadratic (5) gives (10) by uniqueness.
+This is a conditional Riccati calculation, not merely a
+formula for its optimum. With one prescribed probability row
+per vertex the two recursions coincide. Repeated data on an
+observed Markov tree yield the usual finite-horizon coupled
+Markov jump recursion by identifying equal subtrees. A
+deterministic chain gives ordinary finite-horizon LQR.
+
+In (12) take any array and choose strict leaf and then strict
+internal bounds, backwards. The finite convex problem has
+Slater points relative to the state equations. Eliminate
+the states first. Finiteness of the Lagrangian infimum in the
+free $t_v$ forces exactly (3), with the indicated leaf prices.
+The remaining infimum is $\min_z J_\lambda(x,z)$.
+Strong duality and attainment give (11) and the full branch
+multiplier assertion. Alternatively the maximum is continuous
+on the compact law polytope. For every maximizing law,
+\[
+ x^\top S_\lambda x\le J_\lambda(x,z_*(x))
+              \le V(x)=x^\top S_\lambda x.
+\]
+Strict convexity forces the same array as in (13).
+In particular if a law achieves the lower value, its minimizing
+controller is not an incompatible choice among nominal ties.
+Retaining the states instead of eliminating them gives the
+backward adjoint equations uniquely, since the tree equations
+are triangular. At a leaf the derivative is $2\pi_v Q_v y_v$.
+Substitute the child derivatives at a parent and use
+stationarity in $u$ in (9) to obtain $2\pi_v P_v^\lambda y_v$.
+This proves the assertion, with the stated sign convention.
+\end{proof}
+
+Problem (12) is the finite convex quadratically constrained
+formulation of the nested worst-expectation problem. Each
+convex quadratic epigraph can also be implemented by a rotated
+second-order cone after a square factorization. Such a
+conversion does not redefine the native multipliers in (12).
+No assertion about all presentations of the same feasible
+problem is intended. For example, two equal numerical rows
+can split the same positive multiplier between their names.
+
+\subsection*{A problem indexed by how many states share one law}
+
+Write $X=[x_1\ \cdots\ x_s]$ and let $Z$ have independent
+decision arrays in its columns. A single law must now be used
+in the sum of the $s$ costs. This is a question about a
+\emph{common lower certificate} for the states. It does not
+change the original robustness test at each state. Define
+\[
+ \begin{split}
+ B(X)&=\min_Z\max_{\lambda\in\Lset}\sum_{j=1}^s
+                             J_\lambda(x_j,Z_{\cdot j}),\\
+ U(X)&=\sum_{j=1}^s V(x_j),\qquad
+ \Lset(x)=\{\lambda\in\Lset:x^\top S_\lambda x=V(x)\}.
+ \end{split}
+ \tag{14}
+\]
+The symbol $U$ in (14) is a sum of values, not a shared
+decision. Positive coefficients in this sum can be included
+by scaling the corresponding columns by their square roots.
+
+\begin{thm}[Exact batch test]\label{thm:batch}
+Use (12) with one state equation per column, one scalar bound
+per node and losses summed over columns. This gives $B(X)$
+and its branch multipliers. One has
+\[
+ B(X)=\max_{\lambda\in\Lset}\tr(S_\lambda XX^\top)\le U(X).
+ \tag{15}
+\]
+Equality holds precisely when $\bigcap_j\Lset(x_j)\ne\varnothing$.
+On equality this intersection is exactly the entire set of
+optimal batch branch multipliers. For every maximizing law,
+even when inequality is strict, the optimal batch array is
+$K_\lambda X$. At a strict gap this array is not certified
+as the solution to the original separate problems.
+
+Given the actual pointwise optimal arrays, all common
+laws on this batch have a linear description in (3):
+\[
+ \begin{split}
+ R_\lambda z_*(x_j)+C_\lambda x_j&=0,\\
+ J_\lambda(x_j,z_*(x_j))&=V(x_j)\qquad(1\le j\le s).
+ \end{split}
+ \tag{16}
+\]
+The first line alone is exactly the test to replay the
+correct actions by a fixed law, without requiring its
+numerical value to be the correct lower certificate.
+\end{thm}
+\begin{proof}
+The summed problem is again (12) for the direct sum of the
+state and action spaces, using the same row at each named
+vertex across the columns. Theorem~\ref{thm:bell} applies.
+For each fixed law, minimization splits by columns and
+gives their stochastic Riccati solutions. No summand in
+(15) can exceed its individual upper value. Compactness
+gives a maximizer, so equality of the sums is precisely
+simultaneous equality. Finally (16) is nominal stationarity
+and the actual achieved cost at the prescribed actions.
+Uniqueness of the nominal actions proves both assertions.
+\end{proof}
+
+The matrix $\Sigma=XX^\top$ is an unnormalized second moment
+of the input list. The lower problem $B(X)$ needs only
+$\Sigma$. The sum of the separate upper values need not
+be determined by it. The dependence on the decomposition of
+$\Sigma$ is one of the reasons that a calculation on a single
+basis, without a further test, does not establish uniformity.
+
+\section{Recognizing one law on the entire requested domain}
+
+A law is \emph{uniform} if it belongs to $\Lset(x)$ for
+every $x\in\R^d$. A fixed linear initial subspace can
+be used instead by composing the initial state with an
+injective coordinate map onto it. This changes the root
+dimension and the states tested below. It does not change
+the subsequent row permissions.
+
+Choose any $X$ with $XX^\top\succ0$, for example the identity.
+Solve the one batch problem in Theorem~\ref{thm:batch} and
+take any optimal named multiplier $\lambda^0$. Evaluate (9)
+for that law. Write $K=K_{\lambda^0}$ and $K_v$ for the
+block rows of the \emph{array} $K$, so $u_v=K_v x$.
+The map sending the initial vector to the realized state
+is $Y_o=I$ and
+\[
+ Y_w=A_{vw}Y_v+B_{vw}K_v,\qquad
+ H_v^K=[Y_v;K_v]^\top Q_v[Y_v;K_v],
+ \tag{17}
+\]
+with the obvious leaf convention. The block $K_v$ includes
+the multiplication by $Y_v$ in the local Riccati feedback.
+
+For any law $\mu$ let $W_v^\mu$ be the conditional cost matrix
+on the \emph{initial} coordinates when this same $K$ is used:
+\[
+ W_v^\mu=H_v^K+\sum_{w\in C_v}p^\mu_{vw}W_w^\mu,\qquad
+ W_v^\mu=H_v^K\ \text{at leaves}.
+ \tag{18}
+\]
+In particular $W_v^{\lambda^0}=Y_v^\top P_v^{\lambda^0}Y_v$.
+At every nonterminal node and every named row test
+\[
+       \sum_w(p^{\lambda^0}_{vw}-p^a_{vw})
+                               W_w^{\lambda^0}\succeq0.
+ \tag{19}
+\]
+All matrices in this test are $d$ by $d$.
+
+\begin{thm}[One full-rank calculation and local comparisons]\label{thm:univ}
+The following are equivalent:
+\begin{enumerate}
+\item A uniform law exists.
+\item A maximizing law in the full-rank batch calculation
+passes (19).
+\item Every maximizing law in that calculation passes (19).
+\end{enumerate}
+On success the entire optimal batch multiplier set is the
+uniform family. All its members give the same initial value
+matrix $P=S_{\lambda^0}$ and the same array $Kx$ at every
+initial point. They need not give the same gains on states
+outside the tested histories of that array. On failure a
+negative direction of a failed comparison gives an initial
+point at which the particular nominal lower bound is strict.
+No uniform law exists, even one outside the vertices chosen
+by a numerical optimization rule.
+\end{thm}
+
+\begin{proof}
+For any candidate law, use its own nominal response in
+(17)--(18). If (19) holds, backward induction gives
+$W_v^\mu\preceq W_v^{\lambda^0}$ for every law $\mu$,
+because the competitor's conditional row is a convex
+combination and all coefficients are nonnegative. Thus
+\[
+ x^\top S_{\lambda^0}x
+ \le V(x)\le\max_\mu J_\mu(x,Kx)
+ \le x^\top S_{\lambda^0}x .
+\]
+The candidate is uniform. Conversely, if a comparison at
+$v$ fails on $x$, replace only that conditional row with
+the indicated alternative and retain all other conditional
+choices. This replacement is authorized. At fixed $Kx$ the
+root expected cost increases by the strictly positive incoming
+probability of $v$ times the strict conditional improvement.
+The candidate's minimizing array now has worst cost strictly
+larger than its nominal minimum. Equality of that minimum
+to $V(x)$ would have forced this same minimizing array
+by Theorem~\ref{thm:bell}, a contradiction. This proves the
+candidate test and explains the role of strict reach.
+
+If some law $\lambda^*$ is uniform then
+$S_{\lambda^*}-S_\mu\succeq0$ for every $\mu$, by (11).
+Every full-rank trace maximizer must have zero difference
+from $S_{\lambda^*}$: a nonzero positive semidefinite matrix
+pairs strictly positively with $XX^\top$. Thus all such
+maximizers are uniform, and all uniform laws maximize the
+trace. The equality of arrays follows from uniqueness.
+Conversely any maximizer passing (19) already supplies a
+uniform law.
+\end{proof}
+
+This is a recognition procedure on the declared tree. With
+$X=I_d$ the convex problem has $d$ copies of the state and
+decision coordinates and only one set of scalar bounds and
+row inequalities. The subsequent comparisons number
+$\sum_v |A_v|$. There is no enumeration of all products of
+row choices, all controller functions or all terminal paths
+of an additional uncertainty tree. The input tree itself is
+explicit and may already be large. At rational data a required
+exact solve can, for instance, use the finite polynomial
+primal-dual equations and inequalities for (12). This gives
+a real algebraic witness when one is needed, not a claim of
+polynomial bit complexity or a conclusion from numerical
+tolerances. The named methods remain (8), (9) and the
+specific convex program (12); a general real algebraic
+decision procedure is not being used to define a method.
+
+\begin{cor}[From a failed test to explicit conflicting demands]
+After a failed identity-batch test there is a refuting list
+of at most $d$ initial points, constructible with at most
+$2d$ additional pointwise solves of (12). If some law was
+exact on the entire coordinate basis, two points suffice,
+and the construction produces such a pair.
+\end{cor}
+\begin{proof}
+First compute the $d$ values $V(e_i)$ on the coordinate
+basis. If their sum exceeds $B(I)$ this basis is already
+a refutation, by Theorem~\ref{thm:batch}. Otherwise the
+chosen batch maximizer $\lambda^0$ is exact on every axis.
+Put
+\[
+      g(y)=V(y)-y^\top S_{\lambda^0}y\ge0 .
+\]
+A negative direction from (19) has $g>0$. Starting from
+that direction remove one nonzero coordinate at a time,
+testing $g$ after each removal, and stop at the first zero.
+This happens by the last remaining axis, and so failure
+in this case requires $d\ge2$. Let $a$ be the removed
+coordinate vector including its coefficient and $b$ the
+remainder at this last step. Then $g(a)=g(b)=0$ but
+$g(a+b)>0$. The parallelogram identity for the nominal
+quadratic and $g(a-b)\ge0$ give
+\[
+           V(a+b)+V(a-b)>2V(a)+2V(b).
+\]
+No quadratic lower bound can attain both terms on the
+left: its values there sum to twice its values at $a,b$.
+Thus $a+b,a-b$ refute a common law. The initial strict
+direction itself needed no pointwise solve. This argument
+avoids the incorrect inference that failure of one
+particular maximizer at a new point excludes every other
+maximizer there.
+\end{proof}
+
+\begin{prop}[Returning proofs rather than a proof]\label{prop:proofs}
+On success of Theorem~\ref{thm:univ} put
+\[
+ \begin{split}
+ D_\mu^K&=P-[I;K]^\top H_\mu[I;K]\succeq0,\\
+ G_\mu&=R_\mu K+C_\mu .
+ \end{split}
+\]
+All exact branch records at $x$ are given by
+\[
+       \Lset(x)=\{\mu\in\Lset:D_\mu^K x=0,\ G_\mu x=0\}.
+ \tag{20}
+\]
+Uniform branch records are exactly the solutions of both
+\emph{matrix} equations $D_\mu^K=G_\mu=0$. Retaining only
+the uniform records preserves the whole multiplier set at
+every nonzero state precisely if, for all $\mu$ outside
+that set, $P-S_\mu$ is positive definite. If the zero state
+is included, preservation at every state requires all
+$\mu\in\Lset$ to be uniform. All remaining numerical
+evidence follows as in Theorem~\ref{thm:bell}.
+\end{prop}
+\begin{proof}
+The array $Kx$ is optimal, hence every realized cost there
+is at most the optimum, giving the claimed semidefinite
+inequality. Completion of the square gives
+\[
+            P-S_\mu=D_\mu^K+G_\mu^\top R_\mu^{-1}G_\mu .
+ \tag{21}
+\]
+Its kernel is precisely the intersection in (20).
+The nonzero-state claim follows, and every law is optimal
+at zero. The conditions in (20) are linear in the named
+masses for fixed $x$, although (21) uses an inverse.
+\end{proof}
+
+\begin{ex}[Three tests which cannot be omitted]\label{ex:tests}
+First take one scalar decision with cost $u^2$, a state
+$x\in\R^2$ carried unchanged, two terminal costs
+$x^\top(2I\pm H)x$ and rows $(3/4,1/4),(1/4,3/4)$.
+The optimal decision is always zero. With
+$H=\left(\begin{smallmatrix}0&1\\1&0\end{smallmatrix}\right)$
+every law is exact on both coordinate vectors. On
+$(1,1)$ and $(1,-1)$ different endpoints are compelled.
+The two orthonormal bases given by the axes and the normalized
+diagonals have the same second moment and different sums of
+robust values. Action agreement and a spanning list of
+pointwise tests are insufficient.
+
+With $H=\diag(1,0)$ the high endpoint is uniform, but every
+law works on the second coordinate axis. A law with a lower
+coefficient still returns the correct actions globally,
+without returning the correct global value or proof.
+This also gives failure of full nonzero-state proof return
+from the uniform laws alone.
+
+Finally precede the first example by a deterministic transition
+from a scalar $x$ to $(x,0)$, with no previous choice.
+Now all laws work on the initial domain. Testing every vector
+at the later two-dimensional vertex would reject the
+substitution. Such a test would answer the stronger question
+of uniform optimality after arbitrary restarts.
+\end{ex}
+
+\paragraph{What positivity and independence buy.}
+With a zero-probability edge under the candidate, an
+unimprovable root can coexist with a bad conditional row in
+a never-reached branch. For example a root can assign all
+mass to a fixed cost $3x^2$ rather than to a subtree whose two
+available expected costs are $x^2,2x^2$. Choosing the low cost
+there is harmless for that root law but fails a local
+maximization test. With tied conditional choices one could
+instead have two equally likely branches contributing
+$t x^2$ and $(1-t)x^2$, $1/4\le t\le3/4$, with the \emph{same}
+$t$ required on both. Every legal law has mean $x^2/2$;
+independent maximization gives $3x^2/4$. These scalar
+continuations are realized with terminal costs zero and $x^2$.
+The tests do not apply with either alteration of the source.
+
+\section{A finite-horizon vertex comparison}\label{sec:ecc}
+
+A direct reason to distinguish the full polytope from its
+vertices in (11) is that $\lambda\mapsto x^\top S_\lambda x$
+is a concave infimum of linear functions, not a linear
+function. In contrast, for \emph{fixed} $z$ the maximization
+in (7) is linear, and (8) correctly uses row vertices.
+The following check is specific to the displayed order of
+optimization and information, not a claim about every reading
+of a robust control problem.
+
+\begin{ex}[A two-mode check of the order of optimization]\label{ex:ecc}
+In \href{https://zacchialun.com/assets/pdf/ECC_2019_4094.pdf}
+{Zacchia Lun, Abate and D'Innocenzo, ECC 2019, pp.~4095--4096},
+also \href{https://arxiv.org/pdf/1903.03091}
+{the extended preprint, Section II}, Assumption 1 and (4)
+specify a convex hull of transition matrices with unknown
+mixing weights. Section II.B gives decisions measurable in
+the observed state and mode history. Equations (5) and (7)
+place the minimum over the decision outside the maximum
+over the transition law. In particular, (7) has the order
+$\min_{u_k}\max_{P_{\theta_k\bullet}(k)}$; the row at time
+$k$ is not in the decision information. Under this reading
+the move to
+separately minimized vertex Riccati expressions in (10)--(16),
+in particular the maximum in (15) and the returned decision
+in (16), is not valid in general.
+
+Take one step, two modes, two state coordinates, one decision
+coordinate and three stage-output coordinates. Use the same
+matrices in both modes:
+\[
+ A=\tfrac12 I_2,\quad B=\begin{pmatrix}0\\1\end{pmatrix},
+ \qquad C=\begin{pmatrix}1&0\\0&1\\0&0\end{pmatrix},
+ \qquad D=\begin{pmatrix}0\\0\\1\end{pmatrix}.
+\]
+These have $C^\top D=0$ and $D^\top D=1$, as allowed by
+(9) of that paper, with an invertible pivot. The separate
+terminal weights allowed immediately before its (5) are
+\[
+       Z_1=\begin{pmatrix}2&1\\1&1\end{pmatrix},\qquad
+       Z_2=\begin{pmatrix}2&-1\\-1&1\end{pmatrix}.
+\]
+Both are positive definite, with determinant one.
+Take the two transition matrices each having its two rows
+equal to $(p,1-p)$, one with $p=1/4$, the other with
+$p=3/4$, and their full convex hull. All entries are positive.
+The initial mode is known, say mode one, and $x_0=(2,0)^\top$.
+The two initial-mode rows are identical for every matrix, so
+neither row coupling across initial modes nor averaging over
+them affects this one-step calculation.
+
+The stage loss is $4+u^2$ and $x_1=(1,u)^\top$ for a real
+choice. If complex decisions are allowed, the same formulas
+use $|u|^2$ in the quadratic and $\mathrm{Re}\,u$ in the
+linear term, so every optimizer is real. Therefore
+\[
+ J_p=6+2u^2+2(2p-1)u,\quad
+ u_p=-\frac{2p-1}{2},\quad
+ \min_u J_p=6-\frac{(2p-1)^2}{2}.
+\]
+Both vertex calculations in the cited (10)--(13) give
+$47/8$. Either vertex gain gives $u=1/4$ or $-1/4$
+and worst cost $51/8$. But the stated min--max cost is
+$\min_u(6+2u^2+|u|)=6$, attained only at zero. The law
+$p=1/2$ supplies the correct lower certificate at this state.
+All quantities are rational and the issue arises before
+any later-stage recursion or pruning.
+\end{ex}
+
+This is a counterexample to the indicated finite-horizon
+substitution under the displayed unobserved-law min--max
+reading. It is not a conclusion about the paper's
+infinite-horizon theorems, numerical examples or problems
+with a different timing. Even interchanging the extrema
+over the \emph{whole} convex interval in this example gives
+$6$; it is discarding mixtures \emph{after} minimizing over
+$u$ which loses the answer. If the adversary were restricted
+to a vertex revealed before the decision, the separate
+vertex calculation would instead answer that changed question.
+
+\section{How many initial states can be needed to refute a common law?}
+
+Call a finite list \emph{refuting} when no one $\lambda$ attains
+(11) at all its members. Let $b_*$ be the least length of such
+a list, with $b_*=\infty$ for a uniform law. Compactness
+of $\Lset$ and closedness of every $\Lset(x)$ already show
+that absence of a uniform law has a finite witness. The issue
+is the sharp size, not compactness.
+
+\subsection*{Compressing a strict batch before knowing the value shape}
+
+The identity-batch test gives either uniformity, a conflicting
+pair, or a refuting list of length $d$. A stronger conclusion
+is possible without deciding whether $V$ is quadratic.
+Put
+\[
+ b_H=\dim\aff\{H_\lambda:\lambda\in\Lset\}\le b,\qquad
+ r_H=\max\{r\ge1:r(r+1)/2\le b_H+1\}.
+\]
+These dimensions can be computed from the linear constraints
+(3) and the linear map in (5), since all named masses can
+be positive.
+
+\begin{thm}[Constructive small obstruction]\label{thm:compression}
+If uniformity fails, a refuting list of length at most
+\[
+                    \min\{d,\max\{2,r_H\}\}
+\]
+can be produced by the single identity-batch solve, $O(d^2)$
+pointwise solves of (12), linear algebra and evaluations at
+prescribed arrays. No quadraticity or linearity of the robust
+answer is assumed. Counts are of exact mathematical subproblems,
+not scalar bit operations.
+\end{thm}
+\begin{proof}
+By the preceding failed-test construction there is either a
+refuting pair already or a list $X$ with a supplied array $Z$
+satisfying
+\[
+ c(X,Z):=\max_\lambda\tr(L^\top H_\lambda L)<U(X),
+                  \qquad L=[X;Z].
+\]
+Initially use the identity and its optimal batch array.
+Subsequent $Z$ need not be optimal. At prescribed arrays
+the maximum defining $c$ can be evaluated by summing the
+column costs at each vertex and using the backward row maxima
+with no decision optimization.
+
+Suppose the current length is $s>\max\{2,r_H\}$. Write
+$M_\lambda=L^\top H_\lambda L$ and take any fixed law
+$\nu$. Find a nonzero symmetric $s$ by $s$ matrix $T$ with
+\[
+ \tr T=0,\qquad
+ \langle M_\lambda-M_\nu,T\rangle=0\quad\text{for every }\lambda .
+\]
+This uses at most $1+b_H$ homogeneous linear conditions,
+strictly fewer than the number of symmetric entries.
+Trace zero makes $T$ indefinite. The interval of $t$ for
+which $I+tT\succeq0$ has two finite endpoints of opposite
+sign. Write
+\[
+ I+t_\pm T=R_\pm R_\pm^\top,\qquad
+ p t_++(1-p)t_-=0,\qquad 0<p<1 ,
+\]
+using factors with strictly fewer than $s$ columns.
+Under multiplication $L\mapsto LR_\pm$ every law's cost
+changes by the \emph{same} amount $t_\pm\langle M_\nu,T\rangle$.
+In particular
+\[
+  p\,c(XR_+,ZR_+)+(1-p)c(XR_-,ZR_-)=c(X,Z).
+\]
+Preserving only the mean of each law's two costs would
+not by itself preserve this equality of maxima.
+
+Evaluate $U(XR_\pm)$ by pointwise solves. If either reduced
+list retains strict inequality, keep it with its indicated
+array and continue. Otherwise
+\[
+ p\,U(XR_+)+(1-p)U(XR_-)\le c(X,Z)<U(X).
+\]
+Now $W=[\sqrt p\,R_+\ \ \sqrt{1-p}\,R_-]$ has orthonormal
+rows. The left side is $U(XW)$ by homogeneity.
+Complete these rows to a real orthogonal matrix, so that
+$XW$ is obtained from $X$ padded with zero columns by an
+orthogonal change of columns. By eliminating one entry at
+a time using plane rotations this change is a product of
+$O(s^2)$ two-column orthogonal changes and sign changes:
+the padded length is at most $2s-2$. Some two-column
+change must strictly decrease the sum of values, since
+signs and padding do not change it. The two columns
+\emph{before} this change cannot share an exact law.
+Indeed their sum of values would equal the sum of the
+corresponding nominal quadratic, invariant under the
+two-column change, and both new values majorize that
+same nominal quadratic. This proves a two-point obstruction
+and ends the construction.
+
+Each successful reduction lowers the length by at least one
+and uses $O(s)$ new pointwise solves. The rotation search
+is needed at most once and uses only two new evaluations
+per change, retaining the others. This proves the count.
+If $d=1$ uniformity cannot fail, since a law exact at one
+nonzero point works everywhere by homogeneity.
+\end{proof}
+
+The rotation alternative can actually occur. Take $d=3$,
+no effective decisions and one binary row with probabilities
+$1/4,3/4$ in either order. Carry the state unchanged to
+terminal matrices $2I\pm\diag(1,-1,0)$. For $X=I$ the
+pointwise sum is seven but the worst shared sum is six.
+Take $T=e_1e_2^\top+e_2e_1^\top$ and endpoint factors
+$R_\pm=[e_1\pm e_2\ \ e_3]$. They meet both orthogonality
+conditions above. Both reduced lists now have separate and
+shared sums equal to six; neither is refuting. A plane
+rotation from $e_1,e_2$ to the normalized diagonals loses
+one in the sum and identifies the conflicting original pair.
+
+In general the sum of the individual values is not a linear
+function of $XX^\top$. When it is linear, a strict decrease
+under rotations is impossible, and an exact minimum-rank
+description is available.
+
+\subsection*{The exact obstruction rank for quadratic values}
+
+\begin{lem}[Two points force the form, not necessarily its proof]\label{lem:pair}
+If every two initial points have a common law then
+$V(x)=x^\top P x$ for a single $P\succeq0$ and
+$z_*(x)=Kx$ for a single matrix $K$. In particular, if the
+value is not quadratic or the decisions are not linear,
+$b_*=2$.
+\end{lem}
+\begin{proof}
+A common law for $x,y$ yields
+\[
+ V(x+y)+V(x-y)\ \ge\
+ (x+y)^\top S_\lambda(x+y)+(x-y)^\top S_\lambda(x-y)
+ =2V(x)+2V(y).
+\]
+Apply this to $x+y,x-y$ and use $V(2x)=4V(x)$ from (11)
+for the reverse inequality. Thus the parallelogram identity
+holds; $V$ is continuous by compactness and (10)--(11).
+For clarity, polarization
+$B(x,y)=(V(x+y)-V(x-y))/4$ is symmetric, vanishes for
+$x=0$, and satisfies
+$B(x+h,y)+B(x-h,y)=2B(x,y)$ by the parallelogram identity.
+Continuity makes it bilinear, giving $P$.
+
+Now $P-S_\lambda\succeq0$ for every $\lambda$. A law exact
+at $x,y$ is therefore exact on their linear span, since
+$x,y$ are both in the kernel of that difference. Its
+nominal linear response agrees with $z_*$ throughout this
+span. This gives additivity and real homogeneity globally,
+hence one matrix $K$. Every singleton has an exact law by
+Theorem~\ref{thm:bell}.
+\end{proof}
+
+\begin{thm}[Exact rank of a refuting family]\label{thm:rank}
+Suppose $V(x)=x^\top P x$. Put
+\[
+ F_\lambda=H_\lambda-\diag(P,0_m),\qquad
+ h=\dim\spn\{F_\lambda:\lambda\in\Lset\}.
+\]
+With $\langle A,B\rangle=\tr(A^\top B)$,
+\[
+ b_*=\min\left\{\rank Y:\ Y\in\Sset_+^{d+m},
+          \quad \max_{\lambda\in\Lset}\langle F_\lambda,Y\rangle<0
+                \right\},
+ \tag{22}
+\]
+where the empty minimum is infinity. Equivalently a common
+law exists if and only if some $F_\lambda\succeq0$.
+In the finite case,
+\[
+       2\le b_*\le d,\qquad
+       \frac{b_*(b_*+1)}{2}\le h\le b+1 .
+ \tag{23}
+\]
+No hypothesis of linear robust decisions is needed in (22)
+or (23).
+\end{thm}
+\begin{proof}
+For a refuting list $X$ of length $s$, (15) is strict. Choose
+an optimal batch array $Z$. Then
+\[
+ Y=[X;Z][X;Z]^\top\succeq0,\qquad
+ \max_\lambda\langle F_\lambda,Y\rangle
+              =B(X)-\sum_j x_j^\top P x_j<0 .
+\]
+Its rank is at most $s$. Conversely, factor any admissible
+$Y$ in (22) as this product with exactly $\rank Y$ columns.
+If a law were exact for every top column $x_j$, then
+$J_\lambda(x_j,Z_{\cdot j})\ge x_j^\top P x_j$ for each
+$j$, a contradiction. This proves equality, including the
+case of no refuting family. The Schur complement of
+$R_\lambda\succ0$ in $F_\lambda$ is $S_\lambda-P\preceq0$,
+so positive semidefiniteness is equivalent to equality there.
+The law then works everywhere.
+
+For the dimension bound $b_*\le d$, a law exact on a basis
+would have $\ker(P-S_\lambda)=\R^d$. For the triangular bound,
+rescale a strict separator to satisfy
+$\langle F_\lambda,Y\rangle\le-1$ for all vertices of the
+polytope. Minimize $\tr Y$ on this closed feasible set.
+Trace sublevels in the positive semidefinite cone are
+compact, so an extreme minimizer exists and is an extreme
+point of the feasible set. Write $Y=LL^\top$ with $r$
+independent columns in $L$. If $r(r+1)/2>h$, there is a
+nonzero symmetric $r$ by $r$ matrix $T$ with
+$\langle F_\lambda,LTL^\top\rangle=0$ for all vertices.
+Both $L(I\pm\epsilon T)L^\top$ are then feasible and
+distinct for small $\epsilon>0$, contradicting extremality.
+Thus $b_*\le r$ gives (23), since the affine image of (3)
+has dimension at most $b$. This is the classical extreme-rank
+argument; the identification of the rank with the number
+of initial demands in (22) uses the batch problem.
+\end{proof}
+
+The number $h$ is computable from linear images once $P$
+is known. A candidate $P$ under the quadratic hypothesis
+is determined by evaluations on coordinate vectors and
+pair sums. The validity of that hypothesis is not automatic.
+For example it can be tested by real algebraic quantification
+of (12) and its primal-dual conditions over $x$ for real
+algebraic input. The unconditional uniform recognition test
+in Theorem~\ref{thm:univ} needs no such hypothesis or
+quantification over states. With one varying binary mixture
+in the entire tree, $b=1$ and a quadratic value already
+forces a uniform law by (23). This is also the familiar
+two-form phenomenon of Yuan's lemma. It will fail with
+three alternatives.
+
+\begin{prop}[When both answers already have the nominal shape]\label{prop:active}
+Suppose in addition $z_*(x)=Kx$. Define
+\[
+ \begin{split}
+ D_\lambda^K&=P-[I;K]^\top H_\lambda[I;K],\qquad
+ G_\lambda=R_\lambda K+C_\lambda,\\
+ \Aset&=\{\lambda\in\Lset:D_\lambda^K=0\}.
+ \end{split}
+\]
+The set $\Aset$ is a nonempty exposed face, allowing the
+whole polytope. A uniform law exists precisely when
+$0\in\{G_\lambda:\lambda\in\Aset\}$. More precisely
+\[
+ b_*=\min\{\rank Z:\ Z\in\R^{m\times d},\
+               \min_{\lambda\in\Aset}\langle Z,G_\lambda\rangle>0\}.
+ \tag{24}
+\]
+Thus if substitution fails, $b_*\le\min(d,m)$. Here $m$
+is the number of scalar decisions in the entire array,
+not the maximum at one vertex. For a single scalar decision,
+the two nominal shapes together force a uniform law.
+\end{prop}
+\begin{proof}
+Each $D_\lambda^K\succeq0$ since $Kx$ is robust optimal.
+The exact laws at $x$ satisfy (20) by the same identity
+(21), even without a uniform law. For all $x$ at least
+one vertex maximizes the incurred cost at $Kx$, and the
+corresponding $D_\lambda^K$ kills $x$. Choose $x$ off the
+finite union of kernels of all \emph{nonzero} vertex
+matrices $D_\lambda^K$. Some vertex must therefore have
+zero matrix. Hence $\Aset$ is the nonempty face minimizing
+$\tr D_\lambda^K$, and the criterion follows from (21).
+
+For a refuting list $X$, the compact convex set of
+$G_\lambda X$ for $\lambda\in\Aset$ avoids zero. Strict
+linear separation gives a matrix $T$ with
+$\langle T,G_\lambda X\rangle>0$ throughout that set.
+Then $Z=TX^\top$ is a separator of rank at most the
+length of the list. Conversely factor a separator
+$Z=TX^\top$ using $\rank Z$ columns. Perturb the first
+column of $X$ slightly to avoid the above finite union of
+proper kernels, retaining strict separation by compactness.
+Any law exact at that first point must lie in $\Aset$:
+write it as a convex combination of vertices and use
+nonnegativity of each $x^\top D_\lambda^K x$. It could
+be exact throughout the perturbed list only if the
+corresponding $G_\lambda X$ vanished, contradicting
+separation. This proves (24). The perturbation matters
+because an unused vertex may be incidentally exact on a
+special subspace without belonging to the global face.
+\end{proof}
+
+\begin{ex}[Quadratic value without a linear decision]\label{ex:median}
+Take $x=(x_1,x_2)$ and three linear forms
+$l_1=0,l_2=x_1,l_3=x_2$. For a scalar decision $u$ use
+three quadratic alternatives
+\[
+        q_{ij}(x,u)=M\|x\|^2+
+                    (u-l_i(x))(u-l_j(x)),\qquad i<j .
+\]
+Take $M=4$. Completion of the square shows these forms
+are positive definite and have unit decision coefficient.
+For fixed $x$, the three intervals between the pairs of
+numbers $l_i(x)$ intersect just at their median, including
+ties. At the median the maximum product is zero. At any other
+number some product is positive. Thus the value is exactly
+$M\|x\|^2$ and the optimal decision is the median. It is
+zero at the two coordinate vectors but one at their sum.
+
+These alternatives belong to the stated positive-kernel
+source class, not merely a formal maximum of forms.
+Give the decision a stage cost $u^2/2$ and send $[x;u]$
+to each of three leaves. Let $T_i$ be the three positive
+definite residual matrices after subtracting that stage
+cost, in any order. For example their minima in $u$ are
+$M\|x\|^2-(l_i(x)^2+l_j(x)^2)/2$ for their respective
+pairs. Use three rows of the matrix
+$B_\epsilon=(1-\epsilon)I+\epsilon\one\one^\top/3$,
+where $\one$ is the all-ones vector. Choose leaf matrices
+$(B_\epsilon^{-1}T)_w$ by acting on the list index.
+For sufficiently small rational $\epsilon>0$ all remain
+positive definite by continuity, and each row now has
+the specified expected loss. This is why Theorem~\ref{thm:rank}
+assumes a quadratic value without requiring linear decisions.
+\end{ex}
+
+\begin{cor}[A finite or countable catalogue need not be a repair]\label{cor:card}
+Suppose the value is quadratic but no uniform law exists.
+A catalogue from which one law must be selected to provide
+the exact nominal lower certificate at every initial state
+has cardinality at least the continuum. A selection into the
+law polytope cannot be continuous at the origin. If a uniform
+law exists, a constant selection suffices.
+\end{cor}
+\begin{proof}
+Each law is exact only in a proper subspace
+$\ker(P-S_\lambda)$. The curve
+$(1,t,\ldots,t^{d-1})^\top$, $0<t<1$, meets such a
+subspace at most $d-1$ times by a nonzero linear equation
+for the subspace. This proves the cardinal bound. For
+continuity, $\Lset(tx)=\Lset(x)$ for $t>0$, and each such
+set is closed. A common limit as $t\downarrow0$ would
+belong to every set. Neither argument bounds the description
+length of a formula which \emph{computes} a new law.
+\end{proof}
+
+\section{A sharp hierarchy on stochastic trees}\label{sec:sharp}
+
+The rank test would have limited force if the allowed linear
+dynamics and positive probabilities forced low rank in every
+instance. They do not. The following construction gives the
+whole dependence of the batch gap on its second moment.
+
+\begin{thm}[Every proper subspace works]\label{thm:sharp}
+For every integer $k\ge2$ there is a rational source with
+$d=k$, scalar nonempty decisions, at most two choices of
+probability row per node and
+\[
+       N=k(k+1)/2,\qquad b=N-1,\qquad h=N .
+\]
+All successor probabilities are positive. The robust value
+is $a\|x\|^2$ for a positive rational constant $a$ and the
+optimal array is linear, with decisions allowed after the
+observed branching as well as before. Every proper linear
+subspace of initial states admits a common exact law. No law
+gives even the correct pre-branch decision array everywhere.
+In particular $b_*=k$ and both upper bounds in (23) are
+attained, as is the constructive bound of
+Theorem~\ref{thm:compression}. For $\Sigma=XX^\top$ the exact gap is
+\[
+ U(X)-B(X)=
+ \begin{cases}
+ 0,&\rank\Sigma<k,\\[2mm]
+ \displaystyle\frac{1}{2\tr(\Sigma^{-1})},&\Sigma\succ0 .
+ \end{cases}
+ \tag{25}
+\]
+At $\Sigma=I$ the batch maximizing law gives a strictly low
+nominal value at \emph{every} nonzero state.
+\end{thm}
+
+\begin{proof}
+Use the symmetric $k$ by $k$ matrices of trace one. Give their
+affine hull coordinates $t\in\R^{N-1}$ by
+\[
+ G(t)=\frac{I}{k}
+  +\sum_{i<k}t_i(E_{ii}-E_{kk})
+  +\sum_{i<j} t_{ij}(E_{ij}+E_{ji}),
+ \tag{26}
+\]
+where $E_{ij}$ are matrix units and the two index lists are
+distinct. Temporarily number the coordinates $1,\ldots,N-1$.
+Put $M=4N$. Take the $N$ rational vertex matrices
+$G_0,\ldots,G_{N-1}$ of the simplex
+\[
+              t_j\ge-M,\qquad \sum_j t_j\le M .
+\]
+The barycentric weights of $G(t)$ are
+\[
+    \theta_0=\frac{M-\sum_jt_j}{NM},\qquad
+    \theta_j=\frac{M+t_j}{NM}\quad(j>0).
+ \tag{27}
+\]
+If all $|t_j|\le2$ these weights are at least $1/(2N)$.
+
+Use any full binary tree with these $N$ terminal labels.
+At every split the two possible named rows are
+$(\eta,1-\eta)$ and $(1-\eta,\eta)$, $\eta=1/(2N)$.
+Any probability vector on the labels with every entry at
+least $\eta$ is realized. Indeed take the conditional
+fractions of the total mass in the two child subtrees.
+Each child has at least one leaf and each parent has mass
+at most one, so both fractions are at least $\eta$.
+Mixing the two allowed rows gives precisely these fractions.
+Conversely every law gives positive terminal weights
+$\theta$. Thus the set $\mathcal G$ of attainable
+$G=\sum_j\theta_jG_j$ consists of symmetric trace-one matrices
+and contains the entire box $|t_j|\le2$. In particular it
+contains every positive semidefinite trace-one matrix.
+These statements do not assert that the whole simplex is
+attained.
+
+Here are explicit dynamics and losses realizing this geometry.
+Before branching use $k$ successive scalar choices $u_i$.
+Carry $x$ along, append $w_i=u_i-x_i$ to the state and charge
+$w_i^2$. Carry the resulting $[x;w]$ unchanged down the
+binary tree with zero cost at its splits. At the observed
+label $j$ make a further scalar decision $r_j$ with stage
+cost
+\[
+                  (r_j-l_j^\top x-w_1)^2 ,
+\]
+where the $l_j$ are distinct rational vectors, for example
+$(j+1)\mathbf e_1$. A deterministic final edge retains $[x;w]$
+and charges the terminal quadratic
+\[
+                  a\|x\|^2+\|w\|^2+2w^\top G_jx,
+            \qquad a=1+\max_j\|G_j\|_F^2 .
+ \tag{28}
+\]
+Its Schur complement $aI-G_j^\top G_j$ is positive definite.
+All stage matrices are nonnegative in quadratic form, with
+unit decision pivots wherever decisions are made. Every
+original realization and proof uses the actual positive
+probabilities. If equal leaf depths are desired, add
+deterministic identity transitions with no decisions and
+zero loss. A balanced tree uses depth $O(k+\log N)$ and
+$O(k+N)$ vertices before any such padding. All coefficients
+have polynomial bit size in $k$ and the state order never
+exceeds $2k$. There are no decision arrays of exponential
+size concealed at the scalar nodes.
+
+The unique minimizing recourse is
+$r_j=l_j^\top x+w_1$ at each label, for every law.
+Strict positivity also forces it in a robust optimum:
+if any remaining square is positive its expectation has a
+strict positive lower bound over the law polytope.
+After these squares vanish, the cost for a fixed law is
+\[
+       a\|x\|^2+2\|w\|^2+2w^\top Gx ,
+ \qquad
+ w_G=-Gx/2,\qquad
+ S_G=aI-\tfrac12G^\top G .
+ \tag{29}
+\]
+For any proper subspace choose a unit vector $v$ orthogonal
+to it. Then $G=vv^\top\in\mathcal G$ annihilates the
+subspace. Its lower bound equals the cost obtained there
+by $w=0$ against \emph{all} laws. Thus the robust value
+is $a\|x\|^2$ and the unique decisions are $u_i=x_i$ and
+$r_j=l_j^\top x$ everywhere. No $G$ annihilates the full
+space, since its trace is one. In particular no nominal law
+gives the correct whole array on every state, even without
+a value requirement. Every proper subspace admits a common
+law and any basis refutes uniformity.
+
+There are $N-1$ binary splits, so (6) gives $b=N-1$.
+Then (23) forces $h=N$; directly the leaf masses span the
+affine simplex hull and the coefficients of the $r_j^2$
+in (5) are precisely those masses. This checks the size
+of the effective matrix family, not just the number of
+names in its presentation.
+
+For the batch gap, (29) gives
+\[
+ U(X)-B(X)=\tfrac12\min_{G\in\mathcal G}\|G X\|_F^2 .
+\]
+If $\Sigma$ is singular the subspace argument gives zero.
+Otherwise $1=\tr G$ and Cauchy--Schwarz applied to
+$G\Sigma^{1/2}$ and $\Sigma^{-1/2}$ give
+$\|G X\|_F^2\ge1/\tr(\Sigma^{-1})$.
+Equality holds uniquely at
+$G=\Sigma^{-1}/\tr(\Sigma^{-1})$, which is in $\mathcal G$.
+This proves (25). For the identity second moment the
+unique resulting $G=I/k$ has no nonzero kernel. The
+nominal loss shortfall is $\|x\|^2/(2k^2)$ at every $x$.
+\end{proof}
+
+The obstruction does not depend on interleaving a large
+number of informative experiments. A single multiway
+branch with a $k$-component initial decision can already
+exhibit it. The scalar and binary implementation shows
+that counting choices \emph{at one vertex} does not bound
+how many initial states can be needed for a common-law
+comparison. The construction does not purport to force
+a lower bound on an arbitrary offline synthesis algorithm.
+
+\subsection*{What changes under a finite catalogue of nominal laws?}
+
+On this same family let the initial domain be the Euclidean
+unit sphere. A finite list of laws is selected once. At each
+input a reader can choose any one member, with full knowledge
+of the input, and return either its nominal value as a lower
+bound or its actual Riccati decisions. The reader may not mix
+members to make a new law or replace their actions by
+different decisions. The cardinality cost is solely the size
+of this list. It is not a measure of memory, scalar precision
+or the complexity of evaluating the selector.
+
+For a list of length at most $L\ge1$ minimize over lists the
+worst shortfall of the best lower value, denoted $e_V(L)$,
+and separately the worst excess in robust loss of the best
+returned decisions, denoted $e_U(L)$.
+
+\begin{thm}[Different catalogue costs for values and actions]\label{thm:rate}
+For fixed $k\ge2$ in Theorem~\ref{thm:sharp},
+\[
+          e_V(L)=\Theta_k(L^{-2}),\qquad
+          e_U(L)=\Theta_k(L^{-1}) .
+ \tag{30}
+\]
+For $k=2$ the exact value error is
+\[
+ e_V(1)=1/8,\qquad
+ e_V(L)=\tfrac18 \sin^2(\pi/L)\quad(L\ge2).
+ \tag{31}
+\]
+In particular a second law need not improve the optimal
+single-law value error. These estimates concern the prescribed
+nominal-law decoder, not lower bounds on approximating the
+robust value or controller by arbitrary formulas.
+\end{thm}
+\begin{proof}
+For a unit vector $x$ the shortfall of a law $G$ is exactly
+$\|Gx\|^2/2$. The robust excess at its actual decisions
+uses the same complete recourse at the realized $w_G$.
+From (29) it equals
+\[
+       \tfrac12\|Gx\|^2+
+            \max_{H\in\mathcal G}-(Gx)^\top Hx .
+ \tag{32}
+\]
+The last maximum is bounded above by
+$\max_{H\in\mathcal G}\|H\|_{\rm op}\,\|Gx\|$.
+It is bounded below by a positive constant times $\|Gx\|$
+uniformly in $x$. In fact $\{Hx:H\in\mathcal G\}$ contains
+the ball of radius $1/4$ centered at zero. Start with
+$H_0=(I-xx^\top)/(k-1)$, so $H_0x=0$.
+For a desired $y$ of length at most $1/4$ set
+$\alpha=x^\top y$ and
+\[
+ T=yx^\top+xy^\top-\alpha xx^\top
+                       -\frac{\alpha}{k-1}(I-xx^\top).
+\]
+This symmetric trace-zero matrix satisfies $Tx=y$ and
+$\|T\|_F^2=2\|y-\alpha x\|^2+\alpha^2(1+1/(k-1))
+\le2\|y\|^2$. The entries in (26) for $H_0$ have absolute
+value at most one, so $H_0+T$ stays inside the guaranteed
+box. This proves the ball assertion. Compactness bounds
+$\|Gx\|$ from above, so (32) is comparable to $\|Gx\|$
+with constants depending only on the constructed family.
+
+It remains to estimate
+\[
+          \inf_{G_1,\ldots,G_L\in\mathcal G}
+          \ \max_{\|x\|=1}\ \min_i \|G_i x\|.
+\]
+For the upper bound use $G_i=v_i v_i^\top$ with unit
+$v_i$ equally spaced modulo sign in a fixed two-dimensional
+plane. Some $v_i$ is within angle $\pi/(2L)$ of perpendicular
+to the projection of $x$ onto that plane. The resulting
+minimum is at most $\sin(\pi/(2L))$; a zero projection
+needs no angle choice. For the lower bound a symmetric
+trace-one $G$ has a unit eigenvector $v$ with eigenvalue
+of magnitude at least $1/k$. Thus $\|Gx\|\le t$ implies
+$|v^\top x|\le kt$. On the unit sphere the normalized
+area of this band is at most $C_k t$ for small $t$.
+For instance the marginal density of the first coordinate
+is a constant times $(1-s^2)^{(k-3)/2}$ on $(-1,1)$,
+bounded for $|s|\le1/2$, as follows by spherical slices.
+A union of $L$ bands therefore cannot cover unless
+$t\ge c_k/L$, reducing the constant for larger $t$ if
+necessary. This proves (30).
+
+For (31) the best single operator norm is $1/2$ since the
+trace is one and $I/2$ is allowed. For a candidate norm
+threshold below $1/2$ a feasible set of directions on the
+projective circle for one matrix is empty or a closed arc
+about its small-absolute-eigenvalue direction. Indeed in
+an eigenbasis the squared norm is
+$b^2\cos^2 t+(1-b)^2\sin^2 t$ with
+$|b|\le|1-b|$. To cover a circle of length $\pi$ by $L$
+arcs some arc must have half-length at least
+$\alpha=\pi/(2L)$. At that angle the minimum over all
+$b$ of the displayed expression is
+$\sin^2\alpha\cos^2\alpha$, attained at
+$b=\sin^2\alpha$. For $L\ge2$ this choice respects the
+absolute-value order and is positive semidefinite.
+Rotating these eigenvalues to $L$ equally spaced centers
+attains this bound, including $L=2$ when the matrix is
+$I/2$ and the full circle is allowed at equality.
+Thresholds at least $1/2$ already obey the lower bound.
+Multiply the squared-norm optimum by $1/2$ to obtain (31).
+\end{proof}
+
+\section{The operator question implicit in uniform proof return}
+\label{sec:operators}
+
+Proposition~\ref{prop:active} identifies a classical operator
+question inside this synthesis problem. Can the zero map be
+indistinguishable from a convex family of linear maps on every
+small collection of input vectors, even though the family
+does not contain zero? In this application the family consists
+of the residual gradients $G_\lambda$ on the exposed face.
+This is not a claim that the original stochastic decision
+problem was supplied as an operator interpolation problem.
+
+The following rank argument works also over the complex
+numbers. Only this section changes the field. Its distinction
+between real and complex inputs is necessary. For
+$\mathbb F=\R,\mathbb C$ put
+\[
+    t_{\R}(r)=r(r+1)/2,\qquad t_{\mathbb C}(r)=r^2 .
+\]
+A family $\mathcal M$ of operators is called reflexive in
+the sense used here if $Tx\in\overline{\mathcal M x}$ for
+every input implies $T\in\mathcal M$; the bar denotes norm
+closure. For $r$ simultaneous inputs test membership in
+the closure of $\{(Ax_1,\ldots,Ax_r):A\in\mathcal M\}$,
+with one $A$ throughout the tuple.
+
+\begin{thm}[Sharp number of simultaneous input vectors]\label{thm:operators}
+Let $\mathcal M$ be a nonempty norm-closed convex set of
+bounded $\mathbb F$-linear operators between two Banach spaces
+over $\mathbb F$, of finite \emph{real} affine dimension $b_0$.
+For $T\notin\mathcal M$ there is a tuple witnessing
+nonmembership with at most $r$ entries, where $r$ is the
+largest integer with
+\[
+  t_{\mathbb F}(r)\le
+  \dim_{\R}\spn_{\R}\{A-T:A\in\mathcal M\}\le b_0+1 .
+ \tag{33}
+\]
+The bound as a function of $b_0$ is sharp. Already a simplex
+of $t_{\mathbb F}(k)$ matrices can require $k$ simultaneous
+vectors, for every $k\ge2$.
+In the real, linear-response setting of
+Proposition~\ref{prop:active}, a finite $b_*$ therefore obeys
+\[
+      b_*(b_*+1)/2\le
+      \dim_{\R}\spn\{G_\lambda:\lambda\in\Aset\}.
+ \tag{34}
+\]
+This can remove irrelevant law parameters and inactive
+alternatives before counting the possible obstruction.
+\end{thm}
+
+\begin{proof}
+Let $E$ be the real span in (33). Since $\mathcal M-T$ is
+a closed convex subset of this finite-dimensional space not
+containing zero, there is a real linear functional $f$ on
+$E$ with $\inf_{A\in\mathcal M} f(A-T)>0$. The functionals
+$D\mapsto\mathrm{Re}\,\phi(Dx)$, using continuous
+$\mathbb F$-linear functionals $\phi$ on the output space,
+separate points of $E$. They therefore span the real dual
+of $E$. Write
+\[
+             f(D)=\mathrm{Re}\sum_{j=1}^{n}\phi_j(Dx_j)
+\]
+with $n$ least. Real coefficients can be absorbed in the
+$\phi_j$. If $t_{\mathbb F}(n)>\dim_{\R} E$, choose a
+nonzero symmetric or Hermitian $n$ by $n$ matrix $H$ with
+\[
+    \mathrm{Re}\sum_{i,j}H_{ij}\phi_j(Dx_i)=0\qquad(D\in E).
+\]
+There are at most $\dim_{\R} E$ real conditions. Choose
+a real $s$ with $I+sH$ positive semidefinite and singular,
+using an extreme nonzero eigenvalue on one side of zero.
+Write $I+sH=VV^*$ with fewer than $n$ columns. Replacing
+$I$ by this matrix in the contraction representing $f$
+leaves $f$ unchanged. The new vectors and functionals for
+column $l$ are
+\[
+       x'_l=\sum_i V_{il}x_i,\qquad
+       \phi'_l=\sum_j\overline{V_{jl}}\phi_j .
+\]
+This contradicts minimality of $n$.
+The original $n$ evaluation vectors witness nonmembership
+even with the indicated closure, since the functional gives
+strict separation with a uniform gap.
+
+For sharpness take the affine space of trace-one symmetric
+or Hermitian $k$ by $k$ matrices. It has real dimension
+$t_{\mathbb F}(k)-1$. Choose a simplex in this affine space
+containing all positive semidefinite trace-one matrices,
+possible by compactness, or use (26)--(27) with both real
+and imaginary off-diagonal coordinates over $\mathbb C$.
+Zero is not in the simplex. For every list of fewer than
+$k$ vectors there is a unit vector $v$ orthogonal to all
+of them. The orthogonal projection $vv^*$ is in the simplex
+and vanishes on the list. A basis excludes zero even in the
+closure. For intermediate affine dimensions take block sums
+with independent scalar diagonal entries in $[0,1]$,
+setting those entries to zero when matching a tuple.
+This keeps the same required number of inputs; the
+one-vector case starts with a nonzero singleton.
+Finally apply the separation argument to the compact
+gradient family in (24) at $T=0$: its separating
+functional is a sum of evaluations and hence has a
+representing matrix of rank at most the number of
+vectors. Equation (24) gives (34), including its
+generic-perturbation step for inactive vertices.
+\end{proof}
+
+\begin{cor}[Three and four operators over the complex numbers]
+For complex Banach spaces the convex hull of any three
+bounded linear operators is reflexive in the above sense.
+The convex hull of four operators need not be, already on
+$\mathbb C^2$.
+\end{cor}
+\begin{proof}
+For three operators $b_0+1\le3<4=t_{\mathbb C}(2)$.
+For four take the affine map
+\[
+           A(a,b,c)=
+           \begin{pmatrix}1/2+a&b+\mathrm{i}c\\
+                           b-\mathrm{i}c&1/2-a\end{pmatrix}.
+\]
+Use the four parameter triples
+\[
+     (-2,-2,-2),\ (6,-2,-2),\ (-2,6,-2),\ (-2,-2,6).
+\]
+Their convex hull is given by $a,b,c\ge-2$, $a+b+c\le2$.
+It contains the ball $a^2+b^2+c^2\le1/4$, precisely the
+parameters of positive semidefinite trace-one matrices.
+For each $x\ne0$ the matrix $I-xx^*/(x^*x)$ is in that
+ball's image and annihilates $x$. The zero operator thus
+passes every point test, including at zero, but cannot
+belong to this trace-one convex hull.
+\end{proof}
+
+The introduction to
+\href{https://link.springer.com/article/10.1007/s43037-023-00299-6}
+{J.~Bra\v{c}i\v{c}, \emph{Reflexivity of finite-dimensional
+sets of operators}, 2023}, poses the question for convex
+hulls of finite sets, and Corollary 5.3 proves the three-operator
+case on complex Banach spaces. The example gives a negative
+answer in general and the sharp first failing size in that
+setting. It does not contradict the three-operator result:
+over real spaces $t_{\R}(2)=3$, not four. The separation
+notion for convex sets goes back at least to
+\href{https://www.maths.tcd.ie/EMIS/journals/HOA/IJMMS/Volume14_1/590630.pdf}
+{H.~A.~Shehada, 1991, Definitions 2.1--2.2 and Proposition 2.5}.
+Those results already relate low-rank functionals to reflexivity.
+The elementary argument above supplies the explicit dimension
+bound in the form needed here. This comparison is to the
+question as posed in the cited paper, not a claim of priority
+over any subsequent work.
+
+\section{Checks on the constructions and on the scope of the claims}
+
+\subsection*{Bounded exact checks}
+
+The following finite comparisons used integer arithmetic
+after clearing positive denominators. They can be reproduced
+from the grids below. They check the formulas and test
+quantifiers, not theorems about arbitrary dimension.
+
+\paragraph{One branch with an actual decision.}
+For two coordinates and a scalar decision use stage cost $u^2$,
+both child states $[x;u]$ and the two terminal matrices
+\[
+     \begin{pmatrix}32I\pm2H&b\pm2g\\
+                  (b\pm2g)^\top&1\end{pmatrix}.
+\]
+Here $b$ denotes a vector only for this check. Independently
+take the three upper entries of symmetric $H$ in
+$\{-2,-1,0,1,2\}$ and the four entries of $b,g$ in
+$\{-1,0,1\}$. These matrices are positive definite:
+$32-8-18>0$ bounds the Schur complement from below.
+Let $p$ be the first probability, between $1/4$ and $3/4$,
+and set $t=2(2p-1)$. Then
+\[
+ S_t=32I+tH-\tfrac12(b+tg)(b+tg)^\top,\qquad -1\le t\le1.
+\]
+Maximize its trace by clipping
+$(\tr H-b^\top g)/\|g\|^2$ to the interval, or by the
+sign of $\tr H$ when $g=0$ (use zero in a tie).
+Test (19): $S'_t\succeq0$ at the right endpoint,
+$S'_t\preceq0$ at the left, $S'_t=0$ inside.
+Independently maximize the scalar quadratics $x^\top S_t x$
+for the 48 primitive integer vectors of $\ell^\infty$ norm at most
+six modulo sign, and intersect their maximizing sets.
+Each is a singleton or the whole interval.
+
+Across $10{,}125$ sources and $486{,}000$ scalar maximizations
+the verdicts agreed. Uniformity held in $1{,}165$ cases:
+$1{,}124$ selected endpoints, $32$ unique interior solutions
+and nine whole intervals. For the remaining $8{,}960$ cases
+the intersection was already empty by $\ell^\infty$ norm three.
+There is no general grid guarantee in this observation.
+
+\paragraph{Projected rather than arbitrary restarts.}
+Take a binary tree of depth two with all three row choices
+independently using endpoints $1/4,3/4$. Use no effective
+decisions (an independent square minimized at zero is
+equivalent). Independently choose each of the two maps
+out of the root from
+\[
+ (x,y),\quad(x,0),\quad(0,y),\quad(x+y,0)
+\]
+as functions of $(x,y)$, then use identity maps. Choose each
+of the four terminal costs independently from
+\[
+ 0,\quad x^2+y^2,\quad 2(x^2+y^2),\quad 2x^2,\quad 2y^2,
+ \quad(x\pm y)^2,\quad 2(x^2+y^2)\pm2xy .
+\]
+The signs supply nine options in total. At the eight endpoint
+laws compare the root matrix with every other root matrix
+in positive semidefinite order, and compare that verdict with
+(19) for the same candidate. This enumeration suffices for
+this check because the costs under the fixed decisions are
+multiaffine in the three row parameters; a trace-maximal
+vertex exists, and if uniformity holds it too is uniform.
+An additional comparison used every trace-maximal vertex,
+including all ties.
+
+There were $104{,}976$ sources and $839{,}808$ candidate
+tests, with no disagreement. Uniformity held on $31{,}906$
+sources, including $23{,}034$ with tied maximal vertices.
+Of the uniform cases, $19{,}316$ admitted no vertex passing
+the stronger test with child comparisons on all child
+states. In these tests, root comparisons continued to be on
+the actual initial domain.
+
+\paragraph{Sharpness and complex inputs.}
+For $k=2,\ldots,6$ split the ordered leaf list at its midpoint
+recursively. Check (27) and reconstruct each entry by
+summing the simplex vertices with those weights. Use all
+$1{,}084$ nonzero ternary vectors $v$ for
+$vv^\top/(v^\top v)$, all $5{,}456$ positive diagonal
+second moments with entries in $\{1,2,3,4\}$ for the normalized
+inverse, and all $114$ nonempty proper coordinate subsets
+for normalized coordinate projections. For each $G=A/s$
+with integer $A,s$ and $s>0$ use common denominator $ks$ in
+(26) and $NMks$ in (27). Subsequent split tests on the
+integer child masses $a,b$ require
+$2N\min(a,b)\ge a+b$.
+
+All $119{,}546$ splits and $214{,}864$ reconstructed entries
+agreed. The diagonal cases also gave (25), clearing the
+reciprocal diagonal entries by 12. Across $595{,}688$ ordered
+pairs of nonzero ternary vectors in equal dimension,
+annihilation by the first vector's projection agreed exactly
+with orthogonality, in $143{,}456$ positive cases.
+Finally on the $624$ nonzero vectors in $\mathbb C^2$
+with integer real and imaginary parts between $-2$ and $2$,
+the projector in the four-operator example had nonnegative
+barycentric weights
+$(2-a-b-c,2+a,2+b,2+c)/8$ and its reconstruction
+annihilated the vector in every case.
+
+\subsection*{Scope and antecedents}
+
+\paragraph{Classical constructions.}
+Nested worst expectations on scenario trees and the resulting
+convex quadratic formulations are established techniques.
+In particular
+\href{https://pureadmin.qub.ac.uk/ws/files/168125516/Control.pdf}
+{Sopasakis, Herceg, Bemporad and Patrinos,
+\emph{Risk-averse model predictive control}, Section 5}
+already derive a tree formulation and identify the quadratic
+case. Their half-space and dual formulation can avoid
+enumerating ambiguity vertices. Here named rows are part
+of the input and literal multipliers on them are required.
+For the relation of rectangularity, dynamic programming,
+minimax order and policy restrictions in finite decision
+processes, compare
+\href{https://arxiv.org/pdf/2308.11139}{Li and Shapiro,
+\emph{Rectangularity and duality of distributionally robust
+Markov Decision Processes}, Sections 2--3}.
+The convex continuous decisions and pointwise deterministic
+information used here are specified separately. Equations
+(8)--(13) are derivations on this class, not claims of a
+new Bellman principle, a new Riccati recursion or a new
+minimax theorem.
+
+A useful positive comparison is
+\href{https://arxiv.org/pdf/1912.09990}{Coppens, Schuurmans
+and Patrinos, \emph{Data-driven distributionally robust
+LQR with multiplicative noise}, Proposition 9}.
+In their known-mean covariance model, under their robust
+mean-square stabilizability hypothesis, using the upper
+covariance in the specified order yields an optimal linear
+controller. No such greatest moment is supplied in (1)--(4).
+The comparisons in (19) are instead evaluated after the
+candidate's optimal responses, on the images they induce.
+For another distinct setting see
+\href{https://arxiv.org/pdf/2611.36720}{Sopasakis and
+Vlahakis, \emph{Value function approximations for risk-averse
+linear-quadratic optimal control}}: symmetric additive
+disturbances and law-invariant coherent risk lead to a
+Riccati quadratic plus a residual. The homogeneous finite
+tree here asks whether a \emph{single actual stochastic law}
+attains the maximum of nominal lower bounds in (11)
+at every input. This is stronger than a quadratic formula
+for the optimal cost. Section~\ref{sec:ecc} isolates the
+finite-horizon vertex issue for a specific displayed order
+of optimization.
+
+The rank mechanism in (23) is the classical extreme-point
+bound; compare
+\href{https://gaborpataki.web.unc.edu/wp-content/uploads/sites/14119/2018/07/rankmultpublished.pdf}
+{Pataki, \emph{On the rank of extreme matrices in semidefinite
+programs and the multiplicity of optimal eigenvalues},
+Theorem 2.1}. For the two-form alternative compare
+\href{https://optimization-online.org/wp-content/uploads/2017/11/6317.pdf}
+{Yang, Zhou and Wang, Lemma 2.3, Yuan's lemma}.
+The issue in (22)--(25) is identifying the least required
+number of original initial vectors, including all decision
+coordinates in the separator, and realizing the bound with
+genuine positive stochastic rows. The operator comparison is
+given separately in Section~\ref{sec:operators}.
+
+\paragraph{Relation to the earlier classification.}
+The earlier
+\textit
+{classification stopping point}
+distinguishes recovering a construction on its own domain
+from recognizing the domain in a larger problem. Here (1)--(4)
+already supply interpreted linear dynamics, admissible
+rows, decision information and loss. From these declarations
+one obtains the law polytope, strong convexity and the two
+recursions. It is a recognition theorem at that level, not
+an inference of the declarations from an untyped
+specification.
+
+In the
+\textit
+{hidden-report Riccati comparison}, equal reports can forbid
+an otherwise optimal observed-mode response. Here every
+vertex is observed. Substitution can fail with no such
+conflict. In the
+\textit
+{conditional matrix-price comparison}, the required price
+can fail to exist even when the value is correct. Here
+Slater points give prices at each $x$; the failure is a
+failure to use the \emph{same} law at several $x$.
+The
+\textit
+{coefficient cost of forming a cut problem}
+counts information acquired about unknown coefficients.
+The number in (22) instead counts conflicting state demands
+when all coefficients are already known. It is neither
+an information bound nor a count of optimization calls.
+
+Finally the
+\textit
+{switched positive-system comparison}
+asks whether separately extremized columns can represent a
+single admissible switch along an entire behavior. Here rows
+can be selected independently at the actual observed nodes.
+The extra common-law demand is on numerical evidence across
+\emph{different initial problems}. It is not a law requiring
+the original adversary to ignore the initial state. The
+\textit
+{historical correction for that study}, concerning
+Condon and Hernek's \emph{Random Walks on Colored Graphs},
+Theorem 5.3, applies to its weak-ergodicity complexity
+boundary. No complexity result about switched products
+is needed or inferred here.
+
+\paragraph{Conclusion.}
+A robust calculation can possess a linear controller,
+a quadratic optimum and an attained nominal proof at each
+input, yet admit no globally valid nominal Riccati substitute.
+The difference can be detected by a single shared-law convex
+problem and the projected comparisons (19). When a common
+law exists, it supports one global construction; (20), not
+just that construction, returns the original pointwise proof
+families. When it does not, (22) quantifies exactly how much
+simultaneous disagreement can be hidden by an otherwise
+quadratic answer.
+
+\end{document}

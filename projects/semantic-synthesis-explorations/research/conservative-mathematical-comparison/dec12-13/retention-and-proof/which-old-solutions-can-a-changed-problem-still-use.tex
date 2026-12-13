@@ -1,0 +1,1493 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newtheorem{lem}[thm]{Lemma}
+\theoremstyle{definition}
+\newtheorem{ex}{Example}
+\newcommand{\pg}[2]{\textit{#2}}
+\newcommand{\RR}{\mathcal R}
+\newcommand{\WW}{\mathcal W}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\proj}{\operatorname{pr}}
+\title{Which old solutions can a changed problem still use?\\
+\large Selective re-elaboration of finite decisions and their named descent proofs}
+\author{}\date{}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Finding.}
+Even if every decision array remains valid and provable,
+the following problem is coNP-complete: after tightening
+one deadline by one unit, determine whether \emph{every} old assignment
+of specified proof fields can still be kept. This happens on
+acyclic systems with at most two alternatives per choice and at most
+two possible successors per alternative. The obstacle is not
+finding a proof for a fixed set of old values. That problem
+has a polynomial least-bound test. It is what the new problem
+asks jointly of the answers to the older ones.
+
+The main result derives the exact question to put back to
+those older problems. A failed request to retain old entries
+has a short explanation in terms of named choices in the new
+source. After direct checks for illegal or contradictory pins,
+the bound starts at two when a proof value is supplied
+at the failing site and at one otherwise. Add a
+local branching charge, once per relevant hidden proof site
+and at the failing test. A supplied proof value stops the
+expansion on its branch. The charge depends on the possible
+successors that have to witness failure simultaneously,
+not the depth or the number of paths. The bound holds with
+cycles, merges and repeated occurrences. It is sharp.
+A comparison supplying every new action and proof entry
+has tests of arity at most three. Projecting away hidden choices and proofs can
+force arbitrarily high arity at the boundary.
+
+A second result distinguishes the geometry of the new
+proof family from the way it is compared with the old
+one. A source test recognizes when the entire rank family
+is closed under coordinatewise maximum, even with alternative
+decisions. In that case the old rank fields that can be
+kept together have only pair conflicts. Without splitting
+an old field into several new ones, the feasible subsets
+are exactly antichains of a computable partial order, after
+discarding individual impossibilities. Allow \emph{two}
+descendants per old field and the conflict graph can be
+any graph, even with no decision freedom, a two-step
+dynamics, old least proofs and only one common duration
+parameter changing. Retaining the most old fields can
+therefore become NP-hard while every new proof problem
+remains a system of elementary difference inequalities.
+
+\paragraph{What is and is not being reused.}
+The target is literal reuse of selected old decisions or
+proof entries, extension of every answer of an earlier
+subsidiary problem, or continued use of an independent
+factor with its previous answer family. These are different
+assertions. The residuals below give all original records,
+including every permitted slack proof, not just a least
+one. No decomposition, list of valid old records or family
+of successful continuations is an input. The construction is
+for a mathematical reachability fragment with a declared
+proof grade, not a prescription to represent all questions
+by ranks. The nontrivial upper bounds count fields needed
+together in a comparison. They are not bounds on the number
+of solutions, amount of computation already cached, or cost
+of discovering new facts.
+
+\section{Original declarations and a literal comparison}
+
+\subsection*{A finite dynamical question}
+
+The supplied data have independent meanings. A world has
+finitely many named situations $s$. A goal test defines
+which are terminal for this obligation. At all others a
+tool has named choices with interpreted legality and
+nonempty finite sets of possible effects $(t,w)$, next
+situation and positive integer duration. The world may
+choose any listed effect at that occurrence. The requirement
+is to reach the goal on \emph{every} path from \emph{each}
+situation within its stated finite bound $D_s$. The
+observation of the decision maker is a declared address
+$k=k(s)$. The chosen entry $a_k$ is deterministic and
+stationary, shared by every use of that address. No
+observation of a future effect is allowed. The terminal
+test is available; no decision is asked for at a terminal.
+
+A separate declaration specifies the accepted evidence.
+A nonterminal situation reads one named integer field
+$r_{i(s)}$ in a local finite palette. It must be a bound
+on the remaining duration, respect $D_s$, and decrease
+by at least the duration of each possible effect. A
+terminal reads the fixed zero. The evidence may be coarser
+than the action observations. The fragment requires
+\[
+             k(s)=k(s')\quad\Longrightarrow\quad i(s)=i(s')
+                   \qquad(s,s'\text{ nonterminal}).             \tag{1}
+\]
+Thus the current proof address is determined by the
+decision address. Write $i(k)$ for it. This is a
+recognizable applicability hypothesis, not an inferred
+right to distinguish situations. Sharing proofs does not
+share their values with the original decision maker.
+The proof fields are part of the requested answer.
+The raw comparisons may for example come from separately
+named equality requirements on occurrences; take their
+equivalence closures before testing (1).
+
+For clarity require that all declared entries occur. Extra
+unconditional free entries, if desired, are independent
+factors. Use $I$ for nonterminal proof sites, $K$ for
+decision sites, and $0$ for the terminal proof address.
+Form
+\[
+ \begin{split}
+ P_i&=\bigcap_{s:i(s)=i}\bigl(\text{palette at }s
+                         \ \cap\ [0,D_s]\bigr),\quad P_0=\{0\},\\
+ A_k&=\bigcap_{s:k(s)=k}\{\text{legal names at }s\},\\
+ d_{kaj}&=\max\{w:\text{some }s\text{ at }k\text{ has effect }
+                         (t,w)\text{ under }a,\ i(t)=j\}.
+ \end{split}                                                     \tag{2}
+\]
+Use $i(t)=0$ on terminal situations and omit an absent
+maximum. Let $J_{ka}$ list the $j$ occurring in the third
+line. Retain all names, including equal-effect alternatives.
+Empty $P_i$ or $A_k$ means there is no answer. Missing
+meaning of an effect or of an occurrence equality is
+instead a formation issue. Failure of (1) leaves the
+original question meaningful but outside the method below.
+
+The literal answer set $\WW$ is the following finite
+relation derived from the declarations:
+\[
+ \begin{gathered}
+ a_k\in A_k,\qquad r_i\in P_i,\qquad r_0=0,\\
+ a_k=a\ \Longrightarrow\ r_{i(k)}\ge d_{kaj}+r_j
+        \quad(k\in K,\ a\in A_k,\ j\in J_{ka}).
+ \end{gathered}                                                      \tag{3}
+\]
+Each check uses at most three variable names. The largest duration at a common successor site
+is necessary and sufficient because the same two proof
+values occur in all of those inequalities. All original
+labelled checks can still be evaluated on the returned
+entries using the original effects. Replacing them by
+their maximum does not by itself identify which individual
+checks fail on a rejected candidate.
+
+\begin{prop}[Scope of the evidence]\label{p:scope}
+Every record of (3) gives a correct original decision array
+with the specified evidence, and every such evidenced array
+is in (3). When the proof sites are the situations themselves
+and palettes include every integer from zero to the
+deadline, projection onto decisions gives exactly all
+decisions satisfying the path requirement.
+\end{prop}
+\begin{proof}
+The inequalities telescope; an infinite path is impossible
+because durations are positive and ranks nonnegative.
+The converse at the evidence grade is (2). Under the extra
+hypotheses a successful array induces an acyclic nonterminal
+graph. The maximum remaining path length at each situation
+then supplies a proof. This argument does not require a
+choice to see which effect follows it.
+\end{proof}
+
+A coarser proof declaration can matter even for a unique
+decision: two successive nonterminal situations sharing
+one rank demand $r\ge1+r$ on their connecting edge,
+although a path of length two may reach the goal.
+Conversely dropping (1) and minimizing separately per
+proof site can give a false answer. Give two one-step
+situations one decision address, separate proof addresses
+and deadlines one. The two actions have durations
+$(1,2)$ and $(2,1)$ respectively across those situations.
+Each minimum passes, but no common choice does. Neither
+a new action observation nor a new evidence language may
+silently be supplied by the mathematics.
+
+\subsection*{What a revision must declare}
+
+Use superscripts $-$ and $+$ for old and new questions,
+each in the fragment. Either the world, the goal and bounds,
+or the tool, observation and evidence declarations may change.
+They may also change together. The source comparison
+identifies which old occurrences are to agree with
+which new occurrences, and what equality of their
+values means. For common named situations with unchanged
+value meanings this is literal equality on their common
+occurrences. Thus refining a partition can require one
+old value at several new sites; merging can require
+several old entries at one site. A retained entry cannot
+be independently chosen again at its copies.
+
+Concretely, each selected old field $p$ has a finite
+alphabet $D_p^-$ and a set of same-kind new addresses
+$C(p)$. For every $q\in C(p)$ a specified partial function
+$\tau_{pq}$ translates an old value into one required
+value at $q$. Identity is the literal case. Absent a
+justification for any such comparison there is no
+retention inference. With an identified comparison,
+an undefined image or value outside the new domain
+makes retention of that value impossible. Deletion is
+not silently successful: unless the comparison expressly
+allows vacuous retention of a discarded occurrence,
+requiring its literal continued presence has no legal
+image. These conventions can be represented by a
+unary invalidity test. A genuinely new slot has no
+old value unless given by the comparison.
+
+For a chosen set $M$ of old fields define the new
+boundary question, before testing any particular old
+solution, by
+\[
+ {\cal P}_M=\{v\in\prod_{p\in M}D_p^-:
+       \exists w'\in\WW^+\quad
+       w'_q=\tau_{pq}(v_p)\ \ (p\in M,\ q\in C(p))\},             \tag{4}
+\]
+with the stated unary validity tests. In particular (4)
+is a relation on the old names, not a set of new global
+solutions supplied to a test. A held value will also
+be called a pin. Three uses are:
+\[
+ \begin{array}{ll}
+ \text{an actual old record }w & w|_M\in{\cal P}_M,\\
+ \text{all admissible old answers}&
+          \proj_M\WW^-\ \subseteq\ {\cal P}_M,\\
+ \text{the very same boundary answer relation}&
+          \proj_M\WW^-={\cal P}_M .
+ \end{array}                                                     \tag{5}
+\]
+For the second use a different continuation may be chosen
+for each old answer. No one continuation is promised
+before that answer is known. The last line by itself
+does not compare the numbers or types of hidden lifts.
+Independent continued use of an old factor needs a
+further product test. Empty old or new questions must
+be diagnosed separately even when an inclusion is vacuous.
+
+The following results turn (4) into actual subsidiary
+problems without enumerating either global answer set.
+All polynomial assertions below use explicit finite palettes,
+finite effects and explicit comparison maps, with integers
+in binary. Large intervals specified only by their endpoints
+are not charged as small palettes.
+
+\section{Forming the residual for a particular commitment}
+
+From here omit the plus sign on the new problem.
+A repeated pin must agree at every common target.
+An illegal image or a disagreement gives a rejection
+on at most one or two old fields. Otherwise write $F$
+for the new proof sites supplied by $M$, $v_i$ for
+the values required there, and $H=I\setminus F$ for
+the hidden sites. Use $A'_k$ equal to the required
+singleton at a pinned action and to $A_k$ elsewhere.
+In sections with a varying tuple $v$, $F$ and the
+list of pinned action addresses are fixed by $M$, not
+chosen in response to the tuple.
+
+Define
+\[
+ h_{ka}(x)=\max_{j\in J_{ka}}(d_{kaj}+x_j),\qquad
+ h'_k(x)=\min_{a\in A'_k}h_{ka}(x).
+\]
+For $i\in H$ adjoin a largest symbol $\infty$ to $P_i$.
+Ceiling into $P_i$ means the least allowed entry not
+smaller than the argument, or $\infty$ if none. Use
+$d+\infty=\infty$. Substitute the supplied ranks on
+$F$ and zero at the goal. Iterate from the least
+hidden vector the order-preserving map
+\[
+      T_i(x)=\left\lceil\max_{k:i(k)=i} h'_k(x)
+                                  \right\rceil_{P_i}
+                                 \qquad(i\in H).                \tag{6}
+\]
+Let $x^*$ denote the stabilized ranks, including the
+supplied constants. Any additional proof-value restrictions
+can first be intersected with the relevant palettes.
+Denote the alternative set at an actual rank vector by
+\[
+             B_k(x)=\{a\in A'_k:h_{ka}(x)\le x_{i(k)}\}.
+                                                                    \tag{7}
+\]
+
+\begin{thm}[Exact residual and its entire return]\label{t:fixed}
+A locally consistent tuple belongs to (4) if and only if
+$x^*$ is finite and
+\[
+                         h'_k(x^*)\le v_{i(k)}
+                              \quad(i(k)\in F).                 \tag{8}
+\]
+It takes at most $\sum_{i\in H}|P_i|$ strict increases
+of the vector in (6). The least solution at the rank
+grade is $x^*$. The residual returns every original new
+record, without repetitions, as
+\[
+ \coprod_{\substack{x_H\text{ finite in its palettes}\\
+             x_H\ge T(x_H),\ \text{(8) at }x}}
+                  \{x\}\times\prod_{k\in K} B_k(x).
+                                                                    \tag{9}
+\]
+Here $x$ includes the fixed entries on $F$. Each rank
+choice in (9) forms the actual later action domains.
+\end{thm}
+\begin{proof}
+The first iterate is no smaller than the bottom and
+monotonicity preserves this order. There are at most
+$|P_i|$ strict coordinate changes at site $i$, counting
+the final possible $\infty$. Every possible solution
+dominates the iteration by induction since it satisfies
+$x_H\ge T(x_H)$. Thus an infinite result or failure of
+an upper check in (8) is fatal. Otherwise the stabilized
+ranks are finite and all sets in (7) are nonempty,
+including those at the supplied sites. Because the names
+of choices at distinct $k$ are distinct addresses, their
+members can be selected independently once $x$ is fixed.
+Conversely every solution has these properties. The
+coproduct is disjoint at the literal rank grade.
+\end{proof}
+
+This result also supplies an extension test for arbitrary
+partial assignments on a \emph{single} source. Use identity
+comparisons on the fixed fields. Nonemptiness is decidable
+in polynomial time, and a successful test constructs a
+record. The whole fibre can, if needed, be traversed by
+successively fixing entries with this extension test,
+visiting no dead subtree beyond its first failed partial
+assignment. There is polynomial delay in the stated
+explicit size, not polynomial total output time.
+
+For a fixed action array the inequalities in (3) form
+a different problem: on the proof sites they give a
+directed graph with positive differences. A directed
+cycle excludes every proof. Otherwise backward evaluation
+of the largest lower bound followed by palette ceiling
+gives the least proof, and all larger \emph{compatible}
+choices remain to be returned. Enlarging a single rank
+can break its incoming inequalities. Bare path validity
+of a fixed array can also be checked separately on the
+raw situations by acyclicity and longest paths. A failure
+of the chosen proof grade need not be a failure of that
+path property.
+
+\section{How many old values can jointly cause one failure?}
+\label{sec:width}
+
+First consider one decision address $k$ at site $i$.
+Let $u\in P_i$ be an upper threshold. A candidate successor
+profile $y$ ranges over the product of the alphabets at its
+distinct successor proof sites, using $P_j$ at supplied sites, $P_j\cup\{\infty\}$
+at hidden ones and zero at the goal. Write $\bot_j=\min P_j$.
+In this local test even a repeated current site used as
+a successor is treated as an input port; no assumption is
+made that this particular profile is jointly attainable.
+Use the original, unpinned alternatives to form
+\[
+       D_k(u)=\{y:\min_{a\in A_k}h_{ka}(y)\le u\}.
+                                                                    \tag{10}
+\]
+This is a union of lower boxes: for each $a$, restrict
+the $j$th coordinate to $y_j\le u-d_{kaj}$ wherever the
+alternative has such a successor, and leave the rest
+free. Empty boxes are dropped.
+
+\begin{lem}[A charge determined by the new source]\label{l:local}
+For a failing profile $y\notin D_k(u)$ let $c(y,u)$ be
+the least number of successor entries that must be kept
+at their current values to force failure regardless of
+the remaining entries. Its worst value $\omega_k$ over
+all thresholds and failures is
+\[
+ \omega_k=
+ \max_{u,\ b\ \mathrm{minimal\ outside}\ D_k(u)}
+                       |\{j:b_j>\bot_j\}|,                       \tag{11}
+\]
+with empty maximum zero. It is at most $|A_k|$ and
+at most the number of nonterminal successor sites.
+In particular $\omega_k\le1$ if and only if for every
+$u$ the nonempty feasible boxes, if any, have one box
+containing their union.
+\end{lem}
+\begin{proof}
+Lower closure makes it enough to reset all entries not
+kept to bottom. At a minimal failing vector every positive
+increase over bottom is necessary. At an arbitrary failure
+take a minimal failure below it; keeping that support at
+its original values suffices. This proves (11). Each
+alternative fails by at least one inequality, so one
+witness per alternative suffices. A goal entry cannot
+change from bottom. For the last equivalence, unary
+exclusions cut out a single lower box or the empty
+set, with the empty exclusion allowed. Conversely any
+such box has only unary minimal obstructions, or none.
+A finite union of nonempty lower boxes is one lower
+box exactly when its greatest point belongs to a
+constituent, which then contains the union.
+\end{proof}
+
+The local measure is exact on this declared product,
+not a claim that every local obstruction persists in
+the whole source. It can be computed from the boxes.
+For instance to recognize width one, test their
+coordinatewise greatest upper corner at each threshold.
+A large menu of choices with nested feasible boxes
+contributes no branching. Testing the general (11) by
+enumeration is not assumed to be cheap.
+
+For the mask $M$ charge each decision address by
+\[
+ \gamma_k=
+ \begin{cases}
+     (\omega_k-1)_+ & \text{if its action is not supplied},\\
+     \one_{\{|A_k|>1\}} & \text{if its action is supplied}.
+ \end{cases}
+ \qquad b_i=\max_{k:i(k)=i}\gamma_k .                            \tag{12}
+\]
+For a coarse, polynomially available bound one may use
+$|A_k|-1$ in the first line, or its improvement from
+the number of successors and the width-one test.
+The maximum over addresses, not their sum, is intentional.
+
+Draw a possible dependence $i\to j$ for every nonterminal
+successor site $j$ of an alternative at an address of
+$i$. For a starting site $h$, let $R_h$ contain $h$
+and those sites reached by continuing only into hidden
+sites. Thus a supplied starting site may be tested once
+but no other supplied site is expanded. Put
+\[
+    \kappa(M)=\max\left\{2,\
+       \max_{h\in I}\left(1+\one_{\{h\in F\}}
+                              +\sum_{i\in R_h}b_i\right)\right\}.
+                                                                    \tag{13}
+\]
+Empty inner maxima contribute zero. The term two handles
+direct disagreements between old names at a common
+new one. Truncation at $|M|$ is always possible.
+
+\begin{thm}[Selective extension by bounded old-name tests]
+\label{t:arity}
+If $v\notin{\cal P}_M$, some restriction $v|_S$ with
+$S\subseteq M$, $|S|\le\kappa(M)$ already has no
+extension, \emph{even if every other old commitment is
+removed}. For a failure of (6) or (8) at $h$, the
+individual bound in (13) suffices after local consistency.
+Consequently
+\[
+ {\cal P}_M=
+  \{v:v|_S\in{\cal P}_S
+           \quad(S\subseteq M,\ |S|\le\kappa(M))\}.              \tag{14}
+\]
+This remains true when one old entry has many new uses,
+or new sites are shared by several branches. On full
+literal comparisons of all new variable sites the bound
+is three. On supplying all proof sites but no actions
+it is at most $\max(2,1+\max_k\omega_k)$.
+\end{thm}
+
+\begin{proof}
+Local illegality and contradictory images are witnessed
+by one or two entries. If the new problem itself is
+empty, the empty restriction suffices. Otherwise take
+a locally consistent failed tuple and use (6).
+If there is an infinite hidden value, start at such
+a site $h$. Otherwise start at a supplied site $h$
+failing (8), and reserve one old pin fixing its upper
+value. The root threshold in this second case is $v_h$.
+
+The following construction marks an explanation subgraph,
+not a tree of unfolded paths. Every expanded hidden
+site $i$ has $x_i^*>\bot_i$, possibly infinite. Give
+it threshold $u_i$ equal to the largest value of $P_i$
+strictly below $x_i^*$. Thus for $x_i^*=\infty$ use
+$\max P_i$. Since (6) is stationary, at least one
+address $k$ of $i$ has $h'_k(x^*)>u_i$. At the supplied
+root use the failing address at its reserved threshold.
+Expand each such site once.
+
+If the address is unpinned, use Lemma~\ref{l:local}
+to choose at most $\omega_k$ successor sites at
+values above bottom. After resetting every other input
+to bottom, every alternative still has an inequality
+strictly exceeding the threshold. If the address is
+pinned, keep one old pin requiring the action whenever
+there is more than one original alternative. A single
+violating successor for that action suffices, or none
+if even the bottom entries give the violation. A selected
+successor at a supplied site ends at a leaf: keep one
+old pin fixing that value. A selected hidden successor
+is expanded by the same rule. Reuse an expansion on
+every revisit. A return to a supplied root is just
+another use of its constant, not a new expansion.
+
+Here is why the marked pins alone are fatal. Suppose
+a new successful record $x',a'$ respects just these pins.
+For every expanded hidden site the inequality
+$x'_i\ge x_i^*$ follows by strong induction on the
+\emph{candidate} integer $x'_i$. Otherwise $x'_i\le u_i$.
+Consider the actual action at the chosen address. It
+is the pinned action if the address was pinned; otherwise
+the obstruction covers every possible action. Some
+violating edge for this very action uses either a
+bottom bound, a protected constant, or a selected hidden
+successor $j$. The first two values cannot be lowered.
+In the third case success forces
+\[
+                      x'_j\le x'_i-d_{ka'j}<x'_i .
+\]
+So induction gives $x'_j\ge x_j^*$ and the violation
+persists. This contradiction proves the asserted lower
+bounds. It excludes a finite candidate at an infinite
+root. At a supplied root its reserved upper value
+together with the same argument on the failing address
+excludes success as well. Cyclic dependencies are
+harmless in this proof: the strict descent belongs to
+the hypothesized successful record, not to the graph
+of failed tests.
+
+For counting, use one vertex for each expanded site and
+allow a separate leaf for each terminal use of a supplied
+value. If $e_i$ is the number of outgoing explanatory
+arcs and $p_i$ the number of local pins charged, then
+\[
+                         e_i+p_i\le1+b_i.
+\]
+For a supplied leaf take $e_i=0,p_i=1,b_i=0$.
+For an expanded site this inequality is just (12):
+the unpinned case branches but uses no local pin; a
+pinned action uses at most one successor and at most
+one local pin. The initial upper pin has not yet been
+charged. For $n$ explanation vertices reachability
+from the start requires at least $n-1$ arcs, also in
+the presence of cycles or reconvergence. Sum the
+inequality and add the initial upper pin when present.
+Repeated old fields can only reduce the count. Only
+expanded sites in $R_h$ are charged. This proves (13).
+The forward inclusion of (14) is restriction and the
+reverse is the contrapositive just proved. With all
+sites supplied no descent through hidden sites occurs;
+(12) gives the last two specializations.
+\end{proof}
+
+\subsection*{The arity cannot be replaced by local arity or path depth}
+
+Call a description on $M$ of width $k$ a conjunction of
+tests each depending on at most $k$ of its old fields,
+\emph{without} new auxiliary fields. The tests can be
+arbitrary functions. An existential representation such
+as (3) with extra names is not being charged in this unit.
+Equation (14) is such a description. Its use of restrictions
+is stronger than mere existence of a small description
+for a single chosen full relation.
+
+\begin{thm}[Sharp increases on projection]\label{t:sharp}
+For every $q\ge1$ some old and new declarations differing
+in one duration require width $q+2$ in (4), even relative
+to old extendible assignments, with (13) equal to $q+2$.
+No action has more than one successor, no address more
+than two choices. With no supplied starting bound the
+analogous width $q+1$ is attained. Depth can be logarithmic
+in $q+1$. The separate full-literal bound three and the
+all-rank bound $1+\omega$ for $\omega\ge1$ are also sharp.
+\end{thm}
+
+\begin{proof}
+Use one situation per action and proof address throughout.
+Take a binary tree with $q$ internal choices, each offering
+one action to each child. There are $q+1$ leaves, each
+with one action of duration one to the goal and palette
+$\{1,2\}$. Give each vertex height $l_i$ equal to the
+greatest edge count to a leaf; write $L$ for the root
+height. The edge $i\to j$ has duration $l_i-l_j>0$.
+At internal vertices use palettes
+$\{l_i+1,l_i+2\}$. Thus an internal site can take its
+lower value precisely when some path below it leads
+to a low leaf, all other decisions and proofs there
+still free. Every subtree always admits the high value.
+
+Add one site above this tree, with one compulsory effect
+to its root. The duration changes from one to two.
+Give the new top site the palette $\{L+3,L+4\}$ in both
+versions. Supply its rank and all the leaf ranks, but
+nothing else. Every combination extends in the old
+problem. In the new problem the single forbidden tuple
+is the lower top value together with \emph{all} leaves
+high. Every proper restriction of this tuple extends,
+so no test on a proper subset can reject it without
+rejecting an admitted tuple. Each binary choice has
+charge one: at its lower threshold both children must
+exceed their least values to cause failure. All other
+charges vanish, proving exactness of (13). A balanced
+tree gives the depth assertion. Replacing the top palette
+by the singleton $\{L+3\}$ in both versions and supplying
+only the leaves gives the second statement. At a
+supplied leaf the charge is zero and at a hidden site
+the bound is at most $1+q$.
+
+For the all-rank case put $\omega$ leaves below one
+choice of $\omega$ actions, one per leaf. All incident
+durations change by a common parameter from one to two;
+the parent palette is $\{3,4\}$. Exactly the lower parent
+and all high leaves fail. With every rank supplied this
+gives width $1+\omega$. For the full-literal case use
+just one leaf and add a direct duration-one action at
+the parent. Now fixing the action leading to the leaf,
+the lower parent and the high leaf fails after the
+change. Freeing any of the three entries restores a
+solution. This attains width three.
+\end{proof}
+
+These examples use only proof slack. All actual paths
+continue to meet the deadlines if the deadlines are the
+largest displayed ranks. The edited hidden question is
+not the question whether any successful decision exists.
+It restricts which old answers to other questions may
+still be used together. Counting branch points on the
+single longest path would miss this distinction. Counting
+unfolded paths can overcharge it dramatically in a graph
+with common successors. Formula (13) counts a site only
+once. It is an upper bound for a particular source, not
+a claim that every local obstruction can occur at once.
+
+\subsection*{The earlier problem and its quantifiers}
+
+\begin{cor}[Actual residual on the old side]\label{c:old}
+For an old field set $M$, form a list of forbidden partial
+tuples by taking every $S\subseteq M$ of size at most
+$\kappa(M)$ and excluding exactly the assignments that
+fail Theorem~\ref{t:fixed} for $S$. This list on the
+old names defines (4). In particular
+\[
+  \proj_M\WW^- \subseteq {\cal P}_M
+   \quad\Longleftrightarrow\quad
+   \text{no listed tuple extends on the old side}.                                                \tag{15}
+\]
+On a class with a known fixed upper bound on (13)
+this is polynomial in the explicit input, with
+counterexamples and positive lifts.
+For matching alphabets and a bijective comparison of the
+boundary names and values, equality of projections follows
+by testing both directions, with the corresponding source
+bound in each direction.
+\end{cor}
+\begin{proof}
+Equation (14) gives exactly the list. For each listed
+tuple apply the old extension test. Success supplies
+an actual old record witnessing failure of (15) and
+the new obstruction gives its reason. Failure of all
+these old tests proves (15). With boundary size $p$
+and largest alphabet $d$, the number of assignments to
+test is at most $\sum_{i=0}^{\kappa}\binom pi d^i$.
+For fixed $\kappa$ this is polynomial. The simple bound
+by counts of actions and the single-box test in
+Lemma~\ref{l:local} can themselves be used to certify
+bounded classes in polynomial time. In general the cost
+of computing a sharper charge must be accounted for
+separately.
+
+For any accepted old assignment, (9) gives precisely
+all its revised continuations. Thus adjoining the forbidden
+tests to the old question and (9) to each surviving old
+answer returns the full relation of compatible old and
+new records. A bijective boundary comparison permits
+reversing roles to test the other inclusion.
+\end{proof}
+
+If a constant bound is promised rather than derived,
+one can run exactly the tests up to that bound; the proof
+of completeness is conditional on the promise. The
+displayed exponent is not a fixed-parameter tractability
+claim. Adding the bans to an old question can create
+a new type of joint problem. In particular polynomial
+testing of \emph{universal} extension at bounded charge
+does not turn general conjunctions of those bans with
+old requirements into applications of (6). And summing
+(9) over all old answers counts pairs: different old
+answers may lead to the same new answer.
+
+\begin{thm}[One tightened bound; all-decision viability unchanged]
+\label{t:hard}
+Deciding the inclusion in (15) is coNP-complete, even
+when all held entries are proof values on common names,
+the two sources differ only by tightening one deadline
+by one, and all possible action arrays are successful
+and admit proofs both before and after. The graph can
+be acyclic, with at most two actions per address and
+at most two successors per action, full observations
+and at most two allowed values at each proof site.
+\end{thm}
+\begin{proof}
+A violating old record and the polynomial new failure
+test put the complement in NP.
+
+Reduce tautology of a disjunctive normal form, equivalently
+unsatisfiability of the negated conjunctive normal form.
+Use a binary conjunction and disjunction tree on literals,
+sharing leaf names when a literal recurs. Use nonempty
+terms; add a unary copy gate at the top if needed.
+For each variable introduce two terminal-bound situations
+$t_i,f_i$, one for each literal. Each has one action
+of duration one to the goal and palette $\{1,2\}$.
+A low rank means that the corresponding literal is
+available as true. Introduce also a separate situation
+with palette $\{2\}$ and two actions of duration one
+leading respectively to $t_i,f_i$. This requires
+\emph{at least one} low rank in the pair. It does not
+require exactly one. Supply as $M$ all literal ranks.
+
+At a conjunction gate use one action with both child
+effects. At a disjunction gate use two actions with
+one child effect each. Use the height construction in
+Theorem~\ref{t:sharp}: leaves have height zero and every
+gate of height $l$ has two possible ranks $l+1,l+2$.
+Edge durations are positive height differences. With the
+literal ranks fixed, the lower gate rank is achievable
+exactly when its Boolean expression holds. Indeed the
+one action at a conjunction requires both low children,
+and either low child suffices at a disjunction. All
+gates can simultaneously be assigned low when their
+expressions hold and high otherwise. A high parent
+always permits both possible child ranks.
+
+Originally the output gate at height $L$ has deadline
+$L+2$. Tighten only this deadline to $L+1$, leaving
+the supplied palettes themselves intact. Old projected
+records are precisely the patterns with at least one
+low literal per variable. The new projection further
+requires that the expression hold. Among these patterns
+it suffices to check those having exactly one low
+literal per variable: every other one is obtained by
+adding true literal occurrences to such a pattern and
+the gate calculation is monotone in the literal flags.
+These minimal patterns are exactly Boolean assignments
+of the variables. Thus (15) holds just for tautologies.
+
+Lastly every action array, without previously frozen
+proof values, admits the all-low literal and gate proof
+in both versions, with the variable-pair sites at two.
+Positive durations and these bounds verify actual
+success. The graph is acyclic and the construction
+has polynomial size. This proves the promised hardness
+in a case where the changed root loses no decisions.
+\end{proof}
+
+For a variant in which the old entries belong to visibly
+independent earlier questions, start with just the disjoint
+variable-pair components and add the gates and their
+requirements later. The same projection comparison gives
+the same lower bound. One may even retain all the fields
+of the old components: a fixed old choice in a variable
+pair already points to a low literal and creates no
+new constraint at the gates. This second variant changes
+the incidence data, unlike the single-deadline statement.
+It illustrates why testing just one previously selected
+answer is weaker than retaining a whole subsidiary question.
+
+\section{Which actual subsidiary questions stay independent?}
+
+The grouping of \emph{pins that can be accepted together}
+and the grouping of \emph{remaining fields that can be
+filled independently} are different. The latter problem
+still exists after one tuple has been kept. The following
+test applies to either old or new source with any fixed
+commitments. Substitute constants and remove them from
+the free names. Assume the residual has at least one answer.
+
+A factorization means a partition of the remaining named
+fields, actions and proofs, for which the relation of
+accepted records is the Cartesian product of its projections.
+It is not merely a product of the action projections or
+of flags saying that a proof exists.
+
+\begin{prop}[Exact remaining holes and their local checks]
+\label{p:factors}
+The finest such partition and finite tests defining each
+of its factors are obtained with polynomially many
+queries of Theorem~\ref{t:fixed}. No query needs to
+specify more than three additional entries.
+\end{prop}
+\begin{proof}
+Use the scopes of the individual checks in (3) after
+substitution of committed fields. In each such scope
+take every partial assignment, with arbitrary subdomain
+of the scope, that has no extension but whose proper
+restrictions all have extensions. These are found by
+the extension test on that source, including its fixed
+commitments. Record them as forbidden tuples. Join all
+names of each such tuple, taking connected components
+and keeping isolated names. All checks have at most
+three variables, so these queries and membership tests
+are polynomially many in the explicit size.
+
+Every forbidden tuple must stay together in any product
+partition. Otherwise each of its restrictions to a block
+has an extension and their projections could be combined
+to contradict nonextendibility. Conversely every failing
+full assignment violates an original check, so its
+restriction to that scope has no extension and contains
+one of the recorded tuples. The bans thus define exactly
+the accepted relation. They use only names internal to
+components. A solution in one component extends by taking
+solutions in the others, since a full answer is known
+to exist. Consequently the component tests define exactly
+the projected answer relations. This proves minimality
+and gives the subsidiary problems.
+\end{proof}
+
+Isolated names still have their original alphabets and
+any derived unary bans. If an original check has no
+remaining variables its truth has already been tested.
+An old hole with exactly the same set of named positions
+$B$ can therefore remain an independent factor in the
+new relation precisely when $B$ is a union of new
+components. This criterion concerns the declared direct
+independence contract. To keep the old \emph{answer family}
+as well, compare the old bans on $B$ and the new internal
+bans in both directions, including alphabet differences.
+A violated new ban by an extendible old tuple disproves
+the first inclusion; use the reverse test for the other.
+If the questions have changed type, first specify the
+comparison. A split name may give a reusable restricted
+family, not a replacement for the whole new factor.
+No cost-free inverse to a many-to-one comparison is
+assumed here.
+
+A retained answer can be rebound even if its former
+hole is no longer independent. For a small example,
+two situations independently reach the goal in one
+step, ranks $r_i,r_j\in\{1,2\}$, with one fixed choice
+each. Change the effect at $i$ to go to $j$ in one step.
+Admissible ranks are now only $(2,1)$. The two fields
+are still independent, despite the new syntactic
+dependence, but each answer family shrank. Instead
+give $i$ the palette $\{2,3\}$ originally and after
+the change. The new feasible pairs are
+$(2,1),(3,1),(3,2)$. Now the old separate questions
+must be combined, although the particular old answer
+$(3,2)$ survives. Keeping $r_i=3$ restores the old
+unrestricted choice at $j$; keeping $r_i=2$ instead
+leaves only $r_j=1$. These are distinct residuals
+under the same changed source.
+
+\paragraph{A method obligation is a separate check.}
+A proof of (1) may have become false even if an old
+array still satisfies its original inequalities after
+literal transport. For example, with two one-step
+situations, unit durations and the same two legal
+action names, merge their decision observations while
+leaving two proof addresses. Equal old actions with
+both ranks one remain valid. The move that separated
+choices by proof address is no longer justified; giving
+the two situations opposite fast names as in Section 1
+makes its error visible. This is not a statement that
+the particular merged instance has no other exact
+method.
+
+\paragraph{An audit obligation is a separate check too.}
+Proposition~\ref{p:factors} is at the accepted-record
+grade. If one owner must reproduce a named predicate
+on \emph{arbitrary} candidate assignments using just
+its fields and the fixed data, every essential argument
+of that predicate must be available there. Necessity
+follows by changing only the essential argument and
+sufficiency by varying omitted arguments one at a time.
+Under exclusive ownership of free fields and freely
+assignable tests, joining essential arguments of each
+original predicate is the corresponding finest partition.
+For example, force a rank $r_i\in\{2,3\}$ to be at
+least three by an extra duration-three effect to the
+goal. Another effect goes to $j$ in one step with
+$r_j\in\{1,2\}$. The accepted relation is a product,
+but on the raw candidates $r_i\ge1+r_j$ reads both.
+Recording the single accepted value of $r_i$ in place
+of the original candidate domain would change this
+audit. Even unchanged rank projections need not preserve
+the action factors: adding a second name for the same
+effect at one site doubles the literal choices there
+without changing any rank test for existence.
+
+\section{When pairwise proof retention is complete}
+\label{sec:lattice}
+
+Hold any action entries which are already committed,
+leaving all other decisions free. This time leave the
+proof entries open. Write $\RR$ for the projection of
+(3) onto all ranks after these action restrictions;
+assume it is nonempty. At a given rank profile the
+action fibres are still (7). The family $\RR$ is closed
+under coordinatewise minimum: if the smaller parent
+value comes from profile $r$, use at that address its
+action, since successor values have only decreased.
+This uses (1). Maximum is a different matter; the high
+values at several successors may remove every choice.
+
+For a site $i$ and an attainable value $u$ there, put
+\[
+     M_i(u)_j=\max\{r_j:r\in\RR,\ r_i\le u\}.
+                                                                    \tag{16}
+\]
+Use $M_i(u)_0=0$ for the terminal. It is a vector of
+individual maxima, not postulated
+to be an admissible proof. Compute it by testing possible
+values at $j$ and intersecting the palette at $i$ with
+the lower interval up to $u$. Attainability of $u$
+itself is a single pin test.
+
+\begin{thm}[Recognition of a common conditional choice]
+\label{t:lattice}
+The following are equivalent.
+\begin{enumerate}
+\item $\RR$ is closed under coordinatewise maximum.
+\item At every attainable $(i,u)$, for every $k$ with
+$i(k)=i$ there is one allowed action passing at threshold
+$u$ on every rank profile in $\RR$ with $r_i\le u$.
+\item At every such $(i,u)$ and $k$, $h'_k(M_i(u))\le u$.
+\end{enumerate}
+They are recognized in polynomial time. Moreover the
+relation
+\[
+ \widehat{\RR}=\left\{x:
+     \begin{array}{l}
+         x_i\text{ attainable for every }i,\\
+         x_j\le M_i(x_i)_j\ \text{for every }i,j
+     \end{array}\right\}                                       \tag{17}
+\]
+is exactly the closure of $\RR$ under nonempty finite
+maxima, even when the test fails.
+\end{thm}
+
+\begin{proof}
+An action passes a profile at threshold $u$ just when
+each of its individual successor inequalities passes
+there. Thus it passes for all the indicated profiles
+if and only if it passes their coordinatewise maxima.
+The maximizing profile can be different for each
+successor. This proves the last two conditions equivalent.
+If $\RR$ is maximum-closed the vector (16) itself
+belongs to $\RR$ and has $i$th coordinate $u$, so the
+third condition follows. Conversely for any two actual
+profiles take their maximum $x$. At site $i$ the value
+$x_i$ is attainable and both profiles occur among the
+profiles defining $M_i(x_i)$. Consequently $x\le M_i(x_i)$.
+An action provided by condition three passes at $x_i$
+for this $x$. Doing this at all addresses gives a
+single genuine decision array by (1), hence $x\in\RR$.
+
+All finite nonempty joins of members of $\RR$ satisfy
+(17) by the same domination argument. For the converse,
+if $x$ satisfies (17) then
+\[
+                 x=\bigwedge_{i\in I} M_i(x_i).
+\]
+Indeed all terms dominate $x$ and each has its designated
+coordinate equal to $x_i$. Distribute this finite meet
+over the finite joins defining the $M_i$. Since $\RR$
+is minimum-closed the result is a join of actual profiles.
+The empty set of sites gives the single empty vector
+directly. This proves (17). All the tests used are
+polynomially many applications of (6)--(8).
+\end{proof}
+
+Condition two concerns an \emph{upper promise} $u$. It
+does not assert that the same action passes at a smaller
+actual parent bound. Nor does selection of such a common
+action replace the full fibre (7). If every local union
+of boxes for the allowed actions is a box, closure follows
+immediately, including when actions are fixed. The
+converse at the local syntactic grade fails. Two possible
+successor sites may have high values in the raw palettes,
+either low one sufficing, but both may be forced low
+elsewhere in the source. For instance an extra parent
+at rank two with both duration-one effects forces both
+child ranks to one. The local two-way failure at the
+first site is then irrelevant to the global test.
+
+A failed condition three gives an actual separation,
+not just failed recognition: $M_i(u)$ belongs to
+$\widehat{\RR}$ but fails at $i$. Join profiles attaining
+its coordinates one at a time. The first failed join
+exhibits two valid profiles whose maximum is invalid.
+Thus accepting all directional upper implications (17)
+without the test is exactly a relaxation. No claim
+is made that every nonlattice family requires arity
+larger than two.
+
+\subsection*{Literal reuse, as opposed to existence of a new proof}
+
+Assume now the equivalent conditions of
+Theorem~\ref{t:lattice}. In a fixed old record let each
+old proof field $p$ request a particular list of equalities
+at its descendant sites, with translated values $t_{pi}$
+at $i\in C(p)$. Discard as individually impossible the
+requests failing the single-field extension test. A field
+with an approved vacuous comparison is always free to
+keep. For the others let $z^p$ be the least profile
+realizing this single request. Obtain it by (6)--(8).
+Define a directed conflict by
+\[
+             p\prec q
+       \quad\Longleftrightarrow\quad
+             z^p_i>t_{qi}\text{ for some }i\in C(q).
+                                                                    \tag{18}
+\]
+The vertices are old fields with their actual values,
+not all possible future values.
+
+\begin{thm}[Exact retention order and the price of a split]
+\label{t:order}
+A set of individually possible requests can be kept
+together exactly when it contains no pair related by
+(18) in either direction. If each old field has at most
+one new address, (18) is a strict partial order. Then
+all inclusion-maximal retention sets are the maximal
+antichains, and a maximum-weight choice for nonnegative
+rational savings per retained old field is polynomially
+obtainable. All full lifts of each permitted choice are
+given by (9).
+
+In contrast, allowing two new addresses per old field
+realizes every finite simple graph as the undirected
+conflict graph, even with one decision name at every
+situation, two nonterminal steps at most, an old least
+proof, and one uniform unit increase on the
+nonterminal-to-nonterminal effects. Both old and new
+rank families are maximum-closed. Maximizing the number
+of retained fields is then NP-hard.
+\end{thm}
+\begin{proof}
+Any common extension must dominate the corresponding
+single-request minima, proving necessity. Conversely
+take their coordinatewise maximum, or the unconstrained
+least profile for the empty family. It belongs to $\RR$
+by the recognized closure. At every required entry one
+term gives exactly that value and no term exceeds it.
+Thus the maximum is itself a common extension, in fact
+the least one. This proves the pair criterion without
+assuming one new site per name.
+
+For a singleton target, $z^q$ is also the least profile
+realizing the lower bound $r_i\ge t_{qi}$ at its sole
+site. To see this, take any profile satisfying the lower
+bound and meet it with $z^q$. The result is admissible
+and fixes the value exactly, so it cannot be smaller
+than $z^q$. Thus $p\prec q$ implies $z^p\ge z^q$.
+It follows that $p\prec q\prec s$ implies $p\prec s$.
+Individual feasibility gives irreflexivity. A vacuously
+kept field is isolated. Merging several old names at
+one new site is harmless for this argument.
+
+For completeness, take a copy of each vertex on a
+left and a right shore. Link $p$ on the left to $q$
+on the right for $p\prec q$, with capacity larger
+than the total savings. Put source capacities $w_p$
+on the left and sink capacities $w_q$ on the right.
+If a cut leaves left set $L$ on the source side, all
+strict successors $N(L)$ must also stay there on the
+right in a minimum cut. Taking exactly those successors
+on the right minimizes its value for that $L$. Thus
+total savings minus minimum cut is
+$\max_L(w(L)-w(N(L)))$. The set $L\setminus N(L)$
+is an antichain of at least this weight at a maximizing
+$L$. Conversely take $L$ to be the upward closure of
+any antichain: $N(L)$ removes exactly its strict
+successors. This proves the formula, including zero
+weights. Other optimal selections need not be unique.
+Nonnegative savings refer to old fields kept in their
+entirety, not the number of their individual descendants.
+
+For the converse construction label the vertices of the
+desired graph $1,\ldots,n$ and orient every edge from
+smaller to larger index. Put $b_i=n+2-i$ for this
+construction only. At each vertex make two nonterminal
+situations $s_i,t_i$, with separate action addresses,
+one alternative each. Every $t_i$ goes to the goal
+at cost one. At $s_i$ an effect to the goal costs $b_i$.
+There is also, for each edge $i\to j$, a possible effect
+to $t_j$ of duration
+\[
+                        b_i-b_j+\delta,\qquad
+                         \delta\in\{0,1\}.
+\]
+These durations are positive. Take all deadlines
+$2n+2$ and all integer palettes from zero through the
+deadline. The old evidence groups $s_i,t_i$ at one
+field per vertex with $\delta=0$. Its constraints are
+$r_i\ge b_i$ and $r_i\ge b_i-b_j+r_j$ on oriented
+edges, together with the weaker terminal bound for
+$t_i$. Hence $r_i=b_i$ is precisely the least old
+proof. All situations have actual paths of length at
+most two effects.
+
+In the new question use $\delta=1$ and split the proof
+address into an upper field $u_i$ at $s_i$ and a lower
+field $v_i$ at $t_i$. The fibre is given by the
+deadlines and
+\[
+      u_i\ge b_i,\qquad v_i\ge1,\qquad
+              u_i\ge b_i-b_j+1+v_j\quad(i\to j).               \tag{19}
+\]
+All comparisons are literal. Keeping the old entry
+$i$ requires $u_i=v_i=b_i$. Keeping both endpoints of
+any edge violates (19). Conversely keep any independent
+set, and elsewhere take $u_i=b_i+1,\ v_i=b_i-1$.
+These values are legal, including at the smallest $b_i=2$.
+An edge out of a retained vertex ends at an unretained
+one and satisfies (19) with equality. An edge out of
+an unretained vertex permits either status of the end.
+Thus every independent set extends. In particular no
+individual old field is impossible. Both rank systems
+are maximum-closed systems of ordinary difference
+inequalities. The construction is polynomial even with
+explicit palettes. The maximum independent set problem
+proves the asserted hardness; the size-threshold version
+is in NP by the extension test.
+\end{proof}
+
+\paragraph{What changed in this example?}
+There are four mathematically different readings of the
+same two edits. With no edits the old proof is least.
+With the split alone its copied entries work. With the
+unit increase alone and no split, write $r_i=b_i+l_i$.
+Then $l_i\ge0$ and $l_i\ge1+l_j$ on every edge, so
+the least $l_i$ is the maximum number of edges on a
+directed path from $i$. It fits the deadlines. Exactly
+the sinks can keep their individual old values. With
+both edits every old value becomes individually possible
+yet the possible sets are precisely the independent
+sets of the chosen graph. The actual decisions are
+unchanged and correct throughout. Thus rechecking only
+the changed numerical coefficients or only the field
+correspondence misses a genuine interaction. Splitting
+a proof field is not the same as giving the action a
+new observation.
+
+The statement about two descendants is a sharp
+\emph{class} boundary for the guarantee from a maximum
+closed family. Some particular splits are easy. It
+also does not turn retention of many old proof entries
+into a weighted comparison of scalar objective values
+of two newly solved problems. Reopening a name permits
+revision; it does not require changing every copy.
+A positive or negative decision about an entire group
+has a different cost from charging each changed cell.
+
+\subsection*{What can be kept without maximum closure?}
+
+For a fixed old record and any eligible fields, the
+successful retention masks form a downward-closed family.
+The inclusion-minimal failing masks are exact joint
+conflicts. Their transversals are precisely the sets of
+commitments whose release suffices when all others must
+remain bound, provided the new problem itself has a
+solution. One must test actual held values, not their
+marginal possibility. Here the general transversal
+observation is elementary. What the new source supplies
+is a polynomial membership test, concrete conflicting
+old values of bounded support, and the revised witness
+family on the other side of each release.
+
+For example, the global bound obtained by replacing
+every $b_i$ with $\max_{k:i(k)=i}(|A_k|-1)$, taking
+every possible descendant and adding two works for
+\emph{every} mask. Hence if that bound is a fixed
+constant all minimal failing masks of a given record
+can be obtained by bounded-size subset tests, retaining
+only failures minimal by single deletions. For the
+tighter (13) recompute the bound for the mask in question;
+deleting a pin can open a former stopping site. Even
+a complete list of pair conflicts is not a polynomial
+method for a minimum release when names split, as (19)
+shows. Failure to have a greatest retention mask is
+already visible on one edge: either endpoint can be
+kept, but not both. No presumed preferred order of
+revision can supply a canonical choice there.
+
+\section{What these results add, and where earlier work already applies}
+
+\subsection*{Position in the typed-decomposition question}
+
+The \pg{}{earlier design note}
+and its \pg{}{audit}
+separate a formed question, a warranted move and a
+particular comparison with old decisions. Here (2)--(3)
+form the new question. Condition (1) licenses the move
+(6)--(9). The comparison of actual fields, with its own
+validity checks, forms (4). Replacing the question by
+one fixed solution would lose (15); treating a certificate
+of the old method as a new answer would miss (19).
+
+The \pg{}{affine
+late-input study} tests proof retention by image and
+kernel calculations under newly imposed linear equations
+and asks about persistence of a named path method. No
+common affine proof carrier is assumed here. Palettes,
+address partitions, free actions and successor incidence
+can all change. The \pg{}
+{fixed-controller evidence replacement study} and
+\pg{}{law-revision study}
+address other grades, including actual history and
+revalidation of remaining obligations. Here the comparison
+is between two whole, independently interpreted finite
+questions before commitments are retained. There is no
+claim about repairing an incurred failure.
+
+The \pg{}{generative
+decomposition study} already derives conflicts and finest
+direct components. Its
+\pg{}{Horn support study}
+derives rule supports under incomplete observations.
+The \pg{}{incremental
+decomposition study} treats guarded structural changes,
+recursive formation and residual all-witness reconstruction.
+The \pg{}{reconstruction
+cost study} includes conflict certificates for completing
+missing information. The
+\pg{}{nonconservative
+change study} distinguishes archival truth and actual
+comparison witnesses. None of the present conclusions
+depends on treating these general responsibilities as new.
+Proposition~\ref{p:factors} instantiates the product
+question with a three-entry extension oracle derived here.
+The directed issue in Theorem~\ref{t:arity} is why many
+old pins that pass one at a time can fail to have any
+common revised continuation, and how many of those actual
+pins must be inspected together. There is no cost claim
+about maintaining cached data across a sequence of edits.
+
+\subsection*{Close mathematical antecedents}
+
+\paragraph{The dynamics and the least-bound calculation.}
+\href{https://arxiv.org/pdf/1608.01670}{Bertsekas,
+\emph{Robust Shortest Path Planning and Semicontractive
+Dynamic Programming}} treats a choice of a successor
+set followed by an adversarial successor. This already
+contains the robust path mechanism in the fully observed
+part of the paper.
+\href{https://page.math.tu-berlin.de/~combi/coga-old/publications/techreports/2000/Report-689-2000.html}
+{M\"ohring, Skutella and Stork, \emph{Scheduling with
+AND/OR precedence constraints}} treat feasibility and
+earliest times with alternative precedences; see also
+the \href{https://doi.org/10.1137/S009753970037727X}
+{journal article}. The monotone iteration and the
+positive descent argument are elementary in the present
+finite grade. The contribution is not another general
+shortest-path method. It is the scope of the obstruction
+after specified actual values, possibly at changed
+occurrences, have been retained.
+
+\paragraph{Temporal conflicts, disturbance of an old solution and independence.}
+\href{https://ijcai.org/proceedings/2005/153}
+{Liffiton, Moffitt, Pollack and Sakallah} already relate
+minimally unsatisfiable and maximally satisfiable temporal
+subsystems.
+\href{https://ijcai.org/proceedings/2013/357}
+{Yu and Williams} study conflict-directed relaxation of
+conditional temporal problems.
+\href{https://tzin.bgu.ac.il/~zivanr/files/DynCSP-Constraints.pdf}
+{Zivan, Grubshtein and Meisels} address minimal perturbation
+of previous assignments in dynamic constraint problems.
+\href{https://cdn.aaai.org/AAAI/2002/AAAI02-071.pdf}
+{Hunsberger} studies temporal decoupling by imposing
+additional restrictions to allow independent choices.
+Here a release means dropping an old equality while
+keeping the new requirements intact. A direct product
+claim must preserve \emph{every} accepted record; simply
+adding restrictions to carve out a sufficient product
+would not pass the test. Minimal conflicts, transversals
+and the aim of changing few entries are all established
+ideas. What is calculated here is a sharp locality bound
+in units of old fields and the effect of their identity
+comparison on the permissible simultaneous choices.
+
+\paragraph{Projected Horn relations.}
+There is a particularly strong overlap.
+\href{https://www.numdam.org/article/ITA_1993__27_4_327_0.pdf}
+{Fl\"ogel, Kleine B\"uning and Lettmann, Theorem 3.1}
+prove coNP-completeness of restricted implication and
+equivalence already for acyclic definite Horn formulas.
+See also \href{https://arxiv.org/pdf/1502.02799}{Wang}
+and \href{https://link.springer.com/article/10.1007/s10472-024-09955-5}
+{Liberatore} on forgetting and equivalence. Indeed,
+for the rank projection here put threshold atoms
+$[r_j\ge t]$ in their chain order. At a site each
+alternative's failure at a given threshold is an OR
+of upper-threshold violations at successors; failure
+of all alternatives is an AND of these tests.
+The resulting lower-bound implications are Horn after
+introducing the appropriate conjunction and disjunction
+consequences, with denials for overflow. Equivalently
+use one implication for each choice of violating
+successor per alternative. Chains enforce the allowed
+values, and a missing top is a contradiction. This
+explains why polynomial testing of fixed pins is
+consistent with hard containment of projections.
+Theorem~\ref{t:hard} is a restricted realization with
+a one-unit edit, no loss of any decision array and
+proof-only retention, not the discovery of the general
+coNP phenomenon.
+
+The support count for Theorem~\ref{t:arity} uses an
+elementary directed graph count once a suitable
+explanation exists. The substantive compression is that
+one expansion per \emph{proof site} suffices, not one
+per threshold atom, path or visit of an iterative
+calculation. That reduction uses lower envelopes,
+supplied values as stopping sites and induction along
+a purported original successful record. A count on an
+unfolded Horn derivation would not by itself prove (13).
+
+\paragraph{Minimal relations and lattices.}
+For constraints and projections see
+\href{https://www.cs.ox.ac.uk/files/4802/GottlobMinimalAIJ.pdf}
+{Gottlob, \emph{On Minimal Constraint Networks}}.
+For uniqueness and computation of prime factorization
+of an explicitly given relation see
+\href{https://arxiv.org/pdf/0705.4442}{Olteanu, Koch and
+Antova, Proposition 10 and Theorem 11}. These address
+different representations and include strong prior
+results: a bounded-scope conjunctive description,
+decomposition into independent factors, and the list
+of all tuples are not the same input.
+
+\href{https://arxiv.org/pdf/1412.0011}{Siggers, Section 2.3,
+Theorem 2.9 and following sections} treats Rival's
+sublattice representation and finite products of chains.
+The binary implication description of a sublattice
+is not a new representation principle.
+\href{https://web.eecs.umich.edu/~qstout/pap/L0IsoSecond.pdf}
+{Stout, Section 2} already uses a violator order and
+maximum antichain for $L_0$ isotonic regression. This
+is a close prior for the no-split optimization in
+Theorem~\ref{t:order}. Here the source may have
+alternative actions, so a common choice test for
+maximum closure must first be earned. An individually
+retainable proof can impose equalities at several
+different new sites. The same lattice and antichain
+geometry on single coordinates does not prevent
+arbitrary graph conflicts on old names. No claim of
+priority for the lattice, graph or order machinery
+is intended.
+
+\section{Bounded checks and limits}
+
+The following are author checks, not independent review.
+All tests used finite sets and integer comparisons. No
+probabilistic claims depend on the number of comparisons.
+
+\paragraph{Small cycles, alternatives and products.}
+Use three sites $i=0,1,2$ for this check only, writing
+$g$ for a separate goal, $l=i+1$ and $r=i+2$ modulo
+three. Each site has two named actions. In the list
+below $j_d$ means an effect to $j$ of duration $d$;
+commas group effects of one action and the bar separates
+the two actions. Independently choose one of the following
+eleven options at each site:
+\[
+\begin{array}{llll}
+ g_1\mid g_2 &g_1\mid l_1&g_2\mid l_1&g_3\mid l_1,r_1\\
+ l_1\mid r_1&l_1\mid r_2&l_1,g_2\mid r_1,g_3&g_1\mid i_1\\
+ g_1,l_2\mid r_1&l_1\mid l_1&g_2\mid g_2.&
+\end{array}
+\]
+Use three palette patterns: all $\{1,2,3\}$, all
+$\{1,3,4\}$, or $\{1,2\},\{2,4\},\{1,3\}$ respectively.
+All situations are separate action and proof sites.
+This gives $3993$ sources. Direct enumeration of (3)
+gave $39275$ records across $2750$ nonempty sources.
+
+For every subset of the six fields and every choice of
+values on it, compare extension by projecting these
+records with (6)--(8), iterating in cyclic site order
+until stationary. All $5\,570\,235$ partial assignments
+agreed, of which $862288$ extended. For each failure compute
+the smallest size of a failing subassignment by taking
+the minimum of the sizes obtained by deleting one field,
+using the current size if no such deletion still fails.
+In the nonempty sources $3\,231\,371$ failures were
+compared against the bound at the selected failing site,
+using (11) by explicit local profiles and (12)--(13).
+None exceeded it. Among these failures there were $23057$
+minimal ones. This test has only three proof sites;
+the unbounded lower bound rests on Theorem~\ref{t:sharp},
+not a trend in the small counts.
+
+On each nonempty source, compare the components obtained
+from local minimal failures with all $203$ partitions
+of the six fields. For a partition the product of
+literal projection sizes equals the number of records
+exactly when the product is exact. All $558250$ tests
+agreed. On the rank projections, $2162$ passed the
+common-choice test of Theorem~\ref{t:lattice} and were
+closed under maximum, while $588$ failed both. In
+$1192$ passing cases the raw local charge for unpinned
+actions was nonzero somewhere. Across $61729$ complete
+rank vectors the implication relation (17) agreed with
+closure under successive maxima of actual profiles.
+In the maximum-closed cases $114873$ partial rank
+assignments agreed with the individual and directed
+pair tests, including individually impossible values.
+
+\paragraph{Multiple action addresses, shared images and renaming.}
+Take three proof sites with palettes $\{1,2,3\}$ and four
+action addresses $k=0,1,2,3$ attached respectively to
+$i(k)=0,0,1,2$, each at a separate situation. Choose one
+fixed representative situation per proof site for incoming
+effects. In the preceding notation, at each address use
+the pair $(l,r)$ from the corresponding position of
+$((1,2),(2,1),(2,0),(1,1))$. Choose independently from
+\[
+  g_1\mid l_1,\quad g_2\mid r_1,\quad l_1\mid r_1,\quad
+                  l_1,g_2\mid r_1,g_3 .
+\]
+Compare three old proof names to new proof lists
+$(0),(1,2),(2)$ and three old binary decisions to
+new decision lists $(0,2),(1),(2,3)$. Use identity except
+for interchanging the two values at new decision $3$.
+The old fields can be free, with one-step unit effects
+to the goal and the indicated alphabets.
+
+Across $256$ sources direct filtering of $432$ candidate
+new arrays per source left $2969$ records, with $194$
+nonempty sources. Among $442368$ partial old assignments,
+$227328$ had a direct clash and $16348$ extended.
+Projection with the indicated comparisons agreed with
+the fixed-pin test in every case. For the other $146612$
+failures on nonempty sources without a direct clash,
+the size of a smallest failing subassignment never exceeded
+the individual site bound. This check used charge one
+for supplied actions or the last two menus, zero otherwise,
+and took the maximum at each site. The first two menus
+have at most one effective box at each threshold.
+
+\paragraph{Splits.}
+Take all simple labelled graphs with one through six
+vertices and orient using their indices. For each mask
+evaluate the two grouped questions at $\delta=0,1$
+by backward maxima and the two split questions by
+choosing the smallest legal lower values and checking
+the induced upper bounds. Compare with the sink and
+independent-set descriptions. Across $33867$ graphs
+and $2\,131\,018$ graph-mask pairs every mask passed
+at zero change, with or without splitting. At unit
+change $156368$ passed without splitting and $578153$
+with splitting. All agreed with the predictions.
+
+\paragraph{Universal extension.}
+Use three variables and the fourteen terms consisting
+of the six isolated literals and the eight complete
+three-literal assignments, one polarity per variable.
+Use every nonempty subset as a disjunction, combining
+terms and gates in a fixed order and adding a copy gate
+for a lone literal. The $16383$ expressions give $442341$
+tests over the $27$ old patterns per expression. Compare
+the least gate ranks using the actual height differences
+with direct membership of a term in the set of low
+literals. All extended before tightening and $430911$
+afterwards. In exactly $11361$ expressions every pattern
+extended after the change, agreeing individually with
+tautology on the eight Boolean assignments. No discrepancy
+was found.
+
+\paragraph{Stopping boundary.}
+An unchanged answer is retested by the actual comparison
+and original checks, not by reachability from an edit.
+For reuse of a whole earlier answer family, the residual
+can contain a genuinely new joint condition on arbitrarily
+many old fields. For independence of the remaining
+actual questions, the same source gives a three-field
+test. For a proposed economical revision, the way names
+split can matter even more than the new inequalities.
+These are different answers to different requests.
+
+The proofs rely on positive descent, explicit finite
+palettes, universal starting situations, the observation
+condition (1), the stated native rank grade and a
+specified comparison of occurrences. Fixed observations
+coupling several different proof addresses, arbitrary
+extra proof relations, zero-duration cycles and
+probabilistic guarantees require new arguments. Nor
+does the mathematics choose which old fields are worth
+retaining. That is an additional preference about
+the original decisions, their evidence or both.
+\end{document}
