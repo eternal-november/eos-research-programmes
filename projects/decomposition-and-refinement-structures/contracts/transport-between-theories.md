@@ -8,6 +8,12 @@ The principal return is a way to **derive what further work survives translation
 
 This contract leaves the five [alternative drafts](README.md) independent and unadopted. It does not prescribe a framework. The two passages below discard different data from a possible common model. No such model is promised.
 
+**Build on and credit prior work (G).**
+
+This responsibility applies to every obligation and partial result, whether or not it names a source. Before choosing what to prove, identify and check the closest relevant results in this project, neighbouring work, and the literature. Test the strongest applicable result against the actual inputs, witnesses, and permitted uses. Reuse what it supplies. If it already answers the question, credit that answer; otherwise state what remains and why the earlier result does not settle it.
+
+In each manuscript, cite the relevant statement or construction where it is used or compared. Distinguish inherited results and methods, independent recoveries, and new contributions. State any material comparison that could not be checked. A search that found no precedent is not itself evidence sufficient to claim novelty.
+
 **Opening investigation.** Regroup a decomposition with a marked occurrence, replace one part, then reuse the same named witness in two further assemblies. On one family with interacting types and multiple witnesses, compare what can be recovered from active refinements alone, binary counts alone and both together. Seek a criterion for when the staged use works or which extra observation repairs it. If the two passages do not inform each other, reopen the contract rather than count two unrelated results as success. This first test does not discharge the programme.
 
 ## What has to be recovered
