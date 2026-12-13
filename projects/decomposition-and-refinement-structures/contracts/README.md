@@ -1,8 +1,10 @@
-# Proposed research contracts
+# Research contracts
 
 [Project](../README.md) · [Inventory](../INVENTORY.md) · [Discrete starting point](../active-refinements.md)
 
-**Discussion drafts v0.1. No contract has been adopted.** Each proposal can stand alone. The five are alternatives for setting the scope of a first investigation. They do not constitute a single conjunctive programme. All obligations are open. The examples specify tests and starting observations, not acceptance decisions.
+**Adopted programme · v0.1.** [Transport between decomposition theories](transport-between-theories.md) asks which assemblies, witnesses and subsequent changes can be recovered from different partial descriptions. Its first investigation is under way. All obligations remain open.
+
+**Five independent alternatives · discussion drafts v0.1.** None of the following drafts has been adopted. The programme draws tests from them without combining their obligations. The examples specify tests and starting observations, not acceptance decisions.
 
 | Draft | Question to settle | Minimum mathematical return |
 | --- | --- | --- |
@@ -11,8 +13,6 @@
 | [IC · Decomposition intercategories](intercategories.md) | Which pastings preserve every witness when two compositions exchange order? | An intrinsic criterion for interchange, a maximality or obstruction theorem for a class closed under pasting, and an actual three-direction model. |
 | [MV · Marked decompositions and changes of vocabulary](marked-vocabularies.md) | Which decompositions advertised by a translated vocabulary really lift? | An all-degree decision procedure, a sharp complexity analysis and a base-change theorem for generated marks. |
 | [RS · Dependent refinements and strategies](dependent-strategies.md) | What information at a cut permits one successful continuation for all compatible histories? | A compositional representation with policy recovery and a contextual equivalence theorem for a specified observation language. |
-
-**Programme-level question.** [When does a comparison between decomposition theories support further work?](transport-between-theories.md) asks which assemblies, witnesses and subsequent changes can be recovered from different partial descriptions. This separate proposal draws tests from the five alternatives without combining their obligations.
 
 ## Selecting a first contract
 
@@ -24,7 +24,7 @@
 
 ## Proposed acceptance rules
 
-These rules apply separately to any draft selected. The [witnessed decomposition contract, §§2–3](../../decomposition-equipment/foundations/witnessed-calculus/witnessed_decompositions/research/CompletionContract.md) is a precedent for distinguishing the mathematical question, acceptance threshold and evidence.
+These rules apply to the adopted programme and would apply separately to any alternative selected. The [witnessed decomposition contract, §§2–3](../../decomposition-equipment/foundations/witnessed-calculus/witnessed_decompositions/research/CompletionContract.md) is a precedent for distinguishing the mathematical question, acceptance threshold and evidence.
 
 | Class | What discharges an obligation |
 | --- | --- |
@@ -38,4 +38,4 @@ A draft would be complete only when every M, B and G clause has a recorded dispo
 
 **Review.** For each clause link the statement, proof, examples and checks from one result index. Have a reviewer who did not write the argument reconstruct the main comparison, challenge a missing hypothesis and check the closest prior theorem. Distinguish a known specialisation, a new proof, a new conclusion and an unresolved comparison. If the proposed contribution reduces entirely to a cited result, record that outcome and reconsider the research target. Do not count a change of notation as a contribution.
 
-**Changes of scope.** Keep a proposed amendment alongside the original clause if the input class, map direction, equality of evidence, requested conclusion or allowed negative outcome changes. A successful narrower result retains its actual scope. No adoption, execution schedule or certification follows from these drafts.
+**Changes of scope.** Keep a proposed amendment alongside the original clause if the input class, map direction, equality of evidence, requested conclusion or allowed negative outcome changes. A successful narrower result retains its actual scope. The five alternatives imply no adoption, execution schedule or certification.

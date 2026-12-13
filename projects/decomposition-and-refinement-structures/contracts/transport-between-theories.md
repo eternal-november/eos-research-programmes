@@ -1,12 +1,14 @@
 # When does a comparison between decomposition theories support further work?
 
-**Programme proposal v0.1 · All obligations open.** [Project](../README.md) · [Organizing theories of decomposition](../organizing-decomposition-theories.md) · [Acceptance rules](README.md#proposed-acceptance-rules)
+**Adopted programme v0.1 · 13 December 2026 · All obligations open.** [Project](../README.md) · [Organizing theories of decomposition](../organizing-decomposition-theories.md) · [Acceptance rules](README.md#proposed-acceptance-rules)
 
 A calculation in one theory gives a refinement of a whole. Another theory is supposed to say which part can now be replaced, and to return a witness for the revised assembly. Does the first calculation supply enough information for the second? Could the answer change if the next operation were to regroup the same parts, change an interface or use the same witness twice?
 
 The principal return is a way to **derive what further work survives translation**. It must apply when the missing structure is unknown, not just compare two fully supplied solutions. Recover the relevant operations where possible. Where they are underdetermined, identify how the ambiguity affects a subsequent use and which additional observations would resolve it. Recovering the entire original theory is a stronger, different demand.
 
-This proposal leaves the five [first investigations](README.md) independent. It does not adopt a framework or start the research. The two passages below discard different data from a possible common model. No such model is promised.
+This contract leaves the five [alternative drafts](README.md) independent and unadopted. It does not prescribe a framework. The two passages below discard different data from a possible common model. No such model is promised.
+
+**Opening investigation.** Regroup a decomposition with a marked occurrence, replace one part, then reuse the same named witness in two further assemblies. On one family with interacting types and multiple witnesses, compare what can be recovered from active refinements alone, binary counts alone and both together. Seek a criterion for when the staged use works or which extra observation repairs it. If the two passages do not inform each other, reopen the contract rather than count two unrelated results as success. This first test does not discharge the programme.
 
 ## What has to be recovered
 
