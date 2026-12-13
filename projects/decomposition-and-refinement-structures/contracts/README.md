@@ -12,6 +12,8 @@
 | [MV · Marked decompositions and changes of vocabulary](marked-vocabularies.md) | Which decompositions advertised by a translated vocabulary really lift? | An all-degree decision procedure, a sharp complexity analysis and a base-change theorem for generated marks. |
 | [RS · Dependent refinements and strategies](dependent-strategies.md) | What information at a cut permits one successful continuation for all compatible histories? | A compositional representation with policy recovery and a contextual equivalence theorem for a specified observation language. |
 
+**Programme-level question.** [When does a comparison between decomposition theories support further work?](transport-between-theories.md) asks which assemblies, witnesses and subsequent changes can be recovered from different partial descriptions. This separate proposal draws tests from the five alternatives without combining their obligations.
+
 ## Selecting a first contract
 
 **DC** is the most direct continuation of the [working note](../active-refinements.md). It treats a category of refinements as a construction to be justified. Its first decision is whether the desired comparison concerns *one universal extension* or *all extensions*. A universal extension can coexist with other, observationally distinct outcomes.
