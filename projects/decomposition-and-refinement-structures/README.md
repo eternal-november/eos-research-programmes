@@ -22,6 +22,8 @@ The tuple records the replacement at each occurrence. The evaluated target may f
 
 ## Which structures support the same decompositions?
 
+[Organizing theories of decomposition](organizing-decomposition-theories.md) asks when a question can be transferred between theories. Active refinements retain a lifting test even when they forget which pieces meet.
+
 **Substitution and cuts.** Substitution flattens nested witnesses. For a prescribed cut, can the intermediate part and both witnesses be recovered from the flat one? In the discrete case, test whether the map
 
 $$
