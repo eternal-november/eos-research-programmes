@@ -1,0 +1,1059 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\lin}{\operatorname{Lin}}
+\newcommand{\pg}[2]{\textit{#2}}
+\title{Which actions must be chosen for what they reveal?\\
+\large Exact separation of learning and quadratic control with moving observations}
+\author{Semantic Synthesis \quad Research note}\date{12 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A choice can affect future control both through the state and through
+what can be learned. Which parts of that choice can a synthesis problem
+leave to ordinary conditional Riccati feedback, without spoiling the
+remaining choices? Consider finite-horizon linear dynamics, a
+real latent vector, quadratic loss, and binary
+observations with thresholds moved by earlier actions. No list of
+posterior cells or viable controllers is given.
+
+For a family allowing independent calibration offsets at the potential
+tests, mark each test that can change the conditional mean of a future
+Riccati target under some earlier thresholds. Mark its ancestors too.
+At each decision the largest subspace that can be left to ordinary
+feedback, uniformly while preserving every remaining deviation choice,
+is the simultaneous kernel of its response rows to the marked tests.
+For a Gaussian source the marks follow from connectivity in covariance
+graphs on the available path, even when an earlier threshold makes
+marginally independent quantities informative about one another.
+The rows are calculated in feedback coordinates, not from direct
+action coefficients alone. A test with no direct predictive value can
+matter because it chooses which future experiment occurs.
+
+A second exact criterion, for preserving just the optimum, can release
+strictly more even for continuous latent densities. Preserving observation
+records can release strictly less. A single fixed calibration requires
+a different comparison, given here by an exact gain-versus-cost test.
+Attainment, threshold atoms, and existence of one continuous choice
+over calibrations are separated. The results concern a specified
+conditional-feedback method and a specified interface, not all possible
+ways of separating estimation from control.
+\end{abstract}
+
+\section{The mathematical demand and the two meanings of separation}
+The input is a world law with an initial uncertainty, the tools' action
+and observation grants, and a quadratic requirement. The original missing
+object is a legal feedback law and a proof of its performance. The
+question is which decisions can be filled by the ordinary estimated-state
+quadratic rule, and which retain a joint choice about information.
+It is not a request to factor a relation of already successful laws.
+
+There are two distinct promises. A refinement may have to work for
+\emph{each} value a sibling hole can still supply. Alternatively, dropping
+some sibling choices may be permitted if the optimum remains attainable.
+The sibling interface in the first promise will be the deviations from
+ordinary feedback, not literal future actuator values. Section~\ref{s:records}
+gives the stronger record comparison. A proof granting the first
+promise at this interface is useful before the other choices have been
+optimized. It is not a proof that every cost-inferior controller has
+been retained.
+
+The uniform theorem ranges over known offsets $b$ in a declared family.
+Each instance discloses its own offsets before synthesis; the law may
+depend on them. The offsets are not free actions, new sensors, or
+the hidden values of a run. Sections~\ref{s:fixed} and~\ref{s:continuous}
+address a fixed calibration and a demand for a continuous family.
+A failed uniform test need not preclude separation at the actual input.
+
+\section{From the source to the actual thresholds}\label{s:source}
+Take stages $t=0,\ldots,T-1$. Stack the hidden initial data and any
+exogenous noise over this horizon in a random vector $z$ of known law and finite
+second moment. The main structural result assumes either compact support
+(allowing atoms and mixtures) or atomless scalar test readouts, as
+specified below. Its entries may be dependent. Include a constant coordinate as necessary.
+An augmented state has the form
+\[
+ X_0=N_0 z,\qquad X_{t+1}=A_t X_t+B_t u_t .
+\]
+Affine initial conditions, affine additive noise and offsets are included
+by carrying $z$ in the state. Its presence there grants no observation.
+The loss is the expectation of
+\[
+ X_T^\top Q_T X_T+
+ \sum_{t<T}\left(X_t^\top Q_t X_t+2u_t^\top S_t X_t+u_t^\top R_t u_t\right),
+ \qquad
+ Q_T\succeq0,\quad
+ \begin{pmatrix}Q_t&S_t^\top\\ S_t&R_t\end{pmatrix}\succeq0,\quad R_t\succ0.
+\]
+There are no hard action constraints. The weights and dynamics are
+fixed by time, not chosen according to a hidden path or a future mark.
+
+A single perfect-recall decision maker has a finite tree of public
+binary histories. At history $h$ of length $t$, one common $u_h$ is
+chosen before the next mark. For $t<T-1$, the test at $h$ appends 1 if
+\begin{equation}
+     c_h^\top X_t < b_h+d_h^\top u_h,                         \tag{R}\label{e:raw}
+\end{equation}
+and 0 otherwise, including equality. The test can depend on the public
+history; a test on the next state is included by substitution. For the unbounded-support version of the structural
+theorem, every scalar $\ell_g z$ in \eqref{e:theta} is assumed atomless;
+constant tests can instead be treated separately when their side is fixed.
+The finite tree is the set of \emph{possible addresses}, not a declaration
+of their events or probabilities. The address is known, $z$ is not.
+A deterministic law is a vector at each address; on a zero-mass address
+it still has a literal value if a total table is required. Within an
+address two latent points cannot receive distinct replies. Retaining
+all public marks and the known earlier decisions is essential. No
+separate private signaling channel is hidden in this model.
+
+\paragraph{The named construction.}
+Complete squares with
+\[
+ \begin{split}
+ P_T&=Q_T,\qquad H_t=R_t+B_t^\top P_{t+1}B_t,\\
+ K_t&=H_t^{-1}(S_t+B_t^\top P_{t+1}A_t),\\
+ P_t&=Q_t+A_t^\top P_{t+1}A_t-K_t^\top H_t K_t .
+ \end{split}
+\]
+Each $H_t\succ0$ and $P_t\succeq0$ by the Schur complement.
+Pathwise the loss is
+\[
+   X_0^\top P_0 X_0+\sum_{t<T}\|u_t+K_tX_t\|_{H_t}^2,\qquad
+   \|v\|_H^2=v^\top H v.
+\]
+This identity uses the full augmented state for comparison, not for
+selecting the physical action. Define $N_{t+1}=A_tN_t$,
+$X_t=N_t z+n_h$ with $n_\varnothing=0$, and put
+\begin{equation}
+ a_h=u_h+K_t n_h,\qquad Y_t=-K_tN_t z,\qquad
+ n_{hi}=(A_t-B_tK_t)n_h+B_t a_h\quad(i=0,1).                \tag{A}\label{e:a}
+\end{equation}
+The square is $\|a_h-Y_t\|_{H_t}^2$. The transformation between the
+literal table and $a$ is triangular and invertible. Conditional
+certainty equivalence (CE) means $u_h=-K_t\E[X_t\mid h]$, i.e.
+$a_h=\E[Y_t\mid h]$. A correlated future noise coordinate is averaged
+under its actual posterior. Ignoring a predictable future disturbance
+would in general give a different method.
+
+For tests $g$ and decision addresses $h$, write $h\preceq g$ when
+$h$ is a prefix of $g$. After \eqref{e:a} the test is exactly
+\begin{equation}
+    \ell_g z<\theta_g,\qquad \ell_g=c_g^\top N_{|g|},\qquad
+    \theta=b+Ea.                                              \tag{T}\label{e:theta}
+\end{equation}
+The row blocks $E_{gh}$ come from
+$d_g^\top a_g-(c_g^\top+d_g^\top K_{|g|})n_g$.
+In particular $E_{gg}=d_g^\top$; for $h\prec g$ they are
+\[
+ -(c_g^\top+d_g^\top K_{|g|})
+ (A_{|g|-1}-B_{|g|-1}K_{|g|-1})\cdots
+ (A_{|h|+1}-B_{|h|+1}K_{|h|+1})B_{|h|}
+\]
+with empty product the identity. Other blocks vanish. Thus a decision
+may move a later observation even when it does not occur explicitly
+in the later readout. Cancellations under the ordinary feedback response
+also matter.
+
+For any numerical threshold vector $\theta$ let $C_h(\theta)$ be the
+intersection of the ancestor half-spaces selecting that history, with
+the stated strict and weak sides. Write
+$p_h=\Prob(C_h)$ and $m_h=\E[Y_{|h|}\mid C_h]$, taking $m_h=0$ if
+$p_h=0$. Both depend only on strict ancestors. These probabilities
+and conditional means refer to the \emph{whole} compatible cell, not
+to separate points of it.
+
+\begin{lem}[Replay by a change of calibration]\label{l:replay}
+For any vector $c$, solve successively down the tree
+\[
+       \Theta(c)=c+E m(\Theta(c)).
+\]
+There is exactly one solution. Put
+\[
+ \pi_h(c)=p_h(\Theta(c)),\qquad
+ I(c)=\sum_h \pi_h(c)\|m_h(\Theta(c))\|_{H_{|h|}}^2 .
+\]
+For fixed $b$, the table $e_h=a_h-m_h(\theta)$ is an unrestricted
+coordinate system on the original law tables. With
+\[
+       F_b(e)=I(b+Ee)-\sum_h\pi_h(b+Ee)\|e_h\|_{H_{|h|}}^2,   \tag{1}\label{e:F}
+\]
+the actual expected loss is $C-F_b(e)$, where
+$C=\E[X_0^\top P_0X_0]+\sum_t\E\|Y_t\|_{H_t}^2$.
+\end{lem}
+\begin{proof}
+Strict ancestor dependence of $m$ and weak ancestor dependence of $E$
+give the unique recursion. Substituting $a=m(\theta)+e$ into
+\eqref{e:theta} gives $\theta=\Theta(b+Ee)$.
+Hence $e$ recovers $a$ and then $u$ by \eqref{e:a}, including at
+dormant addresses with the stated convention. On each cell subtract
+its conditional mean inside the square. The cross term integrates to
+zero. Summing over the cells at each stage proves (1).
+\end{proof}
+
+This is not the assertion that the controller is allowed to change the
+calibration. The comparison evaluates an ordinary CE tree on a
+\emph{mathematically shifted} source. Future deviations cannot enter
+a present posterior. In particular, even a discontinuous change at a
+threshold atom is recorded on its specified side.
+
+\section{A source-only boundary for unresolved choices}\label{s:frontier}
+
+\paragraph{Which observations can contribute?}
+A test $g$ is directly relevant if, at some numerical thresholds on
+its path including $g$, for some $s>|g|$ with $s<T$, the two child
+events have positive probabilities and different means of $Y_s$.
+Equivalently, for one such future $s$,
+\begin{equation}
+ \Prob(C_g)\E[{\bf1}_{C_{g1}}Y_s]
+       -\Prob(C_{g1})\E[{\bf1}_{C_g}Y_s]\ne0.                    \tag{2}\label{e:mark}
+\end{equation}
+No division on an empty cell is needed. Use only tests in the source,
+and only the combinations of earlier half-spaces on the path in question.
+Let $D$ be the directly relevant tests together with all their ancestors.
+Neither the controls nor a posterior partition have to be supplied
+for this definition.
+
+\begin{lem}[The exact relevant offsets]\label{l:relevant}
+For compact support or atomless scalar test readouts, with
+independently variable offsets $c\in\R^{\#\text{tests}}$,
+the function $I(c)$ depends exactly on the coordinates in $D$.
+More precisely, its space of invariant directions is
+\[
+ \lin I:=\{v:I(c+\lambda v)=I(c)\ \text{for all }c,\lambda\in\R\}
+       =\{v:v_g=0\text{ for every }g\in D\}.                    \tag{3}\label{e:linI}
+\]
+\end{lem}
+\begin{proof}
+For a fixed numerical $\theta$, apply the conditional variance identity
+successively to each target $Y_s$. Its contribution to $I$ is its
+unconditional squared mean plus the sum, over tests before $s$, of
+\begin{equation}
+     \frac{p_{g0}p_{g1}}{p_g}
+     \big\|\E[Y_s\mid C_{g0}]-\E[Y_s\mid C_{g1}]\big\|_{H_s}^2, \tag{4}\label{e:split}
+\end{equation}
+understood as zero for a missing side. Each term is nonnegative and
+is positive exactly at a witness of (2) for that target. In the CE
+recursion a change of $c_g$ can affect only that subtree. It follows
+that coordinates not in $D$ are irrelevant.
+
+First assume compact support. For the converse, suppose $I$ is independent of $c_g$. The hidden
+variables and the CE means are bounded. Taking $c_g$ sufficiently large
+forces one side of the test, making every offset in the other subtree
+irrelevant. Independence of $c_g$ carries this irrelevance back to
+every $c_g$. Taking it sufficiently negative gives the same conclusion
+for the other subtree. Thus $I$ is independent of all offsets in the
+whole subtree, including $g$. For any fixed exterior, saturate all
+its tests so that the surviving path in that subtree is predetermined.
+All its terms (4) vanish, and no exterior term changes. Nonnegativity
+then forces all terms of the subtree to vanish for every calibration.
+Every numerical $\theta$ occurs at $c=\theta-E m(\theta)$, so no
+directly relevant test lies in that subtree. This proves the
+coordinate assertion.
+
+Finally if $v$ is an invariant direction, compare two offsets agreeing
+outside the support of $v$. Add the same large positive multiple of $v$
+to both. At all changed coordinates the tests now saturate to the
+same sides, regardless of the bounded CE terms. At other coordinates
+the two runs agree successively by the same conditional means. Their
+information scores coincide, so by invariance they coincided before
+the shift. Thus every coordinate in the support is irrelevant. This
+last argument excludes hidden cancellations between several offset
+changes and proves (3) in the compact case.
+
+For unbounded support with atomless test readouts, use the limit of
+offsets $c+n v$ as $n$ tends to infinity. The limiting tree forces each
+test in the support of $v$ to the side given by its sign and leaves
+the other offsets unchanged. Indeed at any node with positive limiting
+probability the incoming events converge in probability by induction,
+so conditional means converge by integrability. A diverging offset
+therefore forces the corresponding test in probability, and for a finite
+limit atomlessness gives convergence of the indicators. If a node has
+limiting probability zero all its descendants do too, and their score
+terms vanish because
+\[
+  p_j\|\E[Y_t\mid C_j]\|_{H_t}^2
+            \le \E[{\bf1}_{C_j}\|Y_t\|_{H_t}^2]\ \longrightarrow\ 0.
+\]
+This proves convergence of the score using only finite second moments.
+Thus independence of a single offset still implies independence of
+each of its two descendant subtrees by taking opposite limits.
+Saturating a whole subtree in the limit still kills all its gains.
+For a simultaneous invariant direction, the two shifted trees have
+the same limit. This proves the same conclusions without bounded support.
+\end{proof}
+
+\paragraph{Which action directions can be released?}
+A proposed release is a family of linear subspaces $W_h$ of the action
+coordinates, one per history. Orthogonality at $h$ is in $H_{|h|}$.
+Write $e=r+w$ with $w_h\in W_h$ and $r_h\perp W_h$.
+Releasing $W$ means setting $w=0$, i.e. using conditional Riccati feedback
+there, with the actual observations induced by the remaining choices.
+The strong demand is
+\begin{equation}
+      F_b(r)\ \ge\ F_b(r+w)
+      \quad\text{for every }b,r,w.                              \tag{5}\label{e:strong}
+\end{equation}
+It compares the same remaining deviations $r$, not the same raw
+actions at every downstream history. This is what an unfilled sibling
+may rely on without having its choices optimized first.
+
+\begin{thm}[Largest release while other choices remain open]\label{t:strong}
+For the full offset family, any release satisfying (5) must obey
+\begin{equation}
+       W_h\subseteq W_h^{\rm open}:=
+       \bigcap_{g\in D}\ker E_{gh}.                             \tag{6}\label{e:kernel}
+\end{equation}
+The family $W^{\rm open}$ itself satisfies (5), hence is the unique
+largest such release. For that family the exact improvement is
+\[
+       F_b(r)-F_b(r+w)
+            =\sum_h\pi_h(b+E(r+w))\|w_h\|_{H_{|h|}}^2 .
+\]
+In particular, every maximizer uses zero released deviation on every
+positive-probability history. The same identity holds for smaller
+families satisfying (6) \emph{if} the probabilities weighting their
+still-open coordinates do not change.
+
+\smallskip
+\noindent
+For arbitrary subspaces smaller than the largest, the still-open
+coordinates can include deliberately nonzero deviations in a subtree
+with no predictive value. Their probabilities can change. The precise
+iff test in this generality includes the additional condition
+\begin{equation}
+  E W\subseteq\bigcap_{j:\ W_j^\perp\ne0}\lin\pi_j.              \tag{7}\label{e:reach}
+\end{equation}
+Thus (6) and (7) together characterize all individual releases.
+\end{thm}
+\begin{proof}
+Putting $r=0$ in (5) gives
+\[
+ I(b+Ew)-I(b)\le\sum_h\|w_h\|_{H_{|h|}}^2.
+\]
+Take $n$ consecutive shifts by $Ew/n$; the right-hand side after
+summation is divided by $n$. Reverse the shift to get equality.
+The same argument works for any multiple. Lemma~\ref{l:relevant}
+now gives (6).
+
+For fixed $r$ and arbitrary $c=b+Er$, write
+$J_r(c)=I(c)-\sum_j\pi_j(c)\|r_j\|_{H_{|j|}}^2$.
+Orthogonality and (5) give the same quadratic bound on the increment
+of $J_r$ along $Ew$. Here $b$ can change between comparisons because
+the promise is uniform. Subdivision again gives invariance. Varying
+a single nonzero remaining coordinate of $r$ then gives (7).
+Conversely these two invariances leave exactly the displayed sum of
+squared penalties on removing $w$.
+
+For $W^{\rm open}$, if some direction at $j$ is still needed, a test
+$g\in D$ at or below $j$ has a nonzero response to that direction.
+Every strict ancestor test of $j$ therefore belongs to $D$.
+The shift vanishes on those rows, and the CE recursion leaves
+$\pi_j$ unchanged. Thus (7) holds for the upper bound itself,
+proving existence and maximality.
+\end{proof}
+
+For clarity, (7) has a direct source test as well. The invariant
+directions of $\pi_j$ are precisely the shifts zero on all strict
+ancestors of $j$. Each ancestor can prevent or permit the path by
+saturation when all other ancestors are set to permit it, with limits
+in the unbounded case. The
+simultaneous-direction argument in Lemma~\ref{l:relevant} then applies.
+This explains the nonmonotonicity of release: moving a useless
+observation can still change how often an intentionally costly
+subsequent choice is used. Releasing the whole useless subtree
+can be safe when releasing its parent alone is not.
+
+\begin{cor}[An actual handoff]\label{c:handoff}
+A terminal interval of decisions $t\ge k$ can be assigned entirely
+to CE while all earlier deviations stay open, uniformly in $b$, if
+and only if every block $E_{gh}$ with $g\in D$ and $|h|\ge k$
+vanishes. The first such $k$ is one plus the latest depth of a
+nonzero such block, or zero if there is none.
+\end{cor}
+\begin{proof}
+For a suffix, the retained probabilities precede all removed
+deviations, so (7) is automatic. Apply the theorem.
+\end{proof}
+
+The more informative object is (6), not the date. A single vector
+at one address can have an ordinary-feedback part and a part that
+must remain coupled. Incomparable public branches can have different
+last dates of coupling. Neither a physical subsystem partition nor
+a two-phase learning schedule was assumed.
+
+\subsection{A finite Gaussian test without cell integration}\label{s:gauss}
+\begin{thm}[Which clipped reports can matter?]\label{t:gauss}
+Let $z$ be jointly Gaussian, possibly singular, with each tested
+scalar of positive variance. For a test $g$, a future time $s>|g|$
+and a scalar component $U$ of $Y_s$, form a covariance graph on
+\[
+       A=\ell_g z,\qquad
+       (\ell_i z:\ i\prec g),\qquad U .
+\]
+Vertices are named occurrences. An edge means nonzero covariance.
+Then $g$ is directly relevant exactly when $A$ and $U$ are connected
+in at least one such graph. Consequently covariance checks, ancestry
+and linear kernels suffice to find the entire open-choice boundary.
+No search over threshold values or posterior integration is needed
+for that boundary.
+\end{thm}
+\begin{proof}
+If $A$ and $U$ are disconnected, the Gaussian vectors on different
+components are independent. The event selecting the earlier path is
+an intersection of separate half-line conditions, hence a product
+over the components. Conditioning on a positive such event preserves
+independence across them. Thus no threshold on $A$ can change the
+conditional mean of $U$.
+
+Conversely choose a shortest path from $A$ to $U$. Center all
+quantities. If the path is a single edge, nonzero covariance already
+suffices when other inequalities are omitted. Otherwise let
+$V=(V_1,\ldots,V_m)$ list the internal vertices in path order.
+Reverse signs as necessary so that each required earlier event
+on this subpath is an upper half-line restriction $V_i\le t_i$;
+strict endpoints are null. All nonconsecutive covariances on the
+path vanish. The covariance $S$ of $V$ is positive definite even
+if the full vector is singular: a null vector extended by zero at
+$A,U$ is in the kernel of the positive semidefinite path covariance.
+The $A$ row forces its first interior entry to vanish and successive
+rows force all the rest to vanish. The end-to-end entry of $S^{-1}$
+is nonzero by the cofactor formula for a tridiagonal matrix with
+nonzero adjacent entries (also for $m=1$).
+The covariance of the two residuals after linear regression on $V$ is
+\[
+       \operatorname{Cov}(A,U)
+       -\operatorname{Cov}(A,V)S^{-1}\operatorname{Cov}(V,U)\ne0 .
+\]
+Indeed the first term is zero and only the two ends of the inverse
+contribute. The regression residuals are jointly independent of $V$
+by Gaussianity, including in the singular case.
+
+It remains to justify the use of threshold events rather than exact
+observations of $V$. Set $t=-\lambda S{\bf1}$ and condition on
+$V\le t$ componentwise. With $w=\lambda(t-V)\ge0$ the conditional
+density is proportional to
+\[
+   \exp\{-{\bf1}^\top w-w^\top S^{-1}w/(2\lambda^2)\}.
+\]
+Dominated convergence for moments through order two shows that the
+conditional covariance of $V$ tends to zero as $\lambda$ increases.
+The conditional covariance of $A,U$ consequently tends to the nonzero
+regression residual covariance. Fix a sufficiently large finite
+$\lambda$. All omitted earlier path constraints may now be imposed
+with sufficiently permissive finite thresholds on their prescribed
+sides: convergence of the corresponding first and second moments
+preserves positive mass and nonzero covariance.
+If no current threshold on $A$ changed the conditional mean of $U$,
+integration on half-lines and uniqueness of finite signed measures
+would give $\E[U\mid A,C_g]=\E[U\mid C_g]$ on that event,
+contradicting the covariance. This supplies the witness of (2).
+\end{proof}
+
+This result concerns existence of some permitted calibration, not a
+nonzero covariance for every truncated distribution. For independent
+standard Gaussian $X,Y$, the clipped earlier report of $X+Y$ connects
+a test of $X$ to a future target $Y$ despite zero marginal covariance.
+The test does not license disclosure of the actual value $X+Y$.
+The separation boundary is finite even though computing the numerical
+feedback at a particular calibration generally still needs truncated
+moments.
+
+\section{What if only the best remaining choice matters?}\label{s:value}
+Let $M(b)=\sup_e F_b(e)$ and let $M_W(b)$ use only $e$ with
+$e_h\perp W_h$ at all sites. The total information is bounded above by
+$\sum_t\E\|Y_t\|_{H_t}^2$ by conditional Jensen, so the suprema are
+finite. A useful regularity condition for this
+section is
+\begin{equation}
+          \Prob(\ell_g z=s)=0\quad\text{for every test }g
+          \text{ and every real }s .                           \tag{8}\label{e:atom}
+\end{equation}
+An always deterministic test with known outcome may of course be
+deleted. Condition (8) was unnecessary for the compact-support
+version of Theorem~\ref{t:strong}, but is important here.
+
+\begin{lem}[Attainment on moving cells]\label{l:attain}
+Under (8), $M$ and every $M_W$ are attained and continuous in $b$.
+With compact support a common compact bound on deviations suffices
+for all calibrations.
+\end{lem}
+\begin{proof}
+For a convergent sequence of $(b,e)$, raw events of successively
+deeper nodes converge in probability under the recursion.
+At a positive-probability node the conditional mean converges
+by integrability; its outgoing threshold
+then converges, and (8) proves the assertion for both children.
+At a zero-probability node the probabilities of all descendants
+tend to zero regardless of the local threshold, and their information terms vanish
+by the second-moment bound in Lemma~\ref{l:relevant}.
+This starts at the root. Hence (1) is continuous, including at
+vanishing cells.
+
+First take compact support. Put $L=\sum_t \sup_z\|Y_t(z)\|_{H_t}^2$ over the compact support.
+For a node $h$, the sum of all information terms contributed by
+its subtree, including itself, is at most $\pi_h L$, since at
+each depth the descendant masses sum to $\pi_h$.
+The deviation at $h$ does not affect its own incoming probability.
+If $\|e_h\|_{H_{|h|}}^2>L$, replacing its whole subtree by zero
+deviations cannot reduce the score: the old subtree contributes
+at most zero and the replaced one at least zero. No exterior term
+changes. This preserves homogeneous subspace restrictions.
+It also works at zero mass. Repeating gives a common product of
+compact balls. Continuity on this product gives attainment and
+continuity of the maximum, locally uniformly in $b$.
+
+For general finite second moments, take $b_n\to b$ and near-maximizers
+along a subsequence realizing the upper limit of the values. Their
+total weighted deviation cost is bounded since zero deviations give a
+nonnegative score and total information is bounded. Start at the root
+and extract a further subsequence with a finite limiting deviation at
+each node of positive limiting mass: at that node the probability is
+bounded away from zero, so its deviations are bounded. As above, the
+events and conditional means needed to identify the next such nodes
+converge. At a node of vanishing mass choose a zero limiting deviation
+for the whole subtree. The information lost there tends to zero and
+the discarded penalties are nonnegative. There are only finitely many
+nodes. The resulting lawful table at $b$ therefore has score at least
+the upper limit, preserving any fixed closed subspace restrictions.
+Constant $b_n$ proves attainment. Lower semicontinuity follows by
+testing a fixed near-optimal table, giving continuity.
+\end{proof}
+
+\begin{thm}[Largest release for optimal value]\label{t:opt}
+If every $M(b)$ is attained, then $M_W=M$ on the whole calibration
+space exactly when
+\begin{equation}
+        W_h\subseteq W_h^{\rm best}:=
+        \{v:E_{\cdot h}v\in\lin M\}\quad\text{for each }h.       \tag{9}\label{e:best}
+\end{equation}
+Moreover every maximizing table has zero released component at
+each positive-probability site in $W^{\rm best}$. For arbitrary
+laws, including atoms, necessity and the following deficit bound
+under (9) hold even without attainment:
+\[
+       M(b)-F_b(r+w)\ \ge\
+       \sum_h\pi_h(b+E(r+w))\|w_h\|_{H_{|h|}}^2 .
+\]
+\end{thm}
+\begin{proof}
+If the values agree everywhere, use an arbitrarily near-best
+restricted $r$ at $b+Ew$. At $b$ use $r+w$. The same shifted
+calibration occurs in (1), and orthogonality makes the difference
+at most $\sum_h\|w_h\|_{H_{|h|}}^2$. Taking the supremum gives
+$M(b+Ew)-M(b)$ at most this bound. Subdivision and reversal as
+before imply invariance.
+
+Conversely, under (9),
+\[
+ F_b(r+w)=F_{b+Ew}(r)-
+          \sum_h\pi_h(b+E(r+w))\|w_h\|_{H_{|h|}}^2
+     \le M(b)-\sum_h\pi_h(b+E(r+w))\|w_h\|_{H_{|h|}}^2 .
+\]
+An attaining table therefore has $w_h=0$ at every reached
+positive-mass address. Remove the other $w_h$'s successively
+from the top. They affect only null subtrees, so this gives a
+restricted optimizer at the same calibration.
+\end{proof}
+
+This second test may require solving a value problem. It is not
+the source-only shortcut (6). It characterizes precisely why a
+choice can be irrelevant at the optimum despite being indispensable
+to the stronger open-choice contract. When attainment holds,
+$W_h^{\rm open}\subseteq W_h^{\rm best}$: the largest open release
+preserves the optimum, so necessity applies to it.
+
+\subsection{Strictness for an absolutely continuous latent law}
+Here is a discriminator for the two quantifiers, not a discrete
+latent model in place of the theorem. Give $X$ three equally
+weighted uniform intervals
+\[
+      [-1.1,-0.9],\qquad [-0.1,0.1],\qquad [0.9,1.1].
+\]
+Let $Y$ be independent uniform on $[-1,1]$, and let $\eta$ be
+independent uniform on $[-1/5,1/5]$. In order of the three intervals
+set $Z=2+\eta,-1+Y+\eta,-1-Y+\eta$. The joint law of $(X,Y,Z)$
+has a bounded density on three full-dimensional polytopes.
+Only $(X,Y,Z)$ are latent coordinates. A first action $a$ precedes
+the test $X<b_0+a$. On its true branch a second action $u$ precedes
+$Y<b_1+u$. On the false branch no further information is given.
+Equivalently append a known deterministic bit there. A final action
+$v$ must estimate $Z$. The loss is
+\[
+                   a^2/100+u^2+(v-Z)^2.
+\]
+Here $u$ denotes the actually reached second action. Ordinary feedback
+uses $a=u=0$ and conditional means for $v$. All observations are
+strict as specified. The known deterministic bit, if used, is
+irrelevant at either fixed value.
+
+The second test is directly relevant when the first two intervals
+reach it and the third does not. Thus (6) keeps its $u$ joint.
+Nevertheless, \emph{for every pair of offsets} all optimal laws
+set $u=0$ on the reached second branches. The proof also explains
+why a positive conditional value of information does not settle
+the upstream problem.
+
+Write $s=b_0+a$. Before first entry into the middle interval,
+the left branch contains at most the first group; its mean of
+$Z$ is independent of $Y$. After complete entry of all groups,
+$\E[Z\mid Y]=0$. In both ranges the second decision cannot help.
+At the separating threshold $s_*=-0.1$, the explained square
+$\E[(\E[Z\mid\text{marks}])^2]$ is 2 with $u=0$.
+
+For $s$ inside the middle interval let $q\in(0,1]$ be the fraction
+of that group on the left. Even giving the whole $Y$ on the left
+bounds the explained square by
+\[
+       G(q)=\frac{2-q}{1+q}+\frac{q^2}{9(1+q)}.
+\]
+Indeed the left mass is $(1+q)/3$ and its conditional mean with
+$Y$ is $(2-q+qY)/(1+q)$; the right mean is $-1$.
+Hence $2-G(q)\ge13q/9$. Between the middle and right groups,
+use $q=1$. Through the last group, if its included fraction
+is $r$, the corresponding upper bound is
+\[
+     \frac{1-r}{2+r}+\frac{(1-r)^2}{9(2+r)}\le 5/9 .
+\]
+These bounds include all possible second tests and do not charge
+the second effort.
+
+A contender with nonnegative net score must satisfy $|a|\le\sqrt{200}$
+in these ranges, since the explained square is at most 2.
+A negative score is beaten by doing nothing and using the terminal
+conditional mean. Moving the first threshold to $s_*$ costs at most
+$(2\sqrt{200}\,\delta+\delta^2)/100$ in additional effort,
+where $\delta=|s-s_*|$. In the middle interval $\delta=q/5$;
+the increase is strictly less than $13q/9$. In the remaining
+range through the right interval $\delta\le1.2$ and the increase
+is less than $13/9$. This change is strictly better in every
+case where the second test could help. Compactness and continuity
+give an optimum for each offset. Thus the whole second action
+is in $W^{\rm best}$ but not in $W^{\rm open}$.
+The argument uses a uniform strict margin on the indicated
+comparisons, not a coincidence at one calibration.
+
+\section{What the proof must retain}\label{s:records}
+The distinction between actions, deviations and evidence can also
+be read off the source. Suppose the release has to leave every
+reached history probability unchanged for every $b,r,w$. It
+then has to satisfy
+\begin{equation}
+                         EW=0 .                                \tag{10}\label{e:proof}
+\end{equation}
+For necessity compare $e=0$ with $e=w$. If $Ew$ has a nonzero
+coordinate choose a shortest such test $g$. All preceding
+thresholds are identical. Choose finite ancestor thresholds successively so that
+the prescribed side at each step has positive conditional probability.
+Thus $g$ has the same positive incoming mass in both runs. On this
+common event the conditional distribution function of $\ell_g z$
+has distinct limits at the two infinities, hence no nonzero period.
+Choose the bias at $g$ so the shift changes the conditional mass
+below the threshold.
+This contradicts preservation of its child probabilities.
+Conversely (10) leaves the numerical thresholds identical,
+so every latent point follows precisely the same history, including
+boundary points. The proof therefore retains the original cells
+and their full posterior laws, stronger than probability equality.
+This converse relies on the stated all-offset comparison; identical
+probabilities at one instance are not being identified with identical
+events in general.
+
+If certain literal action entries are protected too, let $L$ be
+the triangular linear map from $a$ to $u$ defined in
+\eqref{e:a}. Under (10) the means coincide and the table difference
+is exactly $Lw$. For the protected row selector $P$, require
+$PLW=0$ as well. This tests the actual entries rather than the
+local deviation coordinates. A mandated proof that names other
+variables must check the corresponding return separately.
+An optimizer restricted to zero deviations at null histories need
+not retain the original dormant entries: they can be restored
+freely for the expected-cost demand, not when further conditions
+bind them. Almost-sure and every-point claims are not interchangeable.
+
+For example, a threshold on an independent coordinate carrying
+no predictive information for any future target, with no informative
+descendants, can move under a control. Ordinary feedback suffices
+there in (6), but the record condition (10) forbids forgetting its
+motion. At the other extreme, a threshold with no direct predictive
+information can route the run to two differently calibrated tests
+of an informative coordinate. Then it is marked by ancestry.
+Keeping only direct conditional-mean tests would miss a control
+that changes the frequency of those later experiments.
+
+\section{Fixed calibrations, restricted families and native inputs}\label{s:fixed}
+For one actual $b$, full CE is optimal precisely if
+\begin{equation}
+ I(b+Ee)-I(b)\le
+       \sum_h\pi_h(b+Ee)\|e_h\|_{H_{|h|}}^2
+           \qquad\text{for every table }e .                    \tag{11}\label{e:fixed}
+\end{equation}
+This follows from (1) at zero. A violating vector is itself a better
+original feedback law after triangular reconstruction. Equality gives
+the complete set of tied deviations when (11) holds, including
+possible nonzero probing choices. Restricted release with other
+choices still open uses (5) at the fixed $b$. These are genuine cost
+comparisons, not simply constancy of an information statistic.
+There is a smaller exact comparison for the same problem.
+
+\begin{prop}[The shared threshold displacement is a sufficient joint input]\label{p:gram}
+Fix $b$. For each displacement $d\in\im E$ set
+$P_d=\operatorname{diag}_h(\pi_h(b+d) H_{|h|})$.
+Let $K$ be a matrix of independent columns spanning $\ker E$ and
+$e_0$ any solution of $Ee_0=d$. Put
+\[
+ \begin{split}
+   A&=K^\top P_d K,\qquad f=K^\top P_d e_0,\\
+   q_b(d)&= e_0^\top P_d e_0-f^\top A^\dagger f.
+ \end{split}
+\]
+Then
+\begin{equation}
+ M(b)=\sup_{d\in\im E}\{ I(b+d)-q_b(d)\}.                       \tag{12}\label{e:joint}
+\end{equation}
+For an attaining $d$, every minimizing table over that displacement is
+\[
+        e=e_0-K A^\dagger f+K\zeta,\qquad \zeta\in\ker A.
+\]
+All optimal original tables arise in this fashion. The same calculation
+on the retained subspaces gives $M_W$; for fixed open $r$ restrict
+instead to its affine translate $r+W$.
+\end{prop}
+\begin{proof}
+For a given $d$, (1) fixes the actual conditional means, the shared
+cell probabilities and the information score. Every displacement
+preimage is $e_0+Kx$. The objective term to minimize is
+$e_0^\top P_d e_0+2f^\top x+x^\top A x$.
+For $z'\in\ker A$ positive semidefiniteness gives $P_d Kz'=0$,
+so $f$ lies in the image of $A$. Completing this final square
+proves every assertion, including the null freedoms.
+\end{proof}
+
+The certificate is the actual equation $Ee=d$, the moments of its
+induced cells, and the local normal equation $Ax=-f$. A proof of
+global optimality also needs the comparison in (12); stationarity
+or the Riccati identity alone cannot supply it.
+If a downstream proof requests all original multipliers for the
+displacement constraint, solve
+$P_d e+E^\top\lambda=0$ and retain the whole translate of
+$\ker E^\top$; existence follows from normality to $\ker E$.
+Substituting the returned $e$ into \eqref{e:a} with
+$a=m(\Theta(b+d))+e$ recovers a single law, not separate choices
+for independently optimized cells. In particular the joint problem
+has at most $\operatorname{rank}E$ real displacement coordinates.
+Using the largest open release first can remove irrelevant action
+directions before forming that comparison. Neither rank nor this
+order is claimed to be universally minimal.
+
+\paragraph{Restricted calibration contracts.}
+Suppose $\mathcal B+EW=\mathcal B$. For the open-choice demand
+(5) with $b\in\mathcal B$, the exact test is invariance along $EW$
+of $I$ and every $\pi_j$ with $W_j^\perp\ne0$ on
+\[
+     \mathcal C=\mathcal B+E(W^\perp)=\mathcal B+\im E .
+\]
+The extra offsets come from the retained deviations, not from
+permission to recalibrate. Testing $\mathcal B$ alone is necessary
+but can miss a branch that a retained choice makes reachable
+(\pg{}{counterexample}).
+
+Indeed fix $r\in W^\perp$, set $c=b+Er$, $v=Ew$ and write
+$\Delta_v f(c)=f(c+v)-f(c)$. For the score
+$J_r(c)=I(c)-\sum_j\pi_j(c)\|r_j\|_{H_{|j|}}^2$,
+(1), orthogonality and (5) give
+\[
+ \Delta_v J_r(c)\le\sum_j\pi_j(c+v)\|w_j\|_{H_{|j|}}^2
+             \le\sum_j\|w_j\|_{H_{|j|}}^2 .
+\]
+Subdivide into $n$ shifts by $v/n$ using $w/n$. Closure keeps each
+intermediate baseline in $\mathcal B$ at this same $r$, and the
+summed upper bound tends to zero as $1/n$. Reversal gives equality
+$\Delta_v J_r(c)=0$ on $\mathcal B+Er$. Conversely this equality
+implies (5) by the nonnegative released penalty.
+
+To separate the terms without fixing $c$ as $r$ varies, take $u$
+supported at one site $j$ with $0\ne u_j\in W_j^\perp$. Put
+$r_t=r+tu$ and $c_t=b+Er_t$. Then
+\[
+ \Delta_v\pi_j(c_t)\|r_j+tu_j\|_{H_{|j|}}^2
+   =\Delta_v I(c_t)-\sum_{i\ne j}\Delta_v\pi_i(c_t)
+                                     \|r_i\|_{H_{|i|}}^2 .
+\]
+The right side is bounded independently of $t$ by conditional Jensen
+and $0\le\pi_i\le1$. The incoming probability at $j$ depends only
+on strict ancestors, so $\Delta_v\pi_j(c_t)=\Delta_v\pi_j(c)$.
+Dividing by $t^2$ and passing to infinity forces this difference to
+vanish. Repeating for every retained site gives $\Delta_v I(c)=0$
+as well. Taking the union over $r$ gives $\mathcal C$; the converse
+follows by substitution. No attainment assumption is needed here.
+
+For the best-value demand, invariance of $M$ along $EW$ on
+$\mathcal B$ itself suffices and is necessary under the same
+attainment qualification as in Theorem~\ref{t:opt}: that proof
+compares $M(b+Ew)$ with $M(b)$, with no retained shift.
+The individual-coordinate reduction (2)--(6) additionally used
+independent offsets and saturation. It cannot be inferred from an
+arbitrary shared-parameter family. At a single $b$, (11)--(12) apply
+without a closure assumption.
+
+A different problem allows the designer to choose $b$ from a set
+$\mathcal B$. If $\mathcal B+EW\subseteq\mathcal B$, an admissible
+pair $(b,r+w)$ can be replaced by $(b+Ew,r)$. The same actual
+thresholds and posterior cells result by replay, and the removed
+weighted squares are saved. For $\mathcal B$ the entire space
+this recovers separation of unrestricted threshold design and
+ordinary CE. It is not a license to recalibrate a fixed sensor.
+Even for free designs this is a transport to a different declared
+calibration, not preservation of its literal identity.
+
+\paragraph{When the tests constitute actual finite mathematical calls.}
+Suppose the law is a finite mixture of measures with polynomial densities
+on compact polytopes in their affine spans, including point masses,
+with real algebraic data and affine parameterizations of those spans.
+The target moments in (2) and (4) and all cell masses are piecewise
+polynomial in the numerical thresholds. To see this, work in each
+span separately. A constraint constant on that span is accepted or
+rejected with the actual strictness, including at equality.
+Remaining individual walls have zero measure in the span.
+Enumerate vertices by full-rank sets of active normals; their
+coordinates are affine in the offsets. Feasibility signs, incidences,
+coincidences and orientation minors give finitely many semialgebraic
+pieces including degeneracies. A fixed vertex ordering gives a
+consistent triangulation on each piece of constant face data.
+Integrating a polynomial on a simplex by pullback to the standard
+simplex yields a polynomial in its vertices after fixing the volume
+sign. Lower-dimensional intersections in a positive-dimensional
+span have zero mass there. Sum the results componentwise.
+
+The recursion for $\Theta$, zero-mass convention, and all score
+comparisons are therefore semialgebraic. Real closed field elimination
+decides direct relevance, (5), (11), existence of an attaining $d$
+in (12), and the graph of $M$ via upper bounds and arbitrarily close
+scores. The invariant space in (9) can be specified by the same
+quantifiers and a basis found by finite linear independence tests.
+This is one exact native presentation, not a polynomial-time claim.
+It does not grant a finite integration procedure for an arbitrary
+Borel law. The universal results about compact support do not require
+an algebraic density for their mathematical validity.
+
+\section{Ties, attainment and continuity are different demands}\label{s:continuous}
+\subsection{One fixed source can admit CE even when a uniform release fails}
+For $Z$ uniform on $[-1,1]$, take a first action $a$, a bit
+$Z<b+a$, a final estimate $v$ based on the bit, and loss
+$a^2/4+(v-Z)^2$. This is an instance of the source contract with
+static hidden state. For threshold $s=b+a$ the explained square is
+$(1-s^2)/4$ when $|s|\le1$ and zero otherwise. On a genuine split
+the two means are $(s-1)/2$ and $(s+1)/2$.
+For $1\le b\le2$ the optimized score is
+\[
+ M(b)=\max\{1/4-b^2/8,0\}.
+\]
+Indeed inside $[-1,1]$ complete the square to get
+$1/4-b^2/8-(s-b/2)^2/2$; outside, the maximum is zero at $s=b$.
+At $b=\sqrt2$ both $s=b/2$ and $s=b$ are optimal and no others
+are. Below this point the first is the unique optimal threshold,
+above it the second is. Thus the uniform test correctly retains a
+joint action, yet at some actual offsets CE is optimal, and at the
+tie it would discard another optimal controller.
+
+\begin{prop}[Sharp uniform loss for a continuous family]\label{p:regret}
+In this same family the minimum worst-case excess expected loss over
+$1\le b\le2$ among tables continuous in $b$ equals
+\[
+                             \frac{(\sqrt2-1)^2}{4}.
+\]
+\end{prop}
+\begin{proof}
+A continuous choice $s(b)$ with $s(1)\ge1$ loses at least $1/8$ at
+the first endpoint. One with $s(2)\le1$ loses at least $1/4$ at
+the second. Otherwise it crosses $s=1$, where the loss even with
+the best possible terminal estimates is
+\[
+       M(b)+(1-b)^2/4
+       =\begin{cases}(2-b)^2/8&b\le\sqrt2,\\
+                      (1-b)^2/4&b\ge\sqrt2 .
+        \end{cases}
+\]
+The minimum at a crossing is the claimed constant. For equality
+take the piecewise linear interpolation through
+$(1,1/2),(\sqrt2,1),(2,2)$ in the $(b,s)$ plane.
+On the first segment the loss is $(s-b/2)^2/2$; on the second
+it is $(s-b)^2/4$. Both are bounded by the value at the join.
+For $s\le1$ use the two conditional means above. For $s\ge1$
+extend them by 0 on the always reached lower side and 1 on the
+dormant upper side. The actual terminal table is continuous.
+\end{proof}
+This is continuity in the known input, not continuity of a binary
+measurement in the underlying hidden state. In general a unique
+optimizer on a common compact domain with continuous score is
+continuous there by the subsequence argument. Lemma~\ref{l:attain}
+gives compact representatives, not uniqueness or an extension of
+posterior means through every null history.
+
+\subsection{A threshold atom can destroy attainment}
+Let $Z$ equal zero with probability $1/2$, otherwise uniform on
+$[1,2]$. Use the bit $Z<a$ and loss $a^2+(v-Z)^2$.
+For $0<a\le1$ the conditional estimation loss is $1/24$ and total
+loss is $1/24+a^2$. At $a\le0$ the bit is constant, giving at least
+$\operatorname{Var}Z=1/24+9/16$. At $a>1$ the effort alone exceeds
+1. The infimum $1/24$ is unattained. Replacing the test by
+$Z\le a$ attains it at zero. All densities away from the atom
+are unchanged. This is why tests of open cells alone, or a closure
+of admissible tables, do not answer the original question.
+
+\section{What should be formed, and where the argument stops}
+The original realization hole asks for a lawful controller and its
+performance proof. The mathematical refinements warranted here are:
+derive the Riccati targets and the response of the tests to deviations;
+establish the conditional-moment distinctions and their ancestor
+dependencies; form the ordinary-feedback components on (6) and retain
+a joint information-and-control comparison on the remaining components;
+finally require a common original law and the stipulated evidence.
+These are dependencies between judgments, not mandatory execution
+stages. The source tests can refute a proposed release without solving
+the full control problem. Test (9) can justify a larger release at the
+price of a stronger comparison. Neither test says that choosing an
+arbitrary experiment by itself is optimal.
+
+A verifier can check a proposed smaller release by (6)--(7), a
+proposed controller by replay through its actual half-spaces, a
+strict improvement by (1), or a claimed optimality proof by the
+envelope comparison (12) and actual attainment. A candidate generator
+does not itself establish exhaustiveness. Keeping an open question
+when the law or comparison is missing is essential. There is no
+guarantee here that the smaller numerical problem is cheap.
+
+\paragraph{First failing assumptions.}
+The equivalence between an arbitrary policy and shifted CE in (1)
+uses a common linear input channel in the state, a fixed latent law,
+time-dependent but not branch-dependent quadratic gains, and affine
+translation of the actual observation boundaries. A control that rotates
+the normal of a test or changes the distribution of the exogenous
+uncertainty need not act by $Ee$. A shared continuous calibration unknown
+to the controller is not a known instance parameter. With different
+private histories or an observation erased between decisions, one
+independent variable per full public history can already be invalid.
+Hard constraints can bar the required shifts. The coordinate test (3)
+uses independent offsets and a saturation argument; for unbounded
+statistics the proof uses integrability and atomless walls. Without (8), the gain identity
+and uniform open-choice theorem still hold, but the proof of attainment
+does not. A demand about every hidden point, additional proof fields,
+or a continuous family needs more than expected performance.
+
+\section{Earlier results and calibrated attribution}
+\paragraph{Internal reading route.}
+The question is item 2 of the
+\pg{}{generalization backlog}.
+The \pg{}{method-guided formation study}
+and its \pg{}{independent review}
+derive recurrent guarantees when enabled marks and sample sorts have
+specific closure properties. Here the event of a mark is itself a
+strict or weak inequality moving with the proposed reply. The earlier
+universal sample expansion and its descending-chain proof do not apply.
+Nor can a polynomial reply theorem with fixed input reports decide
+these endogenous cells.
+
+The \pg{}{causal comparison study}
+already guards comparisons by exposure under earlier choices.
+The \pg{}{learning and control study}
+asks whether one finite experiment can replace others at a marked-law
+grade and whether testing changes more than the reading weights.
+The \pg{}{interleaved handoff study}
+distinguishes the end of learning from the validity of a suffix law
+and the independence of proof fields. Those are stronger obligations
+than ignoring a cost-irrelevant observation here. The
+\pg{}{return-to-observation study}
+addresses a declared finite access law, not the continuous mass carried
+across a moving boundary.
+
+The \pg{}{feedback study}
+and its \pg{}{audit} already
+distinguish infima, actual returns and one continuous law. Their
+affine comparisons on finite hidden histories with fixed labels do
+not justify a convex feasible closure here. The present continuous
+selection gap occurs even when all pointwise optima are attained,
+and the binary readout carries a continuum of possible hidden values
+on each side. The proposed extension is the derivation of the
+cost-relevant observation directions, including the effect of choosing
+between later tests, not a new name for nonanticipativity.
+
+\paragraph{Primary comparisons.}
+The tension between taking an action for its immediate effect and for
+the information it reveals is the classical dual effect. A blanket
+equivalence between CE and absence of a dual effect would be unsafe:
+Derpich and Y\"uksel \cite{DY} report a counterexample to the reverse
+implication and a relaxed sufficiency condition. This comparison uses
+their abstract, not an independent audit of their proof. The converse
+here concerns a specified quadratic loss, translations across a whole
+calibration family, and a specified replacement of deviation coordinates;
+it is not that general reverse implication.
+
+Ramesh, Sandberg and Johansson \cite{RSJ} analyze state-based scheduling
+and feedback-dependent information, including an innovation-based way
+to avoid that dependence. Rabi, Ramesh and Johansson \cite{RRJ},
+Design Problems 2--3, Theorem 1 and section 6, are a particularly
+close antecedent. They separate an encoder design and CE controller
+under their unrestricted design conditions and explicitly examine
+constrained encoder thresholds. The free-calibration transport above
+is in that spirit; it is not a generalization of their full encoder
+theorem. Here the tests are fixed parts of the world unless a separate
+grant allows retuning. The question is which subspace of a control may
+still be released when observations have that prescribed dependence.
+
+Maynard-Zhang et al.\ \cite{MZ}, Proposition 1, give a quantitative
+regret decomposition into a quadratic departure from CE and an
+information benefit for bilinear noisy measurements. The gain-versus-
+penalty viewpoint and the square completion are not new. Their
+Gaussian covariance analysis is not a calculation of (2)--(7) for
+a tree of moving half-spaces. The specific claims here are the shifted
+replay, the exact ancestor and row-kernel test under an open-choice
+contract, and the separation of that contract from optimal-value and
+proof-record tests. The literature comparison is targeted and does
+not establish priority.
+
+For the Gaussian reduction, Malouche and Rajaratnam
+\cite{MR}, Theorem 3, establish faithfulness for Gaussian covariance
+trees; the inverse-entry path mechanism is familiar. Manjunath and
+Wilhelm \cite{MW} calculate moments and discuss dependence under
+rectangular Gaussian truncation. Exact conditioning on internal
+variables is not itself the available observation here. The point
+of the shortest-path argument is to realize a distinguishing
+\emph{one-sided} truncation in the prescribed order of uptake, even
+in a larger graph with other paths, and then use it to derive the
+ordinary-feedback subspaces. No general faithfulness claim for a
+fixed truncation is needed.
+
+\begin{thebibliography}{9}
+\bibitem{DY} M. S. Derpich and S. Y\"uksel,
+\href{https://doi.org/10.1109/TAC.2022.3151189}{Dual effect, certainty
+equivalence, and separation revisited: A counterexample and a relaxed
+characterization for optimality}, IEEE Transactions on Automatic Control
+68(2), 1259--1266, 2023.
+\bibitem{RSJ} C. Ramesh, H. Sandberg and K. H. Johansson,
+\href{https://arxiv.org/pdf/1203.0030}{Design of state-based schedulers
+for a network of control loops}.
+\bibitem{RRJ} M. Rabi, C. Ramesh and K. H. Johansson,
+\href{https://arxiv.org/pdf/1405.0135}{Separated design of encoder and
+controller for networked linear quadratic optimal control}, especially
+Theorem 1 and section 6.
+\bibitem{MZ} L. Maynard-Zhang, S. Choi, Y. Sattar, Y. Jedra, S. Dean and
+M. Fazel, \href{https://arxiv.org/pdf/2610.33412}{Performance gaps between
+open-loop, certainty-equivalent, and optimal control under action-dependent
+observations}, preprint, Proposition 1.
+\bibitem{MR} D. Malouche and B. Rajaratnam,
+\href{https://arxiv.org/pdf/0912.2407}{Gaussian covariance faithful Markov
+trees}, Theorem 3.
+\bibitem{MW} B. G. Manjunath and S. Wilhelm,
+\href{https://jbds.isdsa.org/jbds/article/download/9/3/8}{Moments
+calculation for the doubly truncated multivariate normal density}.
+\end{thebibliography}
+\end{document}

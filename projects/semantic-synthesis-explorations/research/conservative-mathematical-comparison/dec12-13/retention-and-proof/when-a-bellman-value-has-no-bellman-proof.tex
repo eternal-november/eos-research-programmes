@@ -1,0 +1,1141 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=blue]{hyperref}
+\newtheorem{thm}{Theorem}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newtheorem{ex}[thm]{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Smat}{\mathbb S}
+\newcommand{\K}{\mathcal K}
+\newcommand{\Q}{\mathcal Q}
+\newcommand{\A}{\mathcal A}
+\newcommand{\D}{\mathcal D}
+\newcommand{\M}{\mathcal M}
+\newcommand{\E}{\mathbb E}
+\newcommand{\pr}{\mathbb P}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\pg}[2]{\textit{#2}}
+\title{When a Bellman value has no Bellman proof\\
+\large Conditional matrix promises, exact dual attainment and the memory of a certificate}
+\author{}\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+In a finite partially observed problem, each reached history can impose a
+positive semidefinite bound on conditional future scores. Behavioral
+randomization is authorized. A recursion on attainable scores returns
+all optimal controllers. A different, dual Bellman recursion gives the
+same value, even at a singular boundary. It gives an actual ordinary
+proof exactly when a local price attains its infimum and \emph{every}
+alternative tied at that price has the requisite child proofs.
+An alternative never used by any optimum can prevent attainment.
+An exact price-size test uses perturbations of reach-weighted slacks;
+perturbing conditional slacks can give a false positive.
+
+A family with $k$ fair observations after a noisy signal has
+$N=2^k$ terminal histories per signal and $N$ two-by-two cone blocks
+there. At an interior cap the optimal terminal law requires exactly
+$\max_{0\le j\le k}\min(2^j,2^{k-j}+2)$ private randomized states under
+a specified readout rule. Returning the original matrix prices needs
+$N$, even if positive semidefinite readouts need only be right in
+conditional mean. At zero cap one state suffices for the law and no
+ordinary exact price exists. The optimal cap multiplier for an
+$\epsilon$-sharp upper bound grows as $\epsilon^{-(2^N-1)}$.
+The proof distinctions concern a fixed native presentation, not the
+possibility of proving the optimum by other mathematics.
+\end{abstract}
+
+\section{The question and what counts as an answer}
+
+The decision at a history is a distribution on the actions permitted
+there. The condition to be met can concern several future observations
+and decisions together. For example, two conditional forecasts $x,z$
+can be required to satisfy
+\[
+             \begin{pmatrix}z&x\\x&1\end{pmatrix}\succeq0 .
+\]
+This compares a separate allowance $z$ with $x^2$. It is not the
+automatic positivity of the second moment of the same random variable.
+In general the test is a matrix inequality, not comparisons on its
+entries. It applies \emph{before} the next private draw, conditional on
+the specified observation and action record. Testing again after
+revealing the draw would change the problem.
+
+There are three answer grades. The first retains the optimum and the
+actual optimizing behavioral kernels on the original histories,
+including their dormant entries. The second also asks whether there
+exists an ordinary zero-gap certificate: a positive semidefinite price
+for each named matrix inequality and scalar Bellman upper bounds for
+all legal alternatives. The third returns all these actual certificates,
+not one choice of price or only the aggregate objective they induce.
+If a certificate is mandatory, a primal optimum alone does not complete
+the request. A direct proof by induction is allowed as mathematical
+verification in this paper, but is not relabeled as the missing ordinary
+certificate.
+
+The optimization problem comes first; the unnormalized matrix
+presentation below fixes the second and third grades. There is no
+claim that the same dual records are intrinsic to every presentation
+of the same feasible policies. In particular a facial reduction,
+an extra valid equality or the removal of a never-used alternative
+can change what ordinary evidence exists.
+
+\subsection*{Stochastic and information assumptions}
+
+Take a finite horizon, finite hidden states and observations, known
+initial law and finite history-dependent nonempty action menus.
+A realized action is known to the decision maker. There is full recall
+and no equality imposed between different history slots.
+Fresh private randomness is conditionally independent of the hidden
+state given this history. Extra finite observed types and hidden
+monitors may be included in the model. A node $v$ is a history
+just before a draw. Given posterior $\beta_v$ and action $a$, the
+source kernel $P_v(s',o\mid s,a)$ gives
+\[
+ p_{vao}=\sum_{s,s'}\beta_v(s)P_v(s',o\mid s,a),\qquad
+ \beta_{vao}(s')=
+ \frac{\sum_s\beta_v(s)P_v(s',o\mid s,a)}{p_{vao}} .
+ \tag{1}
+\]
+Only observations of positive predictive probability give children
+$w=vao$. The tree includes all such edges for every legal action,
+not only for actions a candidate uses. Thus (1) applies also at
+a counterfactual history selected by other actions. Structurally
+impossible raw histories, if part of the original table, keep arbitrary
+legal entries and have no matrix test or dual row. A terminal action
+has no children. A stage with only an observation is represented by
+one forced action. A finite collection of initial observations is
+handled in the same way.
+
+The source specifies vector path scores, not sets of attainable
+answers. Starting at $v$, the score consists of a local vector
+(possibly depending on the hidden transition) plus the subsequent
+score transformed by a given linear map $T_{vao}$ on observing $o$.
+Equivalently, a downstream contribution is multiplied by the ordered
+product of the intervening observable maps. The local vector has
+conditional mean $b_{va}$ obtained from the model. This includes
+ordinary additive scores, selectors of observation words, and
+discounts. All vector spaces here are finite dimensional Euclidean;
+maps need not be invertible. Let $u_v$ denote the conditional expected
+score at $v$. With $\lambda_v$ the local action law, conditioning gives
+\[
+ u_v=\sum_{a:\lambda_{va}>0}\lambda_{va}
+ \left(b_{va}+\sum_{w=vao}p_{vao}T_{vao}u_w\right).
+ \tag{2}
+\]
+The observable-map assumption is material to this equality. A hidden
+weight multiplying a correlated future score would require a richer
+conditional carrier.
+
+The remaining source declarations are a root objective
+$\langle\eta_0,u_0\rangle$ to maximize and, at each reached node, a test
+\[
+       S_v(u_v)=E_v+B_vu_v \succeq0 .
+       \tag{3}
+\]
+Here $E_v$ is symmetric, $B_v$ linear with symmetric matrix values.
+A product of PSD cones means separate named blocks, with the sum
+of trace pairings. Scalar inequalities and an empty list are permitted.
+A constraint is vacuous on an unreached history.
+Coefficients and probabilities may be taken rational for effective
+exact statements. Kernels and prices may be real, not necessarily
+rational. The model does not silently grant randomization to a
+deterministic-only source or replace a required finite-memory
+restriction by full recall.
+
+\section{The two native methods on the same source}
+
+Define $\Q_v$ before the test at $v$, and $\K_v$ after it, recursively:
+\begin{align}
+ Q_{va}&=b_{va}+\sum_{w=vao}p_{vao}T_{vao}\K_w,\nonumber\\
+ \Q_v&=\conv\bigcup_{a} Q_{va},&
+ \K_v&=\{u\in\Q_v:S_v(u)\succeq0\}.
+ \tag{4}
+\end{align}
+The sum denotes the set of all sums from independent choices. A
+required empty child makes the action set empty. A terminal sum is
+$\{0\}$; the convex hull of the empty set is empty. This is a
+set-valued Bellman calculation with a local cone test. No controller
+or solution relation is supplied in (4).
+
+To fix the exact dual grade, let $x_{va}$ be the reach mass of
+using $a$ at $v$, $d_v=\sum_a x_{va}$, and $z_v$ the score
+weighted by reach. The native linear equations and cone records are
+\begin{align}
+ &x_{va}\ge0,\quad d_0=1,\quad d_{vao}=p_{vao}x_{va},\nonumber\\
+ &z_v=\sum_a b_{va}x_{va}+\sum_{a,o} T_{vao}z_{vao},\qquad
+ G_v=d_vE_v+B_vz_v\succeq0 .
+ \tag{5}
+\end{align}
+The second sum uses existing children. The objective is
+$\langle\eta_0,z_0\rangle$. In (5), $d_v$ is notation, not a new
+nonnegative variable. The score variables are free. There are no
+additional valid equations. These details specify which multipliers
+are to return.
+
+At a subtree with incoming objective $\eta$, a price $Y_v\succeq0$
+and a scalar upper bound $t_v$ give the following rules:
+\begin{align}
+ \xi_v&=\eta+B_v^*Y_v, & \eta_{vao}&=T_{vao}^*\xi_v,\nonumber\\
+ t_v&\ \ge\ \langle E_v,Y_v\rangle+\langle\xi_v,b_{va}\rangle+
+                  \sum_{w=vao}p_{vao}t_w\qquad(\text{every }a).
+ \tag{6}
+\end{align}
+Every child must in turn carry a certificate (6) at its own incoming
+objective. In particular the propagation of a covector does not carry
+a probability factor: that factor is already on the bound $t_w$.
+Write $\D_v(\eta,t)$ for the family of such records with $t_v=t$.
+The record includes all child prices and bounds. The $\xi$'s and
+nonnegative inequality slacks are recovered uniquely from these.
+
+\begin{thm}[Actual primal and dual records]\label{t:records}
+Equation (4) gives exactly the attainable conditional scores of
+admissible continuations started with unit mass. Its sets are compact
+convex or empty. The decompositions of every maximizing root score,
+recursed only into positive-mass children, with free legal choices on
+all dormant slots, recover exactly all original optimal controllers.
+
+The price and bound records (6) are exactly the ordinary linear and
+cone dual certificates for (5) in the stated coordinates. Every pair
+consisting of an optimal controller and a certificate at the true
+value is compatible. In particular this returns the full joint family,
+without a matching problem between selected optima and selected
+zero-gap prices.
+\end{thm}
+\begin{proof}
+Induct from the terminal menus. Each nonempty $Q_{va}$ is compact
+convex by induction. In a convex combination from the union, group
+all terms from a given action and average within that action. One
+conditional score per positive-probability action suffices. Its
+successors can be chosen independently since the action itself is
+remembered, and then realized by induction. Equation (2) gives both
+directions. Compactness also follows from the finite simplex and
+compact factors for the nonempty actions. The closed test (3)
+preserves compactness and convexity.
+
+More explicitly, for a selected $u$ take all positive supports of
+$\lambda$, all positive probabilities on them summing to one and
+all child scores in their respective $\K_w$ satisfying (2) with
+left side $u$. Decode recursively and use the original menus, not
+$\K_w$, in dormant subtrees. Each literal policy fixes its own
+positive support, probabilities and reached conditional scores.
+Arbitrary convex-hull decompositions are not extra proof identities.
+
+For (5), form the masses from the policy and use $z_v=d_vu_v$ on
+positive-mass nodes, zero elsewhere. Conversely divide by positive
+$d_v$ to recover the kernels and (2). At zero mass the descendant
+masses vanish and the score equations force $z_v=0$ by induction.
+Thus (5) forgets exactly the dormant kernel entries, which the
+decoder restores.
+
+In the maximization Lagrangian add $\langle Y_v,G_v\rangle$,
+$t_0(1-d_0)$ at the root, $t_{vao}(p_{vao}x_{va}-d_{vao})$ on
+the other rows and the pairing of $\xi_v$ with the right side of
+the score equation minus $z_v$. Vanishing coefficients of the
+free $z_v$ give the first line of (6). Nonpositive coefficients
+of $x_{va}\ge0$ give its second line. The remaining constant is
+$t_0$. Conversely every such record makes the supremum of this
+Lagrangian $t_0$. If $s_{va}$ is the slack in (6), the gap is
+\[
+ t_0-\langle\eta_0,z_0\rangle
+      =\sum_{v,a}x_{va}s_{va}+\sum_v\langle Y_v,G_v\rangle .
+ \tag{7}
+\]
+Every term is nonnegative for every feasible pair. Equality at the
+two endpoints therefore enforces complementarity for \emph{any}
+pair of witnesses there. The primal slacks $G_v$ are themselves
+recovered by (5).
+\end{proof}
+
+A belief-and-type diagram can share the mathematical sets and the
+rules when all future data agree up to specified coordinate
+identifications. It does not identify the choices made on distinct
+occurrences. In particular a child with empty $\K_w$ may be ignored
+in a primal support but cannot simply be deleted from the native
+dual. The next result accounts for it.
+
+\section{When backward prices are actual proofs}
+
+Use the support value $F_v(\eta)=\max_{u\in\K_v}\langle\eta,u\rangle$,
+with value $-\infty$ for the empty set. For a proposed $Y\succeq0$ at
+$v$ put $\xi=\eta+B_v^*Y$ and set
+\begin{align}
+ H_a(\eta,Y)&=\langle E_v,Y\rangle+\langle\xi,b_{va}\rangle+
+          \sum_{w=vao} p_{vao} F_w(T_{vao}^*\xi),\nonumber\\
+ H(\eta,Y)&=\max_a H_a(\eta,Y).
+ \tag{8}
+\end{align}
+All child probabilities in this sum are positive. The incoming
+objective and the local price change the question asked of each
+child. A table of child values for just the original reward need not
+suffice.
+
+For a compact convex set $C$ and $u\in C$ use the maximizing normal
+$N_C(u)=\{g:\langle g,w-u\rangle\le0\text{ for all } w\in C\}$.
+For a given $\eta$ with $\K_v\ne\varnothing$ select any
+$u\in\arg\max_{\K_v}\langle\eta,\cdot\rangle$. Define the contact set
+\[
+ \M_v(\eta)=
+ \left\{Y\succeq0:
+  \langle Y,S_v(u)\rangle=0,\quad
+  \eta+B_v^*Y\in N_{\Q_v}(u)\right\}.
+ \tag{9}
+\]
+
+\begin{thm}[The price endpoint and all tied alternatives]\label{t:end}
+For every node and incoming objective,
+\[
+                  F_v(\eta)=\inf_{Y\succeq0} H(\eta,Y).
+ \tag{10}
+\]
+If $\K_v$ is empty, every finite upper bound has an ordinary
+certificate. Otherwise every strict upper bound has one and no
+smaller-than-optimum bound does. The contact set (9) is independent
+of the maximizing $u$ used to define it and equals the set of
+minimizers in (10).
+
+On a nonempty node let $\A_v$ be the set of $\eta$ for which
+$\D_v(\eta,F_v(\eta))\ne\varnothing$. The following test constructs
+$\A_v$ from the children. There must exist \emph{one}
+$Y\in\M_v(\eta)$ such that for every $a$ with
+$H_a(\eta,Y)=F_v(\eta)$ and every $w=vao$,
+\[
+                T_{vao}^*(\eta+B_v^*Y)\in\A_w .
+ \tag{11}
+\]
+Only nonempty children occur in these tied rows. This is an
+existential choice of price followed by a universal test on its ties,
+not a separate price for each tie or a test only on a preferred policy.
+
+For a requested finite $t$, the full record family is obtained by
+taking every $Y\succeq0$ and all child bounds in their admitted
+intervals satisfying (6), then taking the product of the corresponding
+child record families. Those intervals are $\R$ for empty children,
+and otherwise $[F_w,\infty)$ or $(F_w,\infty)$ according to (11) at
+the inherited objective. At the optimum all tied child bounds are
+forced to their endpoints; slack rows can have many different
+actual records.
+\end{thm}
+\begin{proof}
+When $\Q_v$ is nonempty, (8) is the maximum over $q\in\Q_v$ of
+\[
+             \langle\eta,q\rangle+\langle Y,S_v(q)\rangle .
+ \tag{12}
+\]
+This follows directly from support of the affine sums and the finite
+convex hull in (4). To avoid any assumption of strict feasibility,
+first restrict $Y$ to the compact convex set of PSD blocks of total
+trace at most $R$. Compact bilinear-affine minimax
+(\href{https://msp.org/pjm/1958/8-1/pjm-v8-n1-p14-p.pdf}{Sion,
+Theorem 3.4}) gives for the truncated infimum
+\[
+ \max_{q\in\Q_v}\{\langle\eta,q\rangle-
+    R\,\Delta(S_v(q))\},\qquad
+ \Delta(S)=\max\big(\{0\}\cup
+           \{-\lambda_{\min}(S_j):j\text{ a block}\}\big).
+ \tag{13}
+\]
+Indeed all available trace can be put on a most negative eigenvector,
+or none used if there is no negative eigenvalue. If $\K_v$ is empty,
+the minimum violation on $\Q_v$ is positive. Otherwise the maxima
+in (13) are bounded below by $F_v$; as $R$ grows, maximizers have
+violation tending to zero. Compactness gives a feasible cluster point
+and the limiting maximum cannot exceed $F_v$. When $\Q_v$ itself
+is empty, (8) is identically $-\infty$. This proves (10) in all cases.
+For feasible maximizing $u$, (12) is at least $F_v$ at $u$. Its
+maximum is exactly $F_v$ precisely under both conditions in (9).
+
+Now induct on remaining height, keeping the finite bound intervals.
+Weak duality has already been proved. For $t>F_v$, choose a finite
+$Y$ with $H(\eta,Y)<t$. Each action row with nonempty children has
+room for strict child bounds as near their finite endpoints as needed.
+In a row with an empty child, choose all other bounds first, then
+choose a sufficiently negative finite bound at one empty child.
+The induction hypothesis supplies all these child proofs. An action
+with no children has nothing to fill. There is no collision between
+rows, since children record their action and observation.
+
+At $t=F_v$ finite, any ordinary proof forces $H\le t$, hence equality
+and $Y\in\M_v(\eta)$. Every tied row has only finite-valued children
+and all coefficients are positive. It can fit only if each of those
+bounds is exactly attained. Conversely (11) fills these rows.
+All remaining rows have slack and can be filled as before. Taking
+all allowed allocations, not just the ones used to prove existence,
+gives exactly (6) recursively, including its dormant portions.
+\end{proof}
+
+\begin{cor}[Two different uniform tests]\label{c:normal}
+Price proofs exist for every linear objective at every nonempty
+subtree if and only if for every such $v$ and $u\in\K_v$,
+\[
+ N_{\K_v}(u)=
+ N_{\Q_v}(u)-
+ B_v^*\{Y\succeq0:\langle Y,S_v(u)\rangle=0\}.
+ \tag{14}
+\]
+There is no closure on the right. Strict feasibility of (3) at some
+point of $\Q_v$ at each such node suffices, but is not necessary.
+
+For the weaker goal of preserving every outside value and ordinary
+endpoint-existence verdict under substitution, the data
+$(\K_v,\A_v)$, with no endpoint data for the empty set, are complete
+and minimal up to mutual determination when all incoming linear
+objectives and a direct root query are allowed. They are not a list
+of the original witnesses.
+\end{cor}
+\begin{proof}
+The right side of (14) is always included in the left by pairing
+against $w-u$ for feasible $w$. For the opposite inclusion take a
+normal as incoming objective. Existence of an endpoint certificate
+then gives (9) at this particular $u$. Conversely (14) gives local
+contact at every query, so (11) propagates by induction. A strictly
+positive test at $q$ makes (12) there grow at least linearly in the
+total trace, hence forces attainment of its finite minimized maximum.
+For an identically zero scalar test there is no strict point but (14)
+holds without change.
+
+Sufficiency of the substitution data follows by (4), (8)--(11).
+All direct linear values recover a nonempty compact convex set by
+separation; the empty set is detected even by the zero probe.
+Every endpoint membership is a direct verdict. Thus no two distinct
+data pairs are interchangeable for these queries. This says nothing
+about a fixed smaller family of outside queries. For example,
+duplicating an action with the same scores creates new kernel choices
+without changing these data. Duplicating a scalar test splits its price
+arbitrarily between copies with the same sum, again without changing
+these data. Theorem~\ref{t:records} and the last assertion of
+Theorem~\ref{t:end} retain the missing fibres.
+\end{proof}
+
+\begin{prop}[When independent tie choices really suffice]\label{p:ties}
+Fix an actual optimal ordinary price tuple for a nonempty root.
+At these prices replace the scalar bounds by backward maxima in (6)
+and call the actions attaining each such maximum tight. Starting at
+the root, mark all children of all tight actions recursively. Form
+$U_v$ by (4) using only tight actions and \emph{omitting all cone
+tests}. Every behavioral law supported on tight actions when reached
+is an original optimum if and only if at every marked node
+\[
+ U_v\ \subseteq\
+      \{u:S_v(u)\succeq0,\quad\langle Y_v,S_v(u)\rangle=0\}.
+\]
+Even if this fails, running (4) with the tight menus and the displayed
+tests, then decoding all feasible root records, returns exactly all
+original optimizers. Dormant menus in the decoder remain the original
+ones.
+\end{prop}
+\begin{proof}
+Backward maximization decreases no required precision: the new root
+bound is no larger than the old optimum and no smaller by weak
+duality. This normalization is for the menu test, not a replacement
+of the actual proof inventory. Every node now has a tight action.
+Every marked node can be reached with positive probability by tight
+choices and any of its $U_v$ scores can be realized on that occurrence:
+choose its prefix, use (4) without tests below it, and choose tight
+actions elsewhere. Thus a failed inclusion witnesses a tight law that
+is infeasible or cannot be optimal by (7). Conversely the inclusions
+imply feasibility and termwise equality in (7) for every such law.
+Finally, for any fixed optimal record, feasibility and termwise
+equality are necessary and sufficient for original optimality.
+Applying the primal decoder to precisely these restrictions proves
+the last assertion.
+\end{proof}
+
+Equations (4) and (8)--(11) can be used as exact constructive rules over
+rational or real algebraic source data. Finite supports and probability
+simplices give semialgebraic formulas for (4); PSD can be tested by
+principal minors. Support, normal membership, the finite-value graph
+and the endpoint sets use only finite real quantifiers. Real closed
+field elimination and sample selection give finite descriptions and,
+when requested, algebraic representatives. Real parameter fibres,
+not merely their algebraic points, describe all answers. The two
+Bellman calculations specify the smaller mathematical questions and
+the assembly of their witnesses; elimination is one way of doing the
+resulting local real arithmetic. No size bound for an arbitrary
+eliminated description is assumed.
+
+\section{The perturbation that measures the missing prices}
+
+At an occupied history (3) and (5) are equivalent tests. Their
+perturbations are different. Hold the linear equations and
+nonnegative masses of (5) fixed. Let $V$ be the finite feasible
+optimum, and let $V_a(\delta)$ and $V_c(\delta)$ be the optima with
+respective tests
+\[
+ G_v+\delta I\succeq0,\qquad
+ G_v+\delta d_v I\succeq0
+ \qquad(\text{each block, every }v).
+ \tag{15}
+\]
+Here $\delta\ge0$. The subscripts mean absolute on the mass scale,
+and conditional. In particular $V\le V_c(\delta)\le V_a(\delta)$.
+
+\begin{thm}[Exact trace requirement]\label{t:trace}
+For $\epsilon\ge0$ the least total trace $\sum_v\tr Y_v$ of
+ordinary records of root bound at most $V+\epsilon$ is
+\[
+ R_\epsilon=
+ \max\left(0,\sup_{\delta>0}
+          \frac{V_a(\delta)-V-\epsilon}{\delta}\right),
+ \tag{16}
+\]
+with $+\infty$ meaning no such record. A finite answer is attained.
+Thus ordinary exact proof is equivalent to
+$V_a(\delta)-V=O(\delta)$ as $\delta\downarrow0$.
+The absolute perturbation itself admits (4) with one additional
+budget coordinate. If some optimal policy reaches all tested
+histories, conditional perturbation gives the same finiteness test,
+though not in general the same trace formula.
+\end{thm}
+\begin{proof}
+Without the PSD tests, the remaining flow set $P$ in (5) is compact
+convex: masses are bounded, and the $z_v$ are determined linearly
+from below. Write $f$ for the objective, $\Delta(x)$ for the largest
+nonnegative violation as in (13) over all $G_v$ at a flow $x$,
+suppressing its determined scores. For fixed prices, the least root
+bound is $\max_{x\in P}(f(x)+\sum_v\langle Y_v,G_v(x)\rangle)$:
+backward maximization in (6) gives it by equality at a best action
+in every subtree. This calculation ignores the primal PSD restrictions,
+as required for an upper bound. Minimizing over PSD prices of total
+trace at most $R$ gives $\max_{x\in P}(f(x)-R\Delta(x))$ by the same
+compact minimax argument. Hence $R$ suffices exactly when
+$V_a(\delta)\le V+\epsilon+R\delta$ for all $\delta>0$. One direction
+restricts flows to $\Delta\le\delta$; the other uses $\delta=\Delta$
+at each violating flow. This proves (16) including attainment, since
+the price ball is compact and backward maximization gives actual
+potentials. Bounded $f$ controls the quotient away from zero.
+
+In (4), at arrival mass $d>0$ let $e=\delta/d$. Use $S_v(u)+eI$
+at the current node. In forming a mixture, require each positive
+action's child score to be attainable at budget
+$e/(\lambda_{va}p_{vao})$. In particular one uses the mixture
+form of (2), \emph{not} a convex hull of fixed-budget action sets.
+Zero-mass children impose no conditions. This follows by division of
+(15) and induction. For the conditional perturbation instead propagate
+$e=\delta$ unchanged.
+
+If $x^*$ is optimal with $d_v^*\ge c>0$ on every tested node, mix it
+half and half in flow space with an absolute-relaxation optimizer.
+The new slacks are at least $-\delta I/2$ and tested masses at least
+$c/2$. The mixture is conditionally feasible at $\delta/c$, whence
+\[
+ V_a(\delta)-V\le 2\big(V_c(\delta/c)-V\big).
+\]
+With no tests both values are constant. This proves the stated
+sufficiency; full reach of an optimum is not asserted necessary.
+\end{proof}
+
+\begin{ex}[A dormant tie undetected by conditional sensitivity]\label{e:dorm}
+A root has three actions: a neutral terminal, entry to a child,
+and a terminal costing one unit. Let $p,z$ be the probabilities of
+the last two nonneutral options in that order. The child has a binary
+draw of success probability $x$. The objective and reached tests are
+\[
+        px-z,\qquad
+ \begin{pmatrix}z&p\\p&1\end{pmatrix}\succeq0,\qquad
+ \begin{pmatrix}0&x\\x&1\end{pmatrix}\succeq0
+       \quad\text{at the child}.
+ \tag{17}
+\]
+These use the root score $(p,z,px)$ obtained by recording the two
+action indicators and a forwarded child success. The only optimal
+root law has $p=z=0$, with arbitrary dormant child law and value zero.
+The child started in isolation has feasible score $\{0\}$.
+\end{ex}
+\begin{proof}
+For the positive child reward $x$, complementarity at zero forces the
+bottom diagonal of the price to vanish, hence its cross entry to
+vanish. It cannot cancel the unit reward. The child endpoint is missing.
+At the root, zero price already attains (10) using the child
+\emph{value}. At any minimizing price, contact with
+$\operatorname{diag}(0,1)$ again forces the cross entry to vanish.
+The entry action is tied with neutral and still forwards unit reward.
+Thus every minimizing root price fails (11). This is not a failure of
+root strict feasibility: small $p>0$ with $p^2<z<1-p$ is strict there
+using a feasible child. Adding a charge $\gamma p$ to the cost for
+$\gamma>0$ breaks the tie without changing any original optimal
+policy. Root price zero now works with child bound $\gamma$.
+For example, a child price with diagonal $(1/(4\gamma),\gamma)$ and
+cross entry $-1/2$ proves that bound. Alternatively, replacing the
+child cone test by the scalar $-x\ge0$ restores exact attainment even
+without the charge. The replacement retains the entire feasible
+child score set and every child value.
+
+For $0<\delta\le1$, under conditional relaxation on a reached child,
+$x\le\sqrt{\delta(1+\delta)}$. The root always imposes
+$z\ge p^2/(1+\delta)-\delta$. Maximizing the resulting concave
+quadratic upper bound in $p$ gives $V_c(\delta)=O(\delta)$.
+Taking $x=\sqrt\delta$, $p=\sqrt\delta/2$, $z=p^2$ gives the
+matching order. Under absolute relaxation the child block instead
+gives
+\[
+              px\le\sqrt{\delta(p+\delta)}.
+\]
+Consequently $px-z\le\sqrt{\delta p}-p^2/2+2\delta
+=O(\delta^{2/3})$ uniformly, by putting $p=\delta^{1/3}y$.
+The choices $p=\delta^{1/3}/2$, $x=\delta^{1/3}$,
+$z=p^2$ give at least $\delta^{2/3}/4$. Thus
+\[
+ V_c(\delta)=\Theta(\delta),\qquad
+ V_a(\delta)=\Theta(\delta^{2/3}),\qquad
+ R_\epsilon=\Theta(\epsilon^{-1/2}).
+\]
+For the last estimate in (16), substitute $\delta=\epsilon^{3/2}y$,
+using a sufficiently large fixed $y$ for the lower bound and
+boundedness away from zero perturbation for the rest.
+The conditional test would falsely license an ordinary exact proof.
+\end{proof}
+
+\section{A small stochastic source with a large exposed boundary}
+
+The next source has \emph{no} dormant terminal history. Its role is to
+separate the size of the original controller from the size of its
+native evidence even under strict feasibility, and then to measure
+exactly what goes wrong at a boundary.
+
+A uniform hidden bit $\theta$ gives one observed signal $r$, correct
+with probability $3/4$ symmetrically. Subsequently $k\ge0$ independent
+fair letters $L,R$ are observed, independent of $(\theta,r)$.
+A terminal action in $\{00,10,11\}$ gives two declarations: a one
+means predict $r$, a zero predict $1-r$. For each declaration the
+score is twice its correctness indicator minus $1/2$. Call these
+scores $X,Z$. The posterior at every continuation of the same $r$
+assigns probability $3/4$ to $\theta=r$. Thus, conditional on a
+terminal history and before the draw, the means are
+\[
+        x=\pr(10\text{ or }11),\qquad z=\pr(11).
+\]
+In particular the three probabilities are $(1-x,x-z,z)$ with
+$0\le z\le x\le1$. The private draw does not observe $\theta$.
+The last $k$ letters carry no further information about the hidden
+bit. They matter to the questions asked by the specification.
+
+Each word must meet the conditional test
+$S=\left(\begin{smallmatrix}z&x\\x&1\end{smallmatrix}\right)\succeq0$.
+At each prefix with $s\ge1$ letters left, the following scalar
+conditional expectation must be nonnegative:
+\[
+ 2^s\,\E\left[
+    {\bf1}_{\{\text{suffix}=RL^{s-1}\}}X
+    -{\bf1}_{\{\text{suffix}=LR^{s-1}\}}Z
+       \,\middle|\,r,\text{prefix}\right].
+ \tag{18}
+\]
+This compares the first forecast on the first word of the right
+half with the second forecast on the last word of the left half.
+For each signal require the last word's $z$ to be at most
+$\alpha\in[0,1]$. Maximize the mean over signals of the first word's
+$x$. Last and first means are equivalently conditional expectations
+selected by the all-$R$ and all-$L$ indicators multiplied by $2^k$.
+
+These raw requests yield a three-coordinate expectation recursion.
+A leaf reports $(x,z,0)$. Denote a subtree's first two reports by
+$(l,u)$, the first word's $x$ and the last word's $z$. An internal
+node has a forced action with two equally likely children and reports
+\[
+                  (l_L,u_R,l_R-u_L).
+ \tag{19}
+\]
+Indeed the path transformations on the left and right are respectively
+$(l,u,h)\mapsto(2l,0,-2u)$ and $(l,u,h)\mapsto(0,2u,2l)$.
+The third coordinate is tested for nonnegativity. The cap can be
+placed on its own deterministic wrapper just after the signal,
+passing on the first two reports and testing $\alpha-u$.
+A forced initial observation takes the mean of the two first reports.
+This derivation needs no precomputed policy set. In particular the
+root multiplier of the cap is not a price selected independently for
+each leaf.
+
+Fix $r$, index words in increasing lexicographic order from $1$ to
+$N=2^k$ and put $D=2^N$. The rows below the cap are precisely
+\[
+ \begin{pmatrix}z_i&x_i\\x_i&1\end{pmatrix}\succeq0,\qquad
+                x_{i+1}-z_i\ge0\quad(1\le i<N)
+ \tag{20}
+\]
+with the matrix row also at $i=N$. Every adjacent pair has one
+longest common prefix whose comparison is exactly that pair; every
+internal comparison has this form. The scalar rows do not impose
+equalities by fiat.
+
+\begin{thm}[Frontier, policy and all optimal prices]\label{t:power}
+Before the cap the minimum attainable last $z$ at first $x=t$ is
+$t^D$ for $0\le t\le1$. The optimum at cap $\alpha$ is
+$t=\alpha^{1/D}$. There is a unique optimal behavioral table, with
+\[
+            x_i=t^{2^{i-1}},\qquad z_i=t^{2^i}.
+ \tag{21}
+\]
+For $0<\alpha<1$ the source admits simultaneous strict matrix and
+scalar feasibility and strictly positive terminal probabilities.
+At the optimum all ordinary prices are unique. In conditional
+units for one signal, with the reach weight of each occurrence
+absorbed in its price, write $\mu_i$ for the comparison at $i<N$,
+$\mu_N$ for the cap, and $Y_i$ for the leaf matrix price. Then
+\[
+ \mu_0=1,\qquad
+ \mu_i=\frac{1}{2^i t^{2^i-1}},\qquad
+ Y_i=\mu_i\begin{pmatrix}1&-x_i\\-x_i&x_i^2\end{pmatrix}.
+ \tag{22}
+\]
+All inequality potentials in (6) at the optimum are determined as
+well.
+\end{thm}
+\begin{proof}
+Every feasible continuation satisfies
+$x_{i+1}\ge z_i\ge x_i^2$ and $z_N\ge x_N^2$. Iteration proves the
+bound and (21) realizes it in the probability triangles. Strict
+monotonicity of squaring on the nonnegative line makes every inequality
+tight at an optimum. Both signals have positive probability and the
+same individual upper bound, so each must attain it. The action
+probabilities are uniquely determined. For strict feasibility take
+all $x_i=b$ and $z_i=c$ with $0<b<\alpha$ and $b^2<c<b$.
+The earlier forced moves and all terminal actions then have positive
+mass.
+
+To see the normalization, below a fixed signal the relative reach
+of an occurrence at letter depth $j$ is $2^{-j}$. Its contribution
+to the conditional Lagrangian is this factor times the pairing of
+its original price in (6) with the conditional test. Thus the effective
+prices in (22) convert to the original ones by multiplying by $2^j$
+at a depth-$j$ occurrence. The cap has factor one.
+The two conditional Lagrangians are averaged, just as their objectives
+are. In particular the native units are fixed even for a price-size
+question.
+
+Write $Y_i=\left(\begin{smallmatrix}a_i&b_i\\b_i&c_i\end{smallmatrix}\right)$.
+Maximizing the Lagrangian of (20) and the cap over the unconstrained
+terminal probability triangles gives
+\[
+ \alpha\mu_N+\sum_{i=1}^N\left[
+  c_i+\max\{0,\mu_{i-1}+2b_i,\mu_{i-1}+2b_i+a_i-\mu_i\}\right].
+ \tag{23}
+\]
+This is also the least conditional bound in (6) at these prices,
+since all intervening actions are forced. Complementarity with
+(21) makes $Y_i$ a nonnegative multiple of the rank-one matrix
+in (22): a PSD price has to kill $(x_i,1)^\top$.
+All three actions have positive probabilities, so their coefficients
+in (23) must tie. Hence $a_i=\mu_i$ and
+$\mu_{i-1}=2x_i\mu_i$. This forces exactly (22). Conversely these
+prices are PSD, yield the ties, and pair to zero with all primal
+slacks. They give an actual certificate by backward maximization.
+Every node and every action has positive mass at the optimum, so
+(7) fixes the scalar bounds by backwards equality.
+\end{proof}
+
+This also separates price attainment from independent selection
+in Proposition~\ref{p:ties}. At an interior cap every terminal
+action is tight at the unique optimal prices, but selecting $10$
+with certainty gives $x=1,z=0$ and violates the leaf test. The price
+proves a bound; the primal recursion still has work to do.
+
+\paragraph{Which size is large?}
+There are $k$ fair observation steps after the noisy signal and a
+constant number of extra stages. A typed acyclic description with
+successive depth layers uses $O(k+1)$ records of bounded dimension
+and bounded numerical coefficients using (19), with $\alpha=0$
+or $1/2$. Relative references to the preceding layer give a linear
+bit description in this convention, or $O((k+1)\log(k+2))$ bits
+using explicit layer indices. A language with an integer repetition
+count would charge differently. Unfolding for one signal gives
+$N$ two-by-two rows and $N$ scalar rows including the cap,
+with twice this inventory across both signals. The exponent $D$
+is exponential in the number of those matrix occurrences per signal
+and doubly exponential in $k$. It is not doubly exponential in
+the unfolded size.
+
+There is also a limited description lower bound. For $N\ge2$
+the set of first and last reports is exactly
+$\{(t,z):0\le t\le1,\ t^D\le z\le1\}$: choose all later words at
+$(1,1)$ for the upper endpoint and use convexity. For $N=1$ the
+upper endpoint is $t$. Any quantifier-free finite Boolean description
+by polynomial sign tests in just $(t,z)$ must have a nonzero
+polynomial of degree at least $D$. At every interior point of the
+lower graph at least one nonzero test polynomial vanishes, since
+otherwise the signs are locally constant. Some polynomial vanishes
+at infinitely many such points, hence after substitution $z=t^D$
+it vanishes identically and is divisible by $z-t^D$.
+For $\alpha=1/2$ the optimal first report has algebraic degree $D$
+over the rationals: its reciprocal satisfies $u^D-2=0$, Eisenstein
+at two. These are degree statements, not lower bounds in every
+notation. Repeated squaring, auxiliary variables and the recursive
+description (19) are allowed representations with different costs.
+
+\begin{thm}[Sharp ordinary price at the zero cap]\label{t:eps}
+At $\alpha=0$ the unique optimal kernel chooses $00$ everywhere.
+Its optimum zero has no ordinary zero-gap certificate.
+For $0<\epsilon<(D-1)/D$, keep every Bellman and cone condition
+\emph{exact} and allow only an additive upper-bound error:
+$t_0\le \epsilon$. The smallest possible maximum of the two
+signal cap multipliers is
+\[
+       m_D(\epsilon)=
+       \frac{(D-1)^{D-1}}{D^D\epsilon^{D-1}} .
+ \tag{24}
+\]
+For $0<\epsilon\le1/4$ the minimum of the maximum effective block
+operator norm, counting scalar blocks by absolute value, lies between
+$m_D(\epsilon)$ and $2m_D(\epsilon)$. In the original units of
+(6) these two bounds hold with the upper one multiplied by $N$.
+In particular the sharp exponent for fixed $k$ is $2^N-1$ also
+for the total original trace.
+\end{thm}
+\begin{proof}
+The primal conclusion follows from (21), or directly by reading
+(20) backwards from $z_N=0$. This is already a short mathematical
+proof of the value, but uses a zero-diagonal implication rather
+than a finite supporting price.
+
+For a conditional certificate with cap price $\mu_N$, test its
+Lagrangian on (21) for any $0<t<1$ without insisting on the zero
+cap. All rows except the cap contribute nonnegatively. Thus the
+conditional bound is at least $t-\mu_N t^D$. For any fixed price
+this is positive for some $t$. Averaging over the signals rules out
+zero. If the maximum cap price is $m$ and the root bound is at most
+$\epsilon$, the same test on both signals gives
+$m\ge (t-\epsilon)/t^D$. The largest right side is at
+$t=D\epsilon/(D-1)$ and equals (24).
+Conversely use (22) for exactly this $t$, on both signals, but
+evaluate (23) with cap zero. Relative to the sharp bound $t$ at
+cap $t^D$, it decreases by $\mu_N t^D=t/D$. The resulting bound
+is $\epsilon$ and the cap price attains (24).
+
+For $\epsilon\le1/4$ this $t$ is at most $1/2$ and
+$\mu_i/\mu_{i-1}=1/(2x_i)\ge1$. Hence
+$\|Y_i\|_{\op}=\mu_i(1+x_i^2)\le2\mu_N$.
+Conversion to raw prices costs at most $N$; the cap is unchanged
+and already gives the lower bound. Fixed finite block counts and
+dimensions give the last exponent for the total trace.
+\end{proof}
+
+This failure can occur at an outer scalar row. The inner score set
+has the boundary $z=t^D$; at zero no finite cap price supports the
+unit $t$ reward. All internal problems without that cap have strictly
+feasible local tests where present. At $\alpha=1$ the optimum is
+again pure but there is an ordinary proof, for example (22) with
+$t=1$; the uniqueness argument using positive probabilities is not
+asserted there. Neither a singular optimal slack nor a deterministic
+optimum alone diagnoses failure.
+
+\section{How much remembered information does a proof need?}
+
+The next comparison asks a separate representation question. It does
+not count multipliers by their bit lengths, measure the time to find
+them, or posit that certificates must be carried while decisions are
+made. It tests whether the \emph{same limited history summary} can
+return a law and its proof, if such a split is requested.
+
+Fix a signal and the $k$ fair letters. A private memory has at most
+$s$ states at each letter depth. Its initial distribution may depend
+on the signal. Its transitions are stochastic matrices depending on
+depth, the next letter and the signal, but not otherwise on the past.
+There is no other shared random seed or outside address. After the
+last update a state emits an action distribution; only the behavioral
+law conditional on the observed word must equal the original
+kernel. Thus no additional public information is assumed. State
+names may be reused across depths and signals. The observations are
+exogenous here, so conditioning on a future word does not reweight
+the earlier memory.
+
+A proof readout may be requested at an occurrence from the current
+state with depth and signal. In the ordinary literal version it must
+be right at that history with probability one. A weaker version
+requires just the conditional mean of a PSD-valued readout to equal
+the correct price. No additional continuous price may be handed to
+the state for free. For an arbitrary input word supplied afresh to
+an offline decoder these are not lower bounds.
+
+\begin{prop}[A finite cut test for stochastic readout]\label{p:poly}
+For prescribed terminal outputs $O_w$ in a convex set $C$ with
+conditional-mean interpretation, the above memory of width $s$ exists
+if and only if there are nonempty polytopes
+$P_j\subset C^{\{L,R\}^{k-j}}$ each generated by at most $s$ points
+such that the full target table belongs to $P_0$ and
+\[
+       P_j|_b\ \subseteq\ P_{j+1}
+           \quad(b=L,R,\ 0\le j<k).
+ \tag{25}
+\]
+Restriction selects the suffix subtable beginning with $b$ and drops
+that letter. Here $C$ may be an action simplex or its product with a
+PSD cone. For any cut the rows of the prefix by suffix output array,
+flattened in real coordinates and augmented by a constant column,
+have rank at most $s$.
+\end{prop}
+\begin{proof}
+Take the convex hull of the remaining output tables starting from
+each current state. On reading a letter, a state's restricted table
+is a convex combination of the successor tables with the row of its
+transition matrix. This proves (25), and any reached prefix table
+is the mixture given by its current state distribution. The same
+mixture recovers the constant one, proving the rank bound.
+
+Conversely choose generators. Express each restricted generator as a
+convex combination of next-layer generators. These coefficients give
+the required stochastic transitions, and a convex decomposition of
+the target in $P_0$ gives the initial law. Use the last generators
+as outputs. Induction gives the conditional expectations. The argument
+requires a common family of generators at each layer for both letters,
+not separate unrelated rank factorizations at each cut.
+\end{proof}
+
+\begin{thm}[Exact memory separation on the same optimum]\label{t:mem}
+In Theorem~\ref{t:power} with $0<\alpha<1$, the least private randomized
+memory for the original behavioral law is
+\[
+               s_k=\max_{0\le j\le k}
+                         \min\{2^j,\,2^{k-j}+2\}.
+ \tag{26}
+\]
+The least memory for deterministic state updates with a fixed initial
+state and terminal randomized readout is $N$. Returning the ordinary
+cone prices as well requires and suffices to have $N$ states,
+even allowing stochastic memory and requiring only the conditional
+mean of the leaf PSD price. This last lower bound uses no demand for
+intermediate scalar price readouts. The upper bound returns the full
+literal proof at every depth.
+\end{thm}
+\begin{proof}
+Fix a cut after $j$ letters, $P=2^j$, $Q=2^{k-j}$. Use zero-based
+prefix and suffix indices $u,v$. The terminal probabilities give
+the two marginals $x,z$, so the rows to be recovered include
+\[
+     1,\quad a_u,\quad a_u^{2},\quad a_u^{4},\ \ldots,\
+                a_u^{2^Q},\qquad
+                      a_u=t^{2^{uQ}} .
+ \tag{27}
+\]
+Indeed at suffix $v$ the two values are $a_u^{2^v}$ and
+$a_u^{2^{v+1}}$. This matrix has rank $\min(P,Q+2)$.
+Its first $m=\min(P,Q+2)$ columns at $m$ distinct rows form a
+nonsingular generalized Vandermonde matrix: a nonzero linear
+combination has at most $m-1$ positive roots by Descartes' rule of
+signs. The $a_u$ are positive and distinct. The rank test in
+Proposition~\ref{p:poly} gives the lower bound.
+
+For the matching construction, if $2^j\le2^{k-j}+2$ holds through
+$j=k$, remember the whole word. Otherwise let $j$ be the first
+index with the strict reverse inequality. Store the prefix exactly up to depth
+$j-1$. On reading letter $j$ the full prefix $u$ of length $j$ is
+available to that transition. Instead of storing it, sample a cutoff
+$T\in\{0,1,\ldots,Q+1\}$ with
+\[
+                  \pr(T>v\mid u)=a_u^{2^v},
+                          \qquad v=0,\ldots,Q .
+ \tag{28}
+\]
+The tails decrease and lie in $[0,1]$, so successive differences,
+with exterior values one and zero, give a distribution. For a suffix
+of index $v$, output $11$ if $T>v+1$, $10$ if $T=v+1$, and $00$
+otherwise. This has exactly the two required probabilities.
+
+No suffix address is needed in addition to the cutoff. When $q$
+suffixes remain possible and the next bit is $b=0,1$ in most
+significant first order, replace the current cutoff $l$ by
+\[
+        \min(q/2+1,\ \max(0,l-bq/2)).
+ \tag{29}
+\]
+Only comparisons with indices $0,\ldots,q/2$ will be needed in the
+chosen half, including its extra endpoint, so clipping preserves them.
+At $q=1$ the three remaining states $0,1,2$ specify the three outputs.
+The maximum count is $\max(2^{j-1},Q+2)=s_k$ by the crossing
+definition. The sampled transition may use arbitrary real
+probabilities; this is a state count, not a count of numerical
+parameters in the transitions.
+
+There are $N$ distinct $x_i$ at the last depth. This already forces
+$N$ states under deterministic prefix storage without private state
+mixing. For the proof grade, each $Y_i$ in (22) is nonzero on a
+different rank-one PSD ray. If a random PSD matrix has conditional
+mean $Y_i$, its quadratic form on $(x_i,1)$ is nonnegative with
+expectation zero. It therefore annihilates that vector almost surely.
+Equivalently each final state of positive conditional probability has
+a mean output on that ray or zero. At least one state per history
+must have nonzero mean. No such state can serve two distinct rays.
+The same argument applies in the original units since the scaling is
+positive. Thus even the weakened proof output needs $N$ states.
+Remembering each prefix uses at most $N$ states and returns every
+original price and bound deterministically at its own depth, as well
+as the terminal distribution.
+\end{proof}
+
+The distinction at issue is exact. The stochastic cutoff construction
+reproduces the \emph{literal distribution at each public history},
+not merely its integrated value. If the private cutoff were itself
+part of the history on which (3) was imposed, that construction would
+be solving a different problem. Conversely the $N$-state lower bound
+for proofs is not a claim that the family of prices lacks a short
+symbolic formula: (22) is one. A continuous inherited covector or a
+second pass given the whole history changes the interface.
+
+\section{What the two calculations add and what they reuse}
+
+\paragraph{Comparison with existing mathematical results.}
+The \pg{}{belief and affine proof
+construction} retains dormant original entries and separates
+occurrence choices from shared rule descriptions. Here the conditional
+law is numerical and the attainment of a matrix upper bound can depend
+on an unused action even though the corresponding dormant \emph{policy}
+is wholly free. In the
+\pg{}{common quadratic decision
+problem}, a fixed discrete table gives a polyhedral feasible set for
+one shared vector and the issue is which reaction tuples split which
+multipliers. Here the price changes the downstream linear probe,
+an infimum can have no ordinary proof at all, and the constraint
+depends on a conditional law rather than a single common decision.
+There is no positive-definite objective needed in (10).
+
+The \pg{}{qualification comparison}
+and the \pg{}{native dual-grade
+and facial-depth result} already distinguish preserving feasible
+records, preserving bounds in closure and preserving attained ordinary
+bounds. The present question concerns which child endpoint failures
+survive an actual decision and how to return the native prices in
+the surviving cases. A proof made exact by changing the row inventory
+does not pass (6) without an explicit lift. The
+\pg{}{scope laws for sums of squares}
+distinguish polynomial truth from actual Gram records. The different
+obstruction in Theorem~\ref{t:mem} occurs with a separate two-by-two
+price on every leaf, with no sparse splitting of a large Gram matrix.
+The \pg{}{all-witness Bellman
+recognition result} allows general optimization comparisons; here
+the flow rows, states, transmitted covectors, tie tests and bounds on
+memory are derived for a particular stochastic and matrix law.
+
+\paragraph{Primary mathematical antecedents.}
+Recursive feasibility and dual state variables are well established.
+\href{https://arxiv.org/pdf/2310.09688}{Ho et al., Definition 3,
+equation (9) and Theorem 1} impose an accumulated cost and a
+continuation budget along induced histories. Their deterministic
+optimality statement for full recursive admissibility is specific to
+that law. In (20) the matrix bound tests the conditional mixture
+before a draw, and (18) couples different observation continuations.
+The need for all three terminal actions is therefore not a
+counterexample to their theorem.
+\href{https://arxiv.org/pdf/2403.17358}{Stocco et al.} already use
+multipliers local to history nodes in constrained partially observed
+search. Localizing multipliers is not by itself an exact duality
+or attainment argument.
+
+\href{https://red-files-public.s3.amazonaws.com/meetpapers/2014/paper_1267.pdf}{Messner,
+Pavoni and Sleet, \emph{The Dual Approach to Recursive Optimization},
+2013 manuscript, Propositions 3--5} develop a recursive dual
+principle and policy correspondence for separable dynamic problems.
+\href{https://www.crei.cat/wp-content/uploads/2020/10/RC_pub-1.pdf}{Marcet
+and Marimon, \emph{Recursive Contracts}, equation (8) and
+Theorems 1--3} use inherited multiplier information in recursive
+saddle problems with forward-looking constraints. In a different
+policy class,
+\href{https://arxiv.org/pdf/2611.12663}{Feinstein, Kov\'a\v{c}ov\'a,
+Neufeld and Rudloff, Theorem 4.2 and Example A.1} give a set-valued
+Bellman equation for discounted multi-objective Markov policies
+and exhibit the danger of choosing statewise answers that do not
+come from one policy. The common-policy issue is the reason (4)
+uses distinct remembered action-observation occurrences, not one
+kernel imposed wherever posteriors coincide. The general ideas
+of recursive duality, covariance of linear objectives under
+adjoints and set-valued dynamic programming are not claimed as new.
+
+The finite minimax and supporting-normal arguments are classical.
+In particular (16) specializes an exact penalty calculation;
+the choice of which perturbation it measures cannot be dropped.
+\href{https://epubs.siam.org/doi/10.1137/S1052623498338606}{Sturm,
+\emph{Error Bounds for Linear Matrix Inequalities}} already obtains
+powers of the form $2^d-1$ for sizes of approximate Farkas-type
+solutions. Those error and infeasibility grades are not identified
+with the objective-only tolerance in (24).
+\href{https://arxiv.org/pdf/2103.00041}{Pataki and Touzov, equation
+(1.1) and the preceding Khachiyan example} explicitly give the
+two-by-two encoding of repeated squaring.
+\href{https://arxiv.org/pdf/2206.05924}{Wang, Corollary 21}
+gives the exact $\lceil\log_2 p\rceil$ size in the simple bivariate
+weighted-geometric-mean representation with coprime exponents
+$q,p-q$. Neither the power construction by itself nor a general
+lower bound on unrestricted cone lifts is a contribution here.
+The source derives the chain from conditional sibling comparisons
+and makes the actual policies, the unique prices, the cap tradeoff
+and the two memory costs visible on the \emph{same} family.
+
+Finite-state realization by rank tests has a long history; compare
+\href{https://doi.org/10.1016/S0022-0000(71)80005-3}{Carlyle and Paz,
+\emph{Realizations by stochastic finite automata}} on finite-rank
+string functions and weighted realizations. The cut rank here is
+only a necessary condition in general. Formula (26) needs a compatible
+positive realization, supplied by (28)--(29). The proof lower bound
+uses extremality in the positive cone, not another ordinary rank
+inequality. No claim of historical priority for the ingredients or
+of a general minimal realization algorithm is intended.
+
+\section{Finite exact checks and boundaries}
+
+These checks supplement the written proofs. They use finite arithmetic,
+not a numerical semidefinite optimization tolerance.
+
+\paragraph{Open and closed child bounds.}
+Construct a two-action root with one scalar requirement on the expected
+action mark $b\in\{-1,0,1\}$. Each action has reward
+$r\in\{-1,0,1\}$ plus the reward at one of two equally likely, separately
+named children. A child has binary success probability $x$, reward
+$cx$ for $c\in\{-1,0,1\}$, and one of four tests:
+\[
+ \begin{pmatrix}1&x\\x&1\end{pmatrix}\succeq0,\qquad
+ \begin{pmatrix}0&x\\x&1\end{pmatrix}\succeq0,\qquad
+              -x\ge0,\qquad -1\ge0 .
+\]
+The first admits both deterministic choices and all mixtures;
+the middle two force zero and the last is infeasible.
+A finite endpoint is missing exactly for the second test with
+$c>0$, by the contact calculation in (17). There are
+$9\cdot12^2=1296$ action descriptions.
+
+For each ordered pair, compute the primal by enumerating the
+admissible deterministic child outcomes and all feasible pure root
+actions and half mixtures for opposite marks. The latter exhaust the
+extra vertices of this one-dimensional root polytope. Double rewards
+to remove the fair-branch denominator. Each viable action gives a
+line $U+\lambda b$ for a correspondingly scaled nonnegative scalar
+price. Compare the direct value with the minimum upper envelope,
+testing zero, every positive crossing and a point beyond all crossings.
+Check the tied-row rule including a point within each intervening
+open interval, against intersection of the price half-lines at the
+direct optimum, with strict inequality for rows with a missing child
+endpoint. The half-lines follow by eliminating the two child bounds
+directly. With $|U|\le4$ and distinct integer slopes, ten is beyond
+every crossing. Empty roots are checked by viability and availability
+of a nonnegative mark. Of $1{,}679{,}616$ pairs, $656{,}100$ were empty;
+of $1{,}023{,}516$ feasible roots, $789{,}402$ admitted an exact proof
+and $234{,}114$ did not. No discrepancies. This checks propagation
+and open endpoints, not the general conic minimax step independently.
+
+\paragraph{Prices, cutoffs and ranks.}
+At $t=1/2$ and $k=0,\ldots,4$, use integer powers of two to check
+(21)--(23) on 31 leaves: strict triangle interiors, exact square
+contacts, zero determinants of the PSD prices, annihilation and both
+action ties. The cap and sum of the constant terms give the stated
+bounds at the positive cap and at zero. At the three depths using a
+cutoff instead of storing the whole word, propagate the full discrete
+cutoff law by (29) and compare both final marginals on all 28 words.
+No discrepancies. For $k=0,\ldots,12$ at the same $t$, generate the
+powers by successive squaring modulo the prime $1{,}000{,}003$.
+At each cut use the first square minor of size $\min(P,Q+2)$ in
+(27). All 91 minors were nonsingular by modular elimination. Since
+the entries are dyadic, this is a check over the rationals at that
+chosen $t$; the real uniform assertion rests on the proof.
+
+\paragraph{Scope.}
+The method does not decide when an unknown environment warrants a
+finite belief law, when behavioral randomization is permitted, or
+when two public histories must use the same slot. Those are source
+conditions. It also does not say every optimal table has an ordinary
+proof just because every strict upper bound does. The exact question
+left at a handoff is which incoming objectives require a closed
+endpoint, which of their ties demand another endpoint, and which
+actual prices must still be returned after a value has been obtained.
+\end{document}

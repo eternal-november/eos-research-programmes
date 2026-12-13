@@ -1,0 +1,283 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,hyperref}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\PS}{\mathsf{PSPACE}}
+\title{Independent audit of exact posterior decoding\\
+\large At unbounded finite probe depth}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Decision.}
+In \textit
+{\emph{When Learning Can Be Separated from Control}}, Theorem 7
+(common decoder) and Theorem 8 (one fixed prior) both pass at the
+stated law interface. The first problem is $\PS$-complete, or a
+polynomial-time rank test with relative continuity. The second problem
+is undecidable for arbitrary decoders and remains undecidable for total
+algorithms on rational inputs. Semidecision of failure concerns the
+\emph{arbitrary} decoder. It should not be attached to the
+total-algorithm variant.
+
+\paragraph{Scope and minimal clarifications.}
+All finite live probe words count, including immediate stopping.
+No pooling, prior label, time, extra likelihood scale or history
+identifier is given to the decoder. Its target is the normalized
+\emph{reading-indexed} continuation profile, not just a terminal
+success marginal. Read explicit rational source as including initial
+rows and terminal columns, with all arrays listed and rationals in
+binary. Use one rational, prior-independent column basis with
+separate reading blocks. Three useful local clarifications are to
+state this encoding, to insert \emph{of an arbitrary decoder} after
+\emph{Nonexistence}, and to specify that in both reductions any
+continuation command is an identity move with constant observation
+and mark. No mathematical correction is required.
+
+\section{The common-decoder theorem}
+
+\paragraph{Support criterion: pass.}
+For each reading write
+\[
+ z_m(w)=\alpha_m K_w^m,\qquad l_m(w)=z_m(w)\one,\qquad
+ S(w)=\{m:l_m(w)>0\}.
+\]
+On a live block let $f_m(w)$ list $z_m(w)g/l_m(w)$ over a fixed
+basis of $O_m$, including the constant coordinate. For a strictly
+positive prior $\pi$ the data at a live word are
+\[
+ p_m^\pi(w)=\frac{\pi_m l_m(w)}{\sum_j\pi_j l_j(w)},\qquad
+ x^\pi_m(w)=p_m^\pi(w)f_m(w)
+\]
+with zero blocks off $S(w)$. Nonnegativity makes zero-mass rows zero.
+Equality tests the protected law because all marked continuation
+columns lie in the span and each basis functional is a linear
+combination of such columns.
+
+The quantifier is $\exists D\,\forall\pi\,\forall w$, with
+$D(p^\pi(w))=x^\pi(w)$. A word attains the relative interior of
+its support face: prescribe positive weights $p_m$ there, take prior
+weights $p_m/l_m(w)$ on that support and arbitrary positive weights
+elsewhere, then normalize. The construction preserves rationality.
+Two such images coincide or are disjoint. On a common face,
+cancellation of $p_m>0$ forces $f_m(w)=f_m(u)$ for every survivor.
+Conversely choose that common value once per attained face and
+multiply by the supplied weights. This works both for all strictly
+positive real priors and for all strictly positive rational priors.
+
+\paragraph{Quantifier and support traps.}
+Take two readings and one probe which initially emits a one with
+respective probabilities $1/4,3/4$, saves and replays that first token,
+and writes a protected bit from zero to one. Every live word has full
+reading support. For \emph{each} positive prior a rule assigning zero
+precisely at that prior works, even continuously on its finite attained
+domain. A common rule fails: a nonempty word's posterior is another
+prior's empty-word input. Also, testing only equal \emph{hidden}
+supports would be too weak. In a single reading a deterministic write
+from zero to one followed by stuttering has two hidden supports but
+a single posterior. No rule recovers that bit.
+
+\paragraph{Relative continuity: pass.}
+Immediate stopping forces the linear map
+$p\mapsto(p_m f_m(\epsilon))_m$ throughout the simplex interior.
+Mixing any attained boundary point with $1/j$ of the uniform
+distribution gives an interior sequence tending to it, rational
+throughout for rational points. Relative continuity forces the same
+map there. Thus
+\[
+ z_m(w)g=(z_m(w)\one)(\alpha_mg)\qquad(g\in O_m).
+\]
+Linear extension factors the pairing on $R_m\times O_m$ through
+mass. The entry at $(\alpha_m,\one)$ is one, so this is exactly
+rank one in (1). Conversely rank one and that entry force the
+displayed equation by the $2$-by-$2$ minors. No continuity away
+from the domain is needed. The finite word bases from Theorem 2
+give polynomial time by exact rational linear algebra. If every
+possible record keeps every reading, the interior already covers
+the attained domain and continuity adds nothing.
+
+\paragraph{Space upper bound: pass.}
+Let $n=\sum_m |X_m|$ and fix a positive rational prior solely to
+form rows. Conditional profiles and supports do not depend on the
+choice. For block kernel $K_i$ put
+\[
+ U_i(T)=\{b:\exists a\in T,\ K_i(a,b)>0\}.
+\]
+Take a direct sum over $T\subseteq[n]$ of row spaces of dimension
+$n$, with the block at $T$ mapped by $K_i$ into the block at
+$U_i(T)$. Extend by linearity, \emph{not} by taking supports of
+arbitrary linear combinations. Each actual word stays in its
+correct block or vanishes. The cumulative reachable span starts
+in dimension one, grows strictly until stable and has dimension
+at most $H=n2^n$. Hence lengths strictly below $H$ generate it.
+Projecting onto any block gives its actual-word span generated within
+that bound: other blocks project to zero. Cancellation cannot
+invalidate the support promise on the generators.
+
+For hidden supports $T,T'$ with the same nonempty reading support
+and a surviving $m$, disagreement is the nonvanishing of
+\[
+ B_g(r,t)=(r_mg)(t_m\one)-(r_m\one)(t_mg)
+\]
+for a column $g$ of $O_m$. By bilinearity a failure on any pair
+of rows implies failure on a pair of short generators, one from
+each indicated block. The lengths are independent. The histories
+need not coexist in one experiment.
+
+\paragraph{Bit accounting.}
+Guess a literal column $A_v^m h_b^m$ with $|v|\le |X_m|-1$:
+these span $O_m$ by stabilization under left multiplication,
+starting from a nonzero family with $\one$ in its span. Its
+entries have polynomial bit length. The product of the listed
+denominators clears all input scalars with polynomially many bits,
+and each multiplication adds at most that bit cost plus logarithmic
+growth in the dimension. Scaling an entire row, each whole letter
+matrix and the whole column by positive denominators preserves the
+zero test even for unequal lengths. No modular division is used.
+
+For integral entries bounded by $2^b$, let
+$c=b+\lceil\log_2 n\rceil+2$. Length $k$ rows have entries bounded
+by $n^k2^{b(k+1)}$. Dot products cost at most another factor $n2^b$.
+The difference of products has bit length at most $B=8(H+2)c$,
+with slack. $B$ can be exponential but has polynomial bit length.
+With $N=4(B+1)$ each prime power $p^a\le N$ contributes at most
+one in
+\[
+ v_p\binom{N}{N/2}
+ =\sum_{a\ge1}\left(\left\lfloor N/p^a\right\rfloor
+ -2\left\lfloor N/(2p^a)\right\rfloor\right).
+\]
+Thus $\binom{N}{N/2}$ divides $\operatorname{lcm}(1,\ldots,N)$
+and is at least $2^N/(N+1)>2^B$. A nonzero witness has nonzero
+residue modulo some $d\in[2,N]$.
+
+Guess the modulus, reading and column, then stream the two words
+with length counters, exact Boolean supports and row residues.
+Positivity uses the original Boolean transitions, never residues.
+Accept a failure only on equal nonempty reading supports with
+the chosen reading alive and a nonzero residue. This needs
+polynomial space. \href{https://www.sciencedirect.com/science/article/pii/S002200007080006X}
+{Savitch's deterministic simulation} and deterministic complement
+give the asserted bound for existence.
+
+\paragraph{Hardness: pass.}
+\href{https://doi.org/10.4230/LIPIcs.MFCS.2016.61}
+{Kr\"otzsch, Masopust and Thomazo, Theorem 3} gives the required
+universality hardness even for partially ordered NFAs on a binary
+alphabet. Use their word convention, including $\epsilon$ and a set
+of initial states. In reading 1, distribute uniformly over initial
+states, use a rejecting sink if empty, and on each letter distribute
+uniformly over distinct successors, using the sink for no move.
+The sink loops. Induction gives positive accepting mass $\rho(w)$
+exactly for accepted words, including the empty one. Reading 0
+ignores these letters. All letter probes emit a constant token.
+
+With entries ordered by reading, the two finish probes' plus
+likelihoods are $(1/2,0)$ for reference and $(1/2,\rho(w)/2)$
+for candidate. The latter is statewise: a fair plus coin only on
+accepting states in reading 1. Both minus events have full support.
+Before finishing and on either minus the bit is one. Reference plus
+freezes at bit zero with support $\{0\}$; candidate plus freezes
+at bit one with support $\{0\}$ if and only if $w$ is rejected,
+otherwise at full support. All later probes emit a dummy token and
+preserve the bit. There is no other live case. Thus a conflict exists
+exactly on nonuniversality. The support loss is deliberate. There are
+linearly many states, only two extra probe choices, constant-size
+output alphabets and denominators of logarithmic bit length in the
+number of states. Explicit dense kernels are still polynomial size.
+A dummy continuation and terminal bit suffice.
+
+\section{The fixed-prior theorem}
+
+\paragraph{Undecidability: pass.}
+Fix two fair readings. Use the binary nonempty-string correspondence
+problem of \href{https://cburdine.github.io/files/Post_Correspondence_Paper_1946.pdf}
+{Post, pp.~264 and 268}, with digits $1,2$ and a nonempty index list.
+For a tile string $t=d_1\cdots d_k$, put
+\[
+ Q=3^k,\quad U=\sum_{j=1}^k d_j3^{j-1},\quad
+ P_t=\frac1Q\begin{pmatrix}Q-U&U\\Q-U-1&U+1\end{pmatrix}.
+\]
+Since $U\le Q-1$ this is stochastic, including the all-twos endpoint.
+The hidden probability $x$ of state one becomes $(x+U)/Q$.
+Consequently $c(st)=3^{-|t|}c(s)+c(t)$ in chronological order.
+For nonempty strings the numerator is not divisible by three, so
+the reduced denominator determines length and the numerator recovers
+the digits. This also separates the empty string. The reversed
+fraction encoding has a close binary analogue in
+\href{https://page.mi.fu-berlin.de/rote/Papers/pdf/Probabilistic+Finite+Automaton+Emptiness+is+undecidable.pdf}
+{Rote, sections 5.1--5.2, equations (5)--(7)}; the posterior
+collision, not the two-state word encoding, is the pertinent step.
+
+Each tile probe emits a fixed token and applies its own top or bottom
+matrix. A five-state realization per reading uses a start state,
+two nonempty unfinished states, and frozen zero and one states.
+The start uses row zero of the tile matrix on the first tile.
+Only frozen one has protected bit one. A finish at start silently
+freezes zero. A finish from nonempty unfinished state $i$ emits plus
+with probability $(1+2i)/4$, minus otherwise, and in either case
+freezes one. All later probes preserve the frozen state with one
+dummy token. The matrices have constant dimension; denominators
+$3^k$ take $O(k+1)$ bits, so explicit tile input gives even a
+polynomial-size construction.
+
+All live histories preserve both readings. An unfinished history
+or empty finish has the prior posterior and bit zero. On a nonempty
+finish, the two plus likelihoods are $1/4+c(s)/2$ and $1/4+c(t)/2$
+for the concatenated strings; both signs have likelihoods in
+$[1/4,3/4]$. Under a strictly positive prior a posterior equals
+that prior precisely for equal likelihoods. Equality for either
+sign is equivalent to $s=t$. Both signs demand bit one.
+A match therefore collides with the empty word; without a match,
+the prior alone demands bit zero and every other attained point
+demands bit one. The profile includes the supplied posterior weights.
+This reduces correspondence to \emph{failure}, not success.
+
+\paragraph{Two effectiveness claims: pass, separately.}
+Every pair of finite words can be checked by exact rational
+arithmetic, skipping dead words. A set map exists exactly when
+equal posteriors always have equal profiles. Enumerating pairs
+semidecides its failure. If there is such a map, searching for a
+realizing word computes its value on the promise that the input is
+attained. This search need not halt elsewhere. For the reduction's
+no-match instances the explicit test of equality with the prior
+instead gives a total algorithm on all exact rational posteriors;
+match instances forbid even a set map. Thus the stronger existence
+problem is undecidable as well. The pair argument alone does not
+semidecide failure of a total extension. Nor must the original
+no-match decoder be continuous: with the single tile $(1,11)$ no
+match exists, yet after $k$ copies both represented fractions
+converge to $1/2$. The plus posterior tends to the prior while the
+required bit stays one.
+
+\section{Independent finite stress tests}
+
+\paragraph{Support and rank.}
+Take a two-state reading with terminal first-state indicator and a
+one-state reading with constant terminal bit. For one binary probe,
+each two-state row distributes two equal atoms over the four
+token--successor pairs (ten multisets); the scalar row has three
+choices. Use initial first-state probabilities $0,1/2,1$ and fair
+reading weights. Of $900$ sources, $260$ admitted a common decoder,
+$216$ passed the rank test and $44$ separated the two. In all $156$
+sources without support loss the tests agreed. An exact breadth-first
+basis closure by hidden support retained $3{,}646$ rows, maximum
+length six. Direct comparison on all $459{,}900$ binary records
+through length eight ($262{,}028$ live) gave the same classifications.
+
+\paragraph{Two reductions.}
+All $4{,}096$ two-state binary NFAs were checked, with each of four
+transition entries and both initial and final sets an arbitrary
+subset. Direct subset universality agreed in all cases with a separate
+reachable-support traversal of the encoded kernels including the
+absorbing suffixes: $711$ universals, $21{,}693$ reached nonempty
+supports counted across instances. For all $1{,}296$ ordered
+two-tile dictionaries with each side a length-one or length-two
+string over $1,2$, the integral two-state updates were compared
+against literal concatenation for all $163{,}296$ nonempty lists
+through length six. Of these, $6{,}880$ matched. Both signs were
+checked by exact cross products: $13{,}760$ prior hits in $326{,}592$
+finishes, no discrepancies or zero-likelihood signs. These are
+bounded checks; the unbounded conclusions rest on the proofs above.
+\end{document}

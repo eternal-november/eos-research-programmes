@@ -1,0 +1,148 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref}
+\newtheorem{thm}{Theorem}
+\title{When an exact posterior rule has no total algorithm}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Distinction.}
+Theorem 8 of \textit
+{\emph{When Learning Can Be Separated from Control}} semidecides
+failure of a \emph{set map} on the attained posteriors by searching
+for a conflicting pair of words. If a set map exists, enumerating
+words until one realizes the input computes it on the promise of
+attainment. Requiring halting on every rational posterior, with
+correctness only on attained points, is strictly stronger.
+
+\begin{thm}
+Even promised an arbitrary exact decoder on attained posteriors,
+nonexistence of a total algorithm on rational posteriors is not
+semidecidable. Two fair readings, no support loss and one terminal
+bit suffice.
+\end{thm}
+
+\paragraph{Proof strategy.}
+For each partial computable bit function $f$ on nonnegative integers,
+effectively build a finite rational source with no conflicting pair.
+A total algorithm for its posterior task exists precisely when $f$
+has a total computable bit-valued extension.
+
+\paragraph{Finite words certifying a partial function.}
+Use a deterministic machine computing $f$ on unary input. A finite
+alphabet of probes writes pairs of strings on two tracks, allowing
+empty components. A finite control accepts the following regular
+syntax. First specify a proposed bit $b$, then generate the initial
+configuration $I(n)$ on the top track using $n$ designated unary
+probes and fixed framing, followed by a separator. Next generate
+zero or more blocks with a configuration $D_i$ on top and $C_{i-1}$
+below, then a separator on both tracks, such that $C_{i-1}\to D_i$
+is a legal step. Finally generate a halting configuration $F$ with
+output $b$ and a separator on the bottom track alone. The accumulated
+strings are
+\[
+ U=I(n)\# D_1\#\cdots D_t\#,\qquad
+ V=C_0\#\cdots C_{t-1}\# F\#,
+\]
+with the middle lists empty when $t=0$.
+
+For explicit regularity, use a one-tape machine with left boundary,
+a marked scanned symbol carrying state, and a finite represented
+tape segment that grows by one blank when first crossed on the right.
+Start on a fixed left marker with one trailing blank beyond the input.
+Each step pair copies a common prefix, applies one of finitely many
+local replacements at the head and possibly its neighbor, and copies
+a common suffix. A right extension uses an end-marked replacement
+with empty suffix. Probe symbols can designate the copy and replacement
+phases. Configuration syntax, a unique head, boundaries and final
+output state are regular. Thus this is a finite check, not a hidden
+test of global computation. Equality $U=V$ does the remaining work:
+separators force $C_0=I(n)$, every next input to equal its preceding
+output and $F$ to be the last result, or $F=I(n)$ for zero steps.
+Consequently a syntax-correct equal pair with labels $(n,b)$
+exists exactly when $f(n)=b$.
+
+\paragraph{A stochastic equality test without a comparison oracle.}
+Encode the track alphabet, including separators, by distinct
+equal-length strings over digits $1,2$. For encoded string $s$ use
+$c(s)=\sum_{j=1}^{|s|}s_j3^{j-1-|s|}$, including $c(\epsilon)=0$.
+This is injective: nonempty numerators are prime to three, so reduced
+denominators recover length. On appending $v$, send Bernoulli state
+$i$ to one with probability $c(v)+3^{-|v|}i$. From initial zero
+this realizes the encoded fraction. It is stochastic even for an
+empty component. This is the two-state mechanism of the
+\textit
+{fixed-prior audit}.
+
+In reading 1 take two independent copies $(S_i,T_i)$, $i=1,2$, of
+the top and bottom bits, with independent transitions. With
+$d=c(U)-c(V)$, the variable $Z=(S_1-T_1)(S_2-T_2)$ lies in
+$\{-1,0,1\}$ and has mean $d^2$. Independently start a gate at one
+and thin it by a fair coin on each designated unary probe, leaving
+zero absorbing. Its survival probability is $2^{-n}$ on valid syntax.
+All probes before finish emit a dummy token. The protected terminal
+bit is zero until a finish on valid syntax. A malformed finish
+freezes this default with a dummy token. All probes after any finish
+stutter with dummy tokens. All continuation commands are inert; the
+only nonconstant continuation query required is the terminal bit.
+
+On a syntactically valid finish freeze bit $b$ under both signs and
+both readings. Emit a fair sign in reading 0 and when the gate is
+zero in reading 1. Otherwise use plus probability
+$3/4+(2b-1)Z/16$, strictly between zero and one. Thus the marginal
+plus likelihoods are
+\[
+ \ell_0=1/2,\qquad
+ \ell_1=1/2+2^{-n-2}\bigl(1+(2b-1)d^2/4\bigr).
+\]
+All syntax checks are finite-state and independent of the hidden
+coins. Both signs have positive probability in both readings.
+This implements a finite rational source for every machine.
+
+\paragraph{Exactly what can be decoded.}
+The posterior $p$ determines $r=|p_1/p_0-1|$ on live records.
+Defaults have $r=0$. On a valid finish, for either sign,
+\[
+ r=t_n\bigl(1+(2b-1)d^2/4\bigr),\qquad t_n=2^{-n-1}.
+\]
+The intervals $[3t_n/4,5t_n/4]$ are disjoint since $5/8<3/4$.
+Thus $n$ is unique. Below the center $t_n$ the bit is zero; above
+it the bit is one. At the center, equality of the two encoded tracks
+forces $b=f(n)$. There is no collision with different required bits,
+hence no conflict of normalized profiles: the latter are simply
+the posterior weights and the same bit in each reading.
+
+A total computable extension of $f$ suffices to handle the centers.
+For any rational input with $p_0>0$ and $r>0$, the search for its
+interval terminates once the upper endpoint falls below $r$;
+use a default off all intervals, at $r=0$ and at $p_0=0$. Conversely,
+feed a total decoder the rational point with odds $p_1/p_0=1+t_n$.
+It is attained on a plus finish whenever $f(n)$ is defined.
+Threshold the sum of the two returned bit-one joint masses at
+$1/2$ to give a total bit-valued extension. On unattained points
+the chosen bit need not have any particular value; if arbitrary
+output strings are allowed there, use zero on malformed output.
+
+\paragraph{Semidecision obstruction.}
+Enumerate all partial computable bit functions $\varphi_n$.
+Given a machine $A$ on a fixed input, let $f_A(n)$ return
+$1-\varphi_n(n)$ if that computation returns a bit strictly before
+$A$ halts, and remain undefined otherwise. Compare by simultaneous
+step counts. If $A$ halts, simulation through its halting time,
+with default zero on undetermined inputs, supplies a total extension.
+If $A$ runs forever, every total bit algorithm disagrees at its own
+index. Hence nonexistence of a total decoder in the promised family
+would semidecide nonhalting if it were semidecidable. This is
+impossible: halting is semidecidable, and a decider obtained by
+running both searches would contradict the diagonal machine that
+halts on input $e$ exactly when machine $e$ is predicted not to
+halt on $e$. \hfill$\square$
+
+\paragraph{Limit.}
+The theorem concerns extension to all rational inputs, not continuity
+or uniform running time. It does not ask the decoder to certify that
+an input was attainable. Every individual source word still gives
+a directly computable rational profile.
+\end{document}
