@@ -14,3 +14,7 @@ This archive studies given full restrictions of a category or nonsymmetric set-o
 - [When does a cut survive inside another part?](when-does-a-cut-survive-inside-another-part.tex) gives a localization test for new indispensable edges on the old seam, under well-founded proper factorization, and separates the whole from prescribed intermediate assemblies. The [review of §§2–6](review-nested-cut.tex) requires a nonidentity arrow in the Section 2 factorization analysis; moves between factorizations may still be identities.
 
 Review files preserve their original scopes; they do not certify adjacent papers. This is a selected result chain, not a full archive of the related transport notes. Internal-only references are cited by title or mapped to their source files here.
+
+## Common refinements with both maps retained
+
+The [common-refinement companion](common-refinements/README.md) compares an all-edge positive criterion with a finite-depth obstruction in a different substitution theory. It addresses existence and reconciliation of common finer presentations, not the previous fixed-chart gluing problem.

@@ -1,0 +1,8 @@
+# Common refinements and the limits of first-split comparison
+
+The [full-chart results](../README.md) ask when chosen patches reconstruct a given whole. This pair instead asks for a common finer presentation with two specified maps back to the originals. Existence, reconciliation of competing answers over both maps, and an initial common refinement are different claims.
+
+- [When are two decompositions regroupings of one finer whole?](when-are-two-decompositions-regroupings-of-one-finer-whole.tex). For set-valued decomposition spaces, binary tests at every edge decide existence for the stated positive-arity problem. Keeping the two maps, distinguishing interval order from its quotient, and stating whether repetitions can collapse matter for the stronger comparison. [Independent review of §§4–7](review-common-refinements.tex) · [reciprocal review](reciprocal-review-common-refinements.tex).
+- [What can a further split reconcile?](what-can-a-further-split-reconcile.tex). In positive planar substitution, no fixed finite depth of first-split tests decides joint existence, even with bijective primitive operations and at most one refinement between fixed displays. The manuscript separates a shared endpoint from equality of the actual maps back. Its same grouping and fine operation can recover different coarse assemblies, so the set-valued ordered test's hypothesis fails, rather than its theorem. [Reciprocal proof review of §§2–4](reciprocal-review-further-splits.tex).
+
+These are scoped written proofs, not a complete classification across decomposition theories. See the [project's common-refinement question](../../../INVENTORY.md#parts-covers-and-common-refinements) for context.
