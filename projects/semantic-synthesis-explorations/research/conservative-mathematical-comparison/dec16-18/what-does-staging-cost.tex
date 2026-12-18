@@ -1,0 +1,764 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{21,73,95}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+ pdftitle={What Does Staging Cost? Joint Obligations, Certified Repairs, and Physical Resets},
+ pdfsubject={Semantic synthesis, decomposition, and refinement}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\Win}{\operatorname{Win}}
+\newcommand{\scc}{\operatorname{SCC}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cC}{\mathcal{C}}
+\widowpenalty=9000 \clubpenalty=9000
+\setlength{\emergencystretch}{1.5em}
+\setlength{\parskip}{2pt}
+\renewcommand{\labelitemi}{\(\bullet\)}
+\raggedbottom
+\begin{document}
+\noindent{\small\sffamily\bfseries SEMANTIC SYNTHESIS\hfill RESEARCH NOTE 2}\par\medskip
+\noindent{\LARGE\bfseries What Does Staging Cost?\par}\smallskip
+\noindent{\large Joint Obligations, Certified Repairs, and Physical Resets\par}\medskip
+
+\begin{abstract}
+Can intermediate promises share one optimal realization? For finite,
+fully observed feedback, we compute the least cost of repairing a
+policy under a bound on how many decisions may change together.
+If the final policy is prescribed, a second dependency appears:
+an earlier repair can freeze a decision that still needs to change.
+We derive an exact test for this obstruction. Two systems can agree
+on the price of \emph{every} individual cut yet differ by an arbitrarily
+large factor on a nested family. In contrast, single and consecutive-pair
+prices determine the total for ordered full-state checkpoints.
+Even there, finer resets can make a feasible journey arbitrarily
+expensive. We derive a local test for that divergence and compute
+its rate for a cart moving sideways.
+\end{abstract}
+
+\paragraph{Relation to Note 1.}
+\emph{When Can a Synthesizer Commit?} asks which alternatives a method
+must retain before it knows the remaining requirements. Here we fix the
+requirements and ask what they cost when imposed together. Keeping
+several candidate controllers in a search does not let the deployed
+controller use a different decision at the same state for each promise.
+Conversely, a cheap final controller may be impossible to install under
+a particular sequence of commitments. Throughout, price means the
+specified cost of a realization or its installation, not solver runtime.
+
+\section{What it means for a family of obligations to be free}
+Fix a class $X$ of realizations of the original task, a finite-valued
+nonnegative cost $c$ on $X$, and obligations $i$ given by subsets
+$H_i\subseteq X$. We allow $X$ to consist of entire installation
+histories or trajectories. For a finite family $A$ put
+\[
+ X_A=\bigcap_{i\in A} H_i,\qquad X_\varnothing=X,\qquad
+ P(A)=\inf_{x\in X_A}c(x),\qquad \inf\varnothing=+\infty .
+\]
+Assume $P(\varnothing)=p_0<\infty$. A family is \emph{free} if some
+$x\in X_A$ has cost $p_0$. Distinguish this from a zero surcharge
+$P(A)-p_0=0$ approached only in the limit. A finite positive surcharge
+or outright impossibility are further cases. For example, on $[0,1]$
+with $c(x)=x$, the promise $x>0$ has zero surcharge but is not free.
+
+For a budget $q$ let $B_q=\{x:c(x)\le q\}$. A family is affordable
+exactly if its obligations have a common witness in $B_q$. At $q=p_0$
+this is intersection inside the set of global optima. Keeping the
+identity of a surviving witness is the simplest way to avoid charging
+twice for one decision or promising to spend the same resource twice.
+
+\paragraph{Two tests for small families.}
+Assume finite prices are attained. At every budget, each unaffordable
+family has an unaffordable subfamily of size at most $k$ if and only if
+\begin{equation}\label{eq:max}
+ P(A)=\max_{D\subseteq A,\ |D|\le k}P(D).
+\end{equation}
+Indeed, if the maximum on the right is finite, use it as the budget.
+If it is infinite, monotonicity settles the matter. The converse follows
+by testing a maximizing subfamily. This is the finite Helly condition on
+the obligations restricted to each budget. A different question is whether
+the same small prices determine the joint price by \emph{any} rule.
+Section~\ref{sec:cycles} gives a failure of determination;
+Section~\ref{sec:checkpoints} gives an exact rule even where
+\eqref{eq:max} fails for every fixed $k$.
+
+\section{How many decisions have to change together?}\label{sec:repairs}
+
+Consider a finite, fully observed controlled system with finite action
+menus. Every action at a state $v$ has a nonempty set of possible
+successors. The environment can choose any of them, and a policy $\pi$
+makes a fixed deterministic choice at each state. Write $G_\pi$ for
+the graph containing all successors of the selected actions. Consider
+either of two objectives:
+\begin{itemize}
+\item \emph{Safety}: every path avoids the bad states forever.
+\item \emph{Sure reach}: every path reaches a goal in finite time,
+without hitting a bad state first. Goals are absorbing, safe and have
+a fixed action.
+\end{itemize}
+Bad states are absorbing. No fairness assumption excludes an infinite
+path around a cycle. The set $\Win(\pi)$ of states from which $\pi$
+meets the objective is successor-closed in $G_\pi$. In the reach case
+its non-goal part is acyclic. Conversely, a closed set of safe states
+certifies safety; for sure reach require also that its non-goal part be
+acyclic. These facts follow directly by following paths in a finite graph.
+
+Fix an incumbent $\pi_0$, let $K=\Win(\pi_0)$, and specify a set $D$
+of states that must be won at the end. Winning additional states is
+allowed. A \emph{certified stage} changes a batch of actions, subject to
+two rules:
+\begin{enumerate}
+\item No action at an already winning state can change.
+\item Every edited state must be winning immediately after this batch.
+\end{enumerate}
+Use the actual winning set after each stage, including states that became
+winning without an edit. It can only grow: the old set is closed and its
+actions remain intact. Every edited slot thus changes at most once. We
+charge $c_v(a)\ge 0$ for installing action $a$ at $v$, with
+$c_v(\pi_0(v))=0$. Unit charge per changed slot gives the usual
+strategy-edit distance \cite{repair}. A stage's \emph{width} is its
+number of changed slots, not its cost or the number of new winners.
+
+\subsection{An exact width--price formula}
+Let $\mathcal{T}$ be the policies $\tau$ agreeing with $\pi_0$ on $K$
+and winning from $D$. Write
+\[
+ U_\tau=\Win(\tau)\setminus K,\quad
+ E_\tau=\{v:\tau(v)\ne\pi_0(v)\},\quad
+ w(\tau)=\max_{C\in\scc(G_\tau[U_\tau])}|C\cap E_\tau|,
+\]
+where the maximum over no components is zero. The graph is induced on
+$U_\tau$. An unchanged vertex can lie on a dependency cycle, even
+though it contributes nothing to its edit count.
+
+\begin{theorem}[Certified repair at width $b$]\label{thm:scc}
+For either objective, the minimum total cost of a certified sequence
+of stages of width at most $b$ winning $D$ is
+\begin{equation}\label{eq:scc}
+ C(b)=\min_{\tau\in\mathcal{T},\ w(\tau)\le b}
+           \ \sum_v c_v(\tau(v)),
+\end{equation}
+with empty minimum $+\infty$. In particular the least feasible peak
+width is $\min_{\tau\in\mathcal{T}} w(\tau)$, and the least width
+preserving the unrestricted optimum is the corresponding minimum over
+cost-optimal policies, when one exists.
+\end{theorem}
+
+\begin{proof}
+Take a successful sequence and call its final policy $\tau$. All its
+edits persist. For each final winner $v$ let $t(v)$ be the first stage
+at which it won, with $t(v)=0$ on $K$. On a final edge $v\to u$
+between winners, $t(u)\le t(v)$: the final action at $v$ was frozen
+as soon as $v$ won, and the winning set at that time was closed.
+Thus $t$ is constant on a strongly connected component. A changed
+slot must be edited precisely at its first win. Each component's
+changed slots belong to one batch, proving the lower bound, including
+the equality of accumulated cost and final edit cost.
+
+Conversely, choose a policy in the right side of \eqref{eq:scc}.
+Process the components of $G_\tau[U_\tau]$ in sink-first order, so
+all exits from the next component $C$ under $\tau$ lead to $K$ or to
+processed components. Let $W$ be the current winning set. By induction
+it already contains those destinations. Install $\tau$ on $C\setminus W$,
+changing only the slots that differ. These slots still have their
+incumbent actions before the change: an earlier edit would have made
+them permanent winners. The set $W\cup C$ is now closed and safe.
+In the reach case a non-goal cycle could neither leave $W$ once inside
+it nor occur wholly in $C\setminus W$, since the latter edges are
+$\tau$-edges among its winners. Thus $W\cup C$ is certified. Empty
+batches may be omitted. This procedure wins all required states,
+changes at most $w(\tau)$ slots in any stage, and incurs at most
+the displayed cost because it may skip some edits and all charges
+are nonnegative. Minimizing proves equality.
+\end{proof}
+
+
+\paragraph{Why the objective matters.}
+For sure reach, all new components are singletons since every goal
+was already in $K$. If a certified repair exists, some minimum-cost
+repair uses batches of at most one edit. This decomposes a solution;
+it does not give an efficient algorithm for finding a cheapest one.
+For safety, take $n$ states, each with an incumbent action leading to
+failure and one replacement pointing to the next state on a cycle.
+Every nonempty proper batch leaves a path to failure from every
+changed state. All $n$ edits together win. Permitting speculative
+edits at still-losing states makes $n$ single edits possible, at the
+price of dropping certification.
+
+\begin{example}[Paying to shrink a batch]\label{ex:batch}
+Each of $n$ states initially points to failure. A replacement costing
+$1$ allows the environment to move to any of the $n$ states; another
+costing $M>1$ goes directly to a safe sink. Require safety from all
+$n$ states. For $1\le b\le n$,
+\[
+                        C(b)=M(n-b)+b .
+\]
+All states using the cheap action belong to one strongly connected
+component. Each must be edited, so at most $b$ use that action.
+Install the $n-b$ expensive exits singly, then the $b$ cheap decisions
+together. Every state changes once at every feasible width; counting
+edits alone hides the price.
+\end{example}
+
+Independent decision slots matter. With two states sharing a single
+sensor reading, let the old command win at the first but fail at the
+second, and let a new command win at both. A fresh controller can win
+everywhere; freezing the first command precludes it.
+
+\subsection{If the final policy itself is prescribed}
+
+The proof of Theorem~\ref{thm:scc} can skip edits. Suppose the
+incumbent has $u\to v$, $v\to\text{bad}$ and $z\to v$. A proposed
+repair changes $u$ to point to $z$ and $v$ to point to the goal.
+All new components are singletons. Editing $u$ first fails
+certification; editing $v$ first makes $u$ win on its old action and
+freezes it. Installing this \emph{particular} policy takes width two.
+Winning all three states takes width one.
+
+An exact test needs to explain both why a decision may now be
+installed and why it was possible to leave it untouched until now.
+Fix a prescribed $\tau$ and write $E=E_\tau$. Necessarily
+$E\subseteq\Win(\tau)\setminus K$, since edited states must become
+permanent winners. Assume this inclusion throughout.
+
+A \emph{spoiling selector} $s$ at the incumbent chooses, for every
+$v\notin K$, one successor in $G_{\pi_0}$ outside $K$, so that the
+selected paths lose from every such $v$. For safety each path must
+hit a bad state; for sure reach it must avoid goals. Such a selector
+exists: for safety take a shortest path toward failure, and for sure
+reach use any successor outside $K$ (one must exist at each loser).
+
+Given $s$, build a precedence graph $H_s$ on $E$. For a schedule preserving the selected losing paths,
+an edge $w\to v$ means $w$ must be installed no later than $v$. Look past the
+starting vertex to the first changed vertex on each path, including
+a return to the starting vertex. A path meeting no such vertex adds
+no edge.
+\begin{itemize}
+\item For each $v\in E$, along \emph{every} path in $G_\tau$ from
+$v$, if the next changed vertex is $w$, add $w\to v$.
+\item Along the one path chosen by $s$ from $v$, if the next changed
+vertex is $u$, add $v\to u$.
+\end{itemize}
+Between consecutive changed vertices all policy slots are unchanged.
+In a deterministic model there is just one possible selector. In the
+three-state example the new path through $z$ requires $v$ before or
+with $u$, while the old path requires $u$ before or with $v$.
+
+\begin{proposition}[Exact installation]\label{prop:exact}
+The minimum peak width for installing precisely $\tau$ equals
+\[
+             \min_s\ \max_{C\in\scc(H_s)}|C|.
+\]
+The convention for an empty graph is width zero.
+\end{proposition}
+\begin{proof}
+Fix a selector and install the components in topological order.
+After any prefix, paths from installed edits follow $\tau$: the first
+precedence rule guarantees that every next changed vertex has also
+been installed. Those states therefore win. From each uninstalled
+edit the second rule preserves the entire losing path selected by
+$s$, because it encounters only uninstalled edits and unchanged
+vertices. Thus no pending edit has been frozen prematurely. The
+schedule is legal and attains the indicated upper bound.
+
+Conversely, take any legal installation and let $t(v)$ be the first
+winning stage of every state, with value $\infty$ if it never wins.
+On $E$ these are the installation times. The first precedence rule
+holds by the same closure argument as in Theorem~\ref{thm:scc}.
+We must find \emph{one} spoiling selector compatible with all these
+times. For $v\notin K$, inspect the policy just before $t(v)$, using
+the final policy if $t(v)=\infty$. At that instant $v$ is losing and
+still uses its incumbent action: any edit would already have made it
+a permanent winner. Pick a losing successor $s(v)$ at that instant,
+so $t(s(v))\ge t(v)$. For sure reach this keeps the path away from
+goals. For safety, choose a first step of a shortest path to a bad
+state, keeping a bad state fixed. Equal-time steps before hitting
+failure strictly decrease this distance since they refer to the same
+policy. Times cannot strictly increase forever, so a bad state is
+eventually reached. This defines the required incumbent selector.
+Times along its paths are nondecreasing, giving the second precedence
+rule. All vertices of a component are therefore installed together.
+\end{proof}
+
+The proof explains a quantifier asymmetry. To certify a changed action
+the controller must handle \emph{every} possible successor. To keep
+a slot eligible for a later edit, \emph{one} surviving losing play
+suffices. Using every incumbent path in the second rule would impose
+unnecessary dependencies.
+
+\subsection{A local deletion test for the same installation}
+
+One can decide a width bound without choosing a global spoiling
+selector. For $S\subseteq E$ let $\pi_S$ install the prescribed actions
+on $S$ and retain the incumbent elsewhere. A set $S$ is an admissible
+intermediate cut precisely when
+\[
+        S\in\mathcal A
+        \quad\Longleftrightarrow\quad \Win(\pi_S)\cap E=S.
+\]
+In one direction every installed change must have won already and
+every pending change must still be eligible. In the other direction
+one could install $S$ as a batch, then $E\setminus S$ as another.
+More generally, legal schedules are exactly increasing chains in
+$\mathcal A$ from $\varnothing$ to $E$, with widths the successive
+differences in cardinality. At each step only losers are edited and
+all of them become winners. Earlier winners, even outside $E$, keep
+their actions and remain winning.
+
+\begin{proposition}[A cut obstruction]\label{prop:greedy}
+The family $\mathcal A$ is closed under intersection. For $E\ne
+\varnothing$ the least peak width for the prescribed policy equals
+\[
+ \max_{\varnothing\ne S\in\mathcal A}\ \
+ \min_{\substack{R\in\mathcal A\\ R\subsetneq S}} |S\setminus R|.
+\]
+\end{proposition}
+\begin{proof}
+A set $S$ belongs to $\mathcal A$ exactly when
+(i) no $\tau$-path starting in $S$ reaches $E\setminus S$, and
+(ii) each pending edit in $E\setminus S$ admits a losing incumbent
+play avoiding $S$. Indeed, for an admissible cut, the first violation
+of (i) would be a path from a winner to a loser in $G_{\pi_S}$.
+A losing play from a pending edit in $G_{\pi_S}$ cannot enter $S$,
+so gives (ii). Conversely, (i) gives precisely the winning $\tau$-paths
+from installed vertices, and (ii) leaves each pending vertex a loser.
+Condition (i) persists under intersection by applying it to both
+sets. A vertex missing from the intersection is missing from at least
+one set, so that set's witness gives (ii).
+
+Intersect any successful chain with $S$. This yields an admissible
+chain from $\varnothing$ to $S$, possibly with repetitions, of no
+larger width. Its final strict step bounds the displayed minimum
+from above. Conversely start at $E$, repeatedly descend to a proper
+admissible subset by a smallest deletion, then reverse the chain.
+The displayed maximum bounds every step.
+\end{proof}
+
+For a proposed bound $b$, delete \emph{any} nonempty batch of at most
+$b$ edits leaving an admissible cut. Getting stuck at a nonempty set
+rules out every width-$b$ schedule, not just that choice of deletions.
+For fixed $b$ this gives a polynomial test on explicit finite graphs by enumerating the candidate
+deletions and computing winning sets in the hybrid graphs. It tests an
+already specified target policy, not selection of a cheapest target.
+
+
+\section{Identical individual prices, different joint prices}
+\label{sec:cycles}
+
+Replace the bound on batch width by a prescribed family of cuts.
+Let $V$ be a finite set of non-goal states. At each $v$ one may
+follow a free default arrow to $f(v)\in V$ or pay $a_v>0$ to go to
+an absorbing goal. A realization is one stationary controller reaching
+the goal from every state. Charge once per installed exit, not per visit.
+The obligation at $S\subseteq V$ is that a run starting in $S$ reach
+the goal without visiting $V\setminus S$. On a chain of growing sets
+this means that each prefix can serve on its own, using the same
+decisions as the final controller.
+
+For a family $\cF$ define the sources of the forced exits by
+\[
+ F(S)=\{v\in S:f(v)\notin S\},\qquad
+ F_{\cF}=\bigcup_{S\in\cF}F(S).
+\]
+Let $\cC(f)$ be the directed cycles of the default map, counted
+once per cycle.
+
+\begin{proposition}[Exact joint price]\label{prop:exit}
+The minimum cost of honoring $\cF$ is
+\[
+ P(\cF)=\sum_{v\in F_{\cF}}a_v
+     +\sum_{\substack{C\in\cC(f)\\ C\cap F_{\cF}=\varnothing}}
+           \ \min_{v\in C}a_v .
+\]
+\end{proposition}
+\begin{proof}
+Any default arrow leaving a required set fails its obligation already
+on the first step. After installing all forced exits, an infinite run
+exists precisely when a default cycle has survived intact. Distinct
+cycles of a function are disjoint. Breaking each surviving cycle at its
+cheapest vertex therefore suffices and is necessary at the stated cost.
+No added exit can spoil an earlier obligation.
+\end{proof}
+
+\begin{corollary}[Opposite cycles]\label{cor:cycle}
+For each $n\ge3$ there are two systems on the same $n$ states with
+identical baseline prices and identical prices for every single cut, yet a
+single nested family costs $n-1$ in one and $1$ in the other.
+\end{corollary}
+\begin{proof}
+Take the forward and reverse cycles on $1,\ldots,n$, with unit exit
+costs. Each baseline costs one. A single cut costs
+$\max(1,|F(S)|)$; in a cycle the number of arrows leaving any subset
+equals the number entering. Reversal therefore preserves the entire
+one-cut table. But for the prefixes $S_j=\{1,\ldots,j\}$,
+$1\le j<n$, the forward cycle forces an exit at $j$ and the reverse
+cycle always forces an exit at $1$. Take their unions.
+\end{proof}
+
+For $n=4$ the computation is small enough to display for these
+three promises:
+\begin{center}
+\begin{tabular}{lccccr}
+\toprule
+Direction & $F(S_1)$ & $F(S_2)$ & $F(S_3)$ & Union & Price\\
+\midrule
+Forward & $\{1\}$ & $\{2\}$ & $\{3\}$ & $\{1,2,3\}$ & 3\\
+Reverse & $\{1\}$ & $\{1\}$ & $\{1\}$ & $\{1\}$ & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the forward case the full prefix family is also a minimal failure
+at budget $n-2$: every proper subfamily is affordable. The decisive
+information is \emph{where} an exit is forced. A union of these records
+is enough to compute the price and to construct a controller. It need
+not be a minimal record for every use.
+
+One exit at $n$ on the forward cycle makes every suffix
+$\{j,\ldots,n\}$ self-sufficient. This is a proof by nested
+restrictions, not a sequence of first wins. In fact, installing
+that single exit makes every state winning immediately. The expensive
+prefixes are requirements on the final controller, not a bound on how
+many decisions may be edited at once.
+
+\section{When consecutive pairs determine every price}
+\label{sec:checkpoints}
+
+Suppose a path must go from $s$ to $t$ and visit specified checkpoints
+in a specified order. A checkpoint is a \emph{full continuation state}:
+any admissible prefix ending there can be followed by any admissible
+suffix starting there, with additive costs. Cutting any admissible path
+at its designated visits also yields admissible legs. Time, remaining
+resources and mode must be part of that state whenever they affect
+the available suffixes. We require visits in order, not first visits
+or a prohibition against other visits.
+
+To express ordered sublists as conjunctions in Section~1, give each
+path $m$ nondecreasing marks along its time or step index. Obligation
+$i$ asks that the state at mark $i$ be $z_i$. Unconstrained marks cost
+nothing and may coincide with neighbors. Thus the obligation sets
+intersect on a common marked path; testing whether the path merely
+visits each named point would not enforce order.
+
+Let $L(x,y)$ be the infimum cost of a leg. Denote by $P(i)$ and
+$P(i,j)$ the full $s$-to-$t$ prices with just $z_i$, or $z_i$ followed
+by $z_j$, respectively. We use $P(1,\ldots,m)$ for the price through
+the entire list.
+
+\begin{proposition}[Adjacent-pair reconstruction]\label{prop:pairs}
+For $m\ge2$, if all consecutive-pair prices are finite then
+\[
+ P(1,\ldots,m)=
+ \sum_{i=1}^{m-1}P(i,i+1)-\sum_{i=2}^{m-1}P(i).
+\]
+If a consecutive pair is impossible then the full list is impossible.
+The same identity holds for surcharges relative to a finite baseline.
+\end{proposition}
+\begin{proof}
+The full price is
+$L(s,z_1)+\sum_{i=1}^{m-1}L(z_i,z_{i+1})+L(z_m,t)$.
+Cutting gives a lower bound. Concatenating arbitrarily close to
+optimal legs gives the reverse bound without requiring minimizers.
+Expand each pair price into three legs. The duplicated terms at
+each interior checkpoint are exactly the two legs in its single
+price. Subtracting them proves the formula. The coefficients sum
+to one, so subtracting a common baseline also preserves it.
+\end{proof}
+
+If every consecutive pair is free, every single checkpoint is free
+and the full list is free. For attainment, take the first leg, each
+interior leg and the final leg from actual optimal pair paths.
+All constituent legs must be optimal, since a cheaper replacement
+would improve such a path. They concatenate at the exact specified
+states. This is the full-state principle underlying dynamic programming
+\cite{bellman}, applied to the question of which prices to retain.
+
+\begin{example}[Computing a price versus detecting a failed budget]
+Put $s,z_1,\ldots,z_m,t$ in order, permit all forward edges, and
+charge one unit on entry to each $z_i$, zero on entry to $t$.
+Every list in the given order costs its length. Consecutive pairs and
+singles recover the total, but at budget $m-1$ no proper sublist detects
+the failure. Thus even exact reconstruction from pairs need not imply
+any fixed bound on the size of a failed-budget certificate made up
+of obligations alone.
+\end{example}
+
+\begin{example}[A mode omitted from the checkpoint]
+Choose a track $j\in\{1,\ldots,m\}$ at departure and keep it.
+All tracks cost zero. Track $j$ visits all marked checkpoints except
+$z_j$, in order, before reaching $t$. Every proper sublist is free;
+the full list is impossible. Adding a zero-cost track serving all
+checkpoints changes only the full-list price. Thus even \emph{all}
+proper prices can fail to determine the answer. A checkpoint specified
+only by its name hides the track. Restoring the track restores
+concatenation at a full state, but if the track is unspecified the
+solver must still select compatible legs.
+\end{example}
+
+\paragraph{The test for a coarser label.}
+At a finite handoff with finite prefix and suffix prices $a_x,b_x$,
+classify the states $x$ by a partition $\mathcal L$. Optimizing the
+two legs independently within each label gives the bound
+\[
+ \min_{L\in\mathcal L}\left(\min_{x\in L}a_x+\min_{x\in L}b_x\right)
+       \ \le\ \min_x(a_x+b_x).
+\]
+Equality holds exactly when some minimizing label admits a common
+minimizer for the two legs. Such a state realizes the bound; conversely
+an optimal state must attain both individual minima in its label
+if the bound is tight. In Note 1's example, two orientations of a
+pallet have prices $(0,4)$ and $(5,0)$ on the respective legs. Merging
+the orientations reports zero instead of four. This is a concrete test
+of whether reclassification commutes with composition. Typed cost
+matrices fit the framed bicategory construction in
+\cite[Example~11.8]{shulman}, using nonnegative extended costs ordered
+by $\ge$, with addition as tensor and infimum as coproduct. The
+construction itself does not guarantee equality or supply a compatible
+realization when one only has infima.
+
+
+\section{The limit of increasingly frequent resets}
+\label{sec:limit}
+
+Knowing how to compose full-state legs says nothing yet about the
+price of demanding more such legs. Consider an autonomous system with
+a scalar progress coordinate $y$ and auxiliary state $z\in\R^k$:
+\[
+           \dot z=f(z,u),\qquad \dot y=g(z,u),\qquad u\in U .
+\]
+Neither the equations nor the admissible region depend on $y$. The control set $U$ is compact
+and convex in a finite-dimensional space. Both functions are continuous,
+locally Lipschitz in $z$ uniformly in $u$ near the reset state $z_0$,
+and affine in $u$. Use measurable controls and absolutely continuous
+trajectories. The reset state is interior to the allowed region and an
+idle control gives $f=g=0$ there. There are no separate switching costs,
+acceleration bounds, time windows, or restrictions on small motions
+near the reset. The cost is elapsed time.
+
+Write $T(h)$ for the infimum time from $(z_0,0)$ to $(z_0,h)$,
+allowing infinity. For $d>0$ the price of passing in order through
+$(z_0,jd/n)$, $j=1,\ldots,n$, is $nT(d/n)$ by full-state
+concatenation and translation invariance. The key quantity is
+\[
+          v_*=\max\{g(z_0,u): u\in U,\ f(z_0,u)=0\}.
+\]
+Compactness and idling make this a well-defined nonnegative maximum.
+
+\begin{theorem}[Fine-reset price]\label{thm:reset}
+Under these hypotheses,
+\[
+          \lim_{h\downarrow0}\frac{T(h)}h=\frac1{v_*},
+          \qquad
+          \lim_{n\to\infty} n T(d/n)=\frac{d}{v_*}
+\]
+where division of a positive number by zero means $+\infty$.
+\end{theorem}
+\begin{proof}
+For $v_*>0$ a constant maximizing command holds $z=z_0$ and achieves
+the stated upper bound. For the lower bound, suppose a sequence
+$h_j\downarrow0$ has bounded $T(h_j)/h_j$, and pass to a subsequence
+where the ratios converge to $\lambda<\infty$. Choose admissible
+durations $t_j\le T(h_j)+h_j^2$. They are $O(h_j)$, so the paths stay
+within $O(t_j)$ of $z_0$: on a fixed compact neighborhood all velocities
+are bounded, and there is not time to reach its boundary. In particular
+$h_j/t_j$ is bounded and $\lambda>0$.
+
+The time averages $\bar u_j$ belong to $U$ by convexity. Integrating
+the two equations, replacing $z$ by $z_0$ with a uniform $O(t_j)$
+error in average velocities, and using affinity gives
+\[
+       f(z_0,\bar u_j)=O(t_j),\qquad
+       g(z_0,\bar u_j)=h_j/t_j+O(t_j).
+\]
+A convergent subsequence of averages thus yields a command holding the
+reset and advancing at $1/\lambda$. Consequently $1/\lambda\le v_*$.
+If $v_*=0$ no bounded subsequence exists. Otherwise every finite
+subsequential limit is at least $1/v_*$. Substitution gives the second
+limit.
+\end{proof}
+
+A finite limit need not be the unconstrained price. Equal subdivision
+is asymptotically free in value exactly when $T(d)=d/v_*$ for a feasible
+$d$; then a constant control actually attains it. In contrast, if no
+direct reset-preserving progress is available, finite excursions may
+still solve the task. The theorem gives divergence, but not its rate.
+
+\section{A sideways displacement with a price for turning}
+\label{sec:cart}
+
+A two-wheel cart has forward speed $v$, heading $\theta$, turning rate
+$\omega$, and half the distance between its wheels is $r>0$. Each wheel
+rim has signed speed bounded in absolute value by $V>0$:
+\[
+ \dot x=v\cos\theta,\qquad \dot y=v\sin\theta,\qquad
+ \dot\theta=\omega,\qquad
+ \max(|v+r\omega|,|v-r\omega|)=|v|+r|\omega|\le V .
+\]
+This is the bounded-velocity differential-drive model
+\cite{cart} with the extra constraint $|\theta|\le\alpha$, where
+$0<\alpha<\pi/2$. Speeds may change instantaneously. Starting at
+$(0,0,0)$, demand $(0,d,0)$ with $d>0$. A reset means $x=\theta=0$
+at the designated lateral displacement, not merely crossing the line
+$y=d$.
+
+\paragraph{If only drive distance counts.}
+Let $L=\int|v|\,dt$ be the path length of the cart's center. Since
+$d\le L\sin\alpha$, the price is at least $d/\sin\alpha$.
+Turn in place to $\alpha$, drive forward $d/(2\sin\alpha)$,
+turn to $-\alpha$, reverse the same distance, and restore the heading.
+The bound is attained. Any same-direction subdivision with full resets
+costs exactly the same in total. Without reverse, $\cos\theta>0$
+forces $v=0$ almost everywhere if $x$ is to return to zero, making the
+task impossible.
+
+\paragraph{If elapsed time counts.}
+Now $z=(x,\theta)$ and $v_*=0$. Theorem~\ref{thm:reset} implies
+divergence under equal fine resets. The following calculation determines
+the exact envelope, and hence the rate.
+
+\begin{proposition}[Bounded-heading cart]\label{prop:cart}
+For minimum elapsed time $T$,
+\[
+ V T(d)=\min_{0<m\le\alpha}
+ \left\{ d\,\frac{\cos(\min\{m,\alpha-m\})}{\sin m}+4rm\right\}.
+\]
+The ratio $T(d)/d$ decreases strictly with $d>0$. Thus every fixed
+nontrivial split into positive fully reset displacements costs strictly
+more time than one maneuver. As $n\to\infty$,
+\[
+                          nT(d/n)\ \sim\ \frac{4\sqrt{rdn}}{V}.
+\]
+\end{proposition}
+
+\begin{proof}
+Let $p$ and $-q$ be the greatest and least headings visited, so
+$0\le p,q\le\alpha$. Put $m=(p+q)/2$ and $\beta=(p-q)/2$.
+The heading lies in $[\beta-m,\beta+m]$; $m>0$ for positive progress.
+Projection of the displacement onto the normal to heading $\beta$
+bounds the drive length:
+\[
+     d\cos\beta=\int v\sin(\theta-\beta)\,dt \ \le\ L\sin m .
+\]
+Starting and ending at zero heading while visiting both extremes
+requires angular variation at least $2(p+q)=4m$. Integrate the wheel
+bound to obtain $V T_{\rm path}\ge d\cos\beta/\sin m+4rm$.
+
+Both bounds can be attained at the same time. Turn in place through
+the ordered headings $0,p,-q,0$. At $p$ drive forward distance
+$d\cos q/\sin(p+q)$ and at $-q$ drive backward distance
+$d\cos p/\sin(p+q)$. The longitudinal components cancel and the
+lateral components sum to $d$. Use the largest allowed speed for each
+pure drive or pure turn. The total drive length is $d\cos\beta/\sin m$.
+For fixed $m$ maximize $|\beta|$ subject to $0\le m\pm\beta\le\alpha$,
+giving $\min\{m,\alpha-m\}$. The resulting expression diverges as
+$m\downarrow0$ for fixed $d>0$, so a minimizer exists.
+
+For $d_2>d_1>0$, evaluate the ratio for $d_2$ at a minimizer for $d_1$.
+The term $4rm/d$ decreases strictly and the other term of the ratio
+is unchanged. Hence $T(d_2)/d_2<T(d_1)/d_1$. Weighting this inequality
+by the sizes of the parts gives the strict splitting penalty.
+
+Finally, a trial $m$ of order $\sqrt{d/r}$ gives an objective tending
+to zero with $d$, while $m\ge\alpha/2$ costs at least $2r\alpha$.
+For sufficiently small $d$ we therefore minimize $d\cot m+4rm$ in
+the first branch. Its minimizer satisfies $\sin^2 m=d/(4r)$ by
+differentiation. Substitution gives $V T(d)\sim4\sqrt{rd}$, proving
+the claimed asymptotic.
+\end{proof}
+
+The subdivision rule matters. If only the number of positive pieces is
+fixed, one may shrink all but one toward zero and approach the unsplit
+price (use continuity of the displayed envelope for $d>0$). Every
+particular split costs more, but the infimum over such splits is the
+unsplit price and is not attained. Equally spaced resets remove this
+escape.
+
+For the intermediate case, add an independent lateral velocity $a$ to
+$\dot y$ with $|a|\le\varepsilon<V\sin\alpha$ and $\varepsilon>0$.
+Now $v_*=\varepsilon$. Fine resets cost $d/\varepsilon$ in the
+limit. The earlier maneuver with $a=0$ takes
+$(d/\sin\alpha+4r\alpha)/V$, strictly less for sufficiently large $d$.
+A finite limiting cost need not make repeated resets a good design.
+
+
+\section{What the price calculation tells a method}
+
+The cycle gives a sharp link to the distinction in Note 1 between
+retaining actual candidates and retaining a rule for constructing one.
+Suppose any family of cuts may be requested later. A synthesizer must
+now stock a collection of \emph{immutable} complete controllers and
+may later select one, without modifying it. On the unit-cost directed
+$n$-cycle with $n\ge2$:
+\begin{itemize}
+\item For feasibility, one controller suffices: install all exits.
+\item For exact prices, precisely $2^n-1$ controllers are necessary
+and sufficient. For each nonempty $E\subseteq V$ request all singleton
+cuts $\{v\}$ with $v\in E$. They force exactly the exits in $E$ at
+the optimum, since those exits already break the cycle and every
+extra exit costs one. Thus each nonempty exit set is uniquely
+required for some request. Conversely these are all winning policies.
+\end{itemize}
+After the request is known, Proposition~\ref{prop:exit} computes an
+optimal controller from the default arrows and the union of forced
+exits. The exponential count is a lower bound on a particular way of
+organizing a method, not on symbolic storage, generation time or
+information in general. Changing the permitted form of the answer
+changes the lower bound even though no price in the model changes.
+
+The broader distinction is between \emph{choosing} the stages,
+\emph{obeying} an imposed set of stages and \emph{retaining} options
+before those stages are known. A reachability repair may admit
+single-edit progress while a prescribed order multiplies its price.
+Full-state resets may make every leg independently optimizable while
+making the journey arbitrarily expensive. The unresolved task for a
+wider synthesis theory is to derive comparable tests from other native
+models, especially when observer limitations, irreversible actions
+and evolving resources interact. These calculations do not establish
+a universal factorization system.
+
+\paragraph{Reading and scope.}
+This working note is self-contained. Its companion,
+\emph{When Can a Synthesizer Commit? A Classification of Methods and
+Situations at a Cut}, treats the classification of methods by
+commitment, retention and revision. The earlier project note
+{\emph{What Cuts Make Us Classify}}
+gives the motivating questions about residual obligations, observations
+and comparisons between cuts. The results here concern the stated
+models and carry no claim of priority. In particular, edit costs and
+reachability repair have an existing literature \cite{repair,quotient},
+including the use of a current winning region to guide incremental
+repairs. The additional questions here concern certified batch width,
+prescribed installation and the joint price of obligations.
+
+\small
+\begin{thebibliography}{9}
+\bibitem{repair}
+P.~Gaillard, F.~Patrizi and G.~Perelli.
+\href{https://doi.org/10.3233/FAIA230344}{Strategy Repair in Reachability Games}.
+\emph{ECAI}, 2023.
+
+\bibitem{quotient}
+T.~Calamoneri, P.~Gaillard, G.~Paesani and G.~Perelli.
+\href{https://doi.org/10.4230/LIPIcs.SWAT.2026.12}{Strategy Repair in Reachability Games via a Graph Quotientation}.
+\emph{SWAT}, 2026, article 12.
+
+\bibitem{bellman}
+R.~Bellman.
+\href{https://doi.org/10.1073/pnas.38.8.716}{On the Theory of Dynamic Programming}.
+\emph{Proceedings of the National Academy of Sciences}, 1952.
+
+\bibitem{shulman}
+M.~Shulman.
+\href{https://arxiv.org/abs/0706.1286}{Framed bicategories and monoidal fibrations}.
+arXiv:0706.1286, version 2, 2009.
+
+\bibitem{cart}
+D.~J.~Balkcom and M.~T.~Mason.
+\href{https://doi.org/10.1177/027836402320556403}{Time Optimal Trajectories for Bounded Velocity Differential Drive Vehicles}.
+\emph{International Journal of Robotics Research}, 2002.
+\end{thebibliography}
+\end{document}

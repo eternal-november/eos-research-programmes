@@ -1,0 +1,298 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,hmargin=1in,vmargin=.8in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{proposition}{Proposition}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\Goal}{\mathsf{hit}}
+\newcommand{\Fail}{\mathsf{fail}}
+\newcommand{\Law}{\theta}
+\newcommand{\src}[2]{\href{#1}{#2}}
+\title{What a Deadline Adds to a Native Handoff\\
+\large Objective-derived cut queries in Grothendieck synthesis}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-1.25em}
+
+\begin{abstract}
+Take a qualified first-exit reduction that already preserves a hard
+recurrence requirement for a family of native controllers. Add a chance
+constraint or objective: reach a target by time \(D\). The recurrence summary
+does not generally suffice. The new objective induces tests of the joint
+exit-and-elapsed-time law; one need not export that whole law if the declared
+uses only ask for the derived tests. This note states the exact finite-prefix
+construction, its contextual comparison criterion, and the distinct condition
+for selecting a better controller without introducing a new observation or
+replacing one shared decision by several.
+\end{abstract}
+
+\section{Keep the original problem}
+The starting point is the qualified first-exit reduction in
+\src{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/research/conservative-mathematical-comparison/dec10-12/exact-realization/exact-buchi-synthesis-with-shared-transition-row-choices.tex\#L22-L107}
+{Exact B\"uchi Synthesis with Shared Transition-Row Choices}. Its
+original slot can supply a single profile for several ports and recurrences.
+The old support law preserves an almost-sure B\"uchi judgment at its declared
+grade. It can deliberately forget masses, exit timing, and distinctions between
+old implementations that have the same recurrence effect. Nothing below
+changes that judgment, restores erased information from it, or grants a new
+slot. If old action classes merge several bindings, the new query may have to be
+derived again from the original qualified laws for the distinct bindings.
+
+Write \(b\) for the retained original binding, including the shared profile
+\(u\), and \(\Law\) for the fixed persistent source law (and any already
+qualified resolver). These are held fixed through one evaluation; write \(p\)
+for a designated original starting port/carry. A suffix code \(c\) is an
+\emph{original lawful code} compatible with that binding and with the source
+interface. It can branch internally on reports or memory available at genuine
+grants. It is not a collection of independently chosen responses to hidden
+histories. A variable part of a suffix code, if shared with the prefix, is a
+reference to the same actual slot, not a second variable.
+
+Consider a finite exact chart of a prefix region with a genuine handoff.
+The cut partitions executions into first target hit inside the prefix,
+genuine handoff without an earlier hit, and everything else. \(z\) is the
+sufficient carried state at a handoff: the real physical state up to a
+qualified chart, pending effects, serialized report/history and monitor data
+needed by the suffix law, and the original controller memory. It includes
+proof-side distinctions if necessary to evaluate a fixed code, without granting
+access to them to the actor. The elapsed physical time \(t\) below is likewise
+available to the evaluator, not automatically readable by the controller.
+When a target can be hit inside a multi-unit transition, the chart must supply
+the actual hit time or refine that transition; guessing from its endpoint is
+not an exact supplier.
+
+\section{The objective induces the outgoing query}
+Work at \(p,b,\Law\) and take discrete positive tick durations. Let \(D\) be
+the authored absolute deadline, \(h\) the original entry time and \(B=D-h\)
+the remaining budget at entry, in the same ticks. The case \(B<0\) has zero
+success probability when the target has not already been achieved; any
+earlier hit before entry is handled in the actual incoming scope. Below
+assume \(B\ge0\). Enlarge the
+handoff alphabet by a marker \(\Goal\) for a first target hit before handoff
+(or at the boundary, counted once). An initial hit is recorded at \(t=0\).
+Let \(M_p^{b,\Law}(t,e)\) be the original conditional mass of the cut
+outcome \(e\) at time \(t\), where \(e\in Z\cup\{\Goal\}\). This is an
+unnormalized first-stop table; mass not represented this way includes failure,
+continuing closed paths, and, when truncated, stops after the deadline.
+It is not the conditional distribution given timely exit.
+
+A compatible lawful suffix \(c\) has value
+\[
+  V_{\Law}^{c}(z,r)=
+  \Prb_{\Law}^{c}\{\text{target reached within }r
+                         \text{ more ticks}\mid z\}
+  \quad (r\ge 0).
+\]
+Any residual monitor, shared original binding, and fixed timing reference
+remain implicit in this notation. A varying physical clock affecting the suffix
+law must be carried as needed; the residual budget is an argument of the
+valuation, not a clock made available to the code. The carry must suffice for this law for the tested suffixes. Put
+\(V_{\Law}^{c}(z,r)=0\) for \(r<0\). Derive from the authored deadline the test
+\[
+  g_{B,c,\Law}(t,e)=
+    \begin{cases}
+      \mathbf1_{\{t\le B\}}, &e=\Goal,\\
+      \mathbf1_{\{t\le B\}} V_{\Law}^{c}(z,B-t), &e=z\in Z .
+    \end{cases}                                           \tag{1}
+\]
+The extended prefix need only return
+\[
+  Q_{B,c}(p,b,\Law)=\sum_{t=0}^{B} M_p^{b,\Law}(t,\Goal)
+       +\sum_{t=0}^{B}\sum_{z\in Z}
+          M_p^{b,\Law}(t,z)\,V_{\Law}^{c}(z,B-t).            \tag{2}
+\]
+Imposing the original chance constraint \(Q_{B,c}\ge\alpha\) or
+ranking certified controllers by this probability are different uses of the
+same readout. For example, the authored root can filter by almost-sure
+recurrence and \(Q\ge\alpha\), then compare actual cost and \(Q\) in a
+declared product or preference order. Nothing forces a weighted scalar
+blend, and no finite improvement in \(Q\) compensates for failure of the hard
+recurrence clause.
+
+\begin{proposition}[Exact deadline pullback]
+At every original \(p,b,\Law\) with the qualified cut above, and for every
+same lawful compatible suffix \(c\), (2) is the original probability of
+hitting the target by absolute time \(D\). It is exact at the stated grade even when the
+prefix has positive nonexit mass or the suffix action cannot observe \(t\)
+or the private part of \(z\).
+\end{proposition}
+\begin{proof}
+The original target-by-\(D\) event splits disjointly into a first target
+hit in the prefix and an actual handoff with no prior hit, both within the
+entry budget \(B\),
+followed by a timely hit in the suffix. The first part gives the first sum.
+For the second, condition on \((t,z)\) using the same original law and
+the same code. Sufficiency of \(z\) identifies the conditional suffix event
+probability with \(V_{\Law}^{c}(z,B-t)\). Multiply by the actual handoff
+mass and sum. Branches with no positive conditioning mass add zero; no
+arbitrary conditional value on them enters the sum. A branch that neither
+hits nor hands off by \(B\) elapsed ticks contributes zero to this readout. That last rule
+does not discharge a recurrence, eventual return, or source safety obligation.
+The evaluation conditions on an actual history/carry; it does not change
+what can be read or selected at any genuine issue.
+\end{proof}
+
+\paragraph{Finite exact supplier.}
+For a fixed \(b,\Law\), include all state needed for the qualified chart
+and honest decoding of the fixed prefix code. At an interior state \(s\),
+enumerate outcomes of the next positive-duration transition as
+\((d,\eta)\), with probabilities \(K^{b,\Law}_s(d,\eta)\). Here \(\eta\)
+is a successor \(s'\) in the prefix or a terminal cut outcome
+\(\Goal,z,\Fail\). Costs/reports that occur sooner than the reported edge
+endpoint must already have been preserved in these outcomes.
+Let \(E_s(n,e)\) be the mass of the first cut outcome \(e\) exactly \(n\)
+ticks after starting in \(s\). At a terminal \(s=e'\), use
+\(E_s(n,e)=\mathbf1_{\{n=0,e=e'\}}\); for an interior state and \(n\ge0\),
+\[
+ E_s(n,e)=\sum_{1\le d\le n}\sum_\eta
+             K^{b,\Law}_s(d,\eta)\,E_\eta(n-d,e).
+\]
+The terminal symbols are used as before; an omitted failed/nonreturn
+outcome contributes zero to deadline success. This recurrence follows by
+first step and terminates through time \(B\) since durations are positive, even if the
+interior contains closed classes.
+\(E_p(t,e)\) gives the bounded table when wanted. Alternatively initialize
+the boundary values as in (1) at their exact residual budgets and apply the
+same backward recurrence to compute a single scalar readout without
+materializing all cut outcomes. For finite rational rows this gives exact
+arithmetic; a table indexed by residual budget scans the chart's transitions
+once per budget per fixed test (the operation count is not a bit-complexity
+bound). An infinite family of admissible \(\Law\)'s still requires its
+own effective qualification and proof; computing one row never proves a
+universal law comparison.
+
+\section{What the old summary cannot distinguish}
+Take an open prefix with two possible first handoffs under each of two
+bindings \(A,B'\), each outcome having probability \(1/2\). Assume the old
+recurrence grades agree: the supported ports and recurrent mark status are
+identical. The early exit takes one tick, the late exit two. Use the same
+fixed suffix in each case; physical travel from port \(x\) takes two further
+ticks and from \(y\) one. The target is not hit inside the prefix.
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Binding & First handoff 1 & First handoff 2 & Total times & Hit by \(B=3\) \\
+\midrule
+\(A\)  & \((1,x)\) & \((2,y)\) & \(3,3\) & \(1\) \\
+\(B'\) & \((1,y)\) & \((2,x)\) & \(2,4\) & \(1/2\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The suffix does not need to observe the port or time to realize this
+difference. The arrival-port marginal and arrival-time marginal coincide,
+as does the mean total time (3 ticks). Making the two marginals independent
+would predict \(3/4\) for \emph{both} bindings. The deadline needs the
+coupling, or just the derived test that reads that coupling. Conversely,
+keeping every duration, report, and physical coordinate for every
+continuation would be excessive for this test.
+
+\paragraph{The newly exposed dependency can change solver applicability.}
+Suppose entry ports \(p,q\) share one old native slot. Every choice eventually
+reaches the same recurrent marked exit. One old profile gives travel times
+\((1,3)\) from \((p,q)\), the other \((3,1)\), so at budget two the actual
+deadline-score pairs are \(\{(1,0),(0,1)\}\). Independently taking the best
+row at each entry gives \((1,1)\), which is not an original action. For a
+deadline required at both initial ports it even invents a feasible
+controller. The old choices could be collapsed at the recurrence
+grade because both choices had the same row there; enriching the grade
+has made the shared slot relevant again. This excludes exact
+\emph{row-independent} representation of the whole bank at that cut, not
+all possible faster methods or smaller summaries for a particular closed
+objective.
+
+\section{The exact interface depends on what it must answer}
+At a fixed retained comparison subject \(p,b,\Law\), declare the family
+\(\mathcal T\) of downstream deadline/suffix queries that must be transported.
+It may include multiple deadlines or lawful code alternatives, and a changed
+representation must interpret these on the same actual binding and appropriate
+original scope. Two qualified tables \(M,N\) are equivalent for that family
+if and only if
+\[
+    \left\langle M-N,g_{B,c,\Law}\right\rangle=0
+                  \quad\text{for all }(B,c)\in\mathcal T .       \tag{3}
+\]
+Equation (2) gives the sufficiency. Necessity at this exact-readout grade
+means simply that a difference must be visible to one declared valuation
+test. For a declared family with a finite maximum budget, any basis of the span
+of these finite test vectors gives all exact readouts; lookup of stored values is another possible
+implementation. This is a statement about the grade \emph{at this cut},
+not a universal minimal-data result. A fixed threshold requires only
+agreement of its sign comparison and therefore can ask for less than
+(3). Conversely a new deadline, downstream code, or robust aggregation can
+make a previously adequate summary inadequate. All distinctions required by
+other clauses, including the old recurrence marks and original authorities,
+are still protected independently.
+
+A strict change of presentation should commute with these tests at the
+original binding: compute with either chart, and evaluate the same \(g\)
+against the actually compared row. For a sound, one-directional comparison
+a lower bound on \(Q\) can certify \(Q\ge\alpha\), not reflect failure or
+prove an optimum. Every optimization claim must additionally account for
+the \emph{actual attainable candidate stock} after all joint compatibility
+checks. Passing the root test for a returned candidate and proving that no
+omitted native candidate would win are different statements. A complete
+exact candidate cover plus recovery of a legal original witness suffices;
+a weaker sound cover is enough only with the needed domination/attainment
+proof and recovery. Changing the hard predicate or identifying distinct
+native variants at a tie takes its own qualification.
+
+\paragraph{No actor is given the proof-side cut.}
+Even when the verifier distinguishes handoff states or times,
+$\max_c V_\Law^c(z,B-t)$ \emph{inside} (2) generally computes the value of an
+enlarged control language. If suffix selection itself is delegated, retain
+the joint feasible prefix/suffix stock and evaluate its lawful policies
+under their original information and timing. For instance, consider a
+fair hidden \(L/R\) branch. The suffix must issue one command, \(L\) or
+\(R\), at a genuine grant before any distinguishing report; the matching
+command reaches the target by \(B\) elapsed ticks, the other misses it. Each fixed
+lawful command scores \(1/2\), as does any independently randomized choice. Maximizing separately on hidden branches
+reports \(1\), but neither branch choice can be implemented by the actual
+actor at that grant. If an authentic timely report conveys \(L/R\) and
+authorizes using it, the contingent policy becomes a different legitimate
+candidate; a late report changes nothing for that issue. This remains
+an issue of causal availability even if the full joint law was retained.
+
+\section{Place in the program}
+The
+\src{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/research/Grothendieck_Synthesizer.tex\#L535-L581}
+{Grothendieck synthesizer}
+already admits weighted open-demand pullback without assuming one universal
+plant representation. The
+\src{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/research/Relative_Fundamental_Theorem.tex\#L25-L58}
+{relative fundamental theorem}
+already supplies the same-law weighted pullback and the requirements on
+authentic observations, scopes and replay. The
+\src{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/compositional-optimization/heterogeneous-evaluation/Weighted_Comparison_Theorem.tex\#L36-L76}
+{heterogeneous weighted comparison theorem}
+distinguishes exact value transport, qualified one-sided comparisons, and
+original witness coverage. The older
+\src{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/research/conservative-mathematical-comparison/dec10-12/exact-realization/exact-buchi-synthesis-with-shared-transition-row-choices.tex\#L118-L156}
+{first-exit manuscript's boundary section}
+explicitly distinguishes the recurrence grade from richer exit readouts and
+cites
+\src{https://link.springer.com/chapter/10.1007/978-3-031-37709-9_3}
+{Watanabe et al. on compositional open MDPs}
+as a stronger exit probability/reward precedent on their stated scheduler
+class; their later
+\src{https://arxiv.org/abs/2401.08377}
+{Pareto-curve construction} already retains jointly attainable open-MDP
+exit probabilities rather than separately optimizing exits. The
+\src{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/decomposition-equipment/manuscripts/Progress_feedback_reconstruction_checkpoint.txt\#L76-L93}
+{progress-feedback reconstruction checkpoint}
+already treats full timed outcome kernels, their convolution under suitable
+conditioning, and nonexit mass. Here the timed kernel is used only at the
+readout grade selected by the authored objective. This note uses ordinary conditioning, first-exit evaluation and
+finite-horizon recursion, not a new general optimization or abstraction
+algorithm.
+
+The bridge is specific: derive the query a new objective needs on an old
+qualified seam, establish what it preserves without adding a sensor, and
+check which earlier optimizations it invalidates. This does not form cuts
+for arbitrary specifications, obtain missing original laws, or give a
+general optimal controller compiler. Other objectives need their own
+continuation tests, qualified primitive operations, and original witness
+comparisons.
+\end{document}
+

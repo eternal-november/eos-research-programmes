@@ -1,0 +1,763 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{21,73,95}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+ pdftitle={When Can a Synthesizer Commit? A Classification of Methods and Situations at a Cut},
+ pdfsubject={Semantic synthesis, decomposition, and refinement}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\width}{\operatorname{w}}
+\newcommand{\ext}{\mathsf{Ext}}
+\newcommand{\win}{\mathsf{Win}}
+\newcommand{\R}{\mathcal R}
+\newcommand{\adm}{\mathcal A}
+\newcommand{\itemspace}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\setlength{\emergencystretch}{1.5em}
+\widowpenalty=9000 \clubpenalty=9000
+\renewcommand{\labelitemi}{\(\bullet\)}
+\raggedbottom
+\begin{document}
+
+\noindent{\small\sffamily\bfseries SEMANTIC SYNTHESIS\hfill RESEARCH NOTE 1}\par
+\medskip
+\noindent{\LARGE\bfseries When Can a Synthesizer Commit?\par}
+\smallskip
+\noindent{\large A Classification of Methods and Situations at a Cut\par}
+\medskip
+
+\begin{abstract}
+One procedure can freeze whichever partial answer it finds. A second has to
+choose a particular answer. A third must retain alternatives or revise what
+it has already built. Can the roles common to these procedures tell us which
+method applies? We classify \emph{methods} by the commitments they make,
+the information available when they make them, and the revisions they can
+perform. We classify \emph{situations} by which of these contracts they admit.
+In a finite model, we give exact tests for several such classes. The main
+distinction is between a single cut and a sequence of cuts. A single option
+can suffice at every cut considered separately while a coherent procedure
+needs arbitrarily many options at some cut. Requiring the local test to
+work on every subfamily gives a sharp local-to-global theorem. The tests
+concern actual partial realizations. An exact summary of their possibilities
+need not select even one of them.
+\end{abstract}
+
+\section{The question is about an existing method}
+
+A load has to be carried by two supports. A second job has to be inserted
+into a schedule without dropping the first. In both cases a solver can
+return one answer. Neither answer says whether the solver was entitled to
+choose the first support force or the first slot independently of what came
+next. That entitlement matters when we try to use the same method inside
+a larger construction.
+
+By \emph{synthesis} we mean constructing a realization of a specification
+from supplied means of acting and observing in a described system. The
+realization might be commands, a schedule or a feedback controller. A
+\emph{cut} is a point in the construction at which some work is handed
+off, retained, or settled. It may separate parts of a specification rather
+than consecutive instants of physical time. A \emph{method contract} fixes:
+\begin{enumerate}\itemspace
+\item the partial answers a producer may return and what must remain fixed;
+\item the evidence available before each choice and what may arrive later;
+\item the allowed continuations, including revision, and the alternatives
+      the method may keep;
+\item the promise: for instance, produce a witness whenever one exists,
+      or attain the least possible total cost.
+\end{enumerate}
+A situation supplies the actual interfaces, actions, observations and
+constraints. Its applicability class consists of the contracts it supports.
+Two procedures may meet the same contract by different algorithms. A
+single procedure may meet several contracts on different domains.
+
+\paragraph{What prevents a vacuous account?}
+The partial answers and legal moves must be specified independently of
+a putative solution. In particular, if a local solver can return a
+locally valid but unextendible answer, we may not define its outputs to
+be the restrictions of global solutions. That would prove extendibility
+by construction. Nor may we classify a physical actuator as reversible
+merely because a search routine can delete a line of its own plan.
+
+Factoring a decoder through its image tells us the answers it can return.
+It does not explain which obligations allow the method to postpone a
+choice, make one now, or undo one later. We will obtain several specific
+factorization and lifting tests, with different quantifiers. We do not
+assume an orthogonal or weak factorization system common to all methods.
+
+\section{Reading the roles off two constructions}\label{sec:native}
+
+\subsection{Elimination discharges an equation without choosing a command}
+
+Let $L\geq 0$ be a required load and $c_1,c_2\geq 0$ the command ceilings.
+Writing
+\[
+ (f_1,f_2)=(q,L-q),\qquad
+ q\in I(c_1,c_2)=[\max(0,L-c_2),\min(L,c_1)]
+\]
+solves balance identically. The interval is empty if its lower endpoint
+exceeds its upper endpoint. The substitution is invertible on balanced
+pairs. The two capacity tests now constrain the \emph{same} parameter.
+Without further obligations, choosing the lower endpoint and substituting
+back is a complete construction whenever the interval is nonempty.
+Projecting to $L\le c_1+c_2$ instead gives a decision procedure.
+
+For $L=550$ and ceilings $(260,300)$ or $(300,260)$, the decision and
+even the total ceiling agree. But the admissible first commands lie in
+$[250,260]$ and $[290,300]$ respectively. A solver given only that common
+record cannot emit one correct command in both cases. Observing which
+ceiling applies before committing would suffice. These are illustrative
+variants of the front-pair calculation in the load-transport study
+\cite{load}; the full study also constrains rear supports, moments and
+changes of force over time.
+
+\subsection{An alternating path preserves old duties by changing their witnesses}
+
+An old job can use slot 1 or 2. A new job will require a particular one of
+the two. If old assignments are irrevocable, either initial choice can
+block an otherwise feasible extension. If we may move the old job, either
+choice works: when there is a conflict, transfer the incumbent to the
+unused slot. The guarantee to \emph{keep serving the old job} differs from
+the guarantee to \emph{keep its assignment}.
+
+This is a general fact for a finite bipartite job--slot graph with unit
+demands and capacities. Let $M$ match all old jobs, and add one new job.
+Pin a specified subset of old edges if required, removing their endpoints
+from further consideration. An enlarged matching respecting the pins exists
+if and only if the remaining graph has an $M$-alternating path from the
+new job to a free slot, starting and ending with edges outside $M$.
+Indeed, flipping such a path gives the extension. Conversely, compare
+$M$ with any enlarged matching. Their symmetric difference has degree at
+most two. The component of the new job is a path; no old job can be its
+other end, since both matchings cover every old job. Its endpoint is a
+previously free slot. No pinned edge occurs. Thus a method searching only
+for one augmenting path is complete for this promise even though it may
+omit unrelated rearrangements in the enlarged matching
+\cite{flow,roles}. This argument concerns a change of plan. Executing the
+transfer while serving a live system continuously requires a separate
+transition model.
+
+\subsection{A common residual calculation, and its limit}
+
+Write $B$ for a directed incidence matrix, $b$ for required balances, and
+$u$ for nonnegative capacities. Parallel arcs carrying the load model the
+two supports; integral flow from a source through jobs and slots to a sink
+models matching, with one unit owed per job and unit capacities. For a current
+candidate $x$, the exact residual requirements on a correction $\delta$ are
+\begin{equation}\label{eq:res}
+  B\delta=b-Bx,\qquad -x\leq\delta\leq u-x .
+\end{equation}
+For matching keep the integral domain; fixed coordinates require
+$\delta_e=0$. Elimination first chooses coordinates in which $b-Bx=0$.
+Its remaining adjustments lie in $\ker B$. Augmentation starts inside
+the capacity bounds and repairs a missing unit of demand. The negative
+part of the interval for an occupied edge permits undoing its assignment.
+Thus the \emph{unmet obligation}, \emph{remaining freedom}, and
+\emph{reconstruction of an admissible witness} recur, but the two methods
+discharge them in different orders.
+
+Equation~\eqref{eq:res} is a law of these linear models, not a universal
+form for feedback or motion. The transferable question is which of those
+choices may be made separately. We first test a fixed pair of parts, then
+let the second requirement vary, then let it arrive in stages.
+
+\section{Independent assembly and serial extension}\label{sec:glue}
+
+Let $E$ be a finite set of obligations. For $S\subseteq E$ let $P(S)$
+be the set of partial realizations admissible on $S$, with restrictions
+$x\mapsto x|_T$ for $T\subseteq S$ that preserve identities and compose.
+Assume restrictions retain the actual promises that the next part may
+hold fixed. This section applies when such restrictions exist. Revision
+of prior choices is treated separately below.
+
+For $A,B\subseteq E$, put $C=A\cap B$. Compare the maps
+\begin{align}
+  P(A\cup B)&\longrightarrow P(A),                                      \label{eq:serial}\\
+  P(A\cup B)&\longrightarrow P(A)\mathbin{\times}_{P(C)}P(B).             \label{eq:ind}
+\end{align}
+Surjectivity in \eqref{eq:serial} says that \emph{any} locally admissible
+$A$-answer may be frozen if the $B$-answer is chosen afterwards. It is an
+absolute promise at this particular instance, so an impossible union with
+$P(A)\ne\varnothing$ fails the test. To ask only about solvable instances,
+restrict the instance family accordingly. Surjectivity in \eqref{eq:ind}
+says any two independently supplied answers agreeing on $C$ can be
+assembled. This is binary amalgamation, with no uniqueness required. For
+ordinary compatible assignments obtained by projection of a relation, the
+latter equality of relations is the familiar lossless-join condition
+\cite{fagin}.
+
+Two serial tests can pass while independence fails. Require two binary
+outputs to agree. Either can be chosen first, but $(0,1)$ does not glue
+when both interfaces expose only the trivial overlap. In the other
+direction, given independent gluing, the serial test from $A$ holds exactly when each
+$A$-answer has a compatible $B$-partner. Otherwise there may be nothing
+to glue for a particular $A$-answer.
+
+\begin{proposition}[Binary gluing from elementary tests]\label{thm:diamonds}
+Map~\eqref{eq:ind} is onto for every $A,B$ if and only if it is onto for
+$A=S\cup\{a\}$ and $B=S\cup\{b\}$ for every retained context $S$ and
+distinct $a,b\notin S$.
+\end{proposition}
+\begin{proof}
+Necessity is immediate. Order $A\setminus C$ and $B\setminus C$ and let
+$A_i,B_j$ denote their initial segments. Put the restrictions of the given
+answers along the axes of a grid, with the common answer on $C$ at the
+origin. The cell $(i,j)$ asks for a realization on $C\cup A_i\cup B_j$.
+Its two predecessors agree on the diagonal predecessor, by the
+restrictions maintained at earlier cells. The elementary test supplies
+the cell. The opposite corner gives the desired assembly.
+\end{proof}
+The context matters. With three binary variables subject to even parity
+on the triple and no constraints on smaller sets, all empty-context tests
+pass. With the first bit fixed, two further independent choices can violate
+parity. And the result is \emph{binary}: if each pair of sites instead owns
+a bit, with no data on single sites and even parity required of the three
+pair bits, every two pair records extend, but a specified odd triple of
+pair records does not. Pairwise agreement on overlaps alone has not given
+a many-piece theorem.
+
+So far we have tested the strongest quantifier over local outputs. A method
+that deliberately chooses just one extendible answer can succeed where these
+tests fail. What does it have to know to do that?
+
+\section{A single cut: what can be discarded?}\label{sec:one}
+
+Let $M$ be a menu of concrete partial realizations, and $D$ a family of
+permitted later demands. A demand can specify a particular second part, a
+numerical bound, or a requirement with many acceptable completions. Given
+$p$ and $d$, write $\ext(p,d)$ for the legal completions starting from $p$
+that meet $d$. Each includes the revisions actually allowed and a way to
+produce the promised result. In this section the entire demand is disclosed
+before a completion must be chosen. Define
+\[
+ F(p)=\{d\in D:\ext(p,d)\ne\varnothing\},\qquad
+ U(M)=\bigcup_{p\in M}F(p).
+\]
+The profile $F(p)$ records \emph{possibility}, not a stored completion.
+Menus are available to the method unless an observation constraint is
+specified. A retained list $K\subseteq M$ is exact when $U(K)=U(M)$.
+It need not preserve all completions. Include pinned outputs among the
+tests if the promise requires that distinction.
+
+\subsection{Three contracts for one menu}
+
+For a nonempty menu the following tests are exact:
+\begin{center}
+\begin{tabular}{@{}p{.42\linewidth}p{.51\linewidth}@{}}
+\toprule
+Method contract & Situation admits it exactly when\\
+\midrule
+Keep whichever answer arrives &
+All $F(p)$, $p\in M$, coincide.\\[3pt]
+Choose one answer before seeing $d$ &
+Some $p\in M$ has $F(p)=U(M)$.\\[3pt]
+Retain at most $k$ answers, select after disclosure &
+At most $k$ profiles from $M$ cover $U(M)$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+Indeed, completeness for the original demands requires a retained witness for each demand
+originally possible. A missing demand refutes the contract. Conversely,
+choose a covering member once $d$ is known and extract a legal completion.
+This last step is constructive on finite explicit tables with witnesses;
+an existential profile alone is not a solver.
+
+The second test asks for a \emph{greatest} profile, not merely a maximal
+one. For profiles $\{a\},\{b\},\{a,b\}$ one good choice exists and two
+others fail. Remove the third candidate and two alternatives are necessary.
+For a particular proposed selector $s$, existence of a good choice is not
+enough: check $s(M)\in M$ and $F(s(M))=U(M)$.
+
+Return to the two-slot example. With a pinned incumbent the two profiles
+are opposite singletons. If reassignment is free, both profiles are the
+whole set of demands. If reassignment costs one and the demand may impose
+zero relocation cost, the distinction reappears. This changes the method
+class without changing the underlying graph.
+
+\subsection{When the producer may offer any submenu}
+
+For finite $M$ define $\width(M)=\min\{|K|:K\subseteq M,\ U(K)=U(M)\}$.
+Let $G$ be the bipartite incidence graph of candidates and demands, with
+edge $pd$ when $d\in F(p)$. An \emph{induced matching} consists of vertex-disjoint edges
+$(p_i,d_i)$ with no edges $p_i d_j$ for $i\ne j$ between the chosen
+vertices. Write $\nu_{\rm ind}(G)$ for its maximum size.
+
+\begin{lemma}[Neighborhood representatives, Belmonte--Vatshelle
+\cite{bv}]\label{thm:mim}
+For finite $G$ with candidate side $P$,
+\[
+              \max_{M\subseteq P}\width(M)=\nu_{\rm ind}(G).
+\]
+In particular, one well-chosen option always suffices on nonempty submenus
+if and only if the profiles are linearly ordered by inclusion.
+\end{lemma}
+\begin{proof}
+In a minimum cover each member $p_i$ has a private demand $d_i$ not
+answered by any other member of the cover, or we could remove it. These
+pairs form an induced matching. Conversely, offer just the candidates of
+an induced matching. Every matched demand forces its own candidate. Two
+incomparable profiles give an induced matching of size two, while any
+finite nonempty chain has a greatest member.
+\end{proof}
+
+This is the standard graph lemma, used on a particular relation derived
+from the synthesis problem. The private-demand obstruction is an exact
+test for the \emph{worst submenu}. It need not lower-bound the width of the
+full menu, where a candidate outside the matching can cover every private
+demand at once.
+
+\subsection{How a hidden role becomes measurable}\label{sec:force}
+
+Suppose the first support setting $p$ lies in $[0,L]$, $L>0$, and may
+change by at most $r$ before the next beat. For the next demand, require a
+particular setting $q\in[0,L]$. This is a native test in the two-support
+model: set the next ceilings to $(q,L-q)$. Then
+\[
+                      F(p)=[p-r,p+r]\cap[0,L].
+\]
+If the first beat permits an interval $J$, the exact reachable record is
+$(J+[-r,r])\cap[0,L]$. A second interval must meet that set. An allowed
+singleton in a symmetric difference distinguishes any two unequal records,
+so no coarser identification of these records preserves all such tests.
+To reconstruct, choose $q$ in the intersection and take the point of $J$
+nearest to $q$. The decoder still needs access to $J$ or equivalent
+witness data. When $r\ge L$ the nonempty records all coincide. When
+$r=0$ the first feasible range itself must be remembered.
+
+\begin{proposition}[Two meanings of one-shot width]\label{thm:rate}
+For $r>0$, allowing the full initial interval, the minimum number of
+concrete settings needed to preserve all demands is
+$\lceil L/(2r)\rceil$. The worst minimum over \emph{finite} submenus of
+$[0,L]$ is $\lceil L/r\rceil$.
+\end{proposition}
+\begin{proof}
+Each reachable interval covers length at most $2r$. Conversely, partition
+$[0,L]$ into $\lceil L/(2r)\rceil$ equal subintervals and keep their
+midpoints.
+
+For the second assertion, take a minimum representative from a finite
+menu and order its members $p_1<\dots<p_m$. If $m\ge2$, we must have
+$p_2>r$ or the first interval is contained in the second. For $1<i<m$,
+$p_{i+1}-p_{i-1}>2r$, or the neighboring intervals cover the middle
+one. Starting from $p_1\ge0$ and $p_2>r$, these inequalities give
+$p_m>(m-1)r$ for $m\ge2$. Hence $m\le\lceil L/r\rceil$. For the matching
+lower bound take $m=\lceil L/r\rceil$ equally spaced settings including
+the endpoints when $m\ge2$. Their separation exceeds $r$, so each setting
+is its own private demand. The case $m=1$ is immediate.
+\end{proof}
+
+At $L/2\le r<L$ a single midpoint works for the whole interval, but the
+menu $\{0,L\}$ requires two. At $r=0$ there is no uniform finite bound.
+Nevertheless two endpoints describe an entire feasible interval. Width
+counts concrete alternatives, not bits, symbolic descriptions or actuators.
+If the force has \emph{already been applied}, retaining two virtual
+candidates does not give two physical pasts. A width-one requirement is
+then substantive unless the model itself supplies a way to reverse the act.
+
+\section{Repeated cuts: local covers need not compose}\label{sec:tree}
+
+The tempting rule is to compute an exact small cover at every cut and
+chain those covers. The trouble is that, after the first choice, the second
+producer may no longer offer the menu on which its small cover was proved.
+To make this precise we need to keep track of \emph{which parent can produce
+which child}.
+
+\subsection{A finite disclosure tree}
+
+A node $h$ in a finite rooted tree records the observations disclosed so far.
+All candidate sets $P_h$ and leaf test sets are finite. A visible next observation $i$ leads to child
+$hi$. For $p\in P_h$, let $\R_{h,i}(p)\subseteq P_{hi}$ be the candidates
+legally reachable from it after observing $i$. The available menu from a
+set $K$ is
+\[
+                 \R_{h,i}(K)=\bigcup_{p\in K}\R_{h,i}(p).
+\]
+Thus one retained design can be extended in several ways. This law excludes
+methods that combine two parents to manufacture an otherwise unreachable
+child, and excludes coupling between distinct retained alternatives. A
+candidate must encode whatever past facts, sunk costs and permissions
+affect the future. Each node has a positive integer budget $k_h$ for the
+number of candidates held \emph{after} pruning. We impose no bound on time
+spent finding them or on temporary enumeration.
+
+At a leaf $h$, each $p$ has a set of final tests $F_h(p)$ for which a
+completion is possible on disclosure of that test. At internal nodes set
+\[
+ F_h(p)=\bigcup_i\{(i,d):d\in U_{hi}(\R_{h,i}(p))\},
+ \qquad U_h(M)=\bigcup_{p\in M}F_h(p).
+\]
+Here $d$ includes the \emph{whole remaining observation path} as well as
+the final test. These are the possibilities without pruning, or equivalently
+with the whole suffix known in advance. For $T$ a set of suffix tests let
+$T_i=\{d:(i,d)\in T\}$. By construction,
+\begin{equation}\label{eq:fiber}
+       U_{hi}(\R_{h,i}(K))=(U_h(K))_i .
+\end{equation}
+A method starts from a specified offered menu $M$, keeps $K\subseteq M$
+within budget, and on observation $i$ repeats from $\R_{h,i}(K)$. It
+succeeds if it can answer every originally possible suffix, using only
+information disclosed so far. Discarded parents cannot be retrieved unless
+a permitted transition provides that ability.
+
+With a common budget this is a finite-horizon instance of the automaton
+width game of Kuperberg and Majumdar \cite[Section~3.1]{km}. A synthetic first
+letter presents the initial menu; states are tagged by their history,
+letters reveal the next observation, and a final test letter can reach an
+accepting sink exactly from candidates that pass it. Only words with a
+successful unpruned path demand acceptance. The game tracks a subset of
+successor states, so a single parent may have several retained children.
+Here the states also stand for recoverable partial realizations, and we
+allow different budgets at different cuts.
+
+\begin{lemma}[Coherence of exact covers]\label{thm:path}
+A fixed budget-respecting pruning strategy permits completion from its initial menu if and
+only if at every history it reaches, the retained menu has the same
+suffix union as the menu offered there.
+\end{lemma}
+\begin{proof}
+A suffix lost at the root cannot be restored. Thus a successful strategy
+must preserve the root union. By \eqref{eq:fiber}, each child then receives
+all and only the corresponding originally possible suffixes. Repeating
+this argument proves necessity down the tree. The same identities
+propagate sufficiency to the leaf tests, where a retained legal completion
+can be selected.
+\end{proof}
+
+\subsection{An arbitrarily large discrepancy}
+
+Take a finite nonempty set $I$ of machine types and a cover $\mathcal S$
+of $I$ by nonempty subsets. Let $\tau(\mathcal S)$ be the least number
+of members covering $I$. The first disclosure is a machine type $i$,
+the second a setting $j\in\{1,\ldots,n\}$, where $n\ge2$. A design must
+be retained before $i$ is known, and a more specific one before $j$ is
+known. Consider this stipulated controller library:
+\begin{itemize}\itemspace
+\item A configurable design $p$ supports every machine. After seeing $i$
+it must be specialized to a constant setting. Its children $p_{ij}$ each
+serve just one $j$.
+\item A design $u_S$ for each $S\in\mathcal S$ is available only on
+machines in $S$. There it has a single child that can respond to any
+setting on disclosure. On machines outside $S$ it has no child.
+\end{itemize}
+These are alternative controller designs under consideration, not several
+controllers already installed at the same physical port.
+
+\begin{theorem}[Two-cut trade-off]\label{thm:gap}
+Each unpruned menu considered separately has width one: at the root $p$
+covers every $(i,j)$, and at row $i$ a child of some $u_S$ covers all $j$.
+Yet a coherent method with root budget $a\ge1$ and common row budget
+$b\ge1$ exists exactly when
+\[
+                         a\ge\tau(\mathcal S)\quad\text{or}\quad b\ge n.
+\]
+\end{theorem}
+\begin{proof}
+If $b<n$, each row needs a retained specialist parent covering that row:
+even with $p$ available, fewer than $n$ constant children miss a setting.
+Thus the specialists retained at the root must cover $I$. Conversely a
+cover permits one specialist child in each row. If $b\ge n$, retain just
+$p$ and then all $n$ constant children of the disclosed type.
+\end{proof}
+
+With $n$ types and singleton specialists the minimum common budget is $n$,
+although all the separate full-menu widths are one. Even with two settings and arbitrarily many types, asking
+for row budget one encodes the entire choice of a minimum set cover at the
+root. In particular, pruning every root profile strictly contained in
+$F(p)$ can destroy the best staged method. The supposedly inferior
+specialists carry the ability to \emph{wait} for the last disclosure. This
+is a role hidden by a correct answer to the wrong test.
+
+\paragraph{Even all the local profiles can agree.}
+Change the library by allowing $p$ also to produce an already present
+specialist child in every row. The candidate sets, all individual suffix
+profiles, all static submenu unions, and all local induced matching numbers
+stay the same. Yet width one now suffices throughout: keep $p$, then the
+corresponding specialist child. The two libraries have different
+parent--child relations. The profile tables do not recover them.
+
+\subsection{Which local theorem does compose?}
+
+Let $G_h$ be the local incidence graph on $P_h$ and \emph{suffix tests},
+not just final labels. Say that the method
+contract is \emph{stable under submenus} if, starting at any $h$ with any
+$M\subseteq P_h$, a strategy can preserve all of $U_h(M)$ with the stated
+budgets. The strategy may see $M$. We are not demanding survival of
+arbitrary deletions made after it has acted.
+
+\begin{theorem}[A local-to-global test]\label{thm:stable}
+Stability under submenus holds if and only if
+\[
+                        \nu_{\rm ind}(G_h)\le k_h
+                        \qquad\text{at every }h.
+\]
+\end{theorem}
+\begin{proof}
+Start at $h$ with the candidate endpoints of an induced matching.
+Each has a private suffix. All must survive the first decision by
+Lemma~\ref{thm:path}. Conversely, by Lemma~\ref{thm:mim} every offered
+menu has a representative within the local budget preserving its suffix
+union. Choose such a representative whenever a menu is offered. Equation
+\eqref{eq:fiber} supplies the correct suffix union at each child, no matter
+which representative was chosen. Lemma~\ref{thm:path} finishes the proof.
+\end{proof}
+
+For a single initial menu the universal condition is sufficient but may be
+too strong: a strategy need never encounter the bad submenu. Here is an
+exact fixed-instance alternative. Let $\win_h(M,T)$ mean the ability to
+serve a specified set $T$ of suffix tests from the offered $M$. At a leaf
+it means that some $K\subseteq M$ with $|K|\le k_h$ satisfies
+$T\subseteq U_h(K)$. At an internal node it is given by
+\begin{equation}\label{eq:win}
+ \win_h(M,T)
+ \iff
+ \exists K\subseteq M,\quad |K|\le k_h
+       \quad\text{and}\quad
+       \forall i\ \win_{hi}\bigl(\R_{h,i}(K),T_i\bigr).
+\end{equation}
+Use $T=U_h(M)$ at the initial node. Necessity follows by reading off the
+first choice of a successful strategy. Conversely, combine the chosen
+$K$ with the child strategies, since the next observation tells us which
+to run. Induction proves the recursion. Storing the chosen subsets,
+predecessors for retained children, and leaf completions yields a
+realization, not just a verdict. Neither this recursion nor the local test
+promises efficiency: the suffix family and the menu space may be large.
+
+\section{What should a joint classification remember?}\label{sec:joint}
+
+\subsection{The price of a continuation and the means of obtaining it}
+
+Return to one cut. Suppose a finite set $O$ of additional obligations can
+be requested in any conjunction. A completed realization $z$ supplies
+a support $S(z)\subseteq O$ and a total price $c(z)$. Treat different
+revision histories as different completions if they have different
+prices. For a menu $M$, take the union of all pairs reachable from its
+members by legal completions. Assume this set is finite, with real prices,
+and denote its undominated pairs by $\Phi(M)$. The order prefers larger
+support and lower price, with at least one strict improvement for strict
+dominance. Equal pairs are identified, although an implementation still
+needs provenance to recover a witness.
+
+\begin{proposition}[What the retained options must reach]\label{thm:pareto}
+Let $K\subseteq M$. The following are equivalent.
+\begin{enumerate}\itemspace
+\item For every $C\subseteq O$, the least total price of meeting $C$ from
+$K$ equals that from $M$, with infeasibility assigned $+\infty$.
+\item For every conjunction $C$ and finite price ceiling $b$, $K$ preserves
+the possibility of meeting $C$ within $b$.
+\item Every pair in $\Phi(M)$ is reachable from some $p\in K$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Finite real prices and attainment give the equivalence of the first two
+conditions. For an undominated pair $(S,c)$, demand the whole of $S$ at
+ceiling $c$. Any pair in the original menu that answers this test must
+equal $(S,c)$ by nondominance. Thus the test forces recovery of this pair.
+Conversely, any attainable pair is weakly dominated by a frontier pair,
+which answers every test answered by the former.
+\end{proof}
+
+This also answers a different question about classifying the \emph{demands}.
+Write $\Phi_C=\{(S,c)\in\Phi(M):C\subseteq S\}$ and let $V(C)$ be the
+least price of satisfying $C$ from $M$. Then
+\[
+ V(C\cup D)=V(C'\cup D)\text{ for all }D\subseteq O
+ \quad\Longleftrightarrow\quad \Phi_C=\Phi_{C'} .
+\]
+Equality on the right gives the same optima after intersecting with any
+$\Phi_D$. Conversely, a pair $(S,c)$ in the set difference is detected by
+adding $D=S$: the side admitting the pair costs $c$, and the other cannot
+match that price by nondominance. This gives the coarsest classification
+preserving every future price. The full range of tests matters.
+
+For the \emph{methods}, the minimum list length for this contract is the minimum
+number of sets
+\[
+           R_M(p)=\{v\in\Phi(M): p\text{ can reach }v\},\qquad p\in M,
+\]
+that cover $\Phi(M)$. This formula separates \emph{which outcomes matter}
+from \emph{which commitments leave them reachable}. For example, suppose
+the two frontier outcomes are an $a$-only realization and a $b$-only
+realization, both at price one. Two provisional designs that each permit
+only their respective outcome require width two. Give the first design a
+legal revision to the second outcome at that same total price and the
+width becomes one. No test of the unpruned terminal frontier notices
+the difference.
+
+The companion note \emph{What Does Staging Cost?} studies the first part
+of this problem: which obligations can be imposed on a single realization
+and what they jointly cost. A simple connection is a directed cycle of
+$n$ states. Each controller entry either follows the cycle for free or
+pays one to exit to the goal. To reach the goal from all states, the set
+$E'$ of paid exits must be nonempty. Require any chosen collection $C$
+of states to be individually self-sufficient, meaning each must reach the
+goal without passing through any other cycle state ($n\ge2$). Exactly the
+states in $E'$ satisfy this singleton condition. Thus the pairs are
+$(E',|E'|)$ for all nonempty $E'$, and none dominates another. If the only
+retained objects allowed are complete immutable controllers, preserving
+all these prices requires $2^n-1$ controllers. For feasibility alone the
+all-exit controller suffices. With permission to construct a controller
+after learning $C$, one rule suffices: pay at exactly $C$, or at one
+arbitrary state if $C$ is empty. These are three different contracts.
+
+\subsection{Can a classifier select a method?}\label{sec:observe}
+
+Let $x$ range over a finite set of situations, and let $\adm(x)$ be the
+set of legal first calls meeting a stated contract in $x$. Calls have
+common names and include the arguments or permitted ways of obtaining
+them. For instance, in \eqref{eq:win} they can be the concrete retained
+subsets $K$ permitting all child strategies. Assume that after the call
+the continuation has the evidence those strategies require. Otherwise
+the call must instead include a policy usable with the evidence actually
+available; separately successful hidden continuations do not suffice.
+
+If the selector sees only $q(x)$, there exists a successful choice
+factoring through $q$ precisely when
+\begin{equation}\label{eq:choice}
+             \bigcap_{x:q(x)=y}\adm(x)\ne\varnothing
+                 \qquad\text{for all }y\in q(X) ,
+\end{equation}
+where $X$ is the set of situations. Necessity follows from the single
+call made at $y$, and sufficiency by choosing one common call in each cell.
+For a \emph{fixed} selector $s$, factorization $s=\bar s\circ q$ on the
+realized labels means exactly that $s$ is constant on the fibers of $q$.
+Thus a method can fail to factor even where another method of the same
+class factors. This is the elementary observation test from \cite{cuts};
+the work above supplies concrete candidate calls for it.
+
+For example, if the selector must name a retained list before any further
+observation, all menus in a cell might have identical nonempty suffix
+unions but no common candidate. A call that means \emph{choose the first
+available candidate} is a different interface: it delegates a further
+observation to the implementation. Combining several classifications
+$q_1,\ldots,q_m$ of the \emph{same} situation amounts here to using their
+joint fibers. Each fiber must still support one admissible call.
+
+A closely related issue appears in a feedback law. If one observation
+stands for several states and the controller must issue one command now,
+the permitted command set is the intersection of their safe action sets.
+This is the largest such menu: any observable menu sound in each state
+is contained in the intersection. To synthesize a whole policy this way
+requires that the safety conditions already account for subsequent
+behavior. Locally nonempty command sets alone need not ensure that a
+single global policy realizes a temporal objective.
+
+\subsection{When the method can acquire the distinction}
+
+In a finite hidden case set $B\subseteq X$, a blind call must lie in
+$A(B)=\bigcap_{x\in B}\adm(x)$. Suppose the method can first conduct up to
+$t$ pure probes. Each allowed probe $e$ gives a deterministic reading
+$e(x)$ and changes nothing else: it neither alters the system nor spends
+a resource other than one probe. Define $H_0(B)$ by $A(B)\ne\varnothing$.
+Then
+\[
+ H_{t+1}(B)\ \Longleftrightarrow\
+ A(B)\ne\varnothing\quad\text{or}\quad
+ \exists e\ \forall y\in e(B)\quad H_t(B\cap e^{-1}(y)).
+\]
+This is exact by induction. A successful policy either commits now or
+has a first probe and successful subpolicies at all its readings. In the
+other direction these choices construct the policy. A probe that consumes
+time while a load drifts needs a transition model in place of this
+partition rule.
+
+For hidden ceilings in Section~\ref{sec:native}, the blind allocation
+has to respect the minimum of each ceiling over the cases, since the
+\emph{same} command must meet every upper bound. Thus it can carry at
+most $260+260=520$, although either case alone allows $560$. At load
+$550$, a single probe distinguishing the two cases permits first forces
+$250$ and $290$ respectively. The constructive task has changed from
+selecting a command to selecting an observation with viable continuations.
+In less extreme cases probing need not help: if two permissible intervals
+are $[200,260]$ and $[240,300]$, a blind $250$ already works, although
+a procedure that insists on the lower endpoint would need to distinguish
+the cases.
+
+\section{What has been classified?}\label{sec:limits}
+
+The contracts define overlapping classes, not a partition by solver name.
+A serial extender owes a lift of an already chosen answer. An independent
+assembler owes a lift of a compatible pair. A pruner owes a set of
+alternatives sufficient for the eventual demand, and a staged pruner owes
+that property again after each disclosure. A revision method changes the
+extension relation by authorizing particular moves. These are distinguishable
+promises about the construction even when every method returns the same
+final result.
+
+There is an elementary preorder behind this comparison. On a common
+interface let $c\preceq c'$ mean that every strategy admitted by $c$ can
+be used under $c'$ with the same promise. Increasing the retention budget
+is one example. The contracts supported by a situation form an upward
+closed set; the situations served by a contract enlarge in this preorder.
+When the promised test family or price changes, one must recheck the
+comparison. In particular, a revision charged to the budget cannot be
+treated as free.
+
+\paragraph{What does the factorization language buy?}
+Equation~\eqref{eq:choice} is factorization of a legal decision through
+an observation. Equations~\eqref{eq:serial} and \eqref{eq:ind} test
+existence of lifts. In the staged problem, \eqref{eq:fiber} explains
+exactly why a profile-preserving choice works for a single transition.
+Theorem~\ref{thm:gap} explains why one cannot simply replace a retained
+menu by any other menu with the same profile: the two menus may give
+access to different small representatives after the transition.
+Theorem~\ref{thm:stable} gives one sufficient and, for its stronger
+contract, necessary law under which such local reasoning works again.
+
+One could study typed comparisons of interfaces with a bicategory or a
+virtual equipment, as suggested in \cite{cuts}. A concrete test for that
+proposal is to compare \emph{reclassify then assemble} with \emph{assemble
+then reclassify}. Suppose a prefix has costs $(0,4)$ at two boundary
+states and a suffix has costs $(5,0)$ at the same states. Matching the
+actual states gives $\min(0+5,4+0)=4$. Collapsing them to one label and
+taking separate minima gives zero. A comparison valid for synthesis must
+say how a compatible witness is recovered, at the claimed cost, under
+further use of the interface. No claim of a universal factorization system
+or a general transport law follows from these finite tests.
+
+\paragraph{Scope and open problem.}
+For finite explicit data, the proofs supply searches and obstruction
+certificates, not general efficiency bounds. Symbolic intervals,
+generators of controller families, calls to another solver and irreversible
+actions have different costs and must not be counted as if each were a
+list entry. A useful next question is which native models admit a compact
+record that is sufficient \emph{both} for selecting a legal continuation
+and for preserving that ability under the next cut. The interval
+calculation gives such a record for its declared tests with a decoder;
+the staged example specifies a failure that a more general answer has to
+exclude.
+
+\small
+\begin{thebibliography}{9}
+\bibitem{load}
+{\emph{Fault Tolerant Cooperative Load Transport Worked Example}},
+Section~3. Project note. The two-support example here isolates one balance equation.
+\bibitem{roles}
+\href{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/swarm-coordination/research/role-changes/spare-slots/Role_Changes_With_Pending_Work.tex}{\emph{Spare capacity after a role change}}.
+Swarm coordination project, 24 November 2026. The matching example here
+isolates its finite unit-slot setting.
+\bibitem{cuts}
+{\emph{What Cuts Make Us Classify}}.
+Project note on residual obligations, comparisons of cuts and common legal
+recovery. The two project notes are cited by title.
+\bibitem{flow}
+L.~R. Ford, Jr., and D.~R. Fulkerson.
+\href{https://doi.org/10.4153/CJM-1957-024-0}{A simple algorithm for finding maximal network flows and an application
+to the Hitchcock problem}. \emph{Canadian Journal of Mathematics} 9
+(1957), 210--218.
+\bibitem{fagin}
+R. Fagin.
+\href{https://research.ibm.com/publications/multivalued-dependencies-and-a-new-normal-form-for-relational-databases}{Multivalued dependencies and a new normal form for relational databases}.
+\emph{ACM Transactions on Database Systems} 2 (1977), 262--278.
+\bibitem{bv}
+R. Belmonte and M. Vatshelle.
+\href{https://www.sciencedirect.com/science/article/pii/S0304397513000613}{Graph classes with structured neighborhoods and algorithmic applications}.
+\emph{Theoretical Computer Science} 511 (2013), 54--65, Lemma~1.
+\bibitem{km}
+D. Kuperberg and A. Majumdar.
+\href{https://lmcs.episciences.org/5928}{Computing the width of non-deterministic automata}.
+\emph{Logical Methods in Computer Science} 15(4), article 10 (2019),
+especially Definition~3.1.
+\end{thebibliography}
+\end{document}

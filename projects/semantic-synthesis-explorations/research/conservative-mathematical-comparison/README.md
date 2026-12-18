@@ -156,3 +156,7 @@ The [December 9 further continuation](dec09-continuation/README.md) adds 30 manu
 The [December 12–13 continuation](dec12-13/README.md) connects interpreted specifications, named methods, selective reuse, and recurrence. Written manuscripts and their audits are indexed separately.
 
 The [December 10–12 archive](dec10-12/README.md) consolidates source-formed native judgments, theorem-level method comparisons, exact finite controller-synthesis routes, and the integrated mathematical Lean source. It includes cross-project optimization and decomposition-equipment indexes. The written proof, independent check, author audit and formal-target grades are separate.
+
+## December 16–18 continuation
+
+The [December 16–18 continuation](dec16-18/README.md) collects selected written results on commitment across cuts, joint staging cost, deadline-derived interfaces, and when a physical move can replace a live report.

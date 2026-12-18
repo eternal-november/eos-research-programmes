@@ -1,0 +1,102 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\im}{\operatorname{im}}
+\title{How Typed Cuts Generate Joint Classifications}
+\author{}
+\date{Working note}
+\begin{document}
+\maketitle
+
+A refinement can make more of a problem visible because it creates new obligations at an interface. A cut that separates setup from execution makes us ask which settings both pieces can use. A second cut can make us ask what completion times those settings allow. The two answers have different types, but neither can be used independently of the setting to which it refers. The aim is to derive such joint records from the actual decomposition and to say when they still serve the old uses.
+
+This extends the question in {\emph{What Cuts Make Us Classify}}. The {\emph{Finite Observable Index}}, Theorem~1.1, characterizes minimum exact records once permitted observations are supplied. The \href{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/research/Grothendieck_Synthesizer.tex#L535-L618}{Grothendieck synthesis draft} already generates typed demands and qualifies their witness transport. The timed-exit calculation builds on {\emph{What a Deadline Adds to a Native Handoff}}. Here we use a small instance to derive the relevant observations from two cuts and then check which comparisons are justified. We do not propose a general algorithm for finding the cuts.
+
+\section{Two cuts of one problem}
+
+One installed mode $i\in\{0,1\}$ must be chosen before execution. The specification is to use a legal mode and finish by tick~4 with probability at least $3/4$. Setup time is outside the measured interval. No new clock reading or observation is granted to the installed controller. Consider a known finite model with three pieces:
+\begin{description}
+\item[$P$, setup.] It can supply a legal setup witness in precisely the modes in $M\subseteq\{0,1\}$.
+\item[$Q$, first execution fragment.] It stops at exit $E\in\{A,B\}$ at tick $T\in\{1,3\}$. Its fixed law in this example does not depend on the selected mode.
+\item[$R$, remaining execution.] It uses the same installed mode. Its duration $d_i(E)$ is $(3,1)$ on $(A,B)$ in mode~0 and $(1,3)$ in mode~1. Dependence on the ordinary exit $E$ is already part of the native model, not a newly supplied observation.
+\end{description}
+
+First replace the opaque whole by $P\mid(Q;R)$. This cut exposes a structural obligation: find a setup witness and an execution witness under \emph{one common installed mode}. It calls for a legal-mode record $M$ and a success test indexed by mode. Now refine the execution obligation into $Q\mid R$. That cut says how to calculate the numeric record the first cut asked for:
+\begin{equation}
+ p_i=\Pr\{T+d_i(E)\le 4\}
+     =\sum_{e\in\{A,B\}}\Pr\{E=e,\ T\le 4-d_i(e)\}.
+ \label{eq:score}
+\end{equation}
+
+Let $Q_+$ put mass $1/2$ on each of $(A,1),(B,3)$, and $Q_-$ put mass $1/2$ on each of $(A,3),(B,1)$. The marginals of exit and time agree. Nevertheless $p(Q_+)=(1,1/2)$ and $p(Q_-)=(1/2,1)$. Equation~\eqref{eq:score} uses the two fields from the \emph{same execution}; knowing both marginals is not enough. At the outer cut the two profiles $M$ and $p$ must then refer to the \emph{same installed mode}. These are different matching requirements.
+
+The abstract decision is now exact: choose $i$ in
+\begin{equation}
+ M\cap H,\qquad H=\{i:p_i\ge 3/4\}.
+ \label{eq:mode}
+\end{equation}
+If the local procedures can return a setup witness and executable suffix at that $i$, the elaborator can use finite selection over the mode key and assemble them with the native prefix. No new runtime coordinator is needed here. Under the stated exhaustive model an empty intersection is a negative answer for this architecture. If a local procedure merely reports some feasible settings, rather than all of them, empty intersection does not establish impossibility. A number or label is not the code or witness by which the original specification is discharged.
+
+\paragraph{Which record did the cut actually need?}
+Fix the $Q;R$ fragment interface and allow every singleton setup mask $M=\{i\}$ to occur in a lawful exterior with the fragment. For the family of questions asking for the best success probability over any nonempty mask, equality of $p$ gives precisely the coarsest exact equivalence of execution fragments: $\max_{i\in M}p_i$ is computable from $p$, and a singleton mask recovers each coordinate. For feasibility at $3/4$ alone, equality of $H$ is instead the coarsest exact equivalence for the same reason, using~\eqref{eq:mode}. In either case the whole joint exit-time law is unnecessary at the outer cut. With fewer permissible masks the quotient can be coarser. These claims concern the stated value or feasibility grade, not all realizers or their costs.
+
+\paragraph{Why richness may fail along another route.}
+Summarizing one route by $(M,\max_i p_i)$ and another by $(M\ne\varnothing,p)$ gives incomparable records on this family. Fixing $M$ and swapping $Q_+,Q_-$ distinguishes using the second but not the first; fixing $p$ and swapping singleton masks does the reverse. Neither record suffices for all cases: with $M=\{0\}$, the first merges the two laws despite their different feasibility, and with $Q_+$ the second merges $\{0\}$ and $\{1\}$ despite their different feasibility. At $(\{0\},Q_-)$ a legal mode exists and a timely mode exists, yet none is both. Even exact reporting of the closed optimum can discard the coordinating information: $(\{0\},Q_+)$ and $(\{1\},Q_-)$ both have optimum~1 but require different modes. Carry the old distinguishing record when a later use still needs it, or exhibit a decoder from the new record.
+
+
+\section{Three checks on a refinement}
+
+Fix a common base $X$ of native situations for the whole specification and environment. A typed decomposition $d$ supplies a family $W_d\to X$ of compatible native assembly records: chosen fillers, retained bindings, and the evidence the native assembler requires. There may be several records, or none, over a situation. Separately let $c_d\colon W_d\to L_d$ evaluate the exposed queries generated by the residual obligations. A joint classifier refers to one record or one compatible tuple of records. It is not obtained by pairing arbitrary labels even if both labels arise somewhere over the same $x\in X$. The native data and their assembler can remain behind a smaller public query record.
+
+Suppose $e$ refines $d$, with a validated collapse of native records $\rho\colon W_e\to W_d$ over $X$ (or a specified qualified reconstruction where total collapse is not supplied). On the domain where it is given, distinguish:
+\begin{enumerate}
+\item \textbf{Recover the old answers.} The finer record retains the old classifier when a decoder $h$ satisfies
+\begin{equation}
+ c_d\circ\rho=h\circ c_e.
+ \label{eq:factor}
+\end{equation}
+On attained fine labels, such a function exists exactly when $c_e(u)=c_e(v)$ implies $c_d(\rho u)=c_d(\rho v)$. Indeed the common old answer defines $h$ on that fine label; conversely a decoder forces the equality. A decoder used by the elaborator also has to be effective from the permitted label data. The proof must not accidentally give it the unknown underlying situation $x$. Compatible decoders for successive refinements compose, with the profile maps pointing from fine to coarse.
+
+\item \textbf{Cover the old answer space.} Equation~\eqref{eq:factor} only concerns records reached along $\rho$. For exact coverage of old \emph{labels} over each $x$, separately require
+\begin{equation}
+ c_d\bigl(\rho(W_e(x))\bigr)=c_d\bigl(W_d(x)\bigr).
+ \label{eq:coverage}
+\end{equation}
+For a grade that retains all native controllers or certificates, coverage must be established at that grade, not inferred from label coverage. When one valid controller is the requested answer, a sound, callable reconstruction of that controller from the returned record is a separate positive requirement. An exact optimum can survive committing to a particular winning mode while the discarded modes cease to be available for another problem. For example, under $Q_+$, committing to mode~0 preserves the optimum for both $M=\{0\}$ and $M=\{0,1\}$, but the committed record cannot say whether mode~1 was originally lawful.
+
+\item \textbf{Match on the true boundary.} Before replacing an assembly problem by two separate local summaries, check that matching their reported keys does not create fictional assemblies. With local records $U,V$ mapped to a real shared boundary $B$ and a summarized boundary $q\colon B\to\bar B$, there is a comparison
+\begin{equation}
+ U\times_B V\longrightarrow U\times_{\bar B}V.
+ \label{eq:join}
+\end{equation}
+The map includes records sharing the same native binding among those whose labels match. The reverse is not automatic. In the deadline example, if both modes are given the same label, the legal record for mode~0 matches the timely record for mode~1 at the label but not the native boundary. If only exact answer images are required, a compatible native pair with the same reported answer can suffice; preserving every presented assembly requires the stronger appropriate lifting condition. This presupposes a common answer interpretation on the two sides. A synthesizer needs a permitted, effective reconstruction at its declared grade, not just an existential equality of output images. Also check that doing the collapse and assembly in either order agrees on the witnesses whose transport is claimed.
+\end{enumerate}
+
+These checks can differ even on explicit finite diagrams. An exact reconstruction of the goal does not imply~\eqref{eq:factor} for an old intermediate query; \eqref{eq:factor} does not imply~\eqref{eq:coverage}; and neither checks whether new joints are legal. A refinement can introduce a tighter information restriction or remove alternative continuations. A change of the declared grade is a separate comparison, not a change the refinement is entitled to make. These differences should be visible to the elaborator.
+
+\section{What equivalence classes already do}
+
+For a fixed family of typed observations, equality of their full profiles is the coarsest exact equivalence at that grade. Supposing admissible one-hole contexts compose, take for each input type all queries obtained by putting that input into such a context and applying a primitive test at the resulting type. Include definedness where applying a context can be illegal. Then equality of profiles is a typed congruence: if $x$ and $y$ agree on every admitted test, every test $k$ after plugging into an admitted $H$ agrees on $H[x]$ and $H[y]$, since $k\circ H$ was an input test. Conversely any typed congruence preserving the primitive tests preserves the entire profile. This is the continuation idea behind Myhill--Nerode; see \href{https://lmcs.episciences.org/6213}{Colcombet and Petri\c{s}an} for a categorical automata treatment. For a dependent or partially defined assembly, substituting several inputs one at a time is justified only with valid typed intermediate substitutions.
+
+It matters that the test family is fixed. {\emph{Retaining a controller versus retaining a method}} records, under its stated hypotheses, a grade at which equality of convex hulls of attainable scores preserves all single signed thresholds. Finite conjunctions instead see the actual attainable set. Adding $(1/2,1/2)$ to $\{(1,0),(0,1)\}$ is invisible to single signed linear thresholds, but changes whether both bounds of $1/2$ are possible together. Neither interface need preserve all controllers. Further, preserving the full menu of legal calls is not the same as retaining enough for \emph{one} legal choice. For menus $\{a\},\{a,b\},\{b\}$, either adjacent pair can be merged while retaining a common call, but all three cannot. There is no unique coarsest adequate partition for choosing one call in this example.
+
+An equality of existential answers is not itself a method for choosing. If the desired bit is $g$ and the native output from command $a$ is $a\oplus d$ for an unknown fixed wiring bit $d$, both wirings admit either requested bit, but no single command works for a fixed $g$ across the two wirings. Classifying named permissible calls can expose this distinction without giving the controller a new read. Even equal menus do not specify transport of their witnesses: a re-description that swaps two otherwise interchangeable witnesses preserves their menu but has no invariant single pick.
+
+
+\section{Directed comparison and learning}
+
+If the use is substitution rather than exact reporting, retain which way the comparison works. For a fixed set $K$ of permitted pass/fail tests, put $x\preceq_K y$ when every test passed by $x$ is passed by $y$. Mutual comparison gives the corresponding equivalence classes. The order can compare different classes. For the deadline example, in the scope of admissibility and lower score thresholds, expanding $M$ and improving $p_i$ on the old legal modes gives a directed improvement. This is not an exact replacement for a query returning the old score, cost, or all its realizing controllers. In optimization, using such a comparison to discard a candidate requires it to hold over the remaining continuations and to preserve the required return grade. Comparing two local scalar optima is not enough.
+
+The cut also suggests what to learn. If only the unconditioned best score has been tested, the two exit-time laws above look interchangeable. A continuation accepting only mode~0 distinguishes them; allowing only mode~1 distinguishes them in the other direction. These are tests the setup cut gives us a reason to ask, rather than arbitrary extra fields. A valid test that passes $x$ and fails $y$ refutes the proposed comparison $x\preceq_K y$. A learner can propose new distinctions or seek such a test. With $K_0\subseteq K_1\subseteq K$, the profile gets richer while the candidate relation shrinks: $\preceq_{K_1}\subseteq\preceq_{K_0}$. Finite tested agreement is not a certificate that all admissible continuations agree. A newly inferred fact for the elaborator is not automatically a new deployed observation. If acquiring the fact affects the environment, a usable test must account for the action and its effects.
+
+\section{Where a double structure would earn its keep}
+
+The first object to construct is a classifier indexed by the actual typed cut and preservation grade. Its refinement comparisons evaluate the old queries using the locally available new ones, or state what is missing. The other operation is assembly, where different kinds of classifications must meet over one native binding. A square should compare transporting an assembly along a refinement with transporting its local records and then assembling. A purely set-valued profile can suffice where those operations descend exactly. Keep transport witnesses where substitution, reassembly, or certification cannot be read from the labels.
+
+There is a simple span sanity check. Let objects be boundaries with maps $B\to\bar B$, vertical arrows commuting pairs of maps on native and reported boundaries, horizontal arrows spans of native assembly records, and squares compatible maps of their record sets. Replacing the feet of a span by reported boundaries leaves its apex in place. In the target double category of spans of sets, comparison~\eqref{eq:join} gives the compositor from the image of a native composite to the composite of its images; with this convention it is oplax. The unit comparison uses $B\to\bar B$ on the apex. Coherence follows because all routes send the same tuple of exactly matched records to that tuple with reported matching. This join is about compatibility, not the probabilistic calculation in~\eqref{eq:score}. The span construction assumes commuting vertical maps; it does not make arbitrary refinement orders into such maps. A refinement may replace one piece by many, and its comparison may need several inputs. In particular, a virtual equipment would require units and restrictions, not just an analogy with retyping; see \href{https://arxiv.org/pdf/0907.2460#page=38}{Cruttwell and Shulman, Definition~7.6}. We have not asserted those properties for cut-generated classifiers.
+
+\paragraph{Next test.} Take two legal orders for refining a nontrivial cut. Derive the tests of each order from its actual residual obligations. Ask whether they justify the same solver call at the same grade, and compare their reconstruction on a genuine joint assembly. A failure should tell us which distinction, shared binding, or transport proof is missing. That would be more informative than exhibiting a category of already assembled answers.
+
+\end{document}
+
