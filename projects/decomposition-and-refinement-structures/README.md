@@ -57,3 +57,7 @@ The working note gives three written arguments for simplicial sets. [Block assem
 **First categorical test.** For a strict simplicial object $X$ in categories, try an active map $\alpha:[m]\to[n]$ together with an arrow $x\to X(\alpha)y$ in $X_m$, where $y$ is in $X_n$. Compare allowing all such arrows with requiring isomorphisms. Can each comparison be recovered from its restrictions to the individual occurrences? Test both choices on a noninvertible change of interface before proposing a general notion of refinement.
 
 The [witnessed decomposition contract](../decomposition-equipment/foundations/witnessed-calculus/witnessed_decompositions/research/CompletionContract.md) (§§2, 5, 9) illustrates how to scope such a question once the models, preservation claims and counterexamples are settled.
+
+## Exact cuts and nested recovery
+
+The [December 13–14 written archive](research/dec13-14/README.md) contains the full-chart single-cut criteria and the direct-versus-staged results, with scoped written reviews and their assumptions.
