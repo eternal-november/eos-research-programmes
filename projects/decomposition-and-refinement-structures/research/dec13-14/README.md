@@ -18,3 +18,11 @@ Review files preserve their original scopes; they do not certify adjacent papers
 ## Common refinements with both maps retained
 
 The [common-refinement companion](common-refinements/README.md) compares an all-edge positive criterion with a finite-depth obstruction in a different substitution theory. It addresses existence and reconciliation of common finer presentations, not the previous fixed-chart gluing problem.
+
+## Transport under changes of question and authority
+
+The [transport dossier](transport/README.md) separates supplying a useful reply, gaining lawful entry to a subsidiary question, and retaining operations that later surroundings can use. The three manuscripts and their written checks specify the allowed comparison families.
+
+## Replacement and refitting
+
+The [replacement/refit pair](replacement-and-refitting/README.md) asks which independently usable parts can also be revised independently. A reciprocal comparison identifies the precise reversible case in which the two approaches agree.

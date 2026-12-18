@@ -1,0 +1,713 @@
+\documentclass[11pt]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newcommand{\orb}{\mathcal O}
+\newcommand{\cuts}{\mathcal B}
+\newcommand{\sched}{\mathcal S}
+\newcommand{\view}{\mathsf V}
+\newcommand{\rst}{\mathsf{replace}}
+\title{Which parts have to be replaced together?\\
+\large Independent revisions and silent loss of local state}
+\author{Decomposition and Refinement Structures}
+\date{14 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Two ways to revise a whole can reach the same result.
+That result may be insufficient to replace one of the
+holders while the others continue. This can happen even
+when every revision can be executed independently, the
+replacement receives the entire current whole, and the
+other holders retain unlimited memory.
+
+Starting with the revisions rather than a proposed cut,
+the tests below derive which operations must run together.
+For reversible revisions a second partition gives exactly
+which local states must be replaced together. For general
+finite deterministic revisions a calculation on surviving
+histories tests all candidate replacement reports and
+constructs finite local memory whenever any memory works.
+\end{abstract}
+
+\section{The two histories}
+
+Suppose the revisions on one side can take the original
+whole $x$ to $z$ by a word $u$. So can revisions $v$
+on the other side. Consider
+\[
+ \begin{array}{ll}
+   u;\ \rst(\text{first side at }z);\ v,\\
+   v;\ \rst(\text{first side at }z).
+ \end{array}                                                   \tag{1}
+\]
+The first side is fresh in both histories. The other
+side has carried out $v$ once and has no notice of the
+replacement. If the first history is legal and $v$
+changes $z$, these indistinguishable final records
+must give different answers. Knowing more about $z$
+cannot help. The issue is whether the contribution
+still retained elsewhere was already included in $z$.
+
+The scope of this argument is important. It does not
+apply if a joint store keeps the authoritative current
+answer for subsequent readout, if the unaffected side
+receives a notice, or if a timestamp or history is added
+to the replacement. Nor does equality of the starting
+points for replacement by itself prove a problem:
+$v$ could leave $z$ unchanged.
+
+\paragraph{Interpreted whole.}
+Work in sets with choice. Fix $x$ and a finite nonempty alphabet $A$ of requested
+revisions. A revision $a$ has a partial deterministic
+transition on the whole and a prescribed local reply
+when enabled. The reply includes any proof or protected
+identity required at that act. The reachable states
+$X$ include the original $x$, all protected data and
+everything on which subsequent legality or replies depend.
+A separate final readout must recover the current whole
+literally at \emph{every} prefix. A coarser consumer
+requires a new comparison.
+
+Write $T_a:X\to X$ for the transition with disabled
+cases completed by the identity and $o_a$ for the reply
+with a distinct disabled symbol in those cases.
+The responsible holder must determine exact availability
+and give the specified response. A disabled request
+performs no revision. This describes an offer of
+service, not a right to try a forbidden effect.
+If only requests known in advance to be legal are
+ever presented and no availability must be given,
+the necessity of the availability test can change.
+Words are written in execution order, so $T_{uv}=T_vT_u$.
+All finite request words must be supported under this
+convention; there is no hidden scheduler restriction.
+
+\paragraph{Independence and replacement.}
+A division of the labels puts one private deterministic
+state at each block. A request changes only the state of
+its block and consults only that state. Holders may
+agree on their initial states, determined by $x$, and
+on their tables beforehand. A passive decoder reads
+the tuple of states; it has no memory or feedback.
+No holder observes another's activity, a clock or
+a global counter. These are restrictions on the
+implementation, not presumed facts about the source.
+
+An allowed replacement takes place between requests,
+leaves the interpreted whole $z$ unchanged, and
+discards the private states of a specified set of
+blocks. Each replacement starts from its prescribed
+report $q_i(z)$ and the fixed design, without the
+old local state. It knows that it was replaced, not
+which other blocks were. Survivors receive nothing.
+Reports are fixed functions of $z$, independent of
+which other states are replaced. The snapshot is
+taken before loss or independently
+supplied at that instant; it is not another permanently
+available state. No other information can flow through
+the selection or timing of a report. Each allowed
+replacement can occur at any prefix, repeatedly.
+Construction results assume that the indicated reports
+can actually be delivered together and that the local
+state and readout operations used are permitted.
+Even full delivery is used as an upper bound on what
+reports of the present state alone could accomplish.
+
+\section{Find the independent revisions first}
+
+Join two labels $a,b$ if at some reachable $s$ any of
+the following equalities fails:
+\[
+  T_aT_b s=T_bT_a s,\qquad
+  o_a(T_b s)=o_a(s),\qquad o_b(T_a s)=o_b(s).           \tag{2}
+\]
+Join also any labels required to stay together.
+Let $\cuts$ be the components. There are no supplied
+coordinates of the whole in this test.
+
+\begin{thm}[Execution and the outstanding local records]\label{run}
+In the absence of replacement, the possible divisions
+are exactly the coarsenings of $\cuts$. Fix any such
+division with blocks indexed by $I=\{1,\ldots,n\}$. For $S\subseteq I$
+let $\orb_S$ be the states attainable from $x$ using
+just those blocks. Write $\orb_i=\orb_{\{i\}}$.
+There is a canonical surjection
+\[
+  \mu:\prod_{i\in I}\orb_i\longrightarrow X,\qquad
+  (T_{u_i}x)_i\longmapsto T_{u_1\cdots u_n}x,             \tag{3}
+\]
+where $u_i$ uses only block $i$ and the order of whole
+blocks is arbitrary. It realizes the required response
+and transition law by changing only the corresponding
+solo endpoint.
+
+For any independent implementation, its reachable
+private tuples decoding to $z$ map onto $\mu^{-1}(z)$.
+Consequently $|\mu^{-1}(z)|$ is the exact minimum
+number of distinct reachable private tuples over $z$,
+simultaneously for all $z$, before replacement.
+\end{thm}
+\begin{proof}
+At a tuple representing $s$, requests in different
+blocks operate on disjoint states. In either order
+they give the same final tuple and the same individual
+responses. This proves necessity even if there are
+several tuples over $s$.
+
+Conversely adjacent exchanges of different blocks
+preserve the resulting whole and each tagged reply,
+by (2). In particular they preserve which acts take
+effect. To replace $u_i$ by any other word with the
+same solo endpoint, move it first. Its successor
+state from $x$ is unchanged, hence the remaining
+word has exactly the same result. This proves that
+(3) is well defined, not just independent of block
+order. Sorting an arbitrary history proves surjectivity.
+For the next request in block $i$, its reply is
+unchanged by suppressing the other blocks. Appending
+it to $u_i$ gives the claimed transition. These are
+local calculations from the endpoint, not calls to
+an unheld whole.
+
+Finally take any reachable local state in a given
+implementation. The word of that block alone reaches
+it with every other state still initial. Decoding
+against those dormant partners therefore determines
+its solo endpoint uniquely. Every combination of solo
+words can be executed by concatenation. Their final
+local tuple has precisely those endpoint projections
+and decodes to (3), proving the bound. The endpoint
+implementation attains it.
+\end{proof}
+
+This calculation uses a product mapping \emph{onto}
+the whole, not a claim that the whole is itself a
+product. Compare Devillers,
+\href{https://fi.episciences.org/8859/pdf\#page=8}{Propositions
+3.8--3.11, Figure 6 and Theorem 3.12}: permutation
+of paths, compulsory grouping from failed general
+diamonds, and failure of the converse product inference
+without additional hypotheses are established there.
+That work considers general diamonds including reverse
+directions and obtains its positive product result
+under the stated Petri-net synthesis conditions.
+Equation (2) instead uses forward deterministic effects
+and marked replies. For supplied very well-behaved
+lenses, commuting writes and independence already
+have a precise relation; see
+\href{https://isa-afp.org/browser_info/current/AFP/Optics/Lens_Laws.html}
+{\texttt{lens\_indep\_vwb\_iff}}. No such law of
+overwriting or return to a previous view is presumed.
+
+\paragraph{Why the fibre size alone cannot answer (1).}
+If the revisions merely join fixed elements to the
+current value in a join-semilattice, with constant
+replies, local endpoints assemble by join. They can
+overlap: two blocks can add the same element.
+Yet assigning the current whole to every replaced
+block preserves the join, since every survivor lies
+below it. Independent replacement works under
+arbitrary repetitions. Distinct old tuples matter
+for the lower bound in Theorem~\ref{run}; they
+need not be individually restored.
+
+\section{What must survive a silent replacement?}
+
+Fix an execution division passing (2). Let $\sched$
+be the allowed nonempty sets of blocks to replace.
+For each replaceable block $i$, write $z\sim_i z'$
+when every finite word of that block from $z,z'$
+gives exactly the same reply sequence, including
+availability. This is the ordinary observable
+equivalence of the solo experiment. Compare the
+{Observable
+Index theorem}, Theorem 1.1, on prescribed observations
+in all permitted contexts.
+
+Generate histories with arbitrary requests and
+replacement events in $\sched$ from $x$. Attach
+to each block just the following record:
+\[
+ \view_i=(m_i,w_i),\qquad
+ m_i=\begin{cases}
+  * &\text{if never replaced},\\
+  q_i(z_i)&\text{if last replaced at }z_i .
+ \end{cases}                                               \tag{4}
+\]
+The initial symbol is separate from all reports.
+The word $w_i$ contains the requests to $i$ since
+its last replacement, or from the beginning.
+The marker and the word are not additional observations;
+they are the maximum private record the access law allows.
+For each $z$ let $L_z(q)$ be the set of tuples (4) at
+the ends of histories with result $z$.
+
+\begin{thm}[Source test for arbitrary fresh states]\label{survive}
+Independent execution with all the required replacements
+is possible with unrestricted private memory exactly if
+\[
+\begin{aligned}
+ q_i(z)=q_i(z')&\ \Longrightarrow\ z\sim_i z'
+                  &&\text{for each replaceable }i,\\
+ L_z(q)\cap L_{z'}(q)&=\varnothing
+                  &&\text{for all }z\ne z'.                \tag{5}
+\end{aligned}
+\]
+If either condition fails with the full current state
+supplied, no choice of reports of that state can suffice.
+\end{thm}
+\begin{proof}
+Each reachable state can immediately precede any
+allowed replacement. Equal fresh inputs give identical
+local behavior on all subsequent solo words.
+In every implementation the current private state is
+a function of (4). The reports and private word
+determine all private transitions, including any
+earlier replies still remembered. Thus a common tuple
+for different final wholes prevents exact decoding.
+This rules out arbitrary new encodings, not merely an
+attempt to reconstruct the old local states.
+
+Conversely retain (4). Compute the next reply from
+the initial $x$ or from any representative of the
+last report, running the block's own word. The first
+condition makes the reply independent of representative.
+The intervening requests to other blocks can be moved
+past these requests by (2), and replacement events have
+no effect on the actual whole. Hence this is precisely
+the required reply. At a replacement discard the
+affected records, load the reports with empty words
+and leave all others alone. The second condition
+defines the decoder on all reachable tuples. Finally
+replacing full markers by their images cannot separate
+two equal tuples.
+\end{proof}
+
+\paragraph{An obligation before choosing any report.}
+In (4) temporarily use full markers. For two histories
+with different final wholes but the same respective
+words and the same initial-versus-replaced flags,
+form the finite set
+\[
+    F=\{(i,\{z_i,z_i'\}):m_i\ne *,\ z_i\ne z_i'\}.        \tag{6}
+\]
+At least one of those pairs must be distinguished on
+its channel. For each failure of $z\sim_i z'$ impose
+the singleton requirement on that pair. These are
+exactly (5). An empty $F$ rules out even giving every
+replacement the complete snapshot. This does not rule
+out a more informative record of the \emph{history},
+a joint replacement or a changed operation.
+
+The general forbidden-erasure and finite-issuance
+calculations in
+{Earlier handoff},
+\S7 (8)--(11), already test proposed reports once
+these requirements are known. In particular, if
+reports are finite tuples of jointly authorized
+deterministic readings, each required $F$ must be
+hit by a selected reading distinguishing some pair
+in it. The calculation here derives $F$ from the
+whole and replacement law. Section~\ref{finite}
+makes generation finite on finite input. A semantic
+partition of $X$ is not by itself a deliverable report.
+
+\section{Which replacements must be joint?}\label{reversible}
+
+Assume now that every enabled revision is a partial
+injection with its partial inverse available in the
+same block. Include inverse-pair ties in the original
+grouping if these pairs are prescribed. An enabled
+word $u$ can be undone by the reverse word $u^{-1}$
+of inverse labels. Disabled steps in a witness of
+reachability can simply be removed. All statements
+about injectivity below concern \emph{enabled paths},
+not the identity completion of a partial map.
+
+For $S\subseteq I$ write $\bar S=I\setminus S$.
+Mixing two tuples $p,p'$ along $S$ takes $p_S$
+and $p'_{\bar S}$. A set $S$ is safe if replacement
+of exactly that set from the full current whole is
+possible at any time, repeatedly. Include the empty
+set as a no-op.
+
+\begin{thm}[Mandatory joint replacement groups]\label{groups}
+The following conditions are equivalent:
+\begin{enumerate}
+\item $S$ is safe.
+\item $\orb_S\cap\orb_{\bar S}=\{x\}$.
+\item Every fibre of (3) is closed under mixing along $S$.
+\end{enumerate}
+The safe sets form a Boolean algebra of subsets of
+$I$. Its atoms give the finest partition into groups
+that can be independently replaced from the whole.
+One implementation works for \emph{all} the safe sets,
+including repeated and overlapping replacements, without
+telling a replacement which others were changed.
+\end{thm}
+\begin{proof}
+If $z\ne x$ lies in the intersection, choose enabled
+words $u$ on $S$ and $v$ on $\bar S$ from $x$ to $z$.
+Each step of $v$ remains enabled after $u$, by (2)
+applied successively. The partial map of $v$ is
+injective on its enabled domain and $T_vx=z$,
+so $T_vz\ne z$. The histories (1) defeat even one
+replacement. This proves $1\Rightarrow2$.
+
+For $2\Rightarrow3$, compare the paired forward and
+reverse paths in Devillers,
+\href{https://fi.episciences.org/8859/pdf\#page=9}{Proposition 3.10}
+and the \href{https://fi.episciences.org/8859/pdf\#page=10}{proof
+of Theorem 3.12, Figure 7}. Here inverse paths are
+available revisions, and condition 2 supplies the
+uniqueness test in place of a Petri-net argument.
+Consider the two-group assembly
+\[
+ \nu:\orb_S\times\orb_{\bar S}\longrightarrow X,\qquad
+        (T_u x,T_v x)\longmapsto T_{uv}x .
+\]
+Suppose $uv$ and $u'v'$ give the same result, using
+enabled words in their respective groups. From this
+result both $u^{-1}$ and $(v')^{-1}$ can be run:
+put the word to be undone last by (2). They remain
+enabled in either order because they use disjoint
+groups. Applying $(v')^{-1}$
+first on $u'v'$ leaves $T_{u'}x$;
+applying $u^{-1}$ first on $uv$ leaves $T_vx$.
+Thus the common endpoint after both reversals is
+\[
+              T_{u'u^{-1}}x=T_{v(v')^{-1}}x .
+\]
+It lies in the intersection in condition 2, so equals
+$x$. Since $u^{-1}$ is injective on enabled inputs,
+$T_{u'}x=T_ux$; similarly $T_vx=T_{v'}x$.
+Thus $\nu$ is bijective. In a fibre of (3) the
+assembled solo coordinate on each side is therefore
+fixed. Mixing leaves the result unchanged.
+
+For $3\Rightarrow1$, fix once and for all a tuple
+$p(z)\in\mu^{-1}(z)$ at each reachable $z$. Run
+the endpoint implementation of Theorem~\ref{run}.
+Each replacement $i$ loads just $p_i(z)$. Mixing
+with the previous tuple keeps the result $z$.
+The implementation does not depend on the choice
+of the safe set; the same argument applies after
+every substitution and every intervening revision.
+
+Mixing is closed under taking the complementary
+set by interchanging the two tuples. To mix along
+$S\cap T$, first mix along $S$ and then take the
+$T$ coordinates of that mixture against the original
+second tuple. This proves closure under intersection.
+The empty and full sets are safe, proving the final
+assertions since $I$ is finite.
+\end{proof}
+
+\paragraph{Before proposing a cut.}
+Start with the components $\cuts$ in (2), including
+any required inverse-pair ties. Compute
+safe sets by either the orbit or the fibre test.
+A coarser implementation can provide one independent
+replacement per new block exactly when each such block
+is a union of the resulting atoms. Sufficiency follows
+by grouping the endpoint machines. Necessity still
+uses (1), since those two words remain on opposite
+sides even if the proposed implementation shares all
+information within each new block. Thus the second
+partition is forced by the replacement demand, not
+by a particular choice of local records.
+
+In finite data the finest rectangular factors of each
+relation $\mu^{-1}(z)$ can equivalently be found by
+the indicator-table construction of
+{Exact local
+boundaries}, \S2. Join their compulsory links over $z$.
+A set is a union of the resulting groups iff every
+fibre is rectangular across it, which is exactly mixing.
+Here the coordinates of that test arise from revisions;
+they were not state fields supplied in advance.
+
+\paragraph{How much of the snapshot must be supplied?}
+Suppose a partition $\mathcal G$ into safe groups is
+chosen and the allowed replacements are the groups
+and their unions. A group is replaced together, but
+its members can still be separate execution blocks.
+Let
+\[
+            \alpha_G:X\to\orb_G
+\]
+be the $G$-coordinate of the two-group inverse in
+the proof. The collection $(\alpha_G)_G$ identifies
+the whole with $\prod_G\orb_G$: (3) applied to the
+coarsened division gives surjectivity onto $X$, and
+each coordinate is recovered by the two-group inverse.
+A revision in $G$ updates just this coordinate by its
+solo transition.
+
+\begin{cor}[Required report to a replacement group]\label{report}
+Under these hypotheses the reports suffice exactly when
+they pass the first line of (5) and, for every group,
+\[
+     \bigl(\forall i\in G,\ q_i(z)=q_i(z')\bigr)
+         \quad\Longrightarrow\quad
+                      \alpha_G(z)=\alpha_G(z').           \tag{7}
+\]
+For single-block groups, $\alpha_{\{i\}}$ itself is a
+weakest sufficient report under unrestricted recoding,
+if it can be supplied. With restricted operations (7)
+does not guarantee authority to compute or send it.
+\end{cor}
+\begin{proof}
+Suppose (7) fails. Realize $z,z'$ by enabled words
+$uv,u'v'$ as before, for $G$ and its complement.
+Use the following two histories:
+\[
+ \begin{array}{ll}
+   u;\ v;\ \rst(G);\ v^{-1};\ v',\\
+   u';\ v;\ v^{-1};\ v';\ \rst(G).
+ \end{array}                                                \tag{8}
+\]
+The outside word $vv^{-1}v'$ is enabled from $x$
+and remains so after either inside word by (2).
+The replacements occur at $z$ and $z'$ respectively;
+they leave those states unchanged. All survivors see
+identical local words, and the replacements receive
+identical individual reports with no subsequent
+requests of their own. The final $G$-coordinates are
+different, contradicting (5). This proof covers even
+implementations whose survivors remember the entire
+detour $vv^{-1}$.
+
+Conversely each block uses its report and word to
+answer requests as in (5). At readout all members
+of a group have a common last replacement time, or
+all are still at their first installation. The tuple
+of their markers determines the group coordinate
+at that time by (7), or it was initially $x$.
+Apply the surviving group words to that coordinate
+in any block order. Other groups have not changed
+it. Reassemble the resulting coordinates to obtain
+the current whole. This pooling is confined to the
+authorized readout; no holder is credited with seeing
+another's report during operation. In the singleton
+case the solo coordinate determines that block's
+future replies by (2), so the indicated report
+passes both tests. The lower bound is (7).
+\end{proof}
+
+\section{Finite tests without reversibility}\label{finite}
+
+Assume now finite $X,A$ with the interpreted transitions
+and replies given effectively. For prescribed reports,
+assume their values are given with decidable equality
+or their finite marker classes are supplied. The reset sets are
+specified but need not form a partition or be closed
+under taking unions. The following decides (5)
+without a proposed private memory size.
+
+\begin{thm}[Surviving histories]\label{finitebound}
+For each result $z$, the full-marker tuples (4)
+form an effectively obtainable finite union of
+products of regular local languages. The same holds
+after replacing the markers by any prescribed
+reports. All requirements (6) and the first-line
+requirements of (5) can therefore be derived
+finitely. Whenever any implementation exists,
+one with finite private memory exists and can
+be constructed for the given tables and reports.
+\end{thm}
+\begin{proof}
+First, remove a replacement event if every member
+of its set was replaced again later. Keep all
+others. The deleted event neither changed the whole
+nor notified any survivor. No last marker or surviving
+word is changed. This is deletion in the source
+history, not a claim that a proposed implementation
+could ignore the event. The revised history is
+permitted because replacement is optional at every
+prefix and places no constraint on later requests.
+Each remaining event is last for at least one block,
+so at most $|I|$ events remain.
+
+Enumerate these finite sequences of sets
+$S_1,\ldots,S_m$. The intervening request segments
+are numbered $0,\ldots,m$. Any segment may be empty:
+consecutive replacements at the same prefix are
+allowed, and the empty word induces the identity.
+For each block $i$ compute
+its finite transformation monoid on $X$ generated
+by the completed $T_a$ of that block. For each element
+$g$ the nonempty set of local words inducing $g$
+is a regular language $U_{i,g}$: accumulate the
+transformation starting at the identity. Enumerate
+one such element $g_{ij}$ for each block $i$ and
+segment $j$. By (2) their composition in any block
+order in that segment gives its effect on the whole.
+Apply the segments in order from $x$ to determine
+the snapshots before all replacements and the final
+result $z$. No request has been moved across a
+replacement.
+
+Let $d_i$ be the index of the last event containing
+$i$, or zero if none. For this choice of sets and
+effects, the possible retained words and markers
+are exactly the product over $i$ of the languages
+\[
+        m_i\ \cdot\!
+        \mathop{\mathrm{concat}}_{j=d_i}^{m}
+                         U_{i,g_{ij}},                         \tag{9}
+\]
+meaning the marker followed by the concatenation
+over $d_i\le j\le m$. The marker is determined
+by the computed snapshot or is initial. The forward
+inclusion follows by projection. For the reverse,
+split each word at any witnessing concatenation
+boundaries. For erased earlier segments choose
+any realizing local words in the indicated languages.
+Within each segment concatenate the chosen words
+in block order. This produces an actual history
+with the prescribed replacements, snapshots and
+retained records. Thus there is no guessed
+compatibility of the local suffixes.
+
+For two products ending in different wholes, test
+agreement of the initial-versus-replaced flags and
+intersect the two suffix languages at each block.
+If all intersections are nonempty, the fixed full
+markers give exactly a requirement (6); otherwise
+this pair contributes none. Multiple presentations
+of one history cause no problem. The solo response
+equivalence is the ordinary finite refinement by
+current replies and next classes. These tests need
+no candidate code. With prescribed reports,
+substitute their values at the markers and test
+disjointness directly.
+
+Finally each holder can maintain the states of
+deterministic automata for all its factors in the
+finite unions (9), initialized on the appropriate
+marker and restarted on replacement. Their acceptance
+bits tell the decoder exactly which products contain
+the current tuple. At least one product applies and
+all applicable ones have the same result by (5).
+For the local replies store in addition a state of
+the finite solo response quotient, initialized from
+the marker by the first line of (5). This supplies
+the finite implementation.
+\end{proof}
+
+The segment boundaries in (9) belong to the proof.
+No surviving holder is required to see or store
+another's replacement times. The construction does
+not assume a bound on the total number of replacements
+during use. It can be large: even one block can
+generate a large transformation monoid.
+
+\paragraph{Relation to distributed observation.}
+For a supplied language and local projections, the
+disjointness principle is already Tripakis,
+\href{https://www-verimag.imag.fr/TR/TR-2004-14.pdf}{Distributed
+Observation Problems, Lemma 9 (5)}. Theorem 2 there
+gives the finite-memory conclusion for a regular
+target, trace-closed system language and disjoint
+observer alphabets; Theorem 3 warns against dropping
+the hypotheses. Here a replacement erases an earlier
+prefix and takes a snapshot depending on its position.
+Swapping it with an unobserved revision can change
+that snapshot. Ordinary projections of the original
+execution words are not the surviving records.
+
+The finite union of regular products in (9) is the
+Elgot--Mezei characterization of recognizable
+relations, as stated by
+\href{https://www.numdam.org/item/10.1051/ita:2006005.pdf\#page=6}
+{Carton, Choffrut and Grigorieff, Theorem 2.6}.
+Equivalently, after (9) take all shuffles of the
+surviving marked words on disjoint tagged alphabets.
+Each product gives an intersection of inverse
+projections of regular languages. The resulting
+language is regular and trace closed, so the finite
+observer result applies once the different required
+answers are separated. The needed step is deriving
+(9), including its converse, from the revision and
+replacement laws. This is not a general finite-memory
+claim for distributed inference.
+
+\section{What the comparison entitles a designer to do}
+
+For a finite list of revision kinds, start with (2).
+If no prescribed division is supplied, it suffices
+to consider partitions of its components. Apply the
+replacement demand to each proposed grouping.
+For the reversible law and a requirement of separate
+replacement the atoms of Theorem~\ref{groups} already
+give the answer with full snapshots. Without that law
+Theorem~\ref{finitebound} gives a finite test on each
+candidate. No unique finest answer is assumed in
+the latter test. With an actual repertoire of reports,
+retain only the jointly permitted choices satisfying
+the resulting distinctions. An obstruction even at
+full information rules out \emph{all} such summaries
+for that division.
+
+These are different remedies. When (2) holds,
+replacing everyone together from the full current
+whole always works: load a fixed representative
+of its fibre. This need not make execution joint.
+When a proposed report instead fails (7), better
+delivery may suffice. When (2) fails, no read-only
+initialization handles the offending interaction
+without changing the execution division or granting
+some new communication or effect.
+
+\paragraph{What the interface assumes.}
+The calculations derive the necessary information,
+not a right to obtain a snapshot or a physical
+realization of a local update. A finite table
+construction is an actual implementation in the
+stated machine model. If the contents of a report
+must themselves be obtained by a series of
+authorized calls or the readout must reconstruct
+a noncopyable physical witness, an independent
+realization argument is required. If replacement
+removes an actual permit needed for future legality,
+the premise that it leaves the interpreted whole
+unchanged is false. Merely restoring the name of
+the permit cannot justify the calculation.
+
+{Formation},
+\S\S3 and 5, tests a principal witnessed branch
+and descent over supplied formation support.
+{Native term
+realization}, \S3, reduces equality to a family of
+actual generic contexts under the stipulated
+transport. Neither a mathematical section $p(z)$
+nor the endpoint map by itself exhibits an authorized
+operation in a different native language.
+{Existing
+records}, \S\S2--3, derives eligible promotions
+given literal occurrences and owners.
+{Derived
+summary}, \S4, tests replay at an actual reader.
+Here even full replay of the current whole to the
+replacements can be insufficient.
+
+\paragraph{Which aspect would be missed?}
+A strict product requirement can discard a valid
+independent execution with several tuples over one
+whole. Conversely, a representation sufficient for
+every ordinary continuation can conceal a conflict
+between an untouched holder and a new one. The
+test of that conflict is (1), not just multiplicity.
+The join calculation of \S2 prevents the opposite
+mistake of diagnosing every shared effect as a need
+for joint replacement. The result concerns immediate
+exact service after a silent loss, not convergence
+after repair, retention of all old private states,
+or a classification of all concurrent systems.
+\end{document}

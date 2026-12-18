@@ -1,0 +1,7 @@
+# Replacement and refitting
+
+- [Which parts have to be replaced together?](which-parts-have-to-be-replaced-together.tex) separates operational independence from silent replacement. Its reversible classification uses intersections of solo-action orbits; its general finite deterministic test uses the histories that can survive a joint loss and yields finite readers when any memory works. [Written check §§2–5](review-joint-replacement.tex).
+- [Which revisions can be given separate responsibility?](which-revisions-can-be-given-separate-responsibility.tex) derives a split from qualified requests, protected coordinates and actual correction returns. The finite persistence and lawful re-entry conditions support sequential refits; joined responsibilities do not confer authority to undo a part, and there need not be a finest executable split. [Written check §§3–5](review-separate-refits.tex) · [reciprocal check §§2–5](reciprocal-review-separate-refits.tex).
+- [When silent replacement is the same test as a refit](compare-silent-replacement-and-refit.tex) proves the comparison for reversible revisions with matching replies and refusals, and gives a nonreversible separation. The bridge is scoped; it is not an equivalence of arbitrary revision calculi.
+
+These are written results and checked comparisons, not a general revision planner. Internal antecedents without a verified public counterpart are cited by title.
