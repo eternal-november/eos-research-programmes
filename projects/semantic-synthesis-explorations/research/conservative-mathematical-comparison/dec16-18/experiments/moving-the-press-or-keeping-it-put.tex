@@ -1,0 +1,129 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt minus 1pt}
+\raggedbottom
+\title{Moving the Press or Keeping It Put?\\[3pt]
+\large A bounded geometry and execution experiment}
+\author{A note for {\emph{Typed Decomposition in Semantic Synthesis}}}
+\date{17 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Can a goal make rearranging equipment and scheduling around that arrangement emerge, without either being supplied as a plan? In one small, fully observed grid model the answer was yes. With the same grounded world, plain delivery took seven ticks and marked delivery took eight. Sliding the press south immediately still allowed plain delivery but made eight-tick marked delivery infeasible. Freezing the layout stretched plain delivery to ten ticks; adding one wall forced a different sequence. An unchanged finite solver matched all eleven precommitted cases, and an independent model checked their verdicts and replayed all seven winning plans. The experiment separates the decisions the solver actually made from the geometry, primitive laws, and certification assumptions it was given.
+\end{abstract}
+
+\section{What the author did not have to choose}
+
+\emph{Deliver this part by tick seven} does not specify how to make a passage, whether to move the press, or when to pick up the part. Those choices are delegated if the goal, the world, and the available actions jointly specify what counts as a valid answer. A rearrangement can be \emph{one} valid answer. To show that rearrangement is \emph{necessary} at a deadline in this model, compare it with the same problem with movement authority removed. The solver need not create a named layout subproblem to find or exploit such a dependency.
+
+Authors can still specify a procedure or intermediate condition when it matters to the job. Keeping a service cell clear throughout differs from having it clear at the end. Leaving the arrangement open does not give the solver permission to violate that duty. Neither a deadline nor a safety clause is evidence about what a machine does or authority to move it.
+
+The earlier finite experiments chose workflows from supplied primitive effects. One used a supplied rail graph for transfer. This extension asks whether geometry can determine where transfers are possible and whether the same solver can select purposeful changes to that geometry. We tested a lattice model; no floor plan was generated from a building brief and no real apparatus was used.
+
+\newpage
+\section{The boundary between source, compiler, solver, and checker}
+
+\textbf{World and job.} The reusable world \(W\) declares a bounded cell grid, walls, initial poses, machine footprints and ports, the courier and part, local transition effects, positive time costs, authority, and a finite horizon. The job \(J=(A,G)\) supplies a statewise safety predicate \(A\) and a stopping goal \(G\), which may include a deadline. An answer at this grade is an executable policy for the supplied world, with checks that each action is authorized and applicable, each reached step state satisfies \(A\), and the policy stops in \(G\). The tested worlds are deterministic and fully observed; the kernel's broader finite belief-state interface is unchanged.
+
+\textbf{Goal-blind lowering.} A compiler \(\mathsf{ground}(W)\) enumerates wall-clear poses for \emph{each} machine and emits guarded local actions. It does not enumerate joint layout plans. A walk advances one cardinal cell if the destination contains neither a wall nor a machine footprint; carried cargo follows the courier. A slide advances a cabinet one cell with a powered actuator and checks swept clearance against the other bodies, courier, and cargo. A turn uses a conservative clearance envelope. A station can operate on the held part only at its current port and with the appropriate input kind. Each command debits elapsed time. Transfer times follow from actual permitted moves in the current geometry; the author supplies no origin--destination time matrix.
+
+\textbf{Binding and search.} The binder forms \(\mathsf{bind}(\mathsf{ground}(W),J)\) by adding only the job predicates. It adds neither actions nor authority. The previous kernel, byte-for-byte unchanged, explores the reachable finite graph and works backward from safe stopping states. Its ranking counts primitive commands. To determine the first attainable \emph{tick}, the harness adds the bound \(\mathsf{tick}\leq T\) and rechecks it on the same grounding. Each minimum reported here has a replayed witness at the bound and a losing verdict at the immediately preceding integer tick.
+
+\textbf{What would count as leaking the answer?} Supplying complete layouts, routes, witness programs, travel tables tuned to the intended solution, or a goal-specific solver or dispatch rule would move work across this boundary rather than test it. A reusable law such as \emph{the press marks a held blank at its port} supplies the meaning of an action without specifying whether or when to use it. The predicate language could in principle encode a script. The file split alone does not establish that the author delegated any work; inspect the actual input.
+
+\textbf{Held-out protocol.} The case author committed the source files, expected ranks, and hand arguments before seeing the compiled source or outputs. The engine author froze the compiler, schema, and inherited kernel before opening the case bundle. The engine digest begins \texttt{ce4e6dea6ae6}, the compiler digest \texttt{7ffbc1cf8d1f}, and the aggregate case digest \texttt{539e469df0cf}; full values accompany the code. Every job on a given floor used identical grounding bytes. The eleven cases are interventions and contrasts in one interpreted geometry family, not eleven independently sampled environments.
+
+\newpage
+\section{The held-out floor and the observed results}
+
+On a \(5\times5\) floor, courier and blank start at \((0,2)\); the part must be left at \((4,2)\). The press initially covers \((2,2),(2,3)\), its port is one cell west of the anchor, and a wall occupies \((2,1)\). The press can slide but does not turn in this fixture. Each walk, pickup, drop, slide, and stamp costs one tick.
+\begin{center}
+\begin{tabular}{@{}c@{\quad}c@{\qquad}l@{}}
+\textbf{Initial} & \textbf{After south slide} & \\
+\hline
+\texttt{.....} & \texttt{.....} & row 0 \\
+\texttt{..X..} & \texttt{..X..} & row 1 \\
+\texttt{CpP.D} & \texttt{C...D} & row 2 \\
+\texttt{..P..} & \texttt{.pP..} & row 3 \\
+\texttt{.....} & \texttt{..P..} & row 4 \\
+\end{tabular}\\[3pt]
+\small C: courier and blank at entry; D: delivery cell; P: press footprint; p: port; X: wall.
+\end{center}
+
+In base delivery, the south slide clears row 2. The cost is pickup, one slide, four loaded walks and drop. Without slide authority, the courier crosses column 2 at row 0 or row 4. That takes eight walks plus pickup and drop. A wall at \((2,4)\) blocks the original slide without altering the job. A legal route now slides east and then south, with the same four-step passage and one more slide. Keeping \((2,4)\) free of the press footprint gives the same timing on the original floor for a different reason: a duty, not a wall, rules out the first solution.
+
+\begin{center}
+\begin{tabular}{@{}p{0.23\textwidth}p{0.30\textwidth}r r@{}}
+\hline
+World & Job & Bound & Earliest tick \\
+\hline
+Base & Deliver & 7 & 7 \\
+Base & Mark and deliver & 8 & 8 \\
+Base & Deliver, protect service cell & 7 & -- \\
+Base & Deliver, protect service cell & 8 & 8 \\
+Extra wall & Deliver & 7 & -- \\
+Extra wall & Deliver & 8 & 8 \\
+Extra wall & Mark and deliver & 8 & -- \\
+Extra wall & Mark and deliver & 9 & 9 \\
+No slide authority & Deliver & 7 & -- \\
+No slide authority & Deliver & 10 & 10 \\
+Reflected and renamed & Mark and deliver & 8 & 8 \\
+\hline
+\end{tabular}
+\end{center}
+A dash means no winning policy under that bound in the supplied finite model, not an unresolved search.
+
+For marked delivery, the base plan picks up, walks to the original port at \((1,2)\), stamps, slides south, then finishes the passage. The selected extra-wall trace instead slides east, stamps at the new port at \((2,2)\), then slides south. These are recovered witnesses; their exact ordering was not part of the job. Reflection and renaming preserve the eight-tick result and produce the reflected trace.
+
+\newpage
+\section{A direct test of an early commitment}
+
+Two different traces do not yet show that the first move of one can block the other. In a supplemental check, re-run the two base jobs on the identical grounding with the single added safety clause
+\[
+   \mathsf{tick}\ne 1 \quad\lor\quad \mathsf{press\_y}=3 .
+\]
+All commands in this fixture cost one tick and the press starts at \(y=2\), so this forces the first action to be the south slide. It fixes no later decision. Seven-tick delivery still succeeds: the checker replays the slide, pickup, four walks, and drop. Eight-tick marked delivery now has no winning policy. After the slide the remaining seven ticks are entirely accounted for by four walks, pickup, stamping, and drop. The four walks must stay in row 2, but the port is at \((1,3)\). Neither a detour nor a further slide fits. This is a reproduced ablation separate from the archived eleven.
+
+\section{What the checks certify}
+
+All eleven verdicts matched their precommitted expectations. In addition to replay by the original checker, a separately implemented Python model enumerated the bounded physical state space using its own grid, part, and cabinet rules, with no shared JS expression evaluator. It agreed on all eleven decisions and replayed all seven positive policies. Its forged seven-tick trace for the service-preservation job had the correct endpoint and model hash. The checker rejected it because the press occupied the protected cell in an intermediate state.
+
+The kernel's certificate is valid relative to its bound native input. Establishing that the input came from the intended geometry is a separate obligation. In a negative test, a modified grounding retained the original world digest but added a grantless, zero-time teleport in the no-slide world. The binder accepted that supplied object. The kernel could certify the spurious action against the altered input, but the genuine input rejected the certificate. A digest field inside an untrusted object does not certify its contents. The audited pipeline regenerated eleven raw-world groundings and all thirty-eight bindings, including elapsed-time tests, byte for byte; it checked the solver's model digests and replayed all seven certificates on those regenerated inputs. We did not change the frozen binder.
+
+\textbf{Where computation was spent.} The base grounding exposes 210 guarded rows across 18 individual wall-clear press poses. The seven-tick job explores 16,960 states and 70,459 transition edges. The extra-wall floor exposes 191 rows; its eight-tick delivery visits 13,855 states and 55,086 edges. The frozen layout still has 210 rows, only 160 authorized; its ten-tick job visits 1,760 states and 4,901 edges. Grounding does geometric work, but does not solve the path or select a layout. On one cloud run of base delivery, the recorded stages were roughly 0.13 s to ground, 0.07 s to bind, and 1.21 s for the first solve, including process startup. The recorded calls total 5.07 s when confirming the exact minimum, including the additional threshold solves. These measurements are not a speed comparison.
+
+\newpage
+\section{Limits and reproduction}
+
+The search remains explicitly bounded. An audit on a \(6\times6\) board with two slidable bodies and horizon 20 generated 361 rows and hit the 30,000-state cap even though an independently supplied one-step policy replayed successfully. The solver returned \emph{unresolved}, not infeasible. Nor does a smaller command count generally imply less elapsed time: one separate cost check returns three commands finishing at tick eleven; on the same grounding a tick-five bound instead selects five commands finishing at tick five.
+
+Quarter-turn clearance is conservative. An audit gives a diagonal wall that rejects a turn that would clear it under continuous unit-square rotation. The step model serializes commands. It does not model concurrent traffic, continuous actuator trajectories, arbitrary changes of geometry, or learning the real world's laws. The positive results show how a goal can delegate setup and execution within a reusable model. They do not establish a general elaborator, a method for selecting a solver or deriving a useful decomposition, or a scalable architecture.
+
+\textbf{Reproduce the frozen batch.} The \href{./geometry-synthesis-experiment.zip}{geometry experiment archive} contains schemas, code, case commitments, traces, and independent checks. At the unpacked root (Linux for the independent audit):
+\begin{verbatim}
+sha256sum -c FROZEN.sha256
+python3 run-cases.py
+python3 verify-provenance.py
+python3 independent/oracle.py | cmp - independent/independent-results.json
+python3 static-audit/run.py | cmp - static-audit/results.json
+\end{verbatim}
+For the supplemental first-slide check, use the plain seven-tick and
+marked eight-tick base jobs in \texttt{cases/}. In a copy of each job, add
+the following predicate to \texttt{safe}, using conjunction if one already
+exists. Save the copy as \texttt{amended-job.json}.
+\begin{verbatim}
+["or", ["!=", {"var":"tick"}, 1], ["=", {"var":"sealpress_y"}, 3]]
+\end{verbatim}
+For each amended job, run the first three commands below. Run the last
+command only when the solver returns a policy.
+\begin{verbatim}
+node geometry.mjs ground cases/world-press-bay.json > grounded.json
+node geometry.mjs bind grounded.json amended-job.json > native.json
+node engine.mjs solve native.json > result.json
+node engine.mjs verify native.json result.json
+\end{verbatim}
+
+\end{document}

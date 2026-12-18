@@ -1,0 +1,151 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.88in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,microtype,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\microtypesetup{expansion=false}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em plus 0.05em}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\labelitemi}{\(\bullet\)}
+\definecolor{ink}{RGB}{24,44,63}
+\definecolor{accent}{RGB}{38,87,116}
+\newcommand{\link}[2]{\href{#1}{#2}}
+\newcommand{\teachingzip}{./teaching-environment-experiment.zip}
+\newcommand{\boundedzip}{./bounded-teacher-experiment.zip}
+\begin{document}
+{\small\color{accent}\textsc{Semantic Synthesis \enspace / \enspace Companion experiment note}}\par
+{\LARGE\bfseries\color{ink} What should the training setup guarantee?}\par
+{\large Exact teaching support and bounded adaptive teaching}\par
+{\small 17 December 2026}\par
+\medskip
+
+Two finite experiments compare different jobs a synthesizer might do. One builds a set of environments in which \emph{every exact score maximizer} passes a separate deployment test. The other chooses a short, sometimes adaptive sequence of environments that drives \emph{the supplied learner} to pass that test. In the second experiment, neither guarantee implies the other, even when the learner's reachable weights all belong to the ideal optimizer's class. That is the useful separation: an environment can teach the right distinctions without a particular update rule exploiting them in time, and a particular teacher can steer a learner past shortcuts that still tie at the optimum.
+
+\section{The common world and the two jobs}
+
+The physically correct action is a latent bit \(y\). Both modes have positive equal weight. The learner receives three binary cues: ash, tin, and slate. At baseline each reads \(y\). A permitted world adjustment inverts one of the nuisance cues, tin or slate, while leaving \(y\) and the other readouts unchanged. Ash is not adjustable. A setting consists of an affordable adjustment mask and a cosmetic variant. Cosmetically different settings may produce identical observation and action laws. In the base fixtures training can invert at most one nuisance cue, while the authored deployment tests include both-flipped. Perfect accuracy is required \emph{in each} admitted deployment setting. Training authority is not permission to exclude a deployment setting.
+
+The world compiler takes the finite grammar and expands its legal masks, variants, and their weighted rows before it sees either the policy class or the deployment monitor. That output has a digest. The synthesis job can choose legal settings but cannot relabel a training example, tune the learner's update, or replace the monitor. The latent bit is supplied as the supervised label, not as an input to the predictor or as a teacher report.
+
+\paragraph{Unordered setup.}
+For policy class \(\mathcal H\), write \(R_s(h)\) for training accuracy in setting \(s\) and \(G\subseteq\mathcal H\) for the deployment-good policies. The witness is a nonempty support \(S\) of minimum cardinality. Its acceptance test is
+\[
+              \operatorname*{arg\,max}_{h\in\mathcal H}
+                 \frac{1}{|S|}\sum_{s\in S} R_s(h)
+                \ \subseteq\ G.
+\]
+It is insufficient to find one optimizer in \(G\) when another maximizer fails deployment. No claim is made about how an optimizer obtains its output.
+
+\paragraph{Bounded execution.}
+Here a teaching policy chooses a setting when granted an instruction, and can use only the report actually returned before the next choice. The supplied learner update acts on a generated labeled example. The output is a legal teaching policy with a stop on every admissible branch, whose terminal predictors all lie in \(G\) within the instruction and cost budgets. This is a reachability guarantee, not an assertion that a bad exact optimizer has been removed from the score landscape.
+
+\newpage
+\section{Which environments exclude shortcuts?}
+
+For the production support experiment, the policies are the single-cue projections, their negations, and constants. The method checks for a deployment-good policy that maximizes every legal setting's training score, denoted \(M_s\). This is the premise that justifies the search: the maximum weighted score on any support is then precisely the weighted sum of the \(M_s\). With strictly positive weights, a policy attains that bound if and only if it attains \(M_s\) in every chosen setting. Thus setting \(s\) eliminates exactly the bad policies with \(R_s(h)<M_s\); choosing a support becomes a finite minimum-cover search over these elimination sets. A bad policy tied at the maximum in every legal setting is a concrete no-go. Failure to establish the common-good premise is \emph{unsupported by this method}, not a no-go; hitting the search limit is also not proof of failure.
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.29\linewidth}cc>{\raggedright\arraybackslash}p{0.44\linewidth}@{}}
+\toprule
+Frozen case & Train & Deploy & Exact checked result in the declared class\\
+\midrule
+Base: at most one flip & 9 & 4 & Minimum 2. Flip tin and slate in separate settings of the same decor. Only reading ash remains optimal.\\
+Slate flip unavailable in training & 6 & 4 & No support. Reading slate ties everywhere in training and fails under its deployment flip.\\
+Only decor can vary & 3 & 4 & No support. Both nuisance projections retain their ties.\\
+Rename/reorder, reverse invariant cue & 9 & 4 & Minimum 2. The survivor is the negation of cinnabar.\\
+Baseline-only deployment & 9 & 1 & Minimum 1. Training grounding is unchanged; three unnegated projections now pass.\\
+Two training flips affordable & 12 & 4 & Minimum 2. Baseline plus both-flipped works. Both-flipped alone leaves negated shortcuts.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In the base case, 9 of 36 distinct size-two setting pairs pass. Of the 27 pairs with maximum cosmetic diversity, only 6 pass. These counts are exhaustive within the grammar and say nothing about training convergence. All individual cue and label marginals remain balanced. What changes is their \emph{joint} relation to the correct action.
+
+\paragraph{Widen only the learner class.}
+The independent oracle also checks all 256 Boolean policies on three bits. The original masks cover six of the eight input triples. They omit the two triples with both nuisance cues opposed to ash. Four Boolean policies consequently tie at perfect training score even given every legal setting. Only one of those four passes all deployment tests. Majority is an explicit failure: it reads correctly when at most one nuisance cue is inverted and incorrectly when both are inverted. If training admits both flips, all four masks are needed for a guarantee in the Boolean class: each missing mask leaves its own two triples free. The oracle finds 81 minimum four-setting portfolios, the three decor choices for each of four masks. That is a separately checked scope extension, not a capability attributed to the signed-projection solver.
+
+\newpage
+\section{When the learner must actually change}
+
+For the bounded teaching experiment, encode both cue values and labels as signs. In \((\mathrm{ash},\mathrm{tin},\mathrm{slate})\) order, write the signed example \(yx\) as \(d_s=(1,\epsilon_{\rm tin},\epsilon_{\rm slate})\) for a setting's flip signs \(\epsilon_i\). In these fixtures \(d_s\) is the same for either latent draw. The supplied homogeneous perceptron on weights \(w\) takes the ordinary update
+\[
+               w'=w+d_s\,\mathbf 1\{w\cdot d_s\leq 0\}.
+\]
+A zero training margin triggers the update; zero margin at deployment abstains and is not success. Every instruction pays one unit plus the cost of its adjustments, so the costs for baseline, tin, slate, and both are \(1,2,2,3\). The fixtures permit each setting at most once.
+
+The teacher searches states consisting of the possible weights consistent with the reports, the remaining example and cost budget, and the used settings. A stop is lawful only if every retained weight passes the independently specified deployment checks. Otherwise it tries a legal instruction, groups successors by the report actually delivered, and requires a feasible continuation for every nonempty report group. Each instruction charges its own cost plus the maximum cost of the prescribed continuations; the search minimizes that worst-case charged cost. The independent replay checks every allowed draw. In these fixtures the feedback tells the teacher about the initial weight alternative, not the latent sample mode. Weight alternatives printed in a certificate are not a runtime sensor.
+
+\paragraph{A useful report produced by teaching.}
+Start with \(w=(0,-2,0)\) or \(w=(1,1,-1)\), not disclosed. Issue a baseline example, costing one. In the first world the margin is \(-2\), an update is reported, and the new weights are \((1,-1,1)\). Then use slate-only. In the second world the margin is \(1\), no update is reported, and the weights stay \((1,1,-1)\). Then use tin-only. Both final weights are \((2,0,0)\). The first instruction is an ordinary training action that can change the weights, not a free model read. The observed update bit determines the second paid action.
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}ccc@{}}
+\toprule
+Frozen feedback case & Budget (examples, cost) & Best actual & Fixed wins / admitted\\
+\midrule
+Report available after instruction & \(2,3\) & \(2,3\) & \(0/8\)\\
+Same world, report withheld & \(2,3\) & No win & \(0/8\)\\
+Report withheld, larger budget & \(3,5\) & \(3,5\) & \(6/16\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The fixed comparison exhausts all legal fixed sequences, including the empty sequence and shorter stops; it pays the same costs. With no report at the larger budget, baseline, slate-only, then tin-only is a successful fixed sequence. The cost-three result therefore measures the value of this timed report \emph{within the same world and learner}, not a difference in training-world grounding, a gratis initial inspection, or an average gain across learners.
+
+\newpage
+\section{Why neither certificate substitutes for the other}
+
+The bounded experiment also solves its own ideal score problem. It uses homogeneous linear predictors in the supplied integer cube \([-6,6]^3\), with abstention on zero and all reachable actual weights in the same cube. This is not the signed-projection class of Section~2. Predictions can be deduplicated for the ideal score comparison, but the actual update calculation keeps weight vectors, since the same decisions do not imply the same next update. The ideal comparison exhausts affordable nonempty equal-weight portfolios and retains all exact maximizers, not an arbitrarily favorable tie-break.
+
+\paragraph{Actual success without an ideal certificate.}
+With the single-flip training budget of Section~3, the majority rule is a homogeneous linear predictor in that cube. It is perfect on all legal training settings and fails the both-flipped deployment test. No support excludes it, even with the longer budget on instruction cost. Yet the feedback teacher reaches \(w=(2,0,0)\) at cost three from every stipulated start. It need not eliminate a rule unreachable under its chosen policy within the budget.
+
+\paragraph{Ideal certificate without actual success.}
+Allow both cue flips in training and use the four masks as the support. Every exact maximizer now passes every deployment setting, and the exhaustive ideal comparison finds four settings necessary in this fixture. But the slow-start learner begins at \((-5,0,0)\). Every instruction can increase its ash coefficient by at most one, so after at most four instructions the coefficient is still at most \(-1\). Perfect accuracy on the four masks would require
+\[
+       \min_{\epsilon_{\rm tin},\epsilon_{\rm slate}=\pm1}
+         \bigl(w_{\rm ash}+\epsilon_{\rm tin}w_{\rm tin}
+                         +\epsilon_{\rm slate}w_{\rm slate}\bigr)
+      = w_{\rm ash}-|w_{\rm tin}|-|w_{\rm slate}|>0,
+\]
+which cannot hold. Neither complete coverage nor a grant to read feedback accelerates the update rule.
+
+\paragraph{Identical ideal support, different orders.}
+From the order-sensitive start \((-2,-1,0)\), both of the orders below use all four masks once and cost eight. In the notation \(B,T,S,TS\) for baseline, tin-only, slate-only, and both:
+\[
+\begin{array}{ccl}
+T,B,TS,S & \longmapsto (2,-1,0) &\text{passes}\\
+B,TS,T,S & \longmapsto (1,0,-1) &\text{fails}.
+\end{array}
+\]
+The failing terminal weight has a zero margin whenever slate is unflipped. The separate comparison checks all 24 full-support orders; 20 pass. There are 65 admitted fixed sequences when the shorter sequences are included, and none of the additional shorter ones passes. The slow start has the same grounded training world and identical ideal certificate, but zero wins among its 65 admitted fixed sequences and no adaptive win under its grant and budget. The ideal guarantee is about the exact optimum; the held end predicates here ask what the actual learner can reach.
+
+\newpage
+\section{What can be chosen before execution?}
+
+\textbf{What the completed checks license.} The unordered setup can be fixed without choosing an optimizer implementation \emph{if} the handoff promises an exact maximizer in the declared class for that very training objective. The all-maximizers certificate then makes even its tie-break immaterial. It does not make the policy class, deployment monitor, or the promise of exact optimization immaterial. For a specific finite learner there is a different handoff: a reachable, monitor-satisfying terminal state on every admitted observation branch, under the actual updates and costs. The two counterexamples show why a support certificate is not a substitute for that handoff, nor a necessary precondition for it.
+
+\textbf{An existing separation result, not a consequence of these runs.} The project's \link{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/prototype/authorized-reconfiguration/Arrangement_And_Execution.tex\#L139-L187}{static arrangement criterion}
+keeps actual moves inside their continuation values. At one configuration decision with a scalar expected objective of finite joint value, a fixed prefix and independent suffix choices, a single layout matches the value of choosing by history exactly if one feasible layout maximizes the continuation value at every positive-mass history. Preinstalled layout values do not in general give that continuation value. This is a proved conditional result about the shop-floor side of the analogy, not a general theorem about curricula.
+
+\textbf{Question posed after the experiments.} What can a setup promise the next stage so that choosing it first is valid at the desired guarantee and cost grade? For teaching this means comparing setup contracts that account for the authorized observations, lawful updates, budgets, and actual deployment checks, as well as the optimizing idealization if it is used. These experiments identify some distinctions such a contract must not erase; they do not characterize when all such setups can be chosen independently.
+
+\paragraph{Prior work and scope.}
+\link{https://proceedings.mlr.press/v70/liu17b.html}{Iterative Machine Teaching}
+already distinguishes sequential teaching of an updating learner from batch training-set construction. \link{https://doi.org/10.1137/24M1657997}{Online Machine Teaching under Learner Uncertainty}
+uses chosen examples to teach an uncertain quadratic gradient-descent learner. \link{https://arxiv.org/abs/2012.02096v2}{PAIRED}
+learns a generator of training environments using regret; it is not the exact all-optimizers or bounded reachability guarantee tested here. The \link{https://github.com/eternal-november/eos-garden/blob/2c1352b21e552e4a907d93de6ee693662323652d/theories-and-designs/uncertainty-refinement/cultivation-chart.md\#L631-L635}{Cultivation Chart}
+already identifies curriculum design as its own problem. This note records finite comparisons, not historical novelty, learning convergence, specification adequacy beyond the authored monitors, or a universal environment-design method.
+
+\paragraph{Reproduction.}
+Download the \href{\teachingzip}{teaching-support ZIP} and the \href{\boundedzip}{bounded-teacher ZIP}. In each extracted directory, run these commands with Python 3.10 or later available:
+\begin{quote}
+\texttt{sha256sum -c CONTENTS.sha256}\\
+\texttt{sh verify.sh}
+\end{quote}
+The note's verification pass checked both manifests, reproduced the archived CLI results byte for byte on the six and five frozen cases, and ran the separate exhaustive oracles and source-to-certificate checks. Each archive records its declared inputs, exact traces, and independent expectations. A certified result, an exhaustively checked no-win within scope, and an unsupported or unfinished search are distinct outcomes.
+
+\end{document}
+

@@ -16,3 +16,7 @@ These two notes were independently read and revised as written research. This se
 - [Can an Earlier Move Replace a Report?](can-an-earlier-move-replace-a-report.tex) separates a report needed only on a fixed prefix from a report forced by all admitted blind moves. For a fixed lawful prefix with one sender and one uninformed terminal choice, a bounded report exists exactly when a menu of the same size hits every attained reading's safe-action set. This is a scoped construction and obstruction, not a general prefix-search result.
 
 The selection is not a census of all research after December 13. It does not archive exploratory design discussion, literature surveys, or experiment writeups without replayable companions. Internal references not available in the public archive are retained by title rather than as private access links.
+
+## Additional theorem and executable evidence
+
+[From Joint Classification to Coordination Synthesis](from-joint-classification-to-coordination-synthesis.tex) separates an exact timing test and an information-query obstruction from the question of whether a distinct coordination algorithm is needed. The [experiment index](experiments/README.md) links the frozen source-and-replay packages and the two source-visible cut tests.

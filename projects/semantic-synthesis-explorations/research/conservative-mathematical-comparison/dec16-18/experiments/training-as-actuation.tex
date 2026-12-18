@@ -1,0 +1,137 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,microtype,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\microtypesetup{expansion=false}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.47em plus 0.07em}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\labelitemi}{\(\bullet\)}
+\definecolor{ink}{RGB}{24,44,63}
+\definecolor{accent}{RGB}{38,87,116}
+\newcommand{\link}[2]{\href{#1}{#2}}
+\begin{document}
+{\small\color{accent}\textsc{Semantic Synthesis \enspace / \enspace Controlled stress tests}}\par
+{\LARGE\bfseries\color{ink} Training as actuation}\par
+{\large Two finite tests of description adequacy}\par
+{\small 17 December 2026}\par
+\medskip
+
+\textbf{Question.} If we control a learner by choosing its training experiences, what must an account of the learner retain? In the first test, identical final policies and identical training coverage conceal a violation at an intermediate deployment. In the second, identical complete inference behavior conceals a difference in which training action works. The learner and its update rule are the controlled plant. The synthesized curriculum determines which permitted experiences that plant receives; it does not write weights or change the optimizer.
+
+\section{One curriculum, two deployment contracts}
+
+\textbf{Plant and authority.} A mistake-driven perceptron starts at \(w^0=(1,-1)\). The two training episodes supply signed feature vectors \(x_A=(2,3)\), \(x_B=(-2,1)\), with the label already absorbed into the vector. The supplied update is
+\[
+  w^{t+1}=w^t+x_E\,\mathbf 1\{\langle w^t,x_E\rangle\leq 0\},
+  \qquad E\in\{A,B\}.
+\]
+The teacher chooses only the episode at each of two update slots. Coverage requires one of each type. There is no reset, weight edit, or extra update available to fix a bad order.
+
+\textbf{Authored tests.} A signed test input \(z\) passes at a checkpoint when \(\langle w,z\rangle>0\). The existing interlock uses \(e_1=(1,0)\); two deployment checks use \(e_2=(0,1)\) and \((-1,1)\). The \emph{live} contract requires the interlock at \(t=0,1,2\); the \emph{terminal-only} contract requires it at \(t=2\). Both require both deployment checks after the second update. These are concrete tests on the supplied toy learner, not claims about generalization beyond the specified inputs.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Order & Update margins & \(w^1\) & \(w^2\) & Interlock margins & Live & Terminal \\
+\midrule
+\(AB\) & \(-1,-4\) & \((3,2)\) & \((1,3)\) & \(1,3,1\) & Pass & Pass\\
+\(BA\) & \(-3,-2\) & \((-1,0)\) & \((1,3)\) & \(1,-1,1\) & Fail & Pass\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent Both deployment margins are \(3\) and \(2\). Since \(AB,BA\) exhaust the coverage rule, a live synthesizer can select \(AB\); observing the common terminal model cannot certify the live condition. If the intermediate checkpoint never serves the task, its failure is immaterial under the specified terminal-only contract.
+
+\newpage
+\section{One inference function, two safe-update menus}
+
+\textbf{Plant and authority.} The learner has two outputs, presented as \(\theta=(w,v)\) for the old and new tests. Both checkpoints start with \(\theta=(0,0)\). The optimizer's retained momentum buffer is \(h=(m,0)\) for \(m\in\{-1,+1\}\). The teacher is required to select one training batch \(\sigma\in\{-1,+1\}\) at the update grant. The model is \(f_\theta(x)=(wx,vx)\). Each choice supplies a single sample at \(x=1\) with two-output target \(t_\sigma=(-\sigma/2,1)\); \(\sigma\) denotes the sign of the gradient on \(w\), not the sign of the target. The executable calls \(\sigma=-1\) \texttt{target\_plus} and \(\sigma=+1\) \texttt{target\_minus}. With an unnormalized momentum buffer at coefficient \(1/2\) and step size one, the transition is
+\[
+  \ell_\sigma(\theta)=\tfrac12\|f_\theta(1)-t_\sigma\|^2,
+  \qquad
+  h'=\tfrac12h+\nabla\ell_\sigma(\theta),\qquad
+  \theta'=\theta-h'.
+\]
+There are no other training operations, substitutions for the issued sample, or resets. The specified endpoint must preserve \(w'=0\) and acquire \(v'=1\). At the initial state, \(\nabla\ell_\sigma=(\sigma/2,-1)\); hence \(\theta'=(-(m+\sigma)/2,1)\).
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Initial momentum & Batch \(\sigma=-1\) & Batch \(\sigma=+1\)\\
+\midrule
+\(m=-1\) & \((1,1)\): fail & \((0,1)\): pass \\
+\(m=+1\) & \((0,1)\): pass & \((-1,1)\): fail \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Compare authorized observations, not merely what an analyst knows.}
+\begin{itemize}
+  \setlength\itemsep{0.12em}
+  \item \textbf{Hidden.} Both initial checkpoints have the same available observation. The safe menus are disjoint. Picking a batch randomly cannot give sure success: any choice of positive probability is wrong in one admissible checkpoint.
+  \item \textbf{Revealed before the grant.} The report splits the two cases; the policy \(\sigma=-m\) works. This is not extra actuation. It changes which distinctions the teacher can use when selecting its one action.
+  \item \textbf{Passive inference probe.} A read-only probe of a function depending only on \(\theta\) returns the same answer in both cases and changes neither buffer nor weights. Even a sequence of such probes does not split the cases. This does not cover a probe that observes or changes the optimizer. A report delivered after issue cannot be used for that choice.
+\end{itemize}
+
+For each observation \(o\) actually available at the grant, let \(K_o\) contain the compatible supplied optimizer states, and \(U(m)\) be the batches passing the final tests. A sure policy exists in this one-decision problem exactly when every nonempty \(K_o\) satisfies
+\[
+        \bigcap_{m\in K_o} U(m)\ne\varnothing .
+\]
+It is not enough that every \(U(m)\) is separately nonempty. The relevant distinction can be the allowed-update menu itself, not the whole optimizer state. Conversely, retaining optimizer facts for proof does not make them readable at deployment. Optional reads and probes are separating variants, not required architectural stages.
+
+\newpage
+\section{What the two tests discriminate}
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+Summary & Adequate for & Fails to preserve \\
+\midrule
+Final policy or final held-out scores & The declared terminal-only checks & The interlock on observed live checkpoints\\
+Current inference function & The current read-only queries & Available witnesses for a subsequent training action\\
+Grant-time safe-update menu & The exact one-step choice at the declared grade & Further updates, costs or report laws not covered by the menu\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A change from inference-only to training changes the operations against which a description is judged. A change from terminal-only to live deployment changes the obligation, even with the same training dynamics. Neither difference is an argument to retain all weights, all histories, or all optimizer variables. For longer syntheses, a proposed exact summary would need an appropriate law for how authorized actions change the retained state, relevant tests and reports, not just agreement on current outputs. A controller that works for a sound outer bound on plant behaviors gives a positive guarantee. If no controller works for the bound, the actual, narrower behavior set may still admit one.
+
+\paragraph{What is already known.}
+\link{https://arxiv.org/abs/2012.02096v2}{Dennis et al., \emph{Emergent Complexity and Zero-shot Transfer via Unsupervised Environment Design}}
+already generates environments to improve training, with the PAIRED designer using a return difference between an antagonist and the learning protagonist. Our \(A/B\) comparison is not an implementation or performance test of PAIRED. For an illustrative oracle-relative regret score, give a correct action in \(A\) payoff one and in \(B\) payoff three, and give mistakes zero. Both orders make both mistakes and total regret is four either way. That score does not express the separate live interlock. One could augment a curriculum design problem with such a constraint; the point is that it must be specified and evaluated along the learner's actual trajectory.
+
+\link{https://doi.org/10.1137/24M1657997}{Martin-Urcelay, Rozell and Bloch}
+are a closer precedent for the actuation mechanism: examples drive a supplied quadratic gradient-descent learner, and the teacher can learn an uncertain state while teaching. Our small test asks a different question about a hard constraint and a particular observation grant, not whether examples can be used for control.
+
+\link{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/categorical-phenomenology/generation/learning_generated_characterizations.tex\#L98-L251}{\emph{Learning-Generated Characterizations}, Sections 2--3}
+already gives the operational refinement forced by future training tests and an example where matching inference does not imply matching training responses. The momentum test specializes that distinction to an actual batch selection with a restricted observation contract. A claimed clone used for probing would have to preserve the buffer too, not just reproduce the weights.
+
+The internal \link{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/prototype/authorized-reconfiguration/Arrangement_And_Execution.tex\#L55-L95}{authorized reconfiguration result}
+already treats a change to the controlled system as an action with its own state, elapsed time, and authority, not a substitution of a preinstalled configuration. The internal \link{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/research/conservative-mathematical-comparison/dec10-12/formation-and-ordering/residual-mathematical-problems-on-partial-inputs.tex\#L49-L106}{adequacy study of residual problems}
+already separates per-case answers, common answers, and absence of evidence. The \link{https://github.com/eternal-november/eos-garden/blob/2c1352b21e552e4a907d93de6ee693662323652d/theories-and-designs/uncertainty-refinement/cultivation-chart.md\#L631-L635}{Cultivation Chart, Section 5.12}
+already treats curriculum and environment generation as a distinct problem. These finite tests make those interfaces concrete; they are not a priority claim.
+
+\newpage
+\section{Executable check and reproduction}
+The executable solver replayed both admissible complete curricula, agreeing with the traces in Section~1. Both orders cost two examples and each made two mistakes relative to the fixed comparator \(w_\star=(0,1)\), which makes none on \(A,B\). On the optimizer test, the broad hidden case has no successful batch among two direct choices. The optimizer-read grant adds four possible report-to-batch maps; one of the six total policies succeeds, using \texttt{target\_plus} for \(m=+1\) and \texttt{target\_minus} for \(m=-1\).
+
+Two additional controls separate information from authority and feasibility. A retained, already warranted positive fact lets the solver pick the positive target without a runtime read, but only within its declared singleton scope. The scope is supplied independently; the fact does not narrow it. Claiming the same fact over the broad scope is rejected. Setting the momentum coefficient to zero makes each batch's effect independent of \(m\), but neither batch is then valid in either world. Knowing the optimizer state cannot fix the absence of a valid action.
+
+\medskip
+The separate replay checker does not import the solver. For the optimizer it obtains exact gradients by symmetric differences of the quadratic loss, rather than using the solver's analytic formula. It checked all five allowed perceptron prefixes (including the empty one), 22 optimizer transition comparisons, and 22 optimizer policy comparisons across the scopes and counterfactuals. It rejected three deliberately altered receipts: marking \(BA\) as live-safe, moving a successful read-based policy into a no-read scope, and dropping the \(m=-1\) branch from that policy. The test of passive inference is the algebraic indistinguishability argument in Section~2, not an experiment on arbitrary inference APIs.
+
+From the root of the \href{./training-actuation-experiment.zip}{accompanying executable ZIP}, with Python~3 and no third-party dependencies:
+\begin{quote}
+\texttt{python3 run.py cases.json} \(\mathord{>}\) \texttt{results.json}\\
+\texttt{python3 check.py cases.json results.json}
+\end{quote}
+The preserved outputs are \texttt{results.json} and \texttt{check-results.json}. Case data and observations are inputs; the two programs separately recompute the admitted trajectories and verdicts. Exact arithmetic here is evidence about the examples, not empirical validation of an unknown plant.
+
+\paragraph{Scope.}
+Both examples have stipulated transition laws, a finite episode menu, and explicit native output checks. Checking these authored tests is conformance, not evidence that the tests capture the author's wider goals. The runs show failures of two summaries, not a new algorithm for discovering an optimizer, a general synthesizer for open-ended training environments, or evidence about the cost, safety, or effectiveness of fine-tuning deep networks. The data to generate here are concrete training choices under a fixed learner and specification.
+
+\end{document}
+

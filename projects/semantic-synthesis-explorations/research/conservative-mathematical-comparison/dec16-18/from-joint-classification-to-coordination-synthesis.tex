@@ -1,0 +1,304 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{2em}
+\title{From Joint Classification to Coordination Synthesis}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+Splitting a synthesis problem can create a new job between the pieces.
+Sometimes that job is to agree on a setting once. Sometimes it is to
+revise what one component promises another or to design a reporting policy
+that runs alongside the controllers. These are different synthesis
+problems. A table of which local choices work together may not tell us
+which one we have.
+
+The question is \textbf{what should a joint classification retain so that
+we can recognize, select, and solve the coordination problem imposed by
+a cut?} Distinguish the information needed to choose a method, the
+information needed to use it, and the evidence needed to turn its result
+back into an executable controller.
+
+\section{From compatible answers to legally bound choices}
+
+Consider two robots sharing a pallet. One parks it in orientation
+$o$ and the other picks it up. Suppose the local solvers return feasible
+orientations, a minimum cost at each orientation, and a controller
+attaining each reported cost. If the first robot can guarantee a chosen
+$o$, the interface accounts for every other interaction, and costs add,
+the residual problem is the static join
+\[
+  \min_{o\in O_{\rm park}\cap O_{\rm pick}}
+      \bigl(c_{\rm park}(o)+c_{\rm pick}(o)\bigr).
+\]
+The two independent minima may disagree. The join does work neither
+local solver does, but no coordinator has to run after installation.
+If the robots also share a battery, deadline, or access window, the
+minimum cost alone can be the wrong summary: we may need the joint
+resource profile and the witness that realizes it.
+
+Now make the same final orientation an outcome the first robot can
+observe rather than guarantee. The elaborator cannot make that outcome
+true by choosing the cheapest row. It can choose a parking policy, but the
+pickup policy must work against that policy's possible outcomes using
+only the readings the second robot actually receives. Having an approach
+for each outcome does not supply a rule when two outcomes look
+the same and demand different approaches.
+
+Thus a classification of compatible supports and costs needs three
+additional pieces of information:
+\begin{enumerate}
+\item \textbf{Who can bind a choice, and when?} Distinguish a design
+commitment or revisable controller parameter from a plant outcome. State
+who may observe or act, with what authority and by what deadline.
+\item \textbf{What remains joint?} Keep together the outcomes that one
+policy can guarantee, the correlations between effects and actual reports,
+and any settings or resources that are shared. Attach enough evidence to
+recover the native witness, not merely a feasible label.
+\item \textbf{What answer is this classification for?} Finding one
+controller, proving an architecture impossible, ranking legal options,
+building a reusable boundary, and moving an existing controller to
+another setting are different demands.
+\end{enumerate}
+These are not mandatory stages. A solver can discharge several implicitly.
+For a class of situations $C$, let $M(x)$ be the methods warranted in
+situation $x$, including their allowed inputs and reconstruction
+requirements. A uniform recommendation needs a member of
+$\bigcap_{x\in C}M(x)$, not just $M(x)\ne\varnothing$ for each $x$.
+That method can still compute different controllers from inputs it is
+authorized to use. Requiring one unchanged controller is a stronger claim.
+
+\section{Refine where the answer can change the decision}
+
+\paragraph{A timing diagnostic.}
+Two machines use a bay in succession. The first starts at a known time
+and releases after $D$ ticks. The second must start without overlap and at
+most $J$ ticks after release. The coordinator can grant the next start;
+its only new reading is a truthful completion notice for this invocation
+at $D+\delta$, usable on the tick it arrives. Granting on receipt or at
+timeout $T$, whichever is earlier, works exactly when every reachable
+pair satisfies
+\[
+ D\le T,\qquad \delta>J\ \Longrightarrow\ D\ge T-J .
+\]
+The grant time is $\min(T,D+\delta)$. The timer cannot fire before some
+possible release; if the notice is too late, the timer must make the
+deadline.
+
+Take $T=10$ and $J=2$. For pairs $(2,1)$ and $(10,9)$, the rule waits at
+most one tick after release. With $(2,9)$ and $(10,1)$, it can wait eight,
+although the sets of release times and notice delays are identical. In the
+second case there is an obstruction to \emph{any} policy with the stated
+observations: by tick 4 the early run needs a grant, the other run still
+occupies the bay, and both histories are silent. Merely finding that
+conservative bounds allow an early release with a late report would not
+prove that such a pair of native histories exists.
+
+Distinguish a \textbf{positive certificate}, such as a timer and checked
+inequalities, from a \textbf{negative certificate}, such as incompatible
+requirements on the same decision-time view, and from \textbf{unknown}.
+The last result tells us what to investigate: can $D<T-J$ and $\delta>J$
+occur together? If a timer alone is already certified, we need not learn
+more about the notices to find a legal method. To prove a method cheapest
+we need more: an upper bound from a legal witness and lower bounds that
+rule out better competitors. Computing that evidence can itself be as
+hard as the synthesis we intended to separate.
+\href{https://ijcai.org/proceedings/2018/12}{Bhargava et al.} already use
+temporal conflicts to guide communication-protocol design.
+
+\paragraph{Make the missing coordinator an output.}
+Fix the upstream parking policy. Three modes leave admissible pickup
+approaches $\{M,R\}$, $\{L,M\}$, and $\{L,R\}$. Every pair shares an
+approach; the triple does not. If the first robot observes the mode and
+a timely bit is authorized, synthesize the two ends of a protocol: report
+whether this is the first mode, then choose $R$ if yes and $L$ otherwise.
+Without a distinguishing reading the receiver has no uniform legal
+action. A different candidate would change the upstream maneuver so
+a common approach becomes legal, if permitted by the actual actuators
+and deadline. One candidate spends communication, the other maneuver time.
+
+For a fixed upstream policy and one terminal choice, an encoder works
+exactly when the legal response sets intersect in each reachable class
+of \emph{received message and receiver reading}. Choosing from those
+intersections constructs the decoder. If the receiver has no other
+reading and command sets are closed intervals on one line, minimizing
+messages is an interval-piercing problem. Choose the smallest right
+endpoint of an unhit interval and repeat; the disjoint intervals that
+force the choices certify optimality. With receiver side information, a
+message can stand for a table of responses. Even sets $\{0\}$, $\{1\}$ and
+$[0,1]$ can encode arbitrary graph coloring: give the sender a vertex and
+the receiver an edge, require opposite answers at the edge's endpoints,
+and leave other vertices unrestricted. Message classes must be
+independent sets. See \href{https://ieeexplore.ieee.org/document/1055607/}
+{Witsenhausen's zero-error side-information problem}. An intermediate
+decision needs more than a row-wise existence check: one must retain an
+implementable continuation with the information actually available.
+
+\section{Ask for an operation on the boundary, not the entire relation}
+
+At a finite reach/avoid handoff, let $q(S)$ ask whether one legal lower
+policy can force a safe exit in the acceptable set $S$. On success retain
+the policy. If a downstream configuration can combine all its legal
+responses on observable exits, there is one largest accepted set $G$;
+ask $q(G)$ once, even if the lower frontier is exponential. Another
+positive case is ordinary finite, perfect-information reachability:
+as the upper winning region grows, exit queries at each call state
+are nested. There are at most one more distinct queries there than
+possible exits, not a claim that each lower solve is cheap.
+
+But suppose a downstream controller must preinstall at most $k$ handlers
+out of $n$ exits before the maneuver. The baseline lower plant can offer
+any $(k+1)$-set of outcomes and its environment chooses one. A rival
+adds one hidden $k$-set $U$ as an offer. The answer to $q(S)$ differs only
+at $S=U$. For a deterministic exact solver using only these black-box
+queries, the baseline may take all $\binom{n}{k}$ candidate queries to
+certify infeasibility, despite just \emph{one} upper task. With
+$n=20,k=10$ that is $184{,}756$ queries. In general the maximal members
+of the downstream-handlable family suffice; many incomparable
+precommitments can make that costly. This is not a runtime lower bound
+for a solver that inspects the lower model or can ask for the minimum
+achievable outcome support of a single policy.
+\href{https://arxiv.org/abs/2405.10099}{Watanabe et al.} already study
+targeted queries and partial frontier caches for open MDPs.
+
+\paragraph{The same distinction matters when comparing cuts.}
+In an alignment ring, two actuators read private labels $i,j$, with
+possible pairs $i=j$ or $i=j+1$ cyclically. Commands must realize a given
+relative angle modulo 4. Contiguous arcs leave one relative endpoint
+offset per half for arbitrary boundary settings; alternating edges expose
+many more offsets. Yet for the fixed feasibility question either cut
+can just exchange signed sums and check that the cycle closes. Recovering
+the commands still requires traversing the pieces. Both cuts produce
+the same class of local lookups. If the calibration is
+$d_{ij}=h_j-g_i$, a no-report realization fixes a common shift:
+$u_i=g_i+c$ and $v_j=h_j+c$. A timely parity report on an even ring
+lets the receiver distinguish its two possible sender labels, permitting
+independent tuning. For uniform $i$ and preference
+$g_i+(i\bmod 2)$, no-report controllers miss half the preferences while
+one bit removes the loss. The comparison is between an authorized
+report and a no-report policy class, not a change to the native optimum
+from drawing the cut differently. See also the project's
+\href{https://github.com/eternal-november/eos-research-programmes/blob/main/projects/decomposition-equipment/foundations/crossing-network-and-physical-lifting-proof-sources/examples/Cartesian_Partial_Whole_Holonomy.md}{fixed-whole cycle obstruction}.
+
+\section{Use the same method twice, but check what survives}
+
+In a finite serial reach/avoid model, the higher solver's predecessor
+test can be the same local question: can one authorized policy terminate
+safely with every possible return in the current winning set? Retain
+each useful local policy and let the higher game choose the policy,
+not its favorable outcome. A higher solution decodes by invoking the
+stored policies. This needs sufficient return state and observations,
+including elapsed time and effects on obligations that remain live inside
+the call. In particular, the recipient's belief can depend on the
+\emph{whole} encoder: a concrete return cannot always be classified
+by its letter alone. \href{https://doi.org/10.4230/LIPIcs.CALCO.2025.14}
+{Watanabe's open parity games} give a richer example of reuse of a
+game solver across levels; frontier size can still be exponential.
+
+\paragraph{What was checked in the timed benchmark.}
+In the original
+\href{https://github.com/eternal-november/eos-research-programmes/pull/1529}{timed benchmark (\#1529)}, the provider's callbacks have singleton
+command menus. Running synthesis there would not establish a real lower
+choice. In a subsequent in-memory experiment we instead cut \emph{inside
+the native client}: leave the primary timer armed, or cancel it and dispatch
+the alternate at the next authorized callback. The same Bellman operation
+constructed both local routines and chose among them across calls, using
+the same delivered reports, wake points and permissions. The recut builds
+on the checked weighted boundary from the original cut. The pinned
+\href{https://github.com/eternal-november/eos-research-programmes/blob/01502b6cdf801cf18a4c773523bbf97e7f5b9221/projects/semantic-synthesis-explorations/prototype/quantitative-timed-interfaces/check.mjs}{fixture and checker} and
+\href{https://github.com/eternal-november/eos-research-programmes/blob/01502b6cdf801cf18a4c773523bbf97e7f5b9221/projects/semantic-synthesis-explorations/prototype/quantitative-timed-interfaces/client.mjs}{Bellman solver}
+identify the original executable baseline, not the later experiment.
+
+The two cuts agree on attainable scores for the tested missions (four
+safe deterministic policies in the two-call cases and sixty-four in the
+three-call case, compared by exact native execution DAG). The original
+verifier accepted the selected optimized images; not all enumerated
+images fit its fixed node budget. Upper Bellman steps fell from $123$
+to $21$ for two calls and from $245$ to $49$ for three. This is not a
+time or end-to-end speed claim: the recut pays for two extra local solves
+and summary propagation, and does not shrink the deployed controller
+or its verification. For one known goal the original direct solver
+already skips the reusable boundary. A still narrower query using the
+two conditional rows works on this recognized fixture, not on arbitrary
+unknown lower behavior. The
+\href{https://github.com/eternal-november/eos-research-programmes/blob/01502b6cdf801cf18a4c773523bbf97e7f5b9221/projects/semantic-synthesis-explorations/prototype/timed-open-capabilities/capability.mjs#L128-L161}{sibling prototype}
+uses one qualitative knowledge-game routine with real choices in both
+original roles. Neither experiment establishes the corresponding
+quantitative claim for both roles.
+
+The sharp control inverted the two-call law from the hidden bit staying
+the same with probability $7/8$ to flipping with probability $7/8$.
+The isolated timed distributions under the fixed probes and the optimal
+score $7/8$ match. Reusing either optimal controller unchanged under
+the other law achieves only $1/8$. \textbf{Reusing a method, reusing the
+emitted controller unchanged, and adapting it by a checked translation
+are different guarantees.} Equality of optimum values certifies none of
+the latter transports.
+
+\section{Why go hierarchical at all?}
+
+\paragraph{Compare behaviors that no one local view can compare.}
+For plant traces $L$, specification $K\subseteq L$, and local projections
+$P_i$, independent tests accepting the good local histories admit
+\[
+ R=L\cap\bigcap_iP_i^{-1}\bigl(P_i(K)\bigr).
+\]
+No conjunction of tests on these views can reject $R\setminus K$ while
+preserving all of $K$.
+\href{https://users.math.cas.cz/~masopust/pubs/Preprint/ecc2014.pdf#page=5}{Komenda et al., Section VI}
+give both directions on one plant: local projections admit the forbidden
+$v_1a$, and the upper alphabet cannot distinguish $v_1v_2$ from $v_2v_1$
+when a lower supervisor must treat $c$ differently. This is not a
+more powerful algorithm upstairs. Nor does the projection gap rule out
+a more restrictive safe local policy, and equality alone does not prove
+enforceability or nonblocking.
+
+\paragraph{Construct another solver's premises.}
+\href{https://arxiv.org/pdf/2208.01701#page=10}{Ghasemi et al.} keep the
+coupled linear plant and goal fixed while local optimization
+sensitivities guide a search for compatible contracts. The upper job
+is to establish which disturbance bounds the lower methods can rely
+on, not to decree a new law. The
+\href{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/research/conservative-mathematical-comparison/dec12-13/named-synthesis-methods/which-controller-pieces-should-stay-open-for-a-synthesis-method.tex#L825-L867}{controller-sketch result}
+distinguishes preserving an optimum from preserving a method's
+applicability: a gain that is zero at every optimum may still have to
+stay open for the full residual response family to be convex in the
+chosen coordinates. In a
+\href{https://github.com/eternal-november/eos-research-programmes/blob/fbf1c3c135d7fafc0191c41be377c6a07c7286ce/projects/semantic-synthesis-explorations/research/conservative-mathematical-comparison/dec12-13/named-synthesis-methods/which-controller-pieces-should-stay-open-for-a-synthesis-method.tex#L1031-L1067}{related example},
+a constant optimal continuation needs no report, while providing the
+exact residual score graph to a named method can require $n$ independent
+reported quantities. That is a cost of preparing the \emph{method's
+input}, not a communication cost inherent in implementing the goal.
+
+\paragraph{Choose a prescription without seeing its private outcome.}
+\href{https://arxiv.org/pdf/1209.1695#page=18}{Nayyar, Mahajan and
+Teneketzis} use common history to choose prescriptions; the local actors
+apply them to their private readings. Under their hypotheses the solution
+translates back to ordinary local controllers with the same cost.
+Solver-call order, deployed authority, and slow versus fast temporal
+representations are three different senses of hierarchy. An offline
+design can compile away a coordinator; it cannot compile away an
+observation that must actually arrive before a decision.
+
+\section*{Next test}
+
+Treat hierarchy as an \emph{output} of classification, not an initial
+requirement. For each candidate cut, derive the shared choices and
+decision-time views, name the residual answer actually needed, and
+justify a method that returns native reconstruction evidence. Account
+for preparing the method's input, building or querying the boundary,
+solving on both sides, and checking the result. Test separately a changed
+upper requirement that should reuse the boundary, a changed conditional
+law that should trigger a witness recheck, and an authority or information
+obstruction that really needs a different implementation. If lawful
+composition already discharges the obligation, a separate runtime
+layer has not earned its keep.
+
+\smallskip\noindent
+Companion to
+
+{\emph{Choosing What to Study in Decomposition and Refinement Theory}}.
+\end{document}
